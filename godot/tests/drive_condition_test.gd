@@ -97,9 +97,13 @@ func _contacts() -> void:
 	unit.apply_hit(20.0, 0.4)
 	_check(unit.drive.wear.x > 0.5 and unit.drive.wear.y == 0.0, "positive shove hits left")
 	unit = _driver("tracked")
+	var hull := unit.armor
 	unit.apply_hit(0.4, -0.48, true)
+	_check(hull - unit.armor < 0.2 and unit.armor < hull, "rubbing spares most armor")
+	hull = unit.armor
 	_check(unit.drive.wear == Vector2.ZERO, "ignore rubbing")
 	unit.apply_hit(1.6, -0.48, true)
+	_check(is_equal_approx(hull - unit.armor, 1.6), "heavy rams still cost full armor")
 	var first := unit.drive.wear
 	unit.apply_hit(1.6, -0.48, true)
 	_check(first.y > 0.0 and first == unit.drive.wear, "contact debounced")
@@ -139,6 +143,11 @@ func _audio() -> void:
 
 
 func _rules() -> void:
+	var race := RaceController.new()
+	_check(is_equal_approx(race._item_damage(25.0), 25.0), "classic item damage preserved")
+	race._config = {"drive_damage": true}
+	_check(is_equal_approx(race._item_damage(25.0), 7.5), "mechanical race weapon balance")
+	race.free()
 	var session := GameSessionService.new()
 	var save := SaveSystemService.new()
 	var path := "user://test_drive_%s" % Time.get_ticks_usec()

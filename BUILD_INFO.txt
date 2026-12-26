@@ -1,8 +1,8 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
 Version 2.12.0 · Godot 4.7.2 · 26 décembre 2026
-Source 92e8fcfbbf46eb3ed7402b986875110c46256c361bfb064348ae78fb91f0d0e4
+Source b45ecc7b1d7f3c2fd826087fe4cd1e8787f6dc82c44f33dcb092920893f56cdd
 Export WebGL 2 mono-thread · godot3d/build.json
-Données 19 369 356 octets · moteur WASM 39 514 754 octets
+Données 19 369 484 octets · moteur WASM 39 514 754 octets
 10 catégories, 500 montages, 18 modules, 8 pistes, 11 championnats.
 36 PNG OpenAI. Huit panoramas et 35 découpes d’interface.
 Bible, suivi et qualification dans docs/BIBLE_DU_JEU.md,

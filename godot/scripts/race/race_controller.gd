@@ -472,7 +472,7 @@ func _apply_item(source: RefCounted, item_id: String) -> void:
 				var state: Dictionary = target.call(&"snapshot")
 				if _is_active_racer_state(state) and absf(float(state.get("distance", 0.0)) - source_distance) < 24.0:
 					var shove := signf(float(state.get("lane", 0.0)) - source_lane) * 0.35
-					target.call(&"apply_hit", 10.0 if item_id == "emp" else 16.0, shove, false, item_id != "emp")
+					target.call(&"apply_hit", _item_damage(10.0 if item_id == "emp" else 16.0), shove, false, item_id != "emp")
 					_signal_hit(state, shove, 0.56)
 					if item_id == "emp":
 						# EMP combines light impact damage with its authored control debuff.
@@ -482,16 +482,22 @@ func _apply_item(source: RefCounted, item_id: String) -> void:
 			if target != null:
 				var state: Dictionary = target.call(&"snapshot")
 				var shove := _weapon_impulse(state, source_lane, 0.48)
-				if bool(target.call(&"apply_ground_mine", 18.0, shove)):
+				if bool(target.call(&"apply_ground_mine", _item_damage(18.0), shove)):
 					_signal_hit(state, shove, 0.68)
 		"ion", "rail":
 			var target := _nearest_racer(source, true, 72.0 if item_id == "ion" else 108.0)
 			if target != null:
 				var state: Dictionary = target.call(&"snapshot")
 				var shove := _weapon_impulse(state, source_lane, 0.24)
-				target.call(&"apply_hit", 20.0 if item_id == "ion" else 25.0, shove)
+				target.call(&"apply_hit", _item_damage(20.0 if item_id == "ion" else 25.0), shove)
 				_signal_hit(state, shove, 0.85)
 	_audio.play_event(item_id if item_id in ["emp", "shield", "boost"] else "impact")
+
+
+func _item_damage(base: float) -> float:
+	# In mechanical races a hit also costs thrust. Give a packed grid a chance
+	# to reach the next workshop without softening steering kicks or EMP time.
+	return base * 0.30 if _config.get("drive_damage", false) else base
 
 
 func _weapon_impulse(target: Dictionary, source_lane: float, magnitude: float) -> float:

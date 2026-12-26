@@ -555,7 +555,12 @@ func apply_hit(damage: float, lateral_impulse: float = 0.0, contact: bool = fals
 			momentum_loss_factor = 0.45
 		"orb":
 			control_factor = 0.36
-	armor = maxf(0.0, armor - applied_damage * shield_factor)
+	# Sustained rubbing already slows both drivers and can wear a drive.
+	# Spare the hull on glancing contacts, keep full damage on heavy rams.
+	var hull_damage := applied_damage
+	if drive_enabled and contact:
+		hull_damage *= lerpf(0.25, 1.0, smoothstep(0.32, 1.30, applied_damage))
+	armor = maxf(0.0, armor - hull_damage * shield_factor)
 	if drive_enabled and mechanical and _shield_time <= 0.0 and applied_damage > 0.0:
 		# A physical shove points away from the contact. Ignore light rubbing
 		# and debounce sustained contacts separately from weapons and rails.
