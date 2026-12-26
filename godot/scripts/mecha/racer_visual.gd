@@ -11,6 +11,16 @@ const IMPACT_SPRING := 34.0
 const IMPACT_DAMPING := 8.5
 const ExhaustStream := preload("res://scripts/mecha/exhaust_stream.gd")
 var exhaust: ExhaustStream
+const PodDynamics := preload("res://scripts/mecha/pod_dynamics.gd")
+var pod_dynamics := PodDynamics.new()
+const ModuleDynamics := preload("res://scripts/mecha/module_dynamics.gd")
+var module_dynamics := ModuleDynamics.new()
+var _throttle := -1.0
+var _heat := 0.0
+var _drift := false
+var _shield := 0.0
+var _emp := 0.0
+var _module_focus := ""
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -59,6 +69,24 @@ var _propulsion_pods: Array[Node3D] = []
 var _glow_nodes: Array[Node3D] = []
 
 
+func set_module_inputs(throttle: float, heat: float, drift: bool, shield: float = 0.0, emp: float = 0.0) -> void:
+	_throttle = clampf(throttle, 0.0, 1.0)
+	_heat = clampf(heat, 0.0, 1.0)
+	_drift = drift
+	_shield = clampf(shield * 4.0, 0.0, 1.0)
+	_emp = clampf(emp * 5.0, 0.0, 1.0)
+
+
+func set_module_focus(slot: String) -> void:
+	_module_focus = slot
+
+
+func module_telemetry() -> Dictionary:
+	if not _cache_ready:
+		_rebuild_animation_cache()
+	return module_dynamics.telemetry()
+
+
 func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool, next_damage_ratio: float, brake_input: float = -1.0) -> void:
 	_brake_input = clampf(brake_input, -1.0, 1.0)
 	var clamped_speed := clampf(next_speed_ratio, 0.0, 1.6)
@@ -72,6 +100,7 @@ func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool
 			_apply_impulse(clampf(-speed_step * 1.65, 0.12, 0.8), signf(clamped_steering))
 		if damage_step > 0.025 and not _contact_pending:
 			_apply_impulse(clampf(0.18 + damage_step * 2.4, 0.18, 1.0), _impact_side())
+			module_dynamics.strike(0.25 + damage_step * 3.0, _impact_side())
 			if exhaust != null and not reduced_motion and not first_person:
 				exhaust.strike(0.25 + damage_step * 3.0, _impact_side())
 		if is_boosting and not boosting:
@@ -103,12 +132,17 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 
 func notify_impact(strength: float, side: float = 0.0) -> void:
 	_apply_impulse(strength, side)
-	if reduced_motion or first_person or exhaust == null or strength <= 0.0 or is_zero_approx(side):
+	if strength <= 0.0 or is_zero_approx(side):
 		return
 	# RaceController reports the push along the lane's +X axis. A push to
 	# the right comes from contact on the left side of this chassis.
 	_contact_pending = true
-	exhaust.strike(strength, -signf(side))
+	if not _cache_ready:
+		_rebuild_animation_cache()
+	pod_dynamics.impact(strength, -signf(side))
+	module_dynamics.strike(strength, -signf(side))
+	if not reduced_motion and not first_person and exhaust != null:
+		exhaust.strike(strength, -signf(side))
 
 
 func _apply_impulse(strength: float, side: float) -> void:
@@ -166,11 +200,15 @@ func _process(delta: float) -> void:
 	_animate_suspension()
 	_animate_track_links()
 	_animate_rail_segments()
-	_animate_propulsion_pods()
+	var throttle := _throttle if _throttle >= 0.0 else minf(1.0, _smoothed_speed)
+	pod_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend, _heat, reduced_motion, _emp)
+	var drive := pod_dynamics.thrust if not _propulsion_pods.is_empty() else Vector2(-1, -1)
+	module_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
+		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus)
 	_animate_rotors(frame_delta)
 	_animate_glow()
 	if exhaust != null and not first_person and not reduced_motion:
-		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking)
+		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking, module_dynamics.drive_pair())
 
 
 func _update_motion_response(delta: float) -> void:
@@ -358,23 +396,6 @@ func _animate_rail_segments() -> void:
 		rail.transform = Transform3D(response_basis, response_origin)
 
 
-func _animate_propulsion_pods() -> void:
-	var locomotion_speed := _locomotion_speed()
-	var motion_scale := _motion_scale()
-	for pod: Node3D in _propulsion_pods:
-		if not is_instance_valid(pod):
-			continue
-		var base: Transform3D = pod.get_meta("animation_base_transform", pod.transform)
-		var side := float(pod.get_meta("side", 0.0))
-		var phase := float(pod.get_meta("pod_phase", 0.0))
-		var hover := sin(_time * (2.1 + locomotion_speed * 1.6) + phase) * (0.035 + locomotion_speed * 0.028)
-		var pitch := (-_longitudinal_load * 0.07 - _boost_blend * 0.04) * motion_scale
-		var roll := (-_smoothed_steering * 0.11 + side * _steering_velocity * 0.008) * motion_scale
-		var response_basis := base.basis.rotated(Vector3.RIGHT, pitch).rotated(Vector3.BACK, roll)
-		var response_origin := base.origin + Vector3(0.0, (hover + _impact_offset * 0.25) * motion_scale, 0.0)
-		pod.transform = Transform3D(response_basis, response_origin)
-
-
 func _animate_rotors(delta: float) -> void:
 	var accessibility_scale := 0.32 if reduced_motion else 1.0
 	for rotor: Node3D in _rotors:
@@ -445,6 +466,8 @@ func _rebuild_animation_cache() -> void:
 			_remember_transform(body_node)
 			_body_nodes.append(body_node)
 	_scan_animation_nodes(self)
+	pod_dynamics.bind(self, _propulsion_pods)
+	module_dynamics.bind(self)
 	set_meta("motion_animation_version", 2)
 	set_meta("animation_detail_tier", "race_midpoly_cached")
 	set_meta("animation_reduced_motion", reduced_motion)

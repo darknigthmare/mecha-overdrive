@@ -44,12 +44,19 @@ var _pit_crew: Node3D
 var _stage_inset := Vector2.ZERO
 var _camera_target := Vector3(0.0, 2.1, 0.0)
 var _base_camera_distance := 8.5
+var _mounted_bounds := AABB()
 var _zoom_factor := DEFAULT_ZOOM
 var _dragging := false
 var _manual_rotation_pause := 0.0
 var _touch_points: Dictionary[int, Vector2] = {}
 var _pinch_distance := 0.0
 var _last_tap_msec := -1000
+var _bench_active := false
+var _original_frame := Vector2.ZERO
+var _bench_rack: Node3D
+var _rack_centre := Vector3.ZERO
+var _rack_radius := 0.0
+var _focus_remaining := 0.0
 
 
 func _ready() -> void:
@@ -70,6 +77,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_dragging = false
+	if _bench_active:
+		return
 	if not is_visible_in_tree() or reduced_motion or _dragging or not _touch_points.is_empty() or not is_instance_valid(_visual):
 		return
 	_manual_rotation_pause = maxf(0.0, _manual_rotation_pause - delta)
@@ -101,6 +110,8 @@ func rotate(amount: float) -> void:
 		return
 	_turntable.rotation.y = wrapf(_turntable.rotation.y + amount, -PI, PI)
 	_manual_rotation_pause = 2.5
+	if _bench_active:
+		_apply_camera()
 
 
 func rotate_left() -> void:
@@ -127,6 +138,9 @@ func zoom_out() -> void:
 
 
 func reset() -> void:
+	if _bench_active:
+		_reset_bench_camera()
+		return
 	_reset_view(true)
 
 
@@ -152,6 +166,53 @@ func refresh_theme(settings: Dictionary = {}) -> void:
 
 func current_visual() -> RacerVisual:
 	return _visual
+
+
+func inspect_module(slot: String) -> void:
+	if not _bench_active:
+		_original_frame = Vector2(_turntable.rotation.y, _zoom_factor)
+		_bench_active = true
+		_pit_crew.hide()
+	_bench_rack = null
+	for child in _visual.get_children():
+		if not slot.is_empty() and child.is_in_group("mecha_module_" + slot):
+			_bench_rack = child as Node3D
+			break
+	if _bench_rack != null:
+		# Measure the installed parts once, in rack space, before deployment.
+		var bounds := _visual_bounds(_bench_rack)
+		_rack_centre = bounds.get_center()
+		_rack_radius = maxf(1.04, (bounds.size * _bench_rack.scale * _visual.scale).length() * 0.49)
+	_visual.set_module_focus(slot)
+	_focus_remaining = 0.7
+	_reset_bench_camera()
+
+
+func track_inspection(delta: float) -> void:
+	# Follow the rack during deployment only. Chassis shake should not shake the lens.
+	if _bench_rack != null and _focus_remaining > 0.0:
+		_focus_remaining -= delta
+		_apply_camera()
+
+
+func _reset_bench_camera() -> void:
+	var front := _bench_rack != null and _bench_rack.name == &"ModuleUtility_utility_impact_ram"
+	_turntable.rotation.y = (PI if front else 0.0) + 0.28
+	_zoom_factor = 1.0 if _bench_rack != null else 0.88
+	_apply_camera()
+
+
+func leave_bench() -> void:
+	if not _bench_active:
+		return
+	_bench_active = false
+	_bench_rack = null
+	_visual.set_module_focus("")
+	_turntable.rotation.y = _original_frame.x
+	_zoom_factor = _original_frame.y
+	_manual_rotation_pause = 2.5
+	_pit_crew.show()
+	_apply_camera()
 
 
 func pit_crew() -> Node3D:
@@ -191,6 +252,8 @@ func _rebuild_visual(reset_frame: bool = true) -> void:
 	_visual.set_accessibility(reduced_motion)
 	_visual.set_motion(0.12, 0.0, false, 0.0)
 	_visual.set_camera_mode("tps")
+	# Size the platform from the parked machine, never from a deployed rack or jet.
+	_mounted_bounds = _visual_bounds()
 	_fit_visual()
 	if reset_frame:
 		_reset_view(false)
@@ -210,7 +273,7 @@ func _clear_visual() -> void:
 
 
 func _fit_visual() -> void:
-	var bounds := _visual_bounds()
+	var bounds := _mounted_bounds
 	if bounds.size.length_squared() <= 0.0001:
 		bounds = AABB(Vector3(-2.0, 0.0, -2.0), Vector3(4.0, 4.0, 4.0))
 
@@ -234,14 +297,17 @@ func _fit_visual() -> void:
 	_apply_camera()
 
 
-func _visual_bounds() -> AABB:
+func _visual_bounds(rack: Node3D = null) -> AABB:
 	var bounds := AABB()
 	var has_bounds := false
-	for candidate: Node in _visual.find_children("*", "MeshInstance3D", true, false):
+	var source: Node3D = _visual if rack == null else rack
+	var frame := _mecha_anchor if rack == null else rack
+	var inverse := frame.global_transform.affine_inverse()
+	for candidate: Node in source.find_children("*", "MeshInstance3D", true, false):
 		var part := candidate as MeshInstance3D
 		if part == null or part.mesh == null or not part.is_visible_in_tree():
 			continue
-		var relative_transform := _mecha_anchor.global_transform.affine_inverse() * part.global_transform
+		var relative_transform := inverse * part.global_transform
 		var part_bounds: AABB = relative_transform * part.get_aabb()
 		bounds = bounds.merge(part_bounds) if has_bounds else part_bounds
 		has_bounds = true
@@ -262,10 +328,18 @@ func _apply_camera() -> void:
 	if not is_node_ready():
 		return
 	var view_direction := Vector3(0.64, 0.33, 1.0).normalized()
-	_camera.position = _camera_target + view_direction * (_base_camera_distance * _zoom_factor)
-	_camera.look_at(_camera_target, Vector3.UP)
-	var half_height := tan(deg_to_rad(_camera.fov) * 0.5) * _base_camera_distance * _zoom_factor
+	var target := _camera_target
+	var distance := _base_camera_distance
 	var aspect := float(_preview_viewport.size.x) / maxf(1.0, float(_preview_viewport.size.y))
+	var tangent := tan(deg_to_rad(_camera.fov) * 0.5)
+	if _bench_rack != null:
+		var room := minf(0.64 - _stage_inset.y, (0.90 - _stage_inset.x) * aspect)
+		distance = maxf(3.9, _rack_radius / (tangent * maxf(0.18, room)))
+		target = _bench_rack.to_global(_rack_centre)
+		view_direction = Vector3(0.62, 0.58, 1.0).normalized()
+	_camera.position = target + view_direction * (distance * _zoom_factor)
+	_camera.look_at(target, Vector3.UP)
+	var half_height := tangent * distance * _zoom_factor
 	_camera.h_offset = half_height * aspect * _stage_inset.x
 	_camera.v_offset = -half_height * _stage_inset.y
 

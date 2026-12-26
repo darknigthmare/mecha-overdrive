@@ -11,6 +11,27 @@ const PANEL_COLOR := Color(0.008, 0.035, 0.052, 0.72)
 const COMPACT_WIDTH := 900.0
 const COMPACT_HEIGHT := 500.0
 
+const MODULE_CHANNELS := ["left", "core", "mobility", "utility", "right", "hit_left", "hit_right"]
+const MODULE_OPTIONS := ["core_id", "mobility_id", "utility_id"]
+const SOCKETS := ["NOYAU", "MOBILITÉ", "UTILITAIRE"]
+const SHORT_NAMES := {
+	"core_balanced": "SYNCHRONE", "core_overdrive": "OVERDRIVE", "core_bastion": "BASTION",
+	"core_tactical_relay": "RELAIS", "core_hive_capacitor": "RUCHE", "core_phase_lattice": "PHASE",
+	"mobility_vector": "SERVOS", "mobility_sprint": "SPRINT", "mobility_adaptive": "APPUIS",
+	"mobility_gyro_rail": "GYRO", "mobility_multileg": "MULTI", "mobility_phase_skates": "PATINS",
+	"utility_coolant": "CRYO", "utility_aegis": "AEGIS", "utility_scanner": "SCANNER",
+	"utility_command_uplink": "LIAISON", "utility_impact_ram": "ÉPERON", "utility_phase_sink": "DISSIPATEUR",
+}
+const COMPACT_SOCKET_NAMES := ["NOYAU", "MOB.", "UTIL."]
+const SOCKET_COLORS := [Color("ffda50"), Color("60e3ff"), Color("86ffb5")]
+const HIT_COLOR := Color("ff713a")
+
+var _levels := PackedFloat32Array()
+var _names := PackedStringArray()
+var _compact := false
+var _touch := false
+var _controls: Control
+
 var _spec: Dictionary = {}
 var _chassis_id := "biped"
 var _chassis_name := "RAPTOR R2"
@@ -38,14 +59,15 @@ func _ready() -> void:
 
 
 func configure(chassis: Dictionary) -> void:
+	_levels.clear()
 	_chassis_id = String(chassis.get("id", "biped"))
 	_chassis_name = String(chassis.get("name", _chassis_id)).to_upper()
 	_spec = Dictionary(chassis.get("first_person", {})).duplicate(true) if chassis.get("first_person", {}) is Dictionary else {}
 	if not _built:
 		return
 	var label := String(_spec.get("label", "COCKPIT TACTIQUE")).to_upper()
-	_cockpit_label.text = "HABITACLE // %s // %s" % [_chassis_name, label]
-	_sensor_header.text = "LIAISON SENSORIUM // %s" % _chassis_name
+	_cockpit_label.text = "%s    /    %s" % [_chassis_name, label]
+	_sensor_header.text = "%s    /    %s" % [_chassis_name, label]
 	_sensor_footer.text = "%s // PILOTE DISTANT HOMOLOGUÉ" % label
 	_apply_visibility()
 
@@ -56,17 +78,21 @@ func set_camera_mode(mode: String) -> void:
 
 
 func update_telemetry(snapshot: Dictionary) -> void:
-	if not _built:
+	if not _built or _camera_mode != "fps":
+		return
+	_read_modules(snapshot.get("modules"))
+	if not _sensor_layer.visible:
 		return
 	var speed := maxf(float(snapshot.get("speed", snapshot.get("speed_kmh", 0.0))), 0.0)
+	_reticle.text = "◇" if speed >= 1.0 else "SYNC"
+	if not _sensor_left_panel.visible:
+		return
 	var heat := _percent(snapshot.get("heat", snapshot.get("heat_ratio", 0.0)))
 	var integrity := _integrity(snapshot)
 	var steer := clampf(float(snapshot.get("steer", 0.0)), -1.0, 1.0)
 	var link_quality := clampi(roundi(integrity * 0.72 + (100.0 - heat) * 0.28), 0, 100)
-	_sensor_left.text = "NODE  // %s\nLINK  // %03d %%\nCORE  // %03d %%" % [_chassis_id.to_upper(), link_quality, roundi(heat)]
-	_sensor_right.text = "VECTOR // %+.2f\nVITESSE // %03d\nCOQUE   // %03d %%" % [steer, mini(roundi(speed), 999), roundi(integrity)]
-	var reticle_state := "LOCK" if speed >= 1.0 else "SYNC"
-	_reticle.text = "◇\n┼\n%s" % reticle_state
+	_sensor_left.text = "LIAISON    %d %%\nCHALEUR   %d %%" % [link_quality, roundi(heat)]
+	_sensor_right.text = "AXE   %+.2f\nCOQUE    %d %%" % [steer, roundi(integrity)]
 
 
 func interface_mode() -> String:
@@ -112,16 +138,16 @@ func _build() -> void:
 	_sensor_header.offset_bottom = 150.0
 	_sensor_layer.add_child(_sensor_header)
 
-	_sensor_left_panel = _diagnostic_panel(Control.PRESET_CENTER_LEFT, Vector2(24.0, -94.0), Vector2(270.0, 94.0))
+	_sensor_left_panel = _diagnostic_panel(Control.PRESET_CENTER_LEFT, Vector2(24.0, -52.0), Vector2(270.0, 52.0))
 	_sensor_layer.add_child(_sensor_left_panel)
-	_sensor_left = _label(SENSOR_COLOR, 15, HORIZONTAL_ALIGNMENT_LEFT)
+	_sensor_left = _label(SENSOR_COLOR, 19, HORIZONTAL_ALIGNMENT_LEFT)
 	_sensor_left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_sensor_left_panel.add_child(_sensor_left)
 	_sensor_left.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 
-	_sensor_right_panel = _diagnostic_panel(Control.PRESET_CENTER_RIGHT, Vector2(-270.0, -94.0), Vector2(-24.0, 94.0))
+	_sensor_right_panel = _diagnostic_panel(Control.PRESET_CENTER_RIGHT, Vector2(-270.0, -52.0), Vector2(-24.0, 52.0))
 	_sensor_layer.add_child(_sensor_right_panel)
-	_sensor_right = _label(SENSOR_COLOR, 15, HORIZONTAL_ALIGNMENT_RIGHT)
+	_sensor_right = _label(SENSOR_COLOR, 19, HORIZONTAL_ALIGNMENT_RIGHT)
 	_sensor_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_sensor_right_panel.add_child(_sensor_right)
 	_sensor_right.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
@@ -165,6 +191,8 @@ func _diagnostic_panel(preset: LayoutPreset, top_left: Vector2, bottom_right: Ve
 	panel.offset_bottom = bottom_right.y
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL_COLOR
+	style.content_margin_left = 18.0
+	style.content_margin_right = 18.0
 	style.border_color = Color(SENSOR_COLOR, 0.46)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(5)
@@ -224,22 +252,28 @@ func _layout() -> void:
 	if window_size.x > 0.0 and window_size.y > 0.0:
 		size.x = minf(size.x, window_size.x)
 		size.y = minf(size.y, window_size.y)
-	var compact := size.x < COMPACT_WIDTH or size.y < COMPACT_HEIGHT
-	_sensor_left_panel.visible = not compact
-	_sensor_right_panel.visible = not compact
+	_compact = size.x < COMPACT_WIDTH or size.y < COMPACT_HEIGHT
+	_sensor_left_panel.visible = not _compact
+	_sensor_right_panel.visible = not _compact
 	_sensor_header.offset_top = 152.0
 	_sensor_header.offset_bottom = _sensor_header.offset_top + 30.0
-	_sensor_header.add_theme_font_size_override(&"font_size", 18 if compact else 15)
+	_sensor_header.add_theme_font_size_override(&"font_size", 18 if _compact else 19)
 	_cockpit_label.offset_top = 152.0
 	_cockpit_label.offset_bottom = _cockpit_label.offset_top + 28.0
-	_cockpit_label.add_theme_font_size_override(&"font_size", 16 if compact else 13)
-	_sensor_footer.visible = not compact
+	_cockpit_label.add_theme_font_size_override(&"font_size", 16 if _compact else 19)
+	_sensor_footer.visible = not _compact
+	_refresh_labels()
+	queue_redraw()
 
 
 func _apply_visibility() -> void:
 	if not _built:
 		return
 	var fps := _camera_mode == "fps"
+	if not fps and not _levels.is_empty():
+		_levels.clear()
+		_refresh_labels()
+		queue_redraw()
 	var sensorium := String(_spec.get("mode", "cockpit")) == "sensorium"
 	visible = fps
 	_cockpit_layer.visible = fps and not sensorium
@@ -257,3 +291,90 @@ func _integrity(snapshot: Dictionary) -> float:
 	var armor := float(snapshot.get("armor", 100.0))
 	var maximum := maxf(float(snapshot.get("max_armor", 100.0)), 0.001)
 	return clampf(armor / maximum * 100.0, 0.0, 100.0)
+
+
+func _refresh_labels() -> void:
+	var active := not _levels.is_empty()
+	# The instrument strip takes the identification line on touch devices.
+	_cockpit_label.visible = not active or not (_touch or _compact)
+	_sensor_header.visible = _cockpit_label.visible
+	_sensor_left_panel.visible = not _compact and not active
+	_sensor_right_panel.visible = _sensor_left_panel.visible
+	_sensor_footer.visible = _sensor_left_panel.visible
+
+
+func _read_modules(value: Variant) -> void:
+	if _controls == null:
+		_controls = get_node_or_null("../MobileTouchControls") as Control
+	var was_touch := _touch
+	_touch = _controls != null and _controls.visible
+	var was_empty := _levels.is_empty()
+	if value is Dictionary and not (value as Dictionary).is_empty():
+		var modules: Dictionary = value
+		_levels.resize(MODULE_CHANNELS.size())
+		for i in MODULE_CHANNELS.size():
+			var reading: float = float(modules.get(MODULE_CHANNELS[i], 0.0))
+			_levels[i] = clampf(reading, 0.0, 1.0) if is_finite(reading) else 0.0
+		_names.resize(MODULE_OPTIONS.size())
+		for i in MODULE_OPTIONS.size():
+			_names[i] = String(SHORT_NAMES.get(modules.get(MODULE_OPTIONS[i], ""), SOCKETS[i]))
+	else:
+		_levels.clear()
+	if was_empty != _levels.is_empty() or was_touch != _touch:
+		_refresh_labels()
+	# Values are smoothed once by the mechanical rig. No flashing or
+	# independent interpolation here, so pause also freezes the instruments.
+	if not _levels.is_empty() or not was_empty:
+		queue_redraw()
+
+
+func _instrument_rect() -> Rect2:
+	var upper := _touch or _compact
+	var width := minf(1080.0 if _compact else 832.0, size.x * (0.56 if size.x > size.y else 0.89))
+	var height := minf(width * 0.106, size.y * 0.085)
+	var y := size.y - height - size.y * 0.024
+	if upper:
+		y = clampf(size.y * 0.124, 66.0, 142.0)
+		if size.x <= size.y:
+			y = minf(114.0, size.y * 0.126)
+	return Rect2(0.5 * (size.x - width), y, width, height)
+
+
+func _draw() -> void:
+	if _levels.is_empty() or _camera_mode != "fps":
+		return
+	var box := _instrument_rect()
+	var h := box.size.y
+	var w := box.size.x
+	var hue := SENSOR_COLOR if _sensor_layer.visible else COCKPIT_COLOR
+	var font := get_theme_default_font()
+	draw_set_transform(box.position)
+	var bevel := h * 0.35
+	var shell := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w - bevel, h), Vector2(bevel, h)])
+	draw_colored_polygon(shell, Color("051321f2"))
+	draw_line(Vector2.ZERO, Vector2(w, 0), Color(hue, 0.90), 2)
+	var inset := h * 0.46
+	var cell := (w - 2.0 * inset) / 5.0
+	var text_size := maxi(10, roundi(minf(h * 0.35, cell * (0.18 if _compact else 0.128))))
+	for i in 5:
+		var x := inset + cell * i
+		var lateral := i == 0 or i == 4
+		var tint: Color = hue if lateral else SOCKET_COLORS[i - 1]
+		var label: String
+		if lateral:
+			var side := "G" if i == 0 else "D"
+			var hit := _levels[5 if i == 0 else 6] > 0.04
+			if hit:
+				tint = HIT_COLOR
+			label = "CHOC " + side if hit else "%s  %d %%" % [side, roundi(_levels[i] * 100.0)]
+		else:
+			label = _names[i - 1] if not _compact else COMPACT_SOCKET_NAMES[i - 1]
+		draw_string(font, Vector2(x, h * 0.48), label, HORIZONTAL_ALIGNMENT_CENTER, cell, text_size, tint)
+		var bar := Rect2(x + cell * 0.08, h * 0.64, cell * 0.84, h * 0.125)
+		draw_rect(bar, Color(tint, 0.19))
+		if i == 0:
+			bar.position.x += bar.size.x * (1.0 - _levels[i])
+		bar.size.x *= _levels[i]
+		draw_rect(bar, tint)
+		if i > 0:
+			draw_line(Vector2(x, h * 0.20), Vector2(x, h * 0.80), Color(hue, 0.20), 1.0)

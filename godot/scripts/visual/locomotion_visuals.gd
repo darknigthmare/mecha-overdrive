@@ -19,6 +19,7 @@ const RACE_TRIANGLE_BUDGET := 50000
 const HERO_TRIANGLE_BUDGET := 70000
 const RACE_MESH_BUDGET := 140
 const HERO_MESH_BUDGET := 200
+const PodDynamics := preload("res://scripts/mecha/pod_dynamics.gd")
 const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 
 
@@ -299,22 +300,48 @@ static func _mono_gyro(holder: Node3D, anchors: Dictionary, dimensions: Vector3,
 static func _hover_skids(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var x := float(anchors.x) * 0.82
 	var z := float(anchors.z)
-	var y := float(anchors.y)
+	var y := maxf(0.54, float(anchors.y))
 	for side: float in [-1.0, 1.0]:
 		var skid := _motion_holder(holder, "HoverSkid_%s" % int(side), Vector3(side * x, y, 0), "mecha_propulsion_pod")
 		skid.set_meta("side", side)
 		skid.set_meta("pod_phase", side * PI * 0.5)
 		_box(skid, Vector3(0.38, 0.18, z * 2.0), Vector3.ZERO, dark)
 		_box(skid, Vector3(0.24, 0.08, z * 1.86), Vector3(0, -0.14, 0), glow)
+		_outlet(skid, Vector3(0, 0.03, z - 0.18), 0.40, 0.29, dark, false)
 		for longitudinal: float in [-0.68, 0.68]:
+			var anchor := Vector3(side * 0.43, _hip_height(anchors.family_id), z * longitudinal * 0.60)
+			_connect(holder, skid, anchor, Vector3(0, 0.20, z * longitudinal), joint, 0.17)
 			_cylinder(skid, 0.22, 0.32, Vector3(0, 0.18, longitudinal * z), primary)
 			_sphere(skid, 0.12, Vector3(0, -0.2, longitudinal * z), glow)
 
 
+static func _connect(holder: Node3D, pod: Node3D, anchor: Vector3, socket: Vector3, material: Material, diameter: float, cable: bool = false) -> void:
+	var link := _cylinder(holder, 0.5, 1.0, Vector3.ZERO, material) if cable else _mesh_node(holder, AeroMesh.build("ram", false), Vector3.ZERO, material)
+	link.name = ("Feed_" if cable else "Rod_") + String(pod.name)
+	link.set_meta("diameter", diameter)
+	link.set_meta("body_anchor", anchor)
+	link.set_meta("pod_anchor", socket)
+	link.set_meta("link_target", pod.name)
+	PodDynamics.pose_link(link, anchor, pod.transform * socket)
+
+
+static func _outlet(pod: Node3D, pivot: Vector3, length: float, diameter: float, heat: Material, hero: bool) -> Node3D:
+	var joint := _motion_holder(pod, "VectorNozzle", pivot, "mecha_vector_nozzle")
+	var shell := _mesh_node(joint, AeroMesh.build("turbine", hero), Vector3(0, 0, length * 0.5), heat)
+	shell.scale = Vector3(diameter * 1.40, diameter * 1.40, length)
+	var burner := _mesh_node(joint, AeroMesh.afterburner(hero), Vector3(0, 0, length + 0.016), MaterialLibrary.light_array(Color("4289b5")))
+	burner.name = "Outlet"
+	burner.set_meta("pod_power", 0.0)
+	burner.scale = Vector3.ONE * diameter
+	burner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	burner.add_to_group("mecha_burner")
+	return joint
+
+
 static func _twin_antigrav(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
-	var x := float(anchors.x) * 1.22
+	var x := float(anchors.x) * 1.22 - 0.07
 	var z := float(anchors.z)
-	var y := float(anchors.y) + 0.72 * dimensions.y
+	var y := maxf(1.13, float(anchors.y) + 0.72 * dimensions.y)
 	var hero := bool(holder.get_meta("hero"))
 	var heat := MaterialLibrary.heat_shield()
 	var enamel := MaterialLibrary.trim()
@@ -329,24 +356,26 @@ static func _twin_antigrav(holder: Node3D, anchors: Dictionary, dimensions: Vect
 		nacelle.scale = Vector3(1.26, 1.26, z * 2.0)
 		var shield := _mesh_node(pod_holder, AeroMesh.build("fairing", hero), Vector3(0, 0.53, -0.18 * z), enamel)
 		shield.scale = Vector3(0.89, 0.32, z * 1.56)
-		var cone := _mesh_node(pod_holder, AeroMesh.build("turbine", hero), Vector3(0, 0, z * 0.92), heat)
-		cone.scale = Vector3(1.07, 1.07, z * 0.53)
+		var nozzle := _outlet(pod_holder, Vector3(0, 0, z * 0.66), z * 0.53, 0.75, heat, hero)
 		var intake := _torus(pod_holder, 0.44, 0.61, Vector3(0, 0, -z), joint, Vector3(PI / 2.0, 0, 0))
 		_rotor(intake, Vector3.UP, 5.4, side, "gyro")
-		_torus(pod_holder, 0.35, 0.41, Vector3(0, 0, z * 1.18), joint, Vector3(PI / 2.0, 0, 0))
+		_torus(nozzle, 0.35, 0.41, Vector3(0, 0, z * 0.52), joint, Vector3(PI / 2.0, 0, 0))
 		_torus(pod_holder, 0.38, 0.44, Vector3(0, 0, -z - 0.04), glow, Vector3(PI / 2.0, 0, 0))
 		_sphere(pod_holder, 0.15, Vector3(0, 0, -z - 0.05), heat)
 		if hero:
 			_mesh_node(intake, AeroMesh.compressor(), Vector3.ZERO, enamel).name = "Compressor"
 			_box(pod_holder, Vector3(0.12, 0.54, z * 0.72), Vector3(side * 0.43, 0.43, z * 0.47), dark, Vector3(-0.15, 0, -side * 0.37))
-		var exhaust := _mesh_node(pod_holder, AeroMesh.afterburner(hero), Vector3(0, 0, z * 1.19), (holder.get_parent() as RacerVisual).engine_lights)
-		exhaust.scale = Vector3.ONE * 0.75
-		exhaust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		exhaust.add_to_group("mecha_glow")
-		exhaust.add_to_group("mecha_burner")
-		var arm := _box(holder, Vector3(x * 0.86, 0.17, 0.23), Vector3(side * x * 0.46, y + 0.28, 0), joint)
-		arm.rotation.z = -side * 0.19
-		_box(holder, Vector3(x * 0.85, 0.085, 0.09), Vector3(side * x * 0.46, y + 0.24, -0.21), glow, Vector3(0, 0, -side * 0.19))
+		# The rear flap is hinged at its leading edge above the vector joint.
+		var brake := _motion_holder(pod_holder, "AirBrake", Vector3(0, 0.52, z * 0.45), "mecha_air_brake")
+		_box(brake, Vector3(0.82, 0.09, z * 0.48), Vector3(0, 0.0, z * 0.24), primary)
+		_box(brake, Vector3(0.68, 0.055, 0.058), Vector3(0, 0.025, z * 0.48), (holder.get_parent() as RacerVisual).tail_lights)
+		var pin := Vector3(side * 0.63, _hip_height(anchors.family_id), 0.18)
+		if anchors.family_id == "tracked":
+			pin = Vector3(side * 1.72, 1.62, 0.18)
+		_connect(holder, pod_holder, pin, Vector3(-side * 0.22, 0.19, z * 0.28), joint, 0.27)
+		_connect(holder, pod_holder, Vector3(side * 0.58, pin.y, -0.62), Vector3(-side * 0.28, 0.12, -z * 0.45), glow, 0.073, true)
+		if hero:
+			_connect(holder, pod_holder, Vector3(side * 0.52, pin.y - 0.04, 0.95), Vector3(-side * 0.20, 0.13, z * 0.70), enamel, 0.14)
 	_box(holder, Vector3(0.32, 0.16, z * 0.92), Vector3(0, y + 0.1, 0), dark)
 
 
@@ -377,6 +406,10 @@ static func _ducted_fans(holder: Node3D, anchors: Dictionary, dimensions: Vector
 			pod.set_meta("side", side)
 			pod.set_meta("pod_phase", side + longitudinal * 0.6)
 			_torus(pod, 0.38, 0.58, Vector3.ZERO, primary)
+			var pin := Vector3(side * 0.55, _hip_height(anchors.family_id), longitudinal * z * 0.60)
+			_connect(holder, pod, pin, Vector3(-side * 0.46, 0, 0), joint, 0.19)
+			if longitudinal > 0.0:
+				_outlet(pod, Vector3(0, 0, 0.41), 0.30, 0.32, dark, false)
 			var rotor := _motion_holder(pod, "FanRotor", Vector3.ZERO, "mecha_locomotion_rotor")
 			rotor.set_meta("rotation_axis", Vector3.UP)
 			rotor.set_meta("rotation_rate", 12.0)

@@ -7,6 +7,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 left_port;
 uniform vec4 right_port;
+uniform vec4 left_axis;  // exhaust direction in local space and delivered thrust
+uniform vec4 right_axis;
 uniform vec4 drive; // throttle, overdrive, lateral deflection, local clock
 uniform vec3 hit; // age, strength, side
 uniform vec3 tint : source_color;
@@ -19,12 +21,13 @@ void vertex() {
 	float k = UV.x;
 	float v = UV.y;
 	vec4 port = side < 0.0 ? left_port : right_port;
-	float power = drive.x;
-	float burn = drive.y;
+	vec4 jet = side < 0.0 ? left_axis : right_axis;
+	float power = jet.w;
+	float burn = drive.y * clamp(power * 1.16, 0.0, 1.0);
 	float phase = drive.w * 13.0 + side * 0.7;
-	float length_z = (0.29 + burn * 2.04) * (0.55 + port.w * 0.61);
+	float length_z = (0.25 + power * 0.25 + burn * 1.85) * (0.55 + port.w * 0.61);
 	float flare = 1.0 + 0.035 * sin(phase);
-	vec3 axis = vec3(-drive.z * k * k * 0.62, 0.07 * k * k, k * length_z * flare);
+	vec3 axis = jet.xyz * (k * length_z * flare) + vec3(-drive.z, 0.1, 0.0) * (k * k * 0.62);
 	vec3 blue = mix(vec3(0.055, 0.35, 1.0), tint, 0.23);
 	vec3 hot = vec3(0.81, 1.0, 1.0);
 	shape = kind;
@@ -46,7 +49,7 @@ void vertex() {
 		vec3 up = INV_VIEW_MATRIX[1].xyz;
 		vec2 offset = vec2(k * 2.0 - 1.0, v);
 		vec3 billboard = transpose(mat3(MODEL_MATRIX)) * (right * offset.x + up * offset.y);
-		VERTEX = port.xyz + vec3(0.,0.,port.w * 0.12) + port.w * billboard * (0.84 + 0.54 * burn);
+		VERTEX = port.xyz + jet.xyz * (port.w * 0.12) + port.w * billboard * (0.84 + 0.54 * burn);
 		light = mix(blue, hot, 0.18) * power * flare * 0.74;
 	} else {
 		// Ballistic sparks on the struck side only. VERTEX stores a static
@@ -81,6 +84,7 @@ static var _meshes: Dictionary = {}
 var _material := ShaderMaterial.new()
 var _left: Node3D
 var _right: Node3D
+var _vectored := false
 var _hit := Vector3.ZERO
 var _hero := false
 var _clock := 0.0
@@ -92,6 +96,7 @@ func install(holder: Node3D, hero: bool, paint: Color) -> void:
 	name = "ExhaustStream"
 	add_to_group("mecha_exhaust")
 	_find_ports(holder)
+	_vectored = _left != null and _right != null and _left.has_meta("pod_power") and _right.has_meta("pod_power")
 	if _compiled == null:
 		_compiled = Shader.new()
 		_compiled.code = SHADER
@@ -108,11 +113,10 @@ func _find_ports(branch: Node) -> void:
 	for child: Node in branch.get_children():
 		if child.is_in_group("mecha_burner"):
 			var burner := child as Node3D
-			var point := _pose(burner)
-			if point.x < 0.0:
-				if _left == null or _port_score(point) > _port_score(_pose(_left)):
+			if _pose(burner).origin.x < 0.0:
+				if _left == null or _port_score(burner) > _port_score(_left):
 					_left = burner
-			elif _right == null or _port_score(point) > _port_score(_pose(_right)):
+			elif _right == null or _port_score(burner) > _port_score(_right):
 				_right = burner
 		elif child.get_child_count() > 0 and not child.is_in_group("mecha_native_locomotion"):
 			_find_ports(child)
@@ -120,18 +124,28 @@ func _find_ports(branch: Node) -> void:
 
 ## Prefer rear-facing exhausts over the larger auxiliary cooling ports
 ## embedded in the middle of some roofs.
-func _port_score(port: Vector4) -> float:
-	return absf(port.x) * 0.35 + port.z * 0.55 + port.w * 1.35
+func _port_score(port: Node3D) -> float:
+	if port.has_meta("pod_power"):
+		return 100.0
+	var pose := _pose(port)
+	return absf(pose.origin.x) * 0.35 + pose.origin.z * 0.55 + pose.basis.x.length() * 1.35
 
 
-func _pose(port: Node3D) -> Vector4:
+func _pose(port: Node3D) -> Transform3D:
 	var local := port.transform
 	var parent := port.get_parent() as Node3D
 	while parent != null and not parent.is_in_group("mecha_animated_racer"):
 		local = parent.transform * local
 		parent = parent.get_parent() as Node3D
-	var p := local.origin
-	return Vector4(p.x, p.y, p.z, local.basis.x.length())
+	return local
+
+
+func _send_port(node: Node3D, side: float, power: float) -> void:
+	var pose := _pose(node) if node != null else Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.35), Vector3(side * 0.88, 1.88, 1.78))
+	var p := pose.origin
+	var axis := pose.basis.z.normalized()
+	_material.set_shader_parameter("left_port" if side < 0 else "right_port", Vector4(p.x, p.y, p.z, pose.basis.x.length()))
+	_material.set_shader_parameter("left_axis" if side < 0 else "right_axis", Vector4(axis.x, axis.y, axis.z, power))
 
 
 func strike(strength: float, side: float) -> void:
@@ -144,7 +158,7 @@ func suspend() -> void:
 	_bend = 0.0
 
 
-func advance(delta: float, speed: float, boost: float, steer: float, brake: float) -> void:
+func advance(delta: float, speed: float, boost: float, steer: float, brake: float, pair: Vector2 = Vector2.ONE) -> void:
 	_clock = fmod(_clock + delta, 200.0)
 	if _hit.y > 0:
 		_hit.x += delta
@@ -152,14 +166,20 @@ func advance(delta: float, speed: float, boost: float, steer: float, brake: floa
 			_hit = Vector3.ZERO
 	var drive := (1.0 - brake) * clampf(boost, 0.0, 1.0)
 	var power := drive + (1.0 - brake) * clampf(speed, 0.0, 1.0) * (0.17 if _hero else 0.0)
-	visible = power > 0.055 or _hit.y > 0
+	var left := power * pair.x
+	var right := power * pair.y
+	if _vectored:
+		var intensity := (1.0 - brake) * lerpf(0.48 if _hero else 0.21, 1.24, boost)
+		left = float(_left.get_meta("pod_power")) * intensity
+		right = float(_right.get_meta("pod_power")) * intensity
+	visible = maxf(left, right) > 0.055 or _hit.y > 0
 	if not visible:
 		return
 	_bend = lerpf(_bend, steer * drive, 1.0 - exp(-delta * 9.0))
 	_material.set_shader_parameter("drive", Vector4(power, drive, _bend, _clock))
 	_material.set_shader_parameter("hit", _hit)
-	_material.set_shader_parameter("left_port", _pose(_left) if _left != null else Vector4(-0.88, 1.88, 1.78, 0.35))
-	_material.set_shader_parameter("right_port", _pose(_right) if _right != null else Vector4(0.88, 1.88, 1.78, 0.35))
+	_send_port(_left, -1.0, left)
+	_send_port(_right, 1.0, right)
 
 
 static func _geometry(hero: bool) -> ArrayMesh:

@@ -188,19 +188,19 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"race_pause"):
-		_paused = not _paused
+		_on_hud_pause(not _paused)
 		if _hud != null and _hud.has_method(&"show_pause"):
 			_hud.call(&"show_pause", _paused)
 		get_viewport().set_input_as_handled()
 	elif _paused and event.is_action_pressed(&"ui_cancel"):
-		_paused = false
+		_on_hud_pause(false)
 		if _hud != null and _hud.has_method(&"show_pause"):
 			_hud.call(&"show_pause", false)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"race_camera") and not _paused:
 		switch_camera_view()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"race_reset") and _running and _player != null:
+	elif event.is_action_pressed(&"race_reset") and _running and not _paused and _player != null:
 		_try_reset_player()
 		get_viewport().set_input_as_handled()
 
@@ -1253,6 +1253,11 @@ func _build_feedback() -> void:
 
 func _on_hud_pause(paused: bool) -> void:
 	_paused = paused
+	# Visuals run on the display clock while the race uses fixed physics.
+	for visual: RacerVisual in _visuals.values():
+		visual.set_process(not paused)
+	if _echo != null and _echo.visual != null:
+		_echo.visual.set_process(not paused)
 	if paused:
 		_release_mobile_controls()
 
@@ -1275,11 +1280,9 @@ func _on_mobile_action_triggered(action: StringName) -> void:
 			if _running and not _paused:
 				_try_reset_player()
 		&"race_pause":
-			_paused = not _paused
+			_on_hud_pause(not _paused)
 			if _hud != null:
 				_hud.show_pause(_paused)
-			if _paused:
-				_release_mobile_controls()
 
 
 func _try_reset_player() -> bool:
@@ -1327,6 +1330,7 @@ func _update_racer_visuals(_delta: float) -> void:
 		var lane := float(state.get("lane", 0.0))
 		visual.transform = TrackFactoryType.sample_pose(_track, distance, lane)
 		visual.visible = not bool(state.get("eliminated", false))
+		visual.set_module_inputs(float(state.throttle), float(state.heat), bool(state.drifting), float(state.shield_time), float(state.emp_time))
 		visual.set_motion(float(state.get("speed_ratio", 0.0)), float(state.get("steer", 0.0)), bool(state.get("boosting", false)), 1.0 - float(state.get("armor_ratio", 1.0)), float(state.get("brake", 0.0)))
 
 
@@ -1427,6 +1431,9 @@ func _update_feedback() -> void:
 		hud_snapshot["mode"] = String(_config.get("mode", "quick"))
 		hud_snapshot["next_elimination"] = maxf(0.0, _next_elimination - _elapsed)
 		hud_snapshot["camera_view"] = _camera_mode
+		if _camera_mode == "fps" and _visuals.has("player"):
+			hud_snapshot["modules"] = _visuals["player"].module_telemetry()
+			CockpitVisuals.drive_instruments(_visuals["player"], hud_snapshot["modules"])
 		if _echo != null:
 			if not _finished:
 				_echo.draw_ghost(_track, _visuals["player"].position)

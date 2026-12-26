@@ -3,6 +3,14 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.11.0] — 2026-12-26
+
+- Animation indépendante des 18 pièces de préparation sur les trois emplacements. Les chocs, la chaleur, le braquage, le freinage, le boost, le bouclier et les IEM modulent leurs mouvements.
+- Suspensions, biellettes, tuyères et jets des nacelles gauche et droite pilotés séparément. Les impacts provoquent un recul et une baisse de régime visuelle sur le côté touché.
+- Nouveau banc dans le hangar avec dix commandes, cycle automatique, inspection de chaque emplacement et cinq mesures en direct.
+- Indicateurs de charge et de poussée dans les sept habitacles et les trois vues autonomes. La pause fige les articulations. Les règles de course et le format des sauvegardes sont conservés.
+- Deux suites Godot supplémentaires, captures et [revue illustrée](docs/audits/2.11.0.md).
+
 ## [2.10.0] — 2026-12-26
 
 - Contre-la-montre avec trois secteurs par tour, référence personnelle locale et fantôme facultatif. Les anciens chronos restent consultables dans la carrière.

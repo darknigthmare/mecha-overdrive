@@ -138,7 +138,7 @@ func _run_tests() -> void:
 	await process_frame
 	await _test_drawers()
 	if _failures.is_empty():
-		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, exclusive drawers, purchase guard, draft restore, live modules, 4 animated textured pit crew actors)")
+		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, exclusive drawers, purchase guard, draft restore, live modules, test bench, 4 animated textured pit crew actors)")
 		quit(0)
 		return
 	for failure: String in _failures:
@@ -174,6 +174,8 @@ func _test_drawers() -> void:
 	garage.drive_mount.select((garage.drive_mount.selected + 1) % garage.drive_mount.item_count)
 	garage._drive_changed(garage.drive_mount.selected)
 	_expect(garage._is_draft_dirty(), "la sélection par montage doit préparer une modification")
+	_test_bench(garage)
+	garage.open_drawer("drive")
 	garage.open_details()
 	_expect(garage._detail_open and not garage.drive_family.is_visible_in_tree(), "la fiche remplace la sélection")
 	garage._back()
@@ -201,6 +203,65 @@ func _test_drawers() -> void:
 	_expect(not garage.drawer.visible and root.gui_get_focus_owner() == garage.get_node("%PaintTab"), "le retour doit retrouver la tuile d’origine")
 	garage.queue_free()
 	await process_frame
+
+
+func _test_bench(garage: GarageScreen) -> void:
+	var preview := garage.garage_preview as GaragePreview
+	var draft := garage._drafts.duplicate(true)
+	var loadout := garage._draft_loadout.duplicate(true)
+	var visual := preview.current_visual()
+	var bench := garage.bench
+	var reduced := preview.reduced_motion
+	preview.rotate(0.38)
+	preview.zoom(0.12)
+	var yaw := preview._turntable.rotation.y
+	var zoom := preview._zoom_factor
+	var camera_distance := preview._base_camera_distance
+	garage.open_drawer("modules")
+	garage._inspect_slot("utility")
+	garage.open_drawer("bench")
+	_expect(bench._parts.selected == 3 and preview._bench_rack.is_in_group("mecha_module_utility"), "le banc doit cibler la pièce sélectionnée")
+	_expect(not garage.apply_button.is_visible_in_tree() and not garage.details_button.is_visible_in_tree(), "aucun achat depuis le banc")
+	for i in bench.SLOTS.size():
+		bench._parts.item_selected.emit(i + 1)
+		_expect(preview._bench_rack.is_in_group("mecha_module_" + String(bench.SLOTS[i])), "chaque module est inspectable")
+	bench._parts.item_selected.emit(0)
+	_expect(preview._bench_rack == null, "retour à la vue complète")
+	(bench.get_node("Controls/Cycle") as Button).pressed.emit()
+	bench._process(1.2)
+	_expect(visual.speed_ratio > 0.7, "le cycle démarre par une accélération")
+	for expected: int in [0, 2, 3, 1, 4, 5, 6, 7, 8, 9]:
+		bench._process(bench.DURATION)
+		_expect(bench._command == expected, "ordre des essais et répétition")
+	(bench.get_node("Controls/Test2") as Button).pressed.emit()
+	_expect(visual.steering < 0 and bench._sequence == -1, "commande manuelle prioritaire")
+	bench._select(1)
+	_expect(visual._brake_input > 0.9 and not visual.boosting, "freinage indépendant")
+	bench._process(1.2)
+	_expect(visual.speed_ratio < 0.1, "décélération effective")
+	preview.set_reduced_motion(true)
+	bench._select(7)
+	bench._process(1.3)
+	_expect(bench._command == -1 and visual.reduced_motion, "fin du choc en mouvement réduit")
+	preview.set_reduced_motion(reduced)
+	bench._select(0)
+	(bench.get_node("Controls/Stop") as Button).pressed.emit()
+	_expect(not visual.boosting and is_zero_approx(visual.steering), "arrêt du banc")
+	bench._select(0)
+	garage.close_drawer()
+	_expect(not visual.boosting and not bench.is_processing() and preview.pit_crew().visible, "fermeture du banc")
+	_expect(is_equal_approx(preview._turntable.rotation.y, yaw) and is_equal_approx(preview._zoom_factor, zoom), "retour au cadrage précédent")
+	_expect(preview.current_visual() == visual and garage._drafts == draft and garage._draft_loadout == loadout, "une seule machine et brouillon inchangé")
+	garage.open_drawer("bench")
+	bench._select(0)
+	bench._inspect(1)
+	for step in 18:
+		visual._process(0.04)
+		bench._process(0.04)
+	_expect(bench._gauges[0].value > 30, "activité du noyau à pleine poussée")
+	garage.open_drawer("drive")
+	_expect(not visual.boosting and not bench.is_processing(), "changer de tiroir interrompt les essais")
+	_expect(is_equal_approx(preview._base_camera_distance, camera_distance), "le module déployé ne modifie pas le cadrage d’origine")
 
 
 func _expect(condition: bool, message: String) -> void:

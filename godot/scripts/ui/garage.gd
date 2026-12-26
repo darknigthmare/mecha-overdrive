@@ -5,6 +5,7 @@ signal back_requested
 
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
 const Instruments := preload("res://scripts/ui/garage_instruments.gd")
+const GarageBench := preload("res://scripts/ui/garage_bench.gd")
 const STAT_IDS: Array[String] = ["speed", "acceleration", "handling", "armor", "stability", "reactor"]
 const PRESETS: Dictionary = {
 	"balanced": {"core": "core_balanced", "mobility": "mobility_vector", "utility": "utility_coolant"},
@@ -80,8 +81,9 @@ var _syncing := false
 
 const DRAWERS := {
 	"fleet": "Flotte", "drive": "Locomotion", "modules": "Modules", "paint": "Peinture",
-	"upgrades": "Évolutions", "specs": "Fiche", "camera": "Caméra",
+	"upgrades": "Évolutions", "specs": "Fiche", "camera": "Caméra", "bench": "Banc d’essai",
 }
+@onready var bench: GarageBench = %Bench
 @onready var drawer: PanelContainer = %Drawer
 @onready var pages: VBoxContainer = %Pages
 @onready var actions: GridContainer = %Actions
@@ -187,7 +189,8 @@ func _layout() -> void:
 			button.add_theme_constant_override(&"h_separation", roundi(11 * ratio))
 		if button is OptionButton:
 			(button as OptionButton).get_popup().max_size = Vector2i(int(size.x * 0.9), int(size.y * 0.65))
-	actions.columns = 4 if narrow else 7
+	actions.columns = 4 if narrow else DRAWERS.size()
+	bench.fit_controls(compact)
 	for choice: Button in [confirm.get_cancel_button(), confirm.get_ok_button()]:
 		choice.custom_minimum_size = Vector2(180.0 * unit, height)
 	var bar_height := maxf(height, 82.0 * unit) + 36.0
@@ -242,11 +245,16 @@ func _toggle_drawer(key: String) -> void:
 func open_drawer(key: String) -> void:
 	if not DRAWERS.has(key):
 		return
+	var last_page := _drawer_id
+	if last_page == "bench":
+		bench.stop()
 	_drawer_id = key
 	_detail_open = false
 	_show_page(key)
 	drawer.show()
 	_layout()
+	if key == "bench":
+		bench.start(garage_preview as GaragePreview, _focused_slot if last_page == "modules" else "")
 	_configure_focus()
 	if _drawer_transition != null:
 		_drawer_transition.kill()
@@ -259,7 +267,7 @@ func open_drawer(key: String) -> void:
 
 
 func _show_page(key: String) -> void:
-	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet"]
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench"]
 	if key == "fleet":
 		_refresh_roster()
 		chassis_list.call_deferred("ensure_current_is_visible")
@@ -267,7 +275,7 @@ func _show_page(key: String) -> void:
 		(page as Control).visible = page.name == StringName(key.capitalize())
 	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS[_drawer_id])
 	(%CloseDrawer as Button).text = "Retour" if _detail_open else "Fermer"
-	details_button.visible = not _detail_open and key not in ["camera", "upgrades"]
+	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench"]
 	details_button.text = "Fiche technique" if key != "specs" else "Montage et constructeur"
 	for name_id: String in DRAWERS:
 		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
@@ -278,7 +286,7 @@ func _show_page(key: String) -> void:
 
 
 func open_details() -> void:
-	if not drawer.visible or _detail_open:
+	if not drawer.visible or _detail_open or _drawer_id == "bench":
 		return
 	_before_details = get_viewport().gui_get_focus_owner()
 	_detail_open = true
@@ -303,6 +311,8 @@ func open_details() -> void:
 func close_drawer() -> void:
 	if _drawer_id.is_empty():
 		return
+	if _drawer_id == "bench":
+		bench.stop()
 	var previous := actions.get_node(_drawer_id.capitalize() + "Tab") as Button
 	_drawer_id = ""
 	_detail_open = false
@@ -773,7 +783,11 @@ func _apply_preset(preset_id: String) -> void:
 
 
 func _refresh_configuration() -> void:
+	if _drawer_id == "bench":
+		bench.stop()
 	_update_preview()
+	if _drawer_id == "bench":
+		bench.start(garage_preview as GaragePreview, "")
 	_refresh_stats()
 	_refresh_locomotion_detail()
 	_refresh_module_detail()
@@ -786,7 +800,7 @@ func _refresh_configuration() -> void:
 	var configuration := LocomotionCatalog.get_configuration(_draft_locomotion_id)
 	_select_module_value(drive_family, String(configuration.get("drive_id", "")))
 	_select_module_value(drive_mount, String(configuration.get("mount_id", "")))
-	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet"]
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench"]
 	selected_badge.text = "NON ENREGISTRÉ" if _is_draft_dirty() else ("ACTIF" if select_button.disabled else "APERÇU")
 	selected_badge.theme_type_variation = &"MetricLabel" if _is_draft_dirty() or select_button.disabled else &"MutedLabel"
 	if _detail_open:

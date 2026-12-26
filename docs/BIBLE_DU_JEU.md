@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.10.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail 2.11.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -168,6 +168,22 @@ Chaque technologie existe en **Compact**, **Équilibré**, **Voie large**, **End
 | Utilitaire | Boucle Cryo, Plaques Aegis, Scanner Apex | Liaison Stratège, Éperon Inertiel, Dissipateur de Phase |
 
 **Lecture du garage.** Le premier niveau laisse le mécha en pied avec son identité et le solde. Un tiroir donne accès aux pièces d’une famille. Le détail explique la provenance, le coût et les écarts de statistiques. La prévisualisation modifie la vraie machine de course. Un brouillon doit pouvoir être annulé. En cas d’échec de sauvegarde, le profil précédent redevient la référence avant toute notification.
+
+### Dans le hangar, du banc à la piste
+
+Le pilote du Pod Aether Lance P2 peut observer un décalage entre les deux nacelles avant même de quitter la grille. Sélectionner **Hangar → Essais**, puis **Dérive G**. La nacelle extérieure prend le relais. Avec **Choc D**, la nacelle droite cède sur sa suspension et retrouve son régime. Observer les tuyères et les valeurs de poussée, puis répéter en regardant le montage de près. En course, ces réactions suivent les commandes, les impacts et les états de la machine.
+
+Le banc propose **Gaz, Boost, Freinage, Dérive G, Dérive D, Chaleur, Bouclier, Choc G, Choc D et IEM**. Le cycle automatique passe 2,4 secondes sur chaque essai. Arrêt permet de revenir au repos. Le sélecteur soulève une pièce pour l’inspecter. Les trois jauges indiquent l’activité du noyau, de la mobilité et de l’utilitaire. Les deux valeurs de poussée sont normalisées. Un essai ne consomme ni crédits ni objet.
+
+| Famille | Réaction observable sur les six pièces |
+|---|---|
+| Noyau | Les cellules Synchrone et Overdrive coulissent avec deux amplitudes différentes. Les volets du Bastion protègent le centre. Le Relais Tactique suit la direction. Le Condensateur Ruche alterne ses pistons et le Réseau de Phase incline ses anneaux. |
+| Mobilité | Les Servos Vectoriels braquent les tuyères, les Articulations Sprint font coulisser les injecteurs et les Appuis Adaptatifs absorbent les chocs. Le Rail Gyrovectoriel compense le dérapage. Les vérins du Train Multi-appuis alternent leur course et les Patins de Phase prennent de l’angle. |
+| Utilitaire | La Boucle Cryo écarte ses ailettes sous la chaleur. Les Plaques Aegis se déploient au bouclier. Le Scanner Apex balaie la trajectoire, la Liaison Stratège oriente ses antennes et l’Éperon Inertiel recule au choc. L’iris du Dissipateur de Phase s’ouvre à chaud. |
+
+Les montages à double nacelle, turbines carénées ou patins de sustentation ajoutent une suspension et un régime par côté. Le cockpit ou le sensorium reprend les cinq mesures et indique le côté touché. Chaque machine anime ses propres pièces. Le réglage de mouvement réduit conserve les indicateurs. Ces mesures décrivent l’animation et sa réponse aux événements de course. Les collisions, le chronométrage et les statistiques d’équipement restent régis par la simulation de course.
+
+**Piste de conception à essayer en épreuve spéciale.** Après un choc, laisser au pilote le choix entre soulager les gaz pour refroidir le moteur touché ou dépenser du boost pour compenser une perte de poussée. Mesurer le temps de reprise à gauche et à droite et la possibilité de remonter avant de modifier les Coupes homologuées.
 
 **Deux essais à comparer.** À Fonderie Néon, essayer d’abord le Raptor d’usine, puis les chenilles et un Cœur Bastion. Comparer les contacts traversés et le temps de relance. À Couronne Tempête, comparer le Cycle gyroscopique et les roues en gardant les mêmes modules. Relever le pic de chaleur après deux dérives. Ces protocoles visent à vérifier que les différences perçues correspondent aux statistiques.
 

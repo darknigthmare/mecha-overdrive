@@ -1,6 +1,16 @@
-# Rapport QA — MECHA OVERDRIVE 2.10.0
+# Rapport QA — MECHA OVERDRIVE 2.11.0
 
 ## Qualification locale du 26 décembre 2026
+
+[Revue et 13 captures](audits/2.11.0.md) · [Tableau par version](progression.html) · [Manifeste Web](../godot3d/build.json)
+
+- Godot 4.7.2, 21 suites réussies. Les quatre refus d’écriture attendus du test de progression narrative vérifient le retour à l’état antérieur. Les deux nouvelles suites vérifient les [modules](../godot/tests/module_dynamics_test.gd) et les [nacelles](../godot/tests/pod_dynamics_test.gd). Le test de course laisse passer la première image avant de libérer la scène afin que la lecture audio différée soit correctement arrêtée.
+- Les 18 pièces ont été testées sur les deux niveaux de détail. Vérification des animations, de la séparation des matériaux, de la charge unilatérale, du déploiement au banc, de l’arrêt en pause et de la vue interne. Les 500 montages locomoteurs ont été contrôlés pour le joueur et les 500 pour les rivaux avec l’option `--all-mounts`.
+- Export Godot WebGL 2, paquet de 19 346 512 octets. `npm run qa` réussi, dont 12 tests moteur et 21 contrôles d’intégration de l’édition Canvas historique, ainsi que la validation du projet 3D. `npm run progress` réussi. Les 54 critères et le filtre des cinq objectifs concernés ont été contrôlés dans Chrome. Aucun débordement horizontal constaté aux largeurs 320, 390, 844 et 1 280 px.
+- Chrome local à 1 280 × 720 et 844 × 390 en mode tactile simulé. Course rapide sur Faille Écarlate, cockpit sous boost, pause, rechargement, banc sur Raptor R2, gros plan du Noyau Synchrone. La Coupe du Pod vectoriel a été retrouvée après rechargement, puis la première manche relancée sur la grille. Aucune erreur de script ni de page relevée.
+- Limites observées dans cet environnement de test avec rendu logiciel autorisé. Un intervalle de 10,54 s entre trames au premier départ. Aucun appareil mobile physique testé. Ces résultats portent sur l’export local et ne confirment pas la mise en ligne.
+
+## 2.10.0 · Qualification locale du 26 décembre 2026
 
 [Revue et 32 captures](audits/2.10.0.md) · [Progression par version](progression.html) · [Manifeste Web](../godot3d/build.json)
 

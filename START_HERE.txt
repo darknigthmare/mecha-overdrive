@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.10.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.11.0
 =====================================
 
 JOUER
@@ -25,11 +25,17 @@ réglages. Le fantôme de votre record apparaît automatiquement. Le signe
 moins indique votre avance au dernier secteur. Le fantôme peut être masqué
 sur l’écran de départ. Conservez le même profil de navigateur.
 
+BANC D’ESSAI
+Dans Hangar, ouvrez Essais et choisissez une pièce ou la vue d’ensemble.
+Lancez le cycle ou simulez une dérive, un choc, une impulsion ou une chauffe.
+Les jauges affichent la réponse des mécanismes. Arrêt interrompt l’essai.
+En piste, la touche V permet de les surveiller depuis l’habitacle.
+
 DÉVELOPPEMENT ET SUIVI
 - Importer godot/project.godot dans Godot 4.7.2 puis lancer le projet avec F5.
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.10.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.11.0.md présente la revue des écrans et les limites observées.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

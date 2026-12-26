@@ -68,7 +68,7 @@ footer{padding-bottom:42px}
 </style>
 </head>
 <body>
-<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="audits/assets/2.10.0-after/07-hangar.jpg">Voir le hangar</a></nav></header>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="audits/assets/2.11.0-after/01-banc.jpg">Voir le banc</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
@@ -86,7 +86,7 @@ footer{padding-bottom:42px}
 </div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
-<p class="note"><strong>2.10.0 · Contre-la-montre</strong> &nbsp; Fantôme personnel, trois secteurs par tour et records par règlement. <button id="recent">Voir les changements depuis la 2.9</button></p>
+<p class="note"><strong>2.11.0 · Pièces articulées</strong> &nbsp; 18 modules, dix essais et cinq mesures en direct. Les cinq objectifs concernés étaient déjà acquis. <button id="recent">Voir les pièces et les essais</button></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
@@ -166,7 +166,7 @@ function refresh() {
   })
   $('title').textContent=domain||'Tous les objectifs'
   $('filters').replaceChildren()
-  for (const type of ['Tous',...states,'Évolution']) {
+  for (const type of ['Tous',...states,'Évolution','Modules']) {
     const button=node('button',$('filters'),type)
     button.dataset.state=type
     button.setAttribute('aria-pressed',String(mode===type))
@@ -175,7 +175,9 @@ function refresh() {
   $('list').replaceChildren()
   for (const row of rows) {
     if(domain && row.title!==domain) continue
-    if(mode==='Évolution' ? row[key]===row[reference] : mode!=='Tous' && mode!==row[key]) continue
+    if(mode==='Modules' && !['C03','C05','E04','F02','F03'].includes(row.id)) continue
+    if(mode==='Évolution' && row[key]===row[reference]) continue
+    if(states.includes(mode) && mode!==row[key]) continue
     if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
     const line=node('div',$('list'),'','row')
     node('span',line,row.id,'code')
@@ -197,10 +199,10 @@ $('query').oninput=refresh
 $('version').onchange=refresh
 $('baseline').onchange=refresh
 $('recent').onclick=()=>{
-  $('version').value='2.10'
-  $('baseline').value='2.9'
+  $('version').value='2.11'
+  $('baseline').value='2.10'
   domain=''
-  mode='Évolution'
+  mode='Modules'
   $('query').value=''
   refresh()
   $('detail').scrollIntoView()

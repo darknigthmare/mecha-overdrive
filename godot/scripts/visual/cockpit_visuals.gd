@@ -7,6 +7,7 @@ extends RefCounted
 
 const HERO_INTERIOR_MESH_LIMIT := 24
 const HERO_INTERIOR_TRIANGLE_LIMIT := 3500
+const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 const SPHERE_SEGMENTS := 16
 const SPHERE_RINGS := 8
 
@@ -50,8 +51,10 @@ static func install(
 		root.set_meta("cockpit_interior_budget_ok", true)
 		return
 	var eye_offset: Vector3 = spec.get("eye_offset", Vector3(0.0, 0.0, -1.12))
-	var instrument_glow := _instrument_glow(glow)
-	var holder := _build_crewed_interior(root, cockpit_offset, eye_offset, profile, cockpit, dark, instrument_glow)
+	var holder := _build_crewed_interior(root, cockpit_offset, eye_offset, profile, dark, glow)
+	# Keep the aperture consistent across the seven authored lens angles.
+	var cone := tan(deg_to_rad(float(spec.get("fov", 79.0)) * 0.5))
+	holder.scale = Vector3(cone, cone, 1.0)
 	var mesh_count := _mesh_count(holder)
 	var triangle_count := _triangle_count(holder)
 	holder.set_meta("mesh_count", mesh_count)
@@ -61,6 +64,24 @@ static func install(
 	root.set_meta("cockpit_interior_mesh_count", mesh_count)
 	root.set_meta("cockpit_interior_triangle_count", triangle_count)
 	root.set_meta("cockpit_interior_budget_ok", mesh_count <= HERO_INTERIOR_MESH_LIMIT and triangle_count <= HERO_INTERIOR_TRIANGLE_LIMIT)
+
+
+## Lamps share the same sampled values as the HUD. Only the player's
+## interior owns these five materials. Leave the external lighting alone.
+static func drive_instruments(root: RacerVisual, modules: Dictionary) -> void:
+	if not root.first_person or not root.has_meta("cockpit_lamps"):
+		return
+	var lamps: Array = root.get_meta("cockpit_lamps")
+	for i in 2:
+		var thrust := clampf(float(modules.get("left" if i == 0 else "right", 0.0)), 0.0, 1.0)
+		var hit := float(modules.get("hit_left" if i == 0 else "hit_right", 0.0))
+		var guide := lamps[i * 2] as StandardMaterial3D
+		var display := lamps[i * 2 + 1] as StandardMaterial3D
+		guide.emission = Color("ff713a") if hit > 0.04 else Color("58deff")
+		guide.emission_energy_multiplier = 0.08 + thrust * 0.97 if hit <= 0.04 else 1.2
+		display.emission_energy_multiplier = 0.08 + clampf(float(modules.get("mobility" if i == 0 else "utility", 0.0)), 0.0, 1.0)
+	var overhead := lamps[4] as StandardMaterial3D
+	overhead.emission_energy_multiplier = 0.08 + clampf(float(modules.get("core", 0.0)), 0.0, 1.0)
 
 
 static func _build_crewed_shell(
@@ -101,11 +122,11 @@ static func _build_sensor_array(root: Node3D, origin: Vector3, profile: String, 
 		band.add_to_group("mecha_sensor_array")
 
 
-static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Vector3, profile: String, cockpit: Material, dark: Material, glow: Material) -> Node3D:
+static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Vector3, profile: String, dark: Material, glow: Material) -> Node3D:
 	var dimensions := _profile_dimensions(profile)
 	var width := float(dimensions.get("width", 1.55))
 	var height := float(dimensions.get("height", 0.78))
-	var dashboard_y := float(dimensions.get("dashboard_y", -0.58)) - 0.16
+	var dashboard_y := float(dimensions.get("dashboard_y", -0.58)) - 0.35
 	var holder := Node3D.new()
 	holder.name = "FPSInteriorRoot"
 	holder.position = origin + eye_offset
@@ -115,26 +136,59 @@ static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Ve
 	holder.visible = false
 	root.add_child(holder)
 
-	_interior_box(holder, "CockpitDashboard", Vector3(width * 1.02, 0.12, 0.34), Vector3(0.0, dashboard_y, -1.10), dark)
-	var center_display := _interior_box(holder, "CockpitDisplay", Vector3(width * 0.44, 0.045, 0.22), Vector3(0.0, dashboard_y + 0.15, -1.16), glow)
-	center_display.add_to_group("mecha_cockpit_instrument")
+	# One continuous shell around the windscreen. The supports share end
+	# points so banking the machine cannot open gaps between the uprights.
+	var trim := MaterialLibrary.cockpit(Color("96aabc"))
+	var seam := MaterialLibrary.trim()
+	var lamps: Array[StandardMaterial3D] = []
+	var top := 0.85 + (height - 0.74) * 0.44
+	var crown := 0.73 + width * 0.12
+	var post := 0.99 + width * 0.19
+	var base := post - 0.11
+	_interior_plate(holder, "CockpitTopFrame", Vector3(crown * 2.25, 0.17, 0.18), Vector3(0, top, -1), dark)
+	_interior_plate(holder, "CockpitOverheadStatus", Vector3(crown * 1.7, 0.046, 0.048), Vector3(0, top - 0.041, -0.914), trim)
+	_interior_plate(holder, "CockpitDashboard", Vector3(3.88, 0.33, 0.58), Vector3(0, dashboard_y, -0.88), dark)
+	_interior_plate(holder, "CockpitDisplay", Vector3(1.40, 0.26, 0.23), Vector3(0, dashboard_y + 0.077, -0.99), trim)
+	_interior_plate(holder, "CockpitScreen", Vector3(1.32, 0.22, 0.054), Vector3(0, dashboard_y + 0.078, -0.873), dark)
 	for side: float in [-1.0, 1.0]:
-		var side_name := "Left" if side < 0.0 else "Right"
-		var frame_x := side * width * 0.55
-		_interior_box(holder, "CockpitFrame%s" % side_name, Vector3(0.075, height * 1.08, 0.12), Vector3(frame_x, 0.01, -1.02), dark)
-		var light_rail := _interior_box(holder, "CockpitStatusRail%s" % side_name, Vector3(0.022, height * 0.68, 0.025), Vector3(frame_x - side * 0.055, 0.00, -1.10), glow)
-		light_rail.add_to_group("mecha_cockpit_instrument")
-		var mfd := _interior_box(holder, "CockpitMFD%s" % side_name, Vector3(width * 0.28, 0.040, 0.20), Vector3(side * width * 0.34, dashboard_y + 0.16, -1.15), glow)
-		mfd.rotation.y = side * -0.10
-		mfd.add_to_group("mecha_cockpit_instrument")
-		_interior_box(holder, "CockpitHarness%s" % side_name, Vector3(0.13, 0.40, 0.42), Vector3(side * width * 0.55, -0.67, -0.22), dark)
-	_interior_box(holder, "CockpitTopFrame", Vector3(width * 1.22, 0.075 if profile != "armored_core" else 0.12, 0.12), Vector3(0.0, height * 0.72, -1.02), dark)
-	var overhead := _interior_box(holder, "CockpitOverheadStatus", Vector3(width * 0.42, 0.022, 0.025), Vector3(0.0, height * 0.64, -1.11), glow)
-	overhead.add_to_group("mecha_cockpit_instrument")
-	_interior_box(holder, "CockpitYoke", Vector3(width * 0.52, 0.09, 0.11), Vector3(0.0, dashboard_y - 0.10, -0.52), dark)
-	for side: float in [-1.0, 1.0]:
-		_interior_box(holder, "CockpitYokeStrutLeft" if side < 0.0 else "CockpitYokeStrutRight", Vector3(0.075, 0.34, 0.075), Vector3(side * width * 0.22, dashboard_y - 0.26, -0.43), dark)
+		var suffix := "Left" if side < 0.0 else "Right"
+		var apex := Vector3(side * crown, top, -1.0)
+		var elbow := Vector3(side * post, top - 0.25, -1.0)
+		var foot := Vector3(side * base, dashboard_y + 0.06, -1.0)
+		var support_width := 0.105 if profile == "armored_core" else 0.077
+		_brace(holder, "CockpitShoulder" + suffix, apex, elbow, 0.126, 0.15, dark)
+		_brace(holder, "CockpitFrame" + suffix, elbow, foot, support_width, 0.115, dark)
+		_brace(holder, "CockpitBezel" + suffix, elbow, foot, 0.024, 0.022, trim).position.z += 0.056
+		var rail := _lamp(lamps, glow, Color("58deff"))
+		var strip := _brace(holder, "CockpitStatusRail" + suffix, elbow.lerp(foot, 0.13), elbow.lerp(foot, 0.40), 0.012, 0.012, rail)
+		strip.position.z += 0.073
+		strip.add_to_group("mecha_cockpit_instrument")
+		_interior_plate(holder, "CockpitLatch" + suffix, Vector3(0.115, 0.064, 0.14), elbow.lerp(foot, 0.095), seam)
+		_interior_plate(holder, "CockpitMFD" + suffix, Vector3(0.70, 0.19, 0.25), Vector3(side * 0.934, dashboard_y + 0.14, -0.96), trim).rotation.z = side * 0.16
+		_interior_plate(holder, "CockpitInset" + suffix, Vector3(0.61, 0.14, 0.028), Vector3(side * 0.934, dashboard_y + 0.14, -0.833), dark).rotation.z = side * 0.16
+		var light := _lamp(lamps, glow, Color("60e3ff") if side < 0 else Color("86ffb5"))
+		_interior_plate(holder, "CockpitLight" + suffix, Vector3(0.33, 0.012, 0.02), Vector3(side * 0.934, dashboard_y + 0.169, -0.816), light).rotation.z = side * 0.16
+	var core := _lamp(lamps, glow, Color("ffda50"))
+	_interior_plate(holder, "CockpitCore", Vector3(crown * 0.89, 0.009, 0.012), Vector3(0, top - 0.052, -0.886), core)
+	root.set_meta("cockpit_lamps", lamps)
 	return holder
+
+
+static func _lamp(lamps: Array[StandardMaterial3D], glow: Material, tint: Color) -> StandardMaterial3D:
+	var lamp := glow.duplicate() as StandardMaterial3D
+	lamp.emission_enabled = true
+	lamp.emission = tint
+	lamp.emission_energy_multiplier = 0.08
+	lamp.albedo_color = Color("10222b")
+	lamps.append(lamp)
+	return lamp
+
+
+static func _brace(holder: Node3D, label: String, a: Vector3, b: Vector3, width: float, depth: float, material: Material) -> MeshInstance3D:
+	var delta := b - a
+	var part := _interior_plate(holder, label, Vector3(width, delta.length() + 0.072, depth), (a + b) * 0.5, material)
+	part.rotation.z = atan2(-delta.x, delta.y)
+	return part
 
 
 static func _profile_dimensions(profile: String) -> Dictionary:
@@ -189,12 +243,11 @@ static func _exterior_sphere(root: Node3D, node_name: String, radius: float, pos
 	return node
 
 
-static func _interior_box(root: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
+static func _interior_plate(root: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = node_name
-	node.mesh = mesh
+	node.mesh = AeroMesh.build("plate", size.length() >= 0.72)
+	node.scale = size
 	node.position = position
 	node.material_override = material
 	node.add_to_group("mecha_cockpit_interior")
@@ -219,12 +272,3 @@ static func _triangle_count(node: Node) -> int:
 	for child: Node in node.get_children():
 		count += _triangle_count(child)
 	return count
-
-
-static func _instrument_glow(source: Material) -> Material:
-	var material := source.duplicate() as Material
-	if material is StandardMaterial3D:
-		var standard := material as StandardMaterial3D
-		standard.emission_energy_multiplier = 1.15
-		standard.albedo_color = standard.albedo_color.darkened(0.18)
-	return material

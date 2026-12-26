@@ -83,3 +83,7 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/podium_presentation_test.gd
       - name: Compare throttle-only and steered laps on each circuit
         run: .godot-bin/godot --headless --path godot --script res://tests/cornering_test.gd
+      - name: Check independent rack and module responses
+        run: .godot-bin/godot --headless --path godot --script res://tests/module_dynamics_test.gd
+      - name: Check articulated thrust, linkage, brakes and impacts
+        run: .godot-bin/godot --headless --path godot --script res://tests/pod_dynamics_test.gd

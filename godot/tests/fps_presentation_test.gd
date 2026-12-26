@@ -34,7 +34,7 @@ func _run_tests() -> void:
 	_test_chassis_and_factory_contract()
 	await _test_hud_contract()
 	if _failures.is_empty():
-		print("MECHA FPS PRESENTATION: PASS (10 profiles, 7 pilot cockpits, 3 autonomous sensoriums, exclusive geometry, anchors, Web budgets, desktop/mobile HUD)")
+		print("MECHA FPS PRESENTATION: PASS (10 profiles, 7 pilot cockpits, 3 autonomous sensoriums, exclusive geometry, anchors, Web budgets, independent module gauges, desktop/mobile HUD)")
 		quit(0)
 		return
 	for failure: String in _failures:
@@ -108,6 +108,7 @@ func _test_chassis_and_factory_contract() -> void:
 				_validate_optional_metric(visual, &"first_person_triangle_count", cockpit_triangles, chassis_id)
 			visual.call(&"set_camera_mode", "fps")
 			_expect(_visible_group_node_count(visual, &"mecha_cockpit_interior") > 0, "%s : intérieur invisible après passage FPS" % chassis_id)
+			_check_instruments(visual as RacerVisual, chassis_id)
 			visual.call(&"set_camera_mode", "tps")
 			_expect(_visible_group_node_count(visual, &"mecha_cockpit_interior") == 0, "%s : intérieur cockpit encore visible en TPS" % chassis_id)
 		else:
@@ -119,6 +120,25 @@ func _test_chassis_and_factory_contract() -> void:
 
 	_expect(int(mode_counts.get("cockpit", 0)) == 7, "la flotte doit contenir sept châssis pilotés")
 	_expect(int(mode_counts.get("sensorium", 0)) == 3, "la flotte doit contenir trois robots autonomes")
+
+
+func _check_instruments(visual: RacerVisual, chassis_id: String) -> void:
+	var lamps: Array = visual.get_meta("cockpit_lamps", [])
+	_expect(lamps.size() == 5, chassis_id + " lacks independent physical instruments")
+	if lamps.size() != 5:
+		return
+	var state := {"left": 0.1, "right": 0.9, "mobility": 0.3, "utility": 0.6, "core": 0.44, "hit_left": 0.9}
+	CockpitVisuals.drive_instruments(visual, state)
+	var left := lamps[0] as StandardMaterial3D
+	var right := lamps[2] as StandardMaterial3D
+	_expect(left.emission == Color("ff713a") and right.emission == Color("58deff"), chassis_id + " wrong impact side")
+	state.hit_left = 0.0
+	CockpitVisuals.drive_instruments(visual, state)
+	_expect(left.emission == right.emission and right.emission_energy_multiplier > left.emission_energy_multiplier, chassis_id + " thrust is not independent")
+	var mobility := lamps[1] as StandardMaterial3D
+	var utility := lamps[3] as StandardMaterial3D
+	var core := lamps[4] as StandardMaterial3D
+	_expect(mobility.emission_energy_multiplier < core.emission_energy_multiplier and core.emission_energy_multiplier < utility.emission_energy_multiplier, chassis_id + " slot values are coupled")
 
 
 func _test_hud_contract() -> void:
@@ -164,6 +184,20 @@ func _test_hud_contract() -> void:
 	var item_label := hud.get("_item_label") as Label
 	_expect(item_label != null and item_label.text.contains("VUE COCKPIT"), "la télémétrie doit annoncer la vue cockpit")
 
+	var overlay := hud.get("_first_person_overlay") as FirstPersonOverlay
+	_expect(overlay._levels.is_empty(), "legacy snapshots must not invent readings")
+	var channels := {
+		"left": 0.20, "right": 0.85, "hit_left": 0.0, "hit_right": 0.92,
+		"core": 1.15, "mobility": 0.52, "utility": -0.3,
+		"core_id": "core_bastion", "mobility_id": "mobility_vector", "utility_id": "utility_coolant",
+	}
+	var packet := base_snapshot.merged({"chassis_id": "biped", "camera_view": "fps", "modules": channels}, true)
+	hud.call(&"update_race", packet)
+	_expect(overlay._levels == PackedFloat32Array([0.2, 1.0, 0.52, 0.0, 0.85, 0.0, 0.92]), "independent channels in bounded display order")
+	_expect(overlay._names == PackedStringArray(["BASTION", "SERVOS", "CRYO"]), "equipment identifiers must match the installed modules")
+	hud.call(&"update_race", base_snapshot.merged({"camera_view": "fps"}, true))
+	_expect(overlay._levels.is_empty(), "stale readings after missing telemetry")
+
 	hud.call(&"configure", {"mode": "quick", "track_id": "foundry", "racer_count": 8, "chassis_id": "hexapod"})
 	hud.call(&"update_race", base_snapshot.merged({"chassis_id": "hexapod", "camera_view": "fps"}, true))
 	await process_frame
@@ -178,7 +212,8 @@ func _test_hud_contract() -> void:
 		_expect(sensor_overlay.visible, "l’overlay sensorium identifié doit être visible en FPS")
 		_expect(_non_empty_label_count(sensor_overlay) >= 2, "le sensorium doit afficher au moins deux diagnostics lisibles")
 
-	hud.call(&"update_race", base_snapshot.merged({"chassis_id": "hexapod", "camera_view": "tps"}, true))
+	hud.call(&"update_race", base_snapshot.merged({"chassis_id": "hexapod", "camera_view": "tps", "modules": channels}, true))
+	_expect(not overlay.visible and overlay._levels.is_empty(), "no gauges in external view")
 	await process_frame
 	_expect(String(hud.call(&"first_person_interface_mode")) == "tps", "la vue externe doit restaurer le mode HUD TPS")
 	_expect(not bool(hud.call(&"sensor_overlay_visible")), "le sensorium doit disparaître en TPS")
@@ -205,6 +240,16 @@ func _test_hud_contract() -> void:
 	_expect(mobile_right_panel != null and not mobile_right_panel.visible, "le diagnostic droit doit se replier en paysage mobile compact")
 	var mobile_sensor_header := first_person_overlay.get("_sensor_header") as Label if first_person_overlay != null else null
 	_expect(mobile_sensor_header != null and mobile_sensor_header.offset_top >= 150.0, "le titre sensorium compact doit rester sous l’en-tête de course")
+
+	packet.chassis_id = "orb"
+	hud.call(&"update_race", packet)
+	await process_frame
+	var strip := overlay._instrument_rect()
+	_expect(overlay._levels.size() == 7 and overlay._compact, "touch sensorium loses module readings")
+	_expect(strip.end.y < viewport.size.y * 0.4 and strip.position.x > 0 and strip.end.x < viewport.size.x, "instrument strip overlaps the road")
+	var mobile := hud.get("_mobile_controls") as MobileTouchControls
+	for bounds: Rect2 in mobile.control_regions().values():
+		_expect(not strip.intersects(bounds), "instrument strip overlaps touch controls")
 
 	viewport.queue_free()
 	await process_frame
