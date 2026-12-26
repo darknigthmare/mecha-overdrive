@@ -8,6 +8,7 @@ signal mobile_control_changed(action: StringName, strength: float)
 signal mobile_action_triggered(action: StringName)
 
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
+const RaceInstruments = preload("res://scripts/ui/race_instruments.gd")
 const RaceBroadcast = preload("res://scripts/data/race_broadcast.gd")
 const MobileTouchControlsType = preload("res://scripts/input/mobile_touch_controls.gd")
 const FirstPersonOverlayType = preload("res://scripts/ui/first_person_overlay.gd")
@@ -27,14 +28,13 @@ var _lap_label: Label
 var _objective_label: Label
 var _position_label: Label
 var _time_label: Label
-var _speed_value: Label
-var _heat_bar: ProgressBar
-var _armor_bar: ProgressBar
+var _bottom_panel: RaceInstruments
 var _item_label: Label
 var _item_sprite: TextureRect
 var _shown_item := ""
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
 var _warning_label: Label
+var _warning_gap: Control
 var _race_layout: Control
 var _briefing_overlay: Control
 var _briefing_eyebrow: Label
@@ -65,9 +65,8 @@ var _menu_button: Button
 var _mobile_controls: MobileTouchControls
 var _race_safe_margin: MarginContainer
 var _top_left_panel: PanelContainer
-var _top_center_panel: PanelContainer
-var _top_right_panel: PanelContainer
-var _bottom_panel: PanelContainer
+var _clock_panel: PanelContainer
+var _rank_panel: PanelContainer
 var _mobile_status_panel: PanelContainer
 var _mobile_status_label: Label
 var _touch_layout_enabled := false
@@ -112,16 +111,17 @@ func configure(config: Dictionary) -> void:
 	_objective_label.text = _objective(mode, config)
 	_position_label.text = "01 / %02d" % int(config.get("racer_count", 8))
 	_time_label.text = "00:00.000"
-	_speed_value.text = "000"
-	_heat_bar.value = 0.0
-	_armor_bar.value = 100.0
-	_item_label.text = "MODULE  //  VIDE"
+	_bottom_panel.heat = 0.0
+	_bottom_panel.armor = 100.0
+	_bottom_panel.update_motion({})
+	_item_label.text = "MODULE VIDE"
 	_shown_item = ""
 	_item_sprite.hide()
 	_mobile_item.hide()
 	_mobile_status_label.offset_left = 0
 	_warning_label.visible = false
 	_countdown_notice_label.visible = false
+	_layout_mobile_status()
 	_race_layout.visible = true
 	_briefing_overlay.visible = false
 	_finish_overlay.visible = false
@@ -202,10 +202,9 @@ func update_race(snapshot: Dictionary) -> void:
 	var racers := int(snapshot.get("racers", snapshot.get("racer_count", 8)))
 	_position_label.text = "%02d / %02d" % [maxi(position, 1), maxi(racers, 1)]
 	_time_label.text = _format_time(float(snapshot.get("time", snapshot.get("elapsed", 0.0))))
-	var speed := maxf(float(snapshot.get("speed", snapshot.get("speed_kmh", 0.0))), 0.0)
-	_speed_value.text = "%03d" % mini(roundi(speed), 999)
-	_heat_bar.value = _as_percent(snapshot.get("heat", 0.0))
-	_armor_bar.value = _integrity_percent(snapshot)
+	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
+	_bottom_panel.armor = _integrity_percent(snapshot)
+	_bottom_panel.update_motion(snapshot)
 
 	var item: Variant = snapshot.get("item", snapshot.get("item_id", ""))
 	var item_name := "VIDE"
@@ -215,8 +214,6 @@ func update_race(snapshot: Dictionary) -> void:
 		_item_sprite.texture = LeagueArt.picture(&"items", item_id)
 		_item_sprite.visible = _item_sprite.texture != null
 		_mobile_item.texture = _item_sprite.texture
-		_mobile_item.visible = _mobile_item.texture != null
-		_mobile_status_label.offset_left = 54 if _mobile_item.visible else 0
 	if item is Dictionary:
 		var held_item: Dictionary = item
 		item_name = String(held_item.get("short", held_item.get("name", "MODULE"))).to_upper()
@@ -231,15 +228,15 @@ func update_race(snapshot: Dictionary) -> void:
 		_first_person_overlay.update_telemetry(snapshot)
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
-	_item_label.text = "MODULE  //  %s%s   •   VUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
+	_item_label.text = "%s%s\nVUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
 	_update_mobile_status(item_name, view_name)
 
 	var warning := String(snapshot.get("warning", ""))
 	if bool(snapshot.get("eliminated", false)):
 		warning = "ÉLIMINÉ // COURSE INTERROMPUE"
-	elif _heat_bar.value >= 92.0 and warning.is_empty():
+	elif _bottom_panel.heat >= 92.0 and warning.is_empty():
 		warning = "SURCHAUFFE RÉACTEUR"
-	elif _armor_bar.value <= 25.0 and warning.is_empty():
+	elif _bottom_panel.armor <= 25.0 and warning.is_empty():
 		warning = "INTÉGRITÉ CRITIQUE"
 	_warning_label.text = warning.to_upper()
 	_warning_label.visible = not warning.is_empty()
@@ -262,9 +259,10 @@ func show_countdown(value: Variant) -> void:
 	var text := str(value).to_upper()
 	if value is int or value is float:
 		text = "GO !" if float(value) <= 0.0 else str(ceili(float(value)))
-		_countdown_stage_label.text = "PROPULSEURS LIBÉRÉS" if float(value) <= 0.0 else "DÉPART VERROUILLÉ // FEUX %d / 3" % (4 - clampi(ceili(float(value)), 1, 3))
+		_countdown_stage_label.text = "PROPULSEURS LIBÉRÉS" if float(value) <= 0.0 else "DÉPART VERROUILLÉ"
 	else:
 		_countdown_stage_label.text = "CONTRÔLE COURSE"
+	_countdown_label.add_theme_color_override(&"font_color", ThemeFactory.GREEN if text == "GO !" else ThemeFactory.YELLOW)
 	_countdown_label.text = text
 	_countdown_panel.visible = true
 	_countdown_panel.modulate = Color.WHITE
@@ -341,6 +339,28 @@ func show_pause(paused: bool) -> void:
 			_focus_before_pause.call_deferred("grab_focus")
 
 
+func _instrument_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	return panel
+
+
+func _metric(value: String, pixels: int, alignment: HorizontalAlignment, tint := Color.WHITE) -> Label:
+	var label := _label(value, &"Label", alignment)
+	var font := FontVariation.new()
+	font.base_font = ThemeDB.fallback_font
+	font.variation_embolden = 0.75
+	font.variation_transform = Transform2D(Vector2.RIGHT, Vector2(-0.15, 1), Vector2.ZERO)
+	label.add_theme_font_override(&"font", font)
+	label.add_theme_font_size_override(&"font_size", pixels)
+	label.add_theme_constant_override(&"outline_size", 7)
+	label.add_theme_color_override(&"font_outline_color", Color(0.01, 0.03, 0.06, 0.8))
+	label.add_theme_color_override(&"font_color", tint)
+	return label
+
+
 func _build_interface() -> void:
 	if _built:
 		return
@@ -368,79 +388,56 @@ func _build_interface() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override(&"separation", 14)
 	layout.add_child(top)
-	var left_panel := _panel()
-	_top_left_panel = left_panel
-	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(left_panel)
+	_rank_panel = _instrument_panel()
+	top.add_child(_rank_panel)
+	var rank := VBoxContainer.new()
+	_rank_panel.add_child(rank)
+	_position_label = _metric("01 / 08", 42, HORIZONTAL_ALIGNMENT_LEFT, ThemeFactory.YELLOW)
+	_lap_label = _metric("TOUR 1 / 3", 23, HORIZONTAL_ALIGNMENT_LEFT)
+	rank.add_child(_position_label)
+	rank.add_child(_lap_label)
+
+	_top_left_panel = _instrument_panel()
+	top.add_child(_top_left_panel)
 	var left := VBoxContainer.new()
-	left_panel.add_child(left)
-	_mode_label = _label("COURSE RAPIDE", &"EyebrowLabel")
-	_track_label = _label("FONDERIE NÉON", &"SectionLabel")
+	_top_left_panel.add_child(left)
+	_mode_label = _metric("COURSE RAPIDE", 16, HORIZONTAL_ALIGNMENT_CENTER, ThemeFactory.CYAN)
+	_track_label = _metric("FONDERIE NÉON", 26, HORIZONTAL_ALIGNMENT_CENTER)
 	left.add_child(_mode_label)
 	left.add_child(_track_label)
 
-	var center_panel := _panel()
-	_top_center_panel = center_panel
-	center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(center_panel)
+	_clock_panel = _instrument_panel()
+	top.add_child(_clock_panel)
 	var center := VBoxContainer.new()
-	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center_panel.add_child(center)
-	_lap_label = _label("TOUR 1 / 3", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	_objective_label = _label("FRANCHISSEZ LA LIGNE", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	center.add_child(_lap_label)
+	_clock_panel.add_child(center)
+	_time_label = _metric("00:00.000", 36, HORIZONTAL_ALIGNMENT_RIGHT)
+	_objective_label = _metric("", 18, HORIZONTAL_ALIGNMENT_RIGHT, ThemeFactory.CYAN)
+	center.add_child(_time_label)
 	center.add_child(_objective_label)
-
-	var right_panel := _panel()
-	_top_right_panel = right_panel
-	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(right_panel)
-	var right := VBoxContainer.new()
-	right_panel.add_child(right)
-	_position_label = _label("01 / 08", &"MetricLabel", HORIZONTAL_ALIGNMENT_RIGHT)
-	_time_label = _label("00:00.000", &"SectionLabel", HORIZONTAL_ALIGNMENT_RIGHT)
-	right.add_child(_position_label)
-	right.add_child(_time_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(spacer)
 
-	_warning_label = _label("SURCHAUFFE RÉACTEUR", &"WarningLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_warning_label = _metric("", 24, HORIZONTAL_ALIGNMENT_CENTER, ThemeFactory.ORANGE)
 	_warning_label.custom_minimum_size.y = 46.0
 	_warning_label.visible = false
 	layout.add_child(_warning_label)
+	_warning_gap = Control.new()
+	_warning_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(_warning_gap)
 
-	_bottom_panel = _panel()
-	layout.add_child(_bottom_panel)
+	_bottom_panel = RaceInstruments.new()
+	_bottom_panel.name = "RaceInstruments"
+	_bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_race_safe_margin.add_child(_bottom_panel)
 	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override(&"separation", 24)
+	bottom.add_theme_constant_override(&"separation", 14)
 	_bottom_panel.add_child(bottom)
-	var speed_stack := VBoxContainer.new()
-	speed_stack.custom_minimum_size.x = 150.0
-	bottom.add_child(speed_stack)
-	speed_stack.add_child(_label("VITESSE // KM/H", &"EyebrowLabel"))
-	_speed_value = _label("000", &"DisplayLabel")
-	speed_stack.add_child(_speed_value)
-
-	var systems := VBoxContainer.new()
-	systems.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom.add_child(systems)
-	systems.add_child(_label("TEMPÉRATURE RÉACTEUR", &"MutedLabel"))
-	_heat_bar = ProgressBar.new()
-	_heat_bar.max_value = 100.0
-	_heat_bar.show_percentage = true
-	_heat_bar.custom_minimum_size.y = 24.0
-	systems.add_child(_heat_bar)
-	systems.add_child(_label("INTÉGRITÉ BLINDAGE", &"MutedLabel"))
-	_armor_bar = ProgressBar.new()
-	_armor_bar.max_value = 100.0
-	_armor_bar.value = 100.0
-	_armor_bar.show_percentage = true
-	_armor_bar.custom_minimum_size.y = 24.0
-	systems.add_child(_armor_bar)
-
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	bottom.offset_top = -193
+	bottom.offset_bottom = -113
 	_item_sprite = TextureRect.new()
 	_item_sprite.name = "PickupIcon"
 	_item_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -449,8 +446,8 @@ func _build_interface() -> void:
 	_item_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_item_sprite.hide()
 	bottom.add_child(_item_sprite)
-	_item_label = _label("MODULE  //  VIDE", &"SectionLabel", HORIZONTAL_ALIGNMENT_RIGHT)
-	_item_label.custom_minimum_size.x = 330.0
+	_item_label = _metric("MODULE VIDE", 21, HORIZONTAL_ALIGNMENT_LEFT)
+	_item_label.custom_minimum_size.x = 280.0
 	_item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(_item_label)
 
@@ -463,21 +460,22 @@ func _build_interface() -> void:
 	countdown_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(countdown_center)
 	_countdown_panel = PanelContainer.new()
-	_countdown_panel.theme_type_variation = &"HeroPanel"
-	_countdown_panel.custom_minimum_size = Vector2(390.0, 205.0)
+	_countdown_panel.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	_countdown_panel.custom_minimum_size = Vector2(285.0, 150.0)
 	_countdown_panel.visible = false
 	countdown_center.add_child(_countdown_panel)
 	var countdown_stack := VBoxContainer.new()
 	countdown_stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	countdown_stack.add_theme_constant_override(&"separation", 4)
 	_countdown_panel.add_child(countdown_stack)
-	_countdown_stage_label = _label("DÉPART VERROUILLÉ", &"EyebrowLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_countdown_stage_label = _metric("DÉPART VERROUILLÉ", 21, HORIZONTAL_ALIGNMENT_CENTER)
 	countdown_stack.add_child(_countdown_stage_label)
-	_countdown_label = _label("3", &"DisplayLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_countdown_label = _metric("3", 128, HORIZONTAL_ALIGNMENT_CENTER, ThemeFactory.YELLOW)
 	_countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	countdown_stack.add_child(_countdown_label)
 	_countdown_notice_label = _label("FAUX DÉPART", &"WarningLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_countdown_notice_label.visible = false
+	_countdown_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	countdown_stack.add_child(_countdown_notice_label)
 
 	_build_finish_overlay()
@@ -642,7 +640,11 @@ func _build_mobile_controls() -> void:
 func _build_mobile_status() -> void:
 	_mobile_status_panel = PanelContainer.new()
 	_mobile_status_panel.name = "MobileTelemetry"
-	_mobile_status_panel.theme_type_variation = &"CardPanel"
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color(0.01, 0.04, 0.08, 0.78)
+	strip.border_color = ThemeFactory.CYAN
+	strip.border_width_bottom = 3
+	_mobile_status_panel.add_theme_stylebox_override(&"panel", strip)
 	_mobile_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mobile_status_panel.clip_contents = true
 	_mobile_status_panel.custom_minimum_size = Vector2.ZERO
@@ -690,6 +692,20 @@ func _layout_mobile_status() -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
 	var landscape := viewport_size.x >= viewport_size.y
+	_objective_label.visible = landscape and viewport_size.x >= 1000.0
+	_warning_gap.custom_minimum_size.y = 126
+	if _touch_layout_enabled:
+		_warning_gap.custom_minimum_size.y = 200 if landscape else viewport_size.y * 0.34
+	var factor := clampf(viewport_size.x / 1440.0, 0.65, 1.0)
+	_time_label.add_theme_font_size_override(&"font_size", roundi(36 * factor))
+	_position_label.add_theme_font_size_override(&"font_size", roundi(42 * factor))
+	_track_label.add_theme_font_size_override(&"font_size", roundi(26 * factor))
+	_lap_label.add_theme_font_size_override(&"font_size", roundi(23 * factor))
+	_warning_label.add_theme_font_size_override(&"font_size", roundi(24 * factor))
+	_warning_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _countdown_label != null:
+		_countdown_label.add_theme_font_size_override(&"font_size", roundi(128 * factor))
+		_countdown_stage_label.add_theme_font_size_override(&"font_size", roundi(21 * factor))
 	if _top_left_panel != null:
 		_top_left_panel.visible = not _touch_layout_enabled or landscape
 	if landscape:
@@ -746,29 +762,36 @@ func _update_mobile_status(item_name: String, view_name: String) -> void:
 func _refresh_mobile_status_text(compact: bool) -> void:
 	if _mobile_status_label == null:
 		return
-	var speed := _speed_value.text if _speed_value != null else "000"
-	var heat := roundi(_heat_bar.value) if _heat_bar != null else 0
-	var armor := roundi(_armor_bar.value) if _armor_bar != null else 100
+	var speed := "%03d" % _bottom_panel.speed
+	var heat := roundi(_bottom_panel.heat)
+	var armor := roundi(_bottom_panel.armor)
+	var boost := roundi(_bottom_panel.energy * 100.0)
+	var mode := "ASPI +" if _bottom_panel.drafting else "BOOST"
+	_mobile_item.visible = not _shown_item.is_empty() and _mobile_item.texture != null and not compact
+	_mobile_status_label.offset_left = 54 if _mobile_item.visible else 0
 	if compact:
 		_mobile_status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_mobile_status_label.add_theme_font_size_override(&"font_size", 12)
 		_mobile_status_label.clip_text = true
-		_mobile_status_label.text = "%s KM/H  T%02d  A%02d\n%s  %s" % [
+		_mobile_status_label.text = "%s KM/H   %s %02d%%\nTEMP %02d%%   ARM %02d%%\n%s   %s" % [
 			speed,
+			mode,
+			boost,
 			heat,
 			armor,
 			_mobile_status_item_name.left(9),
 			_mobile_status_view_name,
 		]
 		return
-	_mobile_status_label.remove_theme_font_size_override(&"font_size")
+	_mobile_status_label.add_theme_font_size_override(&"font_size", 17 if get_viewport_rect().size.x >= 600 else 12)
 	_mobile_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mobile_status_label.clip_text = false
-	_mobile_status_label.text = "%s KM/H  •  TEMP %02d%%  •  ARM %02d%%\nMODULE %s  •  VUE %s" % [
+	_mobile_status_label.text = "%s KM/H   •   %s %02d%%\nTEMP %02d%%   •   ARM %02d%%\n%s  •  VUE %s" % [
 		speed,
+		mode,
+		boost,
 		heat,
 		armor,
-
 		_mobile_status_item_name,
 		_mobile_status_view_name,
 	]

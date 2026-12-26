@@ -77,12 +77,13 @@ footer{padding-bottom:42px}
 <div class="head"><h2>Couverture de la bible</h2><div class="legend" id="legend"></div></div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
+<p class="note"><strong>2.9.0 · Lecture de course</strong> &nbsp; Huit panoramas, deux textures de piste, une caméra qui anticipe les virages et de nouveaux instruments. Ces évolutions renforcent des objectifs déjà couverts en 2.8.0. <a href="PROGRESSION.md">Voir les preuves</a></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
 <div class="filters" id="filters"></div>
 <input type="search" id="query" placeholder="Chercher un objectif…" aria-label="Chercher un objectif">
-<select id="version" aria-label="Version examinée"><option value="current">Version 2.8.0</option><option value="previous">Version 2.7.0</option></select>
+<select id="version" aria-label="Version examinée"><option value="current">Version 2.9.0</option><option value="intermediate">Version 2.8.0</option><option value="previous">Version 2.7.0</option></select>
 </div>
 <p id="count" class="counter" role="status"></p>
 <div id="list" class="table"></div>
@@ -99,7 +100,8 @@ const norm = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/
 const format = fraction => (100*fraction).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'
 const count = (rows,status,key) => rows.filter(row=>row[key]===status).length
 const total = (list,key) => count(list,'Acquis',key)
-const old = total(rows,'previous'), recent = total(rows,'current')
+const old = total(rows,'previous')
+const versions = {previous:'2.7',intermediate:'2.8',current:'2.9'}
 let domain = '', mode = 'Tous'
 function node(tag,parent,words='',css='') {
   const part=document.createElement(tag)
@@ -110,12 +112,13 @@ function node(tag,parent,words='',css='') {
 }
 function refresh() {
   const key=$('version').value
-  const compare=key==='current'
+  const compare=key!=='previous'
+  const reference=compare?'previous':'current'
   $('score').textContent=format(total(rows,key)/rows.length)
   $('context').replaceChildren()
-  node('span',$('context'),compare?'2.8.0':'2.7.0','tag')
+  node('span',$('context'),versions[key]+'.0','tag')
   node('b',$('context'),total(rows,key)+' objectifs acquis sur '+rows.length+'.')
-  node('div',$('context'),compare?(recent-old)+' de plus qu’en 2.7.0 ('+format(old/rows.length)+').':'Version de référence pour la comparaison.')
+  node('div',$('context'),compare?(total(rows,key)-old)+' de plus qu’en 2.7.0 ('+format(old/rows.length)+').':'Version de référence pour la comparaison.')
   $('legend').replaceChildren()
   states.forEach((state,i)=>{
     const chip=node('span',$('legend'),count(rows,state,key)+' '+['acquis','partiels','ouverts'][i])
@@ -132,7 +135,7 @@ function refresh() {
     const bar=node('div',button,'','scale')
     for(let i=0;i<rows.length;i++)node('i',bar,'',i<n?'done':i<n+p?'partial':'')
     const caption=node('div',button,'','line meta')
-    node('span',caption,p+' partiel'+(p<2?'':'s')+' · '+(rows.length-p-n)+' ouvert'+(rows.length-p-n===1?'':'s'))
+    node('span',caption,p+' partiel'+(p<2?'':'s')+' · '+(rows.length-p-n)+' ouvert'+(rows.length-p-n<2?'':'s'))
     const diff=n-total(rows,'previous')
     node('span',caption,compare&&diff?(diff>0?'+':'')+diff+' acquis':format(n/rows.length),'highlight')
     button.onclick=()=>{
@@ -153,7 +156,7 @@ function refresh() {
   $('list').replaceChildren()
   for (const row of rows) {
     if(domain && row.title!==domain) continue
-    if(mode==='Évolution' ? row.current===row.previous : mode!=='Tous' && mode!==row[key]) continue
+    if(mode==='Évolution' ? row[key]===row[reference] : mode!=='Tous' && mode!==row[key]) continue
     if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
     const line=node('div',$('list'),'','row')
     node('span',line,row.id,'code')
@@ -161,8 +164,8 @@ function refresh() {
     node('small',description,row.title)
     node('span',description,row.objective)
     const state=node('div',line,'','status')
-    node('small',state,(compare?'2.7 · ':'2.8 · ')+(compare?row.previous:row.current))
-    node('span',state,(compare?'2.8 · ':'2.7 · ')+row[key],row[key])
+    node('small',state,versions[reference]+' · '+row[reference])
+    node('span',state,versions[key]+' · '+row[key],row[key])
     const proof=node('div',line,'','proof'),ref=row.proof.match(/^\[(.+)\]\((.+)\)$/)
     if(ref)node('a',proof,ref[1]+' ↗').href=ref[2]
     else proof.textContent=row.proof

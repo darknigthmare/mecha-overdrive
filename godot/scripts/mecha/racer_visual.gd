@@ -17,6 +17,13 @@ var damage_ratio := 0.0
 var reduced_motion := false
 var first_person := false
 
+# Independent per vehicle. All its burners share a single colour update.
+var tail_lights := MaterialLibrary.light_array(Color("fa3225"))
+var engine_lights := MaterialLibrary.light_array(Color("56cadf"))
+var _braking := 0.0
+var _previous_thrust := -1.0
+var _previous_brake := -1.0
+
 var _time := 0.0
 var _gait_time := 0.0
 var _smoothed_speed := 0.0
@@ -155,6 +162,8 @@ func _update_motion_response(delta: float) -> void:
 		acceleration_target = maxf(acceleration_target, 0.28)
 	var load_response := 4.0 if acceleration_target > _longitudinal_load else 7.0
 	_longitudinal_load = lerpf(_longitudinal_load, acceleration_target, 1.0 - exp(-delta * load_response))
+	var deceleration := clampf(-acceleration_target * 7.0, 0.0, 1.0)
+	_braking = lerpf(_braking, deceleration, 1.0 - exp(-delta * (25.0 if deceleration > _braking else 6.0)))
 	_pending_speed_delta = move_toward(_pending_speed_delta, 0.0, delta * 1.25)
 
 	if not reduced_motion:
@@ -361,6 +370,16 @@ func _animate_rotors(delta: float) -> void:
 
 
 func _animate_glow() -> void:
+	# Quantise the two material updates to avoid resubmitting identical values
+	# for a whole grid at cruise. No flashing or procedural shake is required.
+	var thrust := snappedf(clampf(_smoothed_speed * 0.43 + _boost_blend * 0.57, 0, 1), 0.025)
+	if thrust != _previous_thrust:
+		engine_lights.albedo_color = Color("57a8ca").lerp(Color("faffff"), thrust)
+		_previous_thrust = thrust
+	var brake := snappedf(_braking, 0.05)
+	if brake != _previous_brake:
+		tail_lights.albedo_color = Color("ff3825").lerp(Color(1.7, 0.78, 0.45), brake)
+		_previous_brake = brake
 	var pulse_amount := 0.0 if reduced_motion else 0.035
 	for glow: Node3D in _glow_nodes:
 		if not is_instance_valid(glow):
@@ -369,7 +388,10 @@ func _animate_glow() -> void:
 		var phase := float(glow.get_meta("animation_glow_phase", 0.0))
 		var boost_scale := 0.0 if reduced_motion else _boost_blend * 0.22
 		var pulse := 1.0 + sin(_time * 1.7 + phase) * pulse_amount + boost_scale
-		glow.scale = base_scale * pulse
+		if glow.is_in_group("mecha_burner"):
+			glow.scale = base_scale * Vector3(1, 1, 1 + (thrust + 3.2 * _boost_blend) * _motion_scale())
+		else:
+			glow.scale = base_scale * pulse
 
 
 func _update_damage_visibility() -> void:

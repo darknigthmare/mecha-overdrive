@@ -4,6 +4,7 @@ class_name GarageScreen
 signal back_requested
 
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
+const Instruments := preload("res://scripts/ui/garage_instruments.gd")
 const STAT_IDS: Array[String] = ["speed", "acceleration", "handling", "armor", "stability", "reactor"]
 const PRESETS: Dictionary = {
 	"balanced": {"core": "core_balanced", "mobility": "mobility_vector", "utility": "utility_coolant"},
@@ -104,6 +105,9 @@ func _setup_sheet() -> void:
 	for key: String in DRAWERS:
 		var tab := actions.get_node(key.capitalize() + "Tab") as Button
 		tab.pressed.connect(_toggle_drawer.bind(key))
+		Instruments.decorate(tab, key)
+	Instruments.decorate(back_button, "back")
+	Instruments.decorate(%CloseDrawer, "close")
 	(%CloseDrawer as Button).pressed.connect(_back)
 	details_button.pressed.connect(open_details)
 	confirm.confirmed.connect(_confirmed)
@@ -159,6 +163,9 @@ func _layout() -> void:
 	var narrow := size.x < 1400.0 or portrait
 	var compact := DisplayServer.is_touchscreen_available() or get_window().size.x <= 1000
 	var large := bool(_settings().get("large_text", false))
+	if not theme.has_meta(&"instruments"):
+		Instruments.apply(theme, bool(_settings().get("high_contrast", false)))
+		theme.set_meta(&"instruments", true)
 	var unit := ratio * (1.18 if large else 1.0) * (1.1 if compact else 1.0)
 	var height := maxf(52.0, (94.0 if compact else 76.0) * ratio)
 	var font := roundi(24.0 * unit)
@@ -175,7 +182,9 @@ func _layout() -> void:
 		var button := node as Button
 		button.custom_minimum_size.y = height
 		if button.get_parent() == actions:
-			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 25) * unit))
+			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 24) * unit))
+			button.add_theme_constant_override(&"icon_max_width", roundi(28 * ratio))
+			button.add_theme_constant_override(&"h_separation", roundi(11 * ratio))
 		if button is OptionButton:
 			(button as OptionButton).get_popup().max_size = Vector2i(int(size.x * 0.9), int(size.y * 0.65))
 	actions.columns = 4 if narrow else 7
@@ -185,13 +194,18 @@ func _layout() -> void:
 	var foot_height := height * (2 if narrow else 1) + (44 if narrow else 36)
 	for panel: PanelContainer in [%Header, %Dock, drawer, toast]:
 		var surface := StyleBoxFlat.new()
-		surface.bg_color = Color("020812") if bool(_settings().get("high_contrast", false)) else Color("061221f5")
+		surface.bg_color = Color("020812") if bool(_settings().get("high_contrast", false)) else Color("071120f7")
 		surface.set_content_margin_all(18.0)
 		surface.border_color = ThemeFactory.CYAN if panel == drawer else Color("26546c")
 		if panel == drawer:
-			surface.border_width_left = 4
+			surface.border_width_top = 4
+			surface.border_width_left = 1
+			surface.shadow_color = Color("00030898")
+			surface.shadow_size = 12
 		elif panel == %Header:
 			surface.border_width_bottom = 2
+			surface.border_width_left = 7
+			surface.border_color = Color("2a859e")
 		else:
 			surface.border_width_top = 2
 		panel.add_theme_stylebox_override(&"panel", surface)
@@ -258,6 +272,8 @@ func _show_page(key: String) -> void:
 	for name_id: String in DRAWERS:
 		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
 		button.theme_type_variation = &"PrimaryButton" if name_id == _drawer_id else &""
+		button.add_theme_color_override(&"icon_normal_color", Color("111923") if name_id == _drawer_id else ThemeFactory.CYAN)
+		button.add_theme_color_override(&"icon_hover_color", Color("111923") if name_id == _drawer_id else Color.WHITE)
 	sheet_scroll.scroll_vertical = 0
 
 
@@ -293,6 +309,8 @@ func close_drawer() -> void:
 	drawer.hide()
 	for tab: Node in actions.get_children():
 		(tab as Button).theme_type_variation = &""
+		(tab as Button).add_theme_color_override(&"icon_normal_color", ThemeFactory.CYAN)
+		(tab as Button).add_theme_color_override(&"icon_hover_color", Color.WHITE)
 	_layout()
 	_configure_focus()
 	previous.grab_focus()
@@ -561,7 +579,7 @@ func _show_chassis(index: int) -> void:
 	var chassis := _entries[index]
 	_current_id = String(chassis.get("id", ""))
 	var division := GameDatabase.get_division(String(chassis.get("division_id", "command")))
-	chassis_category.text = "HANGAR     /     %s     /     %s" % [
+	chassis_category.text = "HANGAR 07     /     %s     /     %s" % [
 		String(chassis.get("category", "ARCHITECTURE")).to_upper(),
 		String(division.get("name", "DIVISION")).to_upper(),
 	]

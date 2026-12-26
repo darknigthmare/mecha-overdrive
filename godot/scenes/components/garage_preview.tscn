@@ -1,27 +1,29 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/garage_preview.gd" id="1_preview"]
 [ext_resource type="Texture2D" path="res://assets/textures/openai/garage_bay.png" id="2_bay"]
 
+[ext_resource type="Script" path="res://scripts/visual/garage_service_deck.gd" id="3_deck"]
+
 [sub_resource type="StandardMaterial3D" id="Material_bay"]
 albedo_color = Color(0.38, 0.47, 0.58, 1)
 albedo_texture = ExtResource("2_bay")
-metallic = 0.36
-roughness = 0.42
+metallic = 0.25
+roughness = 0.63
 uv1_scale = Vector3(2.8, 2.8, 1)
 
 [sub_resource type="StandardMaterial3D" id="Material_floor"]
-albedo_color = Color(0.46, 0.58, 0.72, 1)
+albedo_color = Color(0.36, 0.46, 0.50, 1)
 albedo_texture = ExtResource("2_bay")
 metallic = 0.48
-roughness = 0.52
+roughness = 0.67
 uv1_scale = Vector3(4, 4, 1)
 
 [sub_resource type="StandardMaterial3D" id="Material_platform"]
-albedo_color = Color(0.26, 0.34, 0.43, 1)
+albedo_color = Color(0.58, 0.67, 0.75, 1)
 albedo_texture = ExtResource("2_bay")
-metallic = 0.42
-roughness = 0.3
+metallic = 0.34
+roughness = 0.48
 
 [sub_resource type="StandardMaterial3D" id="Material_glow"]
 albedo_color = Color(0.06, 0.5, 0.62, 1)
@@ -99,6 +101,9 @@ unique_name_in_owner = true
 
 [node name="Bay" type="Node3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 
+[node name="ServiceBay07" type="Node3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld/Bay"]
+script = ExtResource("3_deck")
+
 [node name="Floor" type="MeshInstance3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld/Bay"]
 mesh = SubResource("Plane_floor")
 material_override = SubResource("Material_floor")
@@ -114,7 +119,7 @@ mesh = SubResource("Box_side_wall")
 material_override = SubResource("Material_bay")
 
 [node name="RightWall" type="MeshInstance3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld/Bay"]
-position = Vector3(6, 3, -4.25)
+position = Vector3(6, 3, -6.4)
 mesh = SubResource("Box_side_wall")
 material_override = SubResource("Material_bay")
 
@@ -158,19 +163,19 @@ position = Vector3(0, 0.27, 0)
 [node name="KeyLight" type="DirectionalLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 rotation_degrees = Vector3(-42, 18, 0)
 light_color = Color(1, 0.95, 0.88, 1)
-light_energy = 0.84
+light_energy = 0.68
 shadow_enabled = true
 
 [node name="FillLight" type="OmniLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 position = Vector3(-4.5, 4.6, 4.2)
 light_color = Color(0.69, 0.86, 1, 1)
-light_energy = 3.2
+light_energy = 2.45
 omni_range = 12.0
 
 [node name="RimLight" type="OmniLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 position = Vector3(3.9, 3.9, -3.5)
-light_color = Color(0.23, 0.95, 1, 1)
-light_energy = 4.1
+light_color = Color(1, 0.65, 0.32, 1)
+light_energy = 3.2
 omni_range = 11.0
 
 [node name="PreviewCamera" type="Camera3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]

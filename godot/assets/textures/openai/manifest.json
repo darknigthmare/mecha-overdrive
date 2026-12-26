@@ -2,7 +2,7 @@
   "schema_version": 2,
   "project": "MECHA OVERDRIVE",
   "baseline_generated_at": "2026-08-25",
-  "release": "2.8.0",
+  "release": "2.9.0",
   "generator": "OpenAI built-in image generation",
   "mode": "new raster asset generation",
   "license_note": "Original project assets generated for MECHA OVERDRIVE; no franchise logos, text, trademarks, or copied key art.",
@@ -165,190 +165,369 @@
       "file": "mecha_armor.png",
       "generation_id": "exec-16c591eb-ae6f-4299-8676-8b64e361df05",
       "sha256": "1b50b7b47483e9d2276b30aebd0050bb2d0a80b1397b246f94cd917cfbdea941",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all mecha primary armor", "modular body panels"],
+      "usage": [
+        "all mecha primary armor",
+        "modular body panels"
+      ],
       "prompt": "Create an original seamless square PBR-style sci-fi racing mecha armor texture for the indie game MECHA OVERDRIVE. Orthographic flat material capture, neutral cool light-gray ceramic titanium panels with fine graphite seams, micro-scratches, subtle hexagonal fasteners, restrained cyan energy filaments, believable edge wear, high-frequency details that remain readable when tiled. Perfectly tileable on all four edges, evenly lit, no perspective, no large focal object, no baked shadows, no readable text, no letters, no numbers, no logo, no UI, no watermark, no trademark, no resemblance to existing franchise designs. Premium realistic stylized game material, square 1:1, texture-only image."
     },
     {
       "file": "track_surface.png",
       "generation_id": "exec-051ea44d-aee8-4ca1-af66-c742959fca37",
       "sha256": "59bcb78fbfd402dc6577cc6d7faaae6abd74fa57b76247e41923ec3b1b8557a9",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all racing surfaces", "track shoulders"],
+      "usage": [
+        "all racing surfaces",
+        "track shoulders"
+      ],
       "prompt": "Create an original seamless square PBR-style anti-gravity racing track surface texture for the indie game MECHA OVERDRIVE. Orthographic flat material capture, dark graphite composite asphalt with dense fine aggregate, interlocking technical plates, narrow cyan and warm amber luminous guide inlays arranged as abstract broken racing lines, subtle tire abrasion and heat scuffs. Perfectly tileable on all four edges, evenly lit, no perspective, no large focal object, no baked directional shadows, no readable text, no letters, no numbers, no arrows, no logo, no UI, no watermark, no trademark, no resemblance to existing game tracks. Premium realistic stylized game material, square 1:1, texture-only image."
     },
     {
       "file": "cockpit_composite.png",
       "generation_id": "exec-12d4b298-d001-412b-b218-70544aed3470",
       "sha256": "8f3b0f8415f49a4eb48408e59555992d80a0e6afb9958423a23324c1650a6484",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all cockpit shells", "dark joints", "mobility modules"],
+      "usage": [
+        "all cockpit shells",
+        "dark joints",
+        "mobility modules"
+      ],
       "prompt": "Create an original seamless square PBR-style futuristic racing cockpit composite texture for the indie game MECHA OVERDRIVE. Orthographic flat material capture of matte woven carbon composite, dark titanium ribs, compact rubberized padding zones, tiny recessed cyan status-light dots and subtle copper heat shielding, premium worn-but-maintained motorsport engineering. Perfectly tileable on all four edges, evenly lit, no perspective, no dashboard object, no readable text, no letters, no numbers, no symbols, no logo, no UI, no watermark, no trademark, no resemblance to any existing franchise cockpit. High-detail realistic stylized game material, square 1:1, texture-only image."
     },
     {
       "file": "environment_panels.png",
       "generation_id": "exec-02f22be6-b9a3-4b1f-9ab1-cdb51b864226",
       "sha256": "ff7dd0e487139ac67d3448df8885d7cbcb05e8cf5d071c99b537436659225868",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["trackside barriers", "environment props", "industrial scenery"],
+      "usage": [
+        "trackside barriers",
+        "environment props",
+        "industrial scenery"
+      ],
       "prompt": "Create an original seamless square PBR-style industrial environment panel texture pack surface for the indie game MECHA OVERDRIVE. Orthographic flat material capture, rugged dark gunmetal maintenance plating mixed with compact vents, ribbed service channels, ceramic hazard inserts in muted amber, subtle cyan conduits, dust, rain marks and controlled edge wear suitable for walls, barriers, props and trackside structures across foundry, desert, ice, orbital, jungle, megacity, abyss and reactor racing circuits. Perfectly tileable on all four edges, evenly lit, no perspective, no baked directional shadows, no readable text, no letters, no numbers, no conventional hazard stripes, no logo, no UI, no watermark, no trademark. Premium realistic stylized game material, square 1:1, texture-only image."
     },
     {
       "file": "mecha_armor_light.png",
       "generation_id": "exec-f3283ae3-c283-4934-bec0-21fe701a8d89",
       "sha256": "a492be0430129e42c34bd9fa2a634633b0340fec525203cd217d74ec21906daa",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["command, swarm and experimental mecha armor", "garage preview primary surfaces"],
+      "usage": [
+        "command, swarm and experimental mecha armor",
+        "garage preview primary surfaces"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE racing mecha armor. Primary request: original lightweight advanced ceramic armor surface for agile racing mechas. Scene/backdrop: orthographic flat material capture only. Subject: pearl-gray ceramic titanium micro-panels, graphite flex seams, fine carbon weave inserts, small recessed fasteners, restrained cyan energy veins, subtle high-speed abrasion and believable edge wear. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, evenly distributed detail, no focal object. Lighting/mood: neutral even studio illumination, no baked directional shadows. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no readable text; no letters; no numbers; no symbols; no logo; no UI; no watermark; no trademark; original design only. Avoid: vehicle silhouette, cockpit, character, large bolts, hazard stripes, franchise resemblance."
     },
     {
       "file": "mecha_armor_heavy.png",
       "generation_id": "exec-6a5fb823-16bc-4636-a01c-a528ba12fe40",
       "sha256": "1cbef973e2b40ec927258db8456d021490512f29266ef51534a3076dda964d65",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["ground and stabilized mecha armor", "garage preview secondary surfaces"],
+      "usage": [
+        "ground and stabilized mecha armor",
+        "garage preview secondary surfaces"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE heavy racing mecha armor. Primary request: original reinforced fortress-grade armor surface for ground and stabilized racing mechas. Scene/backdrop: orthographic flat material capture only. Subject: dark gunmetal layered armor slabs, tungsten ribs, compact impact-dissipation cells, amber heat-treated edges, subtle oil scuffs and race wear. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, evenly distributed medium and fine detail, no focal object. Lighting/mood: neutral even studio illumination, no baked directional shadows. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no readable text; no letters; no numbers; no conventional hazard stripes; no logo; no UI; no watermark; no trademark; original design only. Avoid: vehicle silhouette, weapon, cockpit, character, franchise resemblance."
     },
     {
       "file": "module_energy.png",
       "generation_id": "exec-eea59f4d-b101-4cfc-9993-4dcae020385b",
       "sha256": "a65f4a42706122b331930bfdcf0041d61d8a46b55d340fbcf7967ed05ffafcfb",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all core module silhouettes"],
+      "usage": [
+        "all core module silhouettes"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE energy-core modules. Primary request: original compact racing reactor and energy-distribution surface. Scene/backdrop: orthographic flat material capture only. Subject: dark titanium housings, dense copper induction windings, ceramic isolators, thin cyan plasma conduits, small magenta diagnostic lights, controlled heat discoloration. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, evenly distributed technical details, no single device or focal object. Lighting/mood: neutral even illumination; emissive-looking accents without bloom. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no baked shadows; no readable text; no letters; no numbers; no symbols; no logo; no UI; no watermark; no trademark; original design only. Avoid: complete engine, vehicle, human, exposed dangerous arcs, franchise resemblance."
     },
     {
       "file": "module_mobility.png",
       "generation_id": "exec-9aafcc4a-cefa-4c81-b67a-8b58229f05f9",
       "sha256": "a158adf3dad5287e462df4c6f9a88dc8b8ac6057f7d028a3982f389b26d78a11",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all mobility module silhouettes"],
+      "usage": [
+        "all mobility module silhouettes"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE mobility modules. Primary request: original high-performance servo, suspension and traction composite surface. Scene/backdrop: orthographic flat material capture only. Subject: graphite carbon weave, polished titanium actuator rails, black flexible bellows, blue-violet magnet arrays, fine grease traces and believable race wear. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, dense reusable mechanical detail with no focal object. Lighting/mood: neutral even studio illumination. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no baked directional shadows; no readable text; no letters; no numbers; no arrows; no logo; no UI; no watermark; no trademark; original design only. Avoid: wheel silhouette, full suspension assembly, vehicle, character, franchise resemblance."
     },
     {
       "file": "module_utility.png",
       "generation_id": "exec-b66cb30c-f20f-48a0-adc9-ace8ea63cfd0",
       "sha256": "18a22ea047ba4cced3f2feee8fc7659d6e879cfe44104ac0d1d02b8ce21fce7f",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["all utility module silhouettes"],
+      "usage": [
+        "all utility module silhouettes"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE utility modules. Primary request: original racing telemetry, defense and service-system composite surface. Scene/backdrop: orthographic flat material capture only. Subject: matte dark alloy panels, compact optical sensor lenses, shield emitter rings, micro cooling grilles, small cyan and amber status lights, fine service wear. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, reusable technical details evenly distributed, no focal object. Lighting/mood: neutral even studio illumination; controlled emissive accents. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no baked shadows; no readable text; no letters; no numbers; no icons; no logo; no UI; no watermark; no trademark; original design only. Avoid: full radar dish, complete drone, vehicle, character, franchise resemblance."
     },
     {
       "file": "track_thermal.png",
       "generation_id": "exec-c3543a32-c68c-4a26-b3f7-747ab5d7eeb5",
       "sha256": "38e6436b60db4dbcf5641e6099d335fc607332e62808116d50e83af555d5d98b",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["foundry and caldera racing surfaces"],
+      "usage": [
+        "foundry and caldera racing surfaces"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE thermal racing tracks. Primary request: original heat-resistant futuristic circuit surface for foundry and volcanic reactor courses. Scene/backdrop: orthographic flat material capture only. Subject: black ceramic basalt composite, interlocked refractory plates, thin molten-orange energy channels, glowing red micro-fissures, scorched tire abrasion, sparse cooled metal inserts. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, even reusable detail, no focal object. Lighting/mood: neutral material lighting with restrained internal glow, no bloom. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no baked directional shadows; no readable text; no letters; no numbers; no arrows; no logo; no UI; no watermark; no trademark; original design only. Avoid: open lava pool, landscape, vehicle, conventional hazard stripes, franchise resemblance."
     },
     {
       "file": "track_cryo.png",
       "generation_id": "exec-1f760e08-e083-444a-a6bf-4316d996e711",
       "sha256": "872ce9a83a4761acca78ffe75fcdcde1ec124a5cf6f27465a61f2ce0766656ba",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["glacier and abyss racing surfaces"],
+      "usage": [
+        "glacier and abyss racing surfaces"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for MECHA OVERDRIVE cryogenic racing tracks. Primary request: original frost-resistant futuristic circuit surface for glacier and abyssal courses. Scene/backdrop: orthographic flat material capture only. Subject: dark blue-black composite plates beneath translucent frost, narrow cyan guide inlays, fine ice crystals, pressure-worn seams, subtle wet reflections and tire polishing. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, even reusable micro and medium detail, no focal object. Lighting/mood: neutral cold material lighting, no baked directional shadows. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no readable text; no letters; no numbers; no arrows; no logo; no UI; no watermark; no trademark; original design only. Avoid: snow landscape, ocean scene, vehicle, large cracks, franchise resemblance."
     },
     {
       "file": "garage_bay.png",
       "generation_id": "exec-6bdc26bf-1421-4369-859e-34366af46e50",
       "sha256": "573fd293eed1c2f24e23a0b4e3a735cff0ff32adefe66cef1e6d6ca87e8279ce",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["interactive garage preview floor and bay walls"],
+      "usage": [
+        "interactive garage preview floor and bay walls"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for the MECHA OVERDRIVE garage preview bay. Primary request: original premium motorsport-mecha workshop floor and service-bay panel surface. Scene/backdrop: orthographic flat material capture only. Subject: dark graphite anti-slip plates, flush cyan service conduits, muted amber maintenance inserts, compact drainage grids, subtle grease wipe marks, tire scuffs and clean professional wear. Style/medium: premium realistic stylized PBR-like game material. Composition/framing: square 1:1 texture, evenly distributed detail, no focal object. Lighting/mood: neutral even workshop illumination, no baked directional shadows. Constraints: perfectly seamless on all four edges; texture-only image; no perspective; no readable text; no letters; no numbers; no arrows; no conventional hazard stripes; no logo; no UI; no watermark; no trademark; original design only. Avoid: complete garage scene, tools, people, vehicle silhouette, franchise resemblance."
     },
     {
       "file": "prop_industrial.png",
       "generation_id": "exec-b7ff9eed-fc53-4054-9e38-f606ba8e7535",
       "sha256": "6fd244d4dfb716377917f1da75f6ad2d58cd2527ce3eb0833257db1bb2a5fb1b",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["foundry and orbital trackside props", "race gantries and industrial scenery"],
+      "usage": [
+        "foundry and orbital trackside props",
+        "race gantries and industrial scenery"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for a commercial futuristic mech racing game. Primary request: original high-detail industrial raceway prop material made of interlocking brushed titanium maintenance panels, recessed fasteners, armored seams, subtle cable channels, small cyan and amber emissive strips, realistic wear and track grime. Style/medium: polished stylized realism, PBR-inspired albedo texture, production game asset. Composition/framing: perfectly orthographic top-down material surface, uniform detail density, seamless edges, no perspective, no single focal object. Lighting/mood: neutral even material-capture lighting with restrained emissive accents. Color palette: gunmetal, charcoal, cool steel, cyan and amber accents. Constraints: genuinely seamless tile, original design only, no text, no letters, no numbers, no logos, no trademarks, no watermark, no recognizable franchise designs, no border, no UI."
     },
     {
       "file": "prop_biome.png",
       "generation_id": "exec-0196728b-09dc-43b2-992a-f228ab7ebbba",
       "sha256": "1652500f7293bd58058a5552195fb703b1450b7bb4742aec56f03cc233b04847",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["jungle, glacier, desert, abyss and volcanic props", "rocks, roots, crystals and geological scenery"],
+      "usage": [
+        "jungle, glacier, desert, abyss and volcanic props",
+        "rocks, roots, crystals and geological scenery"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for alien biome raceway props. Primary request: original high-detail living alien terrain material combining dark basalt, armored roots, mineral veins and small bioluminescent crystal growths, suitable for rocks, giant roots, canyon supports and trackside sculptures. Style/medium: polished stylized realism, PBR-inspired albedo texture, commercial racing game asset. Composition/framing: perfectly orthographic top-down material surface, uniform detail distribution, seamless edges, no perspective, no central focal object. Lighting/mood: neutral even material-capture lighting, subtle teal and violet biological glow. Color palette: charcoal basalt, deep umber roots, muted jade, teal and violet accents. Constraints: genuinely seamless tile, original alien ecology, no creatures, no text, no letters, no numbers, no logos, no trademarks, no watermark, no recognizable franchise designs, no border, no UI."
     },
     {
       "file": "prop_urban_wet.png",
       "generation_id": "exec-df7d346b-272f-4968-8e6a-c0f00a091bda",
       "sha256": "7df51d9d5b00f3baff674c49faac41bf9f7357ae94d8fea9ae76a086319327b3",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["Tempest city towers", "wet urban barriers and grandstands"],
+      "usage": [
+        "Tempest city towers",
+        "wet urban barriers and grandstands"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for futuristic city raceway props. Primary request: original high-detail rain-wet urban racing infrastructure material, dark composite concrete and ceramic armor slabs, drainage grooves, embedded glass aggregate, restrained cyan and magenta light channels reflected in the wet surface. Style/medium: polished stylized realism, PBR-inspired albedo texture, commercial racing game asset. Composition/framing: perfectly orthographic top-down material surface, uniform detail density, seamless edges, no perspective, no focal object. Lighting/mood: neutral overcast material-capture lighting with subtle wet reflections and emissive accents. Color palette: graphite, dark navy, wet gray, cyan and restrained magenta. Constraints: genuinely seamless tile, original design only, no text, no letters, no numbers, no road signs, no logos, no trademarks, no watermark, no recognizable franchise designs, no border, no UI."
     },
     {
       "file": "race_ceremonial.png",
       "generation_id": "exec-0f574bb4-6b07-4846-8e62-05ad41336015",
       "sha256": "5577b94ee5a6255b98b78f552b0450dd9fa0d9b87290bced4a4a246a2d47ba65",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["start and finish gantries", "championship podium and ceremonial race props"],
+      "usage": [
+        "start and finish gantries",
+        "championship podium and ceremonial race props"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for championship podiums, start gantries and premium race props. Primary request: original high-detail ceremonial racing composite material combining satin black carbon ceramic, champagne titanium inlays, layered geometric grooves and restrained cyan-white emissive accents, prestigious but rugged enough for a mech racing arena. Style/medium: polished stylized realism, PBR-inspired albedo texture, commercial game asset. Composition/framing: perfectly orthographic top-down material surface, uniform repeating motif, seamless edges, no perspective, no central emblem. Lighting/mood: neutral even material-capture lighting, premium championship atmosphere. Color palette: satin black, dark carbon, champagne titanium, white and cyan accents. Constraints: genuinely seamless tile, original design only, no trophies or objects baked into texture, no text, no letters, no numbers, no logos, no trademarks, no watermark, no recognizable franchise designs, no border, no UI."
     },
     {
       "file": "locomotion_antigrav.png",
       "generation_id": "exec-02f2e6d7-08b7-4f68-8c17-2577569c00e6",
       "sha256": "8ad1f7ad3f859b0d82062edc716b6a17dae441a0713a467fb8a54659834b5fbd",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["original twin-engine antigravity locomotion family", "remote thrusters and magnetic couplers"],
+      "usage": [
+        "original twin-engine antigravity locomotion family",
+        "remote thrusters and magnetic couplers"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for original antigravity twin-engine racing propulsion modules. Primary request: high-detail original aerospace heat-shield material with ceramic turbine segments, dark iridescent alloy, concentric energy-channel patterns, subtle electric teal and hot coral plasma traces, suitable for paired remote engines and magnetic couplers on a futuristic mech racer. Style/medium: polished stylized realism, PBR-inspired albedo texture, commercial game asset. Composition/framing: perfectly orthographic top-down material surface, uniform repeatable mechanical pattern, seamless edges, no perspective, no central engine silhouette. Lighting/mood: neutral even material-capture lighting with restrained energy glow. Color palette: dark iridescent metal, graphite ceramic, teal and coral energy accents. Constraints: genuinely seamless tile, entirely original industrial design, no vehicle or cockpit baked into texture, no text, no letters, no numbers, no logos, no trademarks, no watermark, no recognizable Star Wars or other franchise design language, no border, no UI."
     },
     {
       "file": "intergalactic_crown_race.png",
       "generation_id": "exec-54ffb898-d371-4a31-a9c6-b3e03604a01b",
       "sha256": "72a520ee1e73819463b41b30da0c055b0b80b201d893d6e20a8e9f6a5eba2ca8",
-      "dimensions": [1672, 941],
+      "dimensions": [
+        1672,
+        941
+      ],
       "tileable": false,
-      "usage": ["full-screen Season 03 introduction", "Grand Tour of Eight Worlds narrative artwork"],
+      "usage": [
+        "full-screen Season 03 introduction",
+        "Grand Tour of Eight Worlds narrative artwork"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: full-screen 16:9 opening artwork for a premium original 3D sci-fi racing game. Primary request: an intense intergalactic championship race between modular mecha vehicles crossing the luminous Nexus gate network, establishing the Grand Tour of Eight Worlds and the rivalry for the Crown. Scene/backdrop: a colossal orbital racing circuit threading through one radiant circular portal, with glimpses of multiple distinct planets and galaxies beyond; grandstands, holographic timing pylons, track rails and distant racing infrastructure. Subject: on the right half, a crimson and black precise champion mecha racer leads by half a length; a cyan and brushed-metal independent modular racer from Hangar 08 attacks alongside; several varied silhouettes follow, including biped legs, wheels, treads, hover pods and a twin-engine pod-like configuration, all clearly original. Style/medium: cinematic high-end game key art, realistic 3D concept render, sharp mechanical materials, believable scale, commercial racing energy, original universe. Composition/framing: ultra-wide landscape; strongest racers and portal concentrated on the right and center-right; preserve calm dark negative space across the left 38 percent for game UI; low trackside camera, readable direction of travel, no cropped lead vehicles. Lighting/mood: electric cyan portal light versus crimson engine glow, energetic, prestigious, dangerous but hopeful. Color palette: deep navy space, cyan/teal highlights, restrained crimson rival accent, warm distant planets. Materials/textures: worn titanium, carbon composite, ceramic armor, emissive power conduits, sparks, tire and thruster dust. Constraints: entirely original designs; coherent racing scene; no text, no letters, no numbers, no logos, no UI, no watermark, no collage, no recognizable third-party franchise imagery. Avoid: Star Wars, Mario Kart, Transformers, official franchise vehicles, humanoid faces, weapons pointed at viewer, clutter in the left UI-safe area."
     },
     {
       "file": "garage_crew.png",
       "generation_id": "exec-ea509e00-8ff5-4c76-872f-05926e8257ae",
       "sha256": "fb0c13c0e931b00a236649a41eb6c149215ad327319d4e45a30378b54f1ae1a0",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["animated Hangar 08 mechanic suits", "maintenance robot shells", "garage tool housings"],
+      "usage": [
+        "animated Hangar 08 mechanic suits",
+        "maintenance robot shells",
+        "garage tool housings"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless square game texture for animated garage mechanic NPCs in MECHA OVERDRIVE. Primary request: original premium intergalactic racing-paddock service material usable on humanoid mechanic suits, small maintenance robots and tool housings. Scene/backdrop: orthographic flat material capture only. Subject: charcoal technical fabric panels alternating with compact brushed titanium service plates, flexible ribbing, cyan diagnostic light strips, restrained amber tool accents, realistic grease smudges and workshop wear. Style/medium: high-detail realistic stylized PBR-like game material, readable on low-poly procedural characters. Composition/framing: square 1:1, evenly distributed small and medium detail, genuinely seamless on all four edges, no focal object. Lighting/mood: neutral even studio material lighting, no baked directional shadow. Color palette: charcoal, dark navy, brushed steel, cyan and restrained amber. Constraints: original universe; texture only; no people or robot silhouette baked into image; no readable text, letters, numbers, insignia, logo, UI, watermark or franchise marks. Avoid: Star Wars costume language, recognizable droids, spacesuit helmets from existing films, hazard stripes, weapons, large emblems."
     },
     {
       "file": "mecha_detail_panels.png",
       "generation_id": "exec-030beee4-1803-4c03-b785-4bb5f149d15d",
       "sha256": "45a8451c2d81201ea600129d651a7dc0ea08d1266ba86745b4f7671e76b79d38",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["secondary mecha armor and micro-panels", "vents, access covers and engineered surface detail"],
+      "usage": [
+        "secondary mecha armor and micro-panels",
+        "vents, access covers and engineered surface detail"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for detailed secondary armor on procedural racing mechas. Primary request: create an original premium high-density sci-fi racing mecha surface that makes low-poly procedural geometry read as engineered production hardware rather than simple primitives. Scene/backdrop: orthographic flat material capture only. Subject: layered graphite titanium micro-panels, thin beveled plate seams, compact flush fasteners, inset cooling vents, narrow ceramic wear strips, tiny hydraulic access covers, restrained cyan inspection filaments and subtle amber heat-treated edges. Style/medium: realistic stylized PBR-like albedo game texture, commercial 3D racing game quality. Composition/framing: square 1:1, uniform small and medium detail density, genuinely seamless on all four edges, no central focal object. Lighting/mood: neutral even studio material lighting, no baked directional shadows, emissive-looking accents without bloom. Color palette: charcoal, dark navy, brushed steel, restrained cyan and amber. Materials/textures: worn titanium, carbon composite, ceramic inserts, micro-scratches, fine race grime, controlled edge wear. Constraints: texture-only image; no vehicle silhouette; no people; no readable text, letters, numbers, symbols, logos, UI, watermark or trademarks; entirely original universe; must tile cleanly. Avoid: recognizable third-party mecha designs, Star Wars, Gundam, Transformers, oversized bolts, hazard stripes, weapons, large emblems, perspective."
     },
     {
       "file": "track_infrastructure_detail.png",
       "generation_id": "exec-8f153011-8e63-4ef7-bcd3-7cdcbc7d9c86",
       "sha256": "0da8937183dbd3794b9621a67081f0963abb07d15ff19f6d6839faa7436f9b0c",
-      "dimensions": [1254, 1254],
+      "dimensions": [
+        1254,
+        1254
+      ],
       "tileable": true,
-      "usage": ["raceway gantries, grandstands and maintenance towers", "barriers, service buildings and trackside infrastructure"],
+      "usage": [
+        "raceway gantries, grandstands and maintenance towers",
+        "barriers, service buildings and trackside infrastructure"
+      ],
       "prompt": "Use case: stylized-concept. Asset type: seamless tileable game texture for detailed intergalactic raceway infrastructure and trackside props. Primary request: create an original production-quality surface that gives procedural grandstands, gantries, maintenance towers, barriers and service buildings believable layered construction. Scene/backdrop: orthographic flat material capture only. Subject: interlocking dark ceramic-concrete slabs, brushed titanium frames, recessed maintenance hatches, dense cable channels, ventilation grids, compact structural ribs, wet grime streaks, impact scuffs, restrained cyan guide lights and warm amber service indicators. Style/medium: realistic stylized PBR-like albedo game texture, premium sci-fi motorsport environment quality. Composition/framing: square 1:1, uniform small and medium detail density, genuinely seamless on all four edges, no central focal object. Lighting/mood: neutral even material lighting, no baked shadows, controlled emissive-looking accents without bloom. Color palette: deep graphite, cool gunmetal, ceramic gray, cyan and restrained amber. Materials/textures: armored concrete, anodized titanium, rubber seals, cable conduits, subtle rain and race grime. Constraints: texture-only image; no building silhouette; no people or vehicles; no readable text, letters, numbers, arrows, conventional hazard stripes, logos, UI, watermark or trademarks; entirely original universe; must tile cleanly. Avoid: recognizable third-party franchise architecture, Star Wars, Blade Runner logos, giant signs, large focal emblems, perspective, weapons."
+    },
+    {
+      "file": "sky_meridian.png",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "sha256": "7446d228c9b3ab80b2e82afa390a6cb5c4b6efd2adcd7c94e5a565224dcb0d2c",
+      "generation_id": "exec-8198a7fd-31e8-4a01-9448-0707b9120fc3",
+      "tileable": false,
+      "usage": [
+        "foundry, dunes, glacier and orbital sky atlas"
+      ],
+      "prompt": "Use case: game asset. Original 2D asset to wrap around the background of an immersive 3D racing game as cylindrical panorama textures. Wide horizontal canvas 2:1, comprising exactly FOUR edge-to-edge ultra wide horizontal landscape strips STACKED VERTICALLY, identical heights of exactly 25% of image height, one panorama per row spanning the ENTIRE width, NO gaps, no padding, no typography, no borders. Each strip has a constant level horizon low in the lower quarter of the band. Handcrafted modern high-budget sci-fi environment matte painting with dramatic rim lights, atmospheric depth, crisp intricate recognizable mid-distance industrial details, gorgeous natural luminous skies filling the upper half of each band. Clear silhouettes. Flat projection, horizontal, no fisheye. No cars, no racetrack, no characters, no close objects, no text, no logos, no franchise references. Each image should tile internally left to right with matching lighting at extreme left and right for a seamless wrap. Four clearly distinct palettes. Top to bottom: 1. Night panorama of an immense foundry city of dark graphite towers, bright amber pours of molten iron, crisscross pipes and billowing illuminated smoke above magenta twilight haze and a small crescent. 2. Bright clear pale blue sky, dry orange vermilion layered striated sandstone canyon panorama, natural red stone arch, vast pale banded planet high in the blue sky. 3. Bright glacial azure mountains with blue ice spires, snowy peaks, distant communications outpost and faint green auroras in a deep cobalt sky. 4. In deep violet outer space with bright stars and nebula, a luminous huge ringed planet's curved limb sweeps across the scene behind very distant derelict space station trusses and scattered floating asteroids."
+    },
+    {
+      "file": "sky_frontier.png",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "sha256": "4954e83180364744bdc75d5fc9bf5e32f0e42fc9c0459a60bfdfcf668718b972",
+      "generation_id": "exec-84c3fa23-8c71-4ba9-b820-ec2e5d425a18",
+      "tileable": false,
+      "usage": [
+        "canopy, tempest, abyss and caldera sky atlas"
+      ],
+      "prompt": "Use case: game asset. Original 2D asset to wrap around the background of an immersive 3D racing game as cylindrical panorama textures. Wide horizontal canvas 2:1, comprising exactly FOUR edge-to-edge ultra wide horizontal landscape strips STACKED VERTICALLY, identical heights of exactly 25% of image height, one panorama per row spanning the ENTIRE width, NO gaps, no padding, no typography, no borders. Each strip has a constant level horizon low in the lower quarter of the band. Handcrafted modern high-budget sci-fi environment matte painting with dramatic rim lights, atmospheric depth, crisp intricate recognizable mid-distance industrial details, gorgeous natural luminous skies filling the upper half of each band. Clear silhouettes. Flat projection, horizontal, no fisheye. No cars, no racetrack, no characters, no close objects, no text, no logos, no franchise references. Each image should tile internally left to right with matching lighting at extreme left and right for a seamless wrap. Four clearly distinct palettes. Top to bottom: 1. Emerald jungle, lush misty rainforest cliffs and mega trees, bright sunlight shafts from a turquoise sky, several waterfalls, distant flying islands. 2. Electric storm over a rain-soaked dense ultramodern layered night megacity with prismatic cyan and fuchsia lights, high lit towers and small forks of distant lightning. 3. Looking horizontally under ocean surface in a bright bioluminescent deep blue alien lagoon, sunbeams through water, silhouettes of immense elegant glowing jellyfish, azure corals, distant underwater laboratories with tiny turquoise lights. 4. Apocalyptic volcanic range, fountains of luminous hot red lava and distant immense epic orbital megastructure above smoking volcanoes below a dark reddish violet apocalyptic sky."
+    },
+    {
+      "file": "circuit_deck.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "c8280f84f0530d98aa82609b49a5ec453eeb82e889bcd48f675cf902b836a830",
+      "generation_id": "exec-c3437654-331f-4d38-ba9e-139ab5dc11ce",
+      "tileable": false,
+      "usage": [
+        "repeating race deck"
+      ],
+      "prompt": "Use case: game asset. Generate a professional photorealistic seamless square PBR diffuse basecolor texture, flat top down orthographic view ONLY. An ultra sharp 4 meter wide swatch of a modular sci-fi racing track DECK. Race direction is vertical. Matte medium-light gunmetal graphite grippy composite asphalt with fine flecks, brushed micro-grooves, thin perfectly straight recessed dark metal machine-cut hairline joints separating a small number of long streamlined elongated supercar-inspired road plates with chamfered interlocks. Two narrow flush technical metal drainage strips running vertically near the sides, dark slotted inserts and a few restrained small ivory paint tick marks at the joints. Subtle dark rubber tire scuffs and rubber grain parallel to driving direction and occasional metallic abrasion on the edges. 80% of surface is clean, lightly worn asphalt. Real cockpit view of the texture is NOT wanted. Uniform shadowless neutral albedo, no lighting or gradient, seamless repeat in both directions. No perspective, no lettering or numerals, no glow, no objects, no frame, no arrows, no markings in center, no logos, no landscape."
+    },
+    {
+      "file": "league_strip.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "ffdb4991d66be9c823b9a9d39f46ceb21ff99fc52e6af1d73e6956892e75a78e",
+      "generation_id": "exec-105fd2a6-6344-4ae9-acc9-4c2be535a92a",
+      "tileable": false,
+      "usage": [
+        "safety barriers and turn arrows"
+      ],
+      "prompt": "Use case: game asset. Ultra-wide premium sci-fi motorsport INDUSTRIAL RACE BARRIER panel, physically based, seamless tileable TEXTURE. One horizontal mural filling a landscape 3:1 aspect ratio rectilinear orthographic front view from edge to edge, NO perspective. Entire canvas is the surface of an intricately engineered racing barrier and its luminous LED signage. Anthracite machined and perforated titanium horizontally oriented motorsport safety crash barriers with stacked rails along the top and bottom, flush fasteners, short reinforcement stiffeners, inset charcoal honeycomb rubber padding. Central wide horizontal band fills half of the total height with one bold, legible succession of repeated RIGHT POINTING WHITE CHEVRONS >>>>>> at a constant interval against a deep blue-black LED matrix, micro dot matrix surface, very high contrast and sleek. Small amber position lamps on metallic corners. Even neutral diffuse light flat albedo, no lettering, no typography or numbers, no logos, no ground, no vehicles or sky, no objects, no white border, no scene, the physical barrier panel covers 100% of the whole canvas."
     }
   ]
 }

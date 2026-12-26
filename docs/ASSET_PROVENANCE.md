@@ -1,8 +1,19 @@
 # Provenance des assets
 
-## Édition Godot 2.8.0
+## Édition Godot 2.9.0
 
-Le [manifeste](../godot/assets/textures/openai/manifest.json) réunit les 32 fichiers PNG, leurs dimensions, leurs identifiants de génération et leurs empreintes. Onze nouvelles images ont été générées avec OpenAI pour ce jeu.
+Les quatre nouveaux originaux OpenAI figurent parmi les 36 PNG du [manifeste](../godot/assets/textures/openai/manifest.json). Les sources y conservent leurs dimensions, leurs instructions de génération, leur identifiant et leur empreinte. Les matériaux de course chargent les images importées par Godot.
+
+| Image | Dimensions | Usage |
+|---|---|---|
+| `sky_meridian.png` | 1 774 × 887 | Fonderie Néon, Faille Écarlate, Arc Polaire et Cimetière Orbital |
+| `sky_frontier.png` | 1 774 × 887 | Canopée d’Azura, Couronne Tempête, Tranchée Hadale et Circuit Zéro |
+| `circuit_deck.png` | 1 254 × 1 254 | Plaques de roulage, combinées avec la texture du monde |
+| `league_strip.png` | 2 172 × 724 | Glissières et flèches sur l’extérieur des courbes |
+
+## Historique Godot 2.8.0
+
+Le [manifeste](../godot/assets/textures/openai/manifest.json) réunissait les 32 fichiers PNG, leurs dimensions, leurs identifiants de génération et leurs empreintes. Onze nouvelles images ont été générées avec OpenAI pour ce jeu.
 
 | Fichiers | Destination |
 |---|---|

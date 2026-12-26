@@ -3,6 +3,13 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.9.0] — 2026-12-26
+
+- Huit horizons illustrés, glissières visibles calées sur les collisions, marquage des virages et surfaces propres à chaque monde. Correction du sol qui coupait les descentes.
+- Recharge par aspiration pour les pilotes et l’IA, caméra extérieure anticipant les courbes, feux synchronisés au départ et alertes de voie en français.
+- Compteur, commandes tactiles, plateau du hangar, quatre mécanos, carrosseries et propulseurs retravaillés. Détails des rivaux adaptés à la distance.
+- [Revue des huit circuits](docs/audits/2.9.0.md) et [suivi des trois versions](docs/progression.html).
+
 ## [2.8.0] — 2026-12-26
 
 - Accueil illustré, navigation par épreuve, catégorie et circuit, briefing, records, réglages et guide des commandes.

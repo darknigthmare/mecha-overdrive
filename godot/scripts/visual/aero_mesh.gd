@@ -48,6 +48,72 @@ const STATIONS := {
 static var _cache: Dictionary = {}
 
 
+## A recessed burner, an annular ignition band and a central hot cone.
+## All rings occupy the same surface, including the dark nozzle throat.
+static func afterburner(hero: bool) -> ArrayMesh:
+	var key := "jet" if hero else "jet_rival"
+	if _cache.has(key):
+		return _cache[key]
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 32 if hero else 16
+	var rings := [
+		Vector2(0, 0.19), Vector2(0.13, 0.12), Vector2(0.23, 0.04),
+		Vector2(0.29, 0.024), Vector2(0.33, 0.022), Vector2(0.40, 0.048),
+		Vector2(0.44, 0.059), Vector2(0.47, 0.052), Vector2(0.50, -0.024)
+	]
+	var shades := ["ffffff", "cbffff", "4ccfff", "145091", "0e263e", "182632", "7befff", "376c8f", "111a29"]
+	for ring in range(rings.size()):
+		for i in range(sides):
+			var arc := Vector2.from_angle(TAU * i / sides)
+			var radius: float = rings[ring].x
+			s.set_color(Color(shades[ring]).darkened(0.43 if ring in [4, 5, 6] and i % 4 == 0 else 0.0))
+			s.set_normal(Vector3.BACK)
+			s.set_uv(arc * radius + Vector2.ONE * 0.5)
+			s.add_vertex(Vector3(arc.x * radius, arc.y * radius, rings[ring].y))
+			if ring > 0:
+				var a := (ring - 1) * sides + i
+				var b := (ring - 1) * sides + (i + 1) % sides
+				for index: int in [a, b + sides, a + sides]:
+					s.add_index(index)
+				if ring > 1:
+					for index: int in [a, b, b + sides]:
+						s.add_index(index)
+	var mesh := s.commit()
+	mesh.resource_name = key
+	_cache[key] = mesh
+	return mesh
+
+
+## One opaque surface across both sides of the stern. White values drive
+## the lens centre and black values mask the gaps in the segmented lights.
+static func tail_array(count: int) -> ArrayMesh:
+	var key := "tail_%d" % count
+	if _cache.has(key):
+		return _cache[key]
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1, 1]:
+		for block in range(count):
+			var start := 0.055 + block * 0.43 / count
+			var end := start + 0.37 / count
+			for row in range(3):
+				var y := (row - 1) * 0.42
+				for x: float in [start, end]:
+					s.set_normal(Vector3.BACK)
+					s.set_uv(Vector2(x * side + 0.5, y + 0.5))
+					s.set_color(Color.WHITE if row == 1 else Color("8c4145"))
+					s.add_vertex(Vector3(side * (x + y * 0.028), y + x * 0.54, 0.30 - x * 0.85))
+			var first := (block + (count if side > 0 else 0)) * 6
+			for offset: int in [0, 2]:
+				for index: int in ([0, 2, 1, 1, 2, 3] if side > 0 else [0, 1, 2, 1, 3, 2]):
+					s.add_index(first + offset + index)
+	var mesh := s.commit()
+	mesh.resource_name = key
+	_cache[key] = mesh
+	return mesh
+
+
 ## One draw per rotating blade assembly, independent of blade count.
 static func compressor() -> ArrayMesh:
 	if _cache.has("compressor"):

@@ -39,7 +39,7 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	var joint := MaterialLibrary.actuator()
 	var cockpit := MaterialLibrary.visor()
 	var glow_color := Color("64ebff") if is_player else Color(String(chassis.get("glow", "ff9c55")))
-	var glow := MaterialLibrary.emissive(glow_color, 1.15 if is_player else 1.0)
+	var glow := MaterialLibrary.status_lens(glow_color)
 
 	match chassis_id:
 		"tripod": _radial(root, native_locomotion, 3, 2.35, primary, dark, joint, glow, 0.0)
@@ -53,6 +53,7 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 		"centurion": _centurion(root, native_locomotion, primary, dark, joint, glow)
 		_: _biped(root, native_locomotion, primary, dark, joint, glow)
 	_bodywork(root, chassis_id, MaterialLibrary.enamel(paint), MaterialLibrary.trim(), cockpit, MaterialLibrary.heat_shield(), glow, is_player)
+	_fit_burners(root, chassis_id, is_player)
 	var detail_holder := _detail_holder(root, chassis_id, is_player)
 	_architecture_details(detail_holder, chassis_id, primary, detail_surface, dark, joint, cockpit, glow, detail_tier)
 	root.set_meta("procedural_detail_parts", detail_holder.get_child_count())
@@ -626,9 +627,56 @@ static func _mark_chassis_body(root: RacerVisual, native_locomotion: Node3D) -> 
 		child.set_meta("chassis_body", true)
 
 
-static func _reactor(root: Node3D, position: Vector3, size: Vector3, material: Material) -> void:
-	var node := _box(root, size, position, material)
-	node.add_to_group("mecha_glow")
+static func _reactor(root: Node3D, position: Vector3, size: Vector3, _material: Material) -> void:
+	var id := String(root.get_meta("chassis_id"))
+	var count := 3
+	match id:
+		"biped": position = Vector3(0, 2.71, 2.04); size = Vector3(1.18, 0.15, 0.18)
+		"quadruped": position = Vector3(0, 2.08, 2.35); size = Vector3(1.35, 0.16, 0.18)
+		"tripod":
+			position = Vector3(0, 1.94, 1.82)
+			size = Vector3(2.42, 0.16, 0.71)
+			count = 2
+		"hexapod", "octopod":
+			position.y = 2.06
+			position.z += 0.71
+			size = Vector3(size.x, 0.16, 0.42)
+			count = 4
+		"orb": position = Vector3(0, 2.47, 2.19); size = Vector3(1.48, 0.16, 0.42)
+		"monowheel": position = Vector3(0, 2.48, 2.23); size.y = 0.15; count = 2
+		"hover", "centurion": size.x *= 0.70; size.y = 0.15; count = 5
+		"tracked": position.y = 1.79; size = Vector3(1.07, 0.15, 0.12); count = 2
+	var node := _box(root, size, position, (root as RacerVisual).tail_lights)
+	node.mesh = AeroMesh.tail_array(count)
+	node.name = "TailLights"
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_to_group("mecha_brake_light")
+
+
+## Match the rear face of the physical heat exchanger for each architecture.
+## The active drive can change independently of this fixed pair of boosters.
+static func _fit_burners(root: RacerVisual, id: String, hero: bool) -> void:
+	var port: Vector3
+	var diameter := 0.53
+	match id:
+		"biped": port = Vector3(0.98, 2.53, 2.365)
+		"quadruped": port = Vector3(0.98, 1.98, 2.395)
+		"monowheel": port = Vector3(0.68, 2.19, 1.805); diameter = 0.26
+		"tracked": port = Vector3(0.60, 1.8, 2.20); diameter = 0.26
+		"hover": port = Vector3(1.69, 1.58, 2.92); diameter = 0.56
+		"centurion": port = Vector3(1.39, 1.41, 3.105); diameter = 0.56
+		"orb": return # The gyroscopic shell carries its engines on the mobility rack.
+		_:
+			var count := 3 if id == "tripod" else (6 if id == "hexapod" else 8)
+			port = Vector3(0.61, 2.39, 1.91 + count * 0.08)
+			diameter = 0.39
+	for side: float in [-1, 1]:
+		var node := _box(root, Vector3.ONE * diameter, port * Vector3(side, 1, 1), root.engine_lights)
+		node.mesh = AeroMesh.afterburner(hero)
+		node.name = "BurnerLeft" if side < 0 else "BurnerRight"
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_to_group("mecha_glow")
+		node.add_to_group("mecha_burner")
 
 
 static func _box(root: Node3D, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:

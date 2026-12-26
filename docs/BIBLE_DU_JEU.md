@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.8.0 · [Suivi par objectif](PROGRESSION.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail 2.9.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -103,6 +103,8 @@ La direction agit sur la position latérale le long d’une courbe. L’accélé
 
 Le boost puise dans l’énergie et génère de la chaleur. Il demande plus de 1,5 % de réserve et moins de 96 % de chaleur. À partir de 98,5 % de chaleur, la limite de vitesse est pénalisée. Relâcher les gaz accélère le refroidissement. Dériver en braquant et franchir une plaque d’énergie offrent deux autres façons de gérer le réacteur. Un blindage vide entraîne l’abandon. Un retour en piste est possible en bordure ou après blocage, avec délai de réutilisation.
 
+**L’aspiration** récompense une décision de dépassement. Deux concurrents roulent à au moins 22 m/s, soit environ 80 km/h. Le poursuivant s’aligne dans une fenêtre latérale proportionnelle à la largeur du véhicule de tête, à 30 mètres maximum entre les centres. Les deux carrosseries gardent au moins un mètre d’intervalle. Dans ce sillage, la réserve remonte de 7,5 points de pourcentage par seconde. La dérive, le freinage, le boost, une impulsion électromagnétique ou une sortie de voie interrompent cette recharge. Le cadran indique *Aspiration* et le format tactile affiche *ASPI +*. Les rivaux suivent la même règle. En contre-la-montre, aucune recharge par sillage. [Cas de test](../godot/tests/circuit_presentation_test.gd)
+
 ### Huit systèmes de course
 
 Un seul objet est conservé à la fois. Les portées sont longitudinales sur le tracé. Les dégâts indiqués sont bruts, avant les effets défensifs. La tactique doit être compréhensible à partir du pictogramme, du nom et de la position des adversaires.
@@ -190,6 +192,14 @@ Une nouvelle piste doit accueillir trois machines de 9,5 m de front, ménager un
 
 Sources piste · [Construction](../godot/scripts/world/track_factory.gd) · [Largeurs et volumes](../godot/scripts/world/track_safety.gd) · [Dangers](../godot/scripts/world/track_hazard_system.gd) · [Mesures](../godot/tests/career_integrity_test.gd)
 
+### Lire la route en 2.9
+
+Chaque monde possède un horizon visible pendant la course. La [présentation du circuit](../godot/scripts/visual/circuit_presentation.gd) choisit la bande du ciel selon l’identifiant du tracé. La teinte locale reste visible dans les bordures. La couche de roulement se referme à la ligne de départ. Le revêtement paraît plus humide à Stratos, à Néréide et sur l’Arc Polaire. Les coefficients d’adhérence restent ceux du tableau.
+
+Les panneaux latéraux reprennent les sommets du volume de collision, y compris au raccord du tour. Les chevrons lumineux apparaissent sur la paroi extérieure des courbes marquées. Les [marquages de grille et de recharge](../godot/scripts/visual/circuit_pad.gdshader) ont des silhouettes distinctes. Les objets à récolter se repèrent à leur anneau autour d’un noyau.
+
+**Cible de contrôle.** En TPS puis en vue interne, suivre la paroi à faible vitesse avant de croiser une machine large en sortie d’épingle. Vérifier la concordance entre contact et limite visible, l’orientation des chevrons et la continuité de la piste au passage de la ligne. Refaire le contrôle sur les trois revêtements humides.
+
 ## 7. Progression sportive et crédits
 
 ### Les calendriers
@@ -244,7 +254,7 @@ Le paddock est un lieu de travail. Réserver les grandes plaques aux couleurs d�
 
 La mise en scène mobilise deux mécaniciens humanoïdes, un robot-outilleur et un drone de diagnostic. Leur tâche doit être compréhensible même avec les animations secondaires désactivées. À proximité d’un mécha doté de longues nacelles, vérifier que les agents restent hors des turbines et des bras mobiles.
 
-| Ressource 2.8 | Usage | Vérification visuelle |
+| Ressources ajoutées depuis la 2.7 | Usage | Vérification visuelle |
 |---|---|---|
 | `paddock.png` | Illustration d’accueil | Préserver le sujet à droite ou à gauche suivant le recadrage et garder le texte de menu indépendant |
 | `walkers.png`, `gliders.png` | Dix silhouettes des catégories | Chaque cellule doit montrer un seul cadre, avec des marges propres |
@@ -252,12 +262,22 @@ La mise en scène mobilise deux mécaniciens humanoïdes, un robot-outilleur et 
 | `rivals.png` | Neuf portraits | Vérifier l’association exacte de l’indicatif et du visage |
 | `powerups.png` | Huit pictogrammes d’objets | Vérifier les silhouettes à la taille du HUD, sur fond clair et sombre |
 | `shell.png`, `servo.png`, `thermal.png`, `optics.png` | Coques, vérins, zones chaudes, optiques | Contrôler raccords, échelle sur le mécha, scintillement à distance et coût GPU |
+| `sky_meridian.png` | Horizons de Meridian, Vermillon, Khepri et Morrigan | Contrôler les raccords du ciel en pivotant au départ |
+| `sky_frontier.png` | Horizons d’Elysia, Stratos, Néréide et Caldeira IX | Vérifier les silhouettes et l’absence de bande voisine à l’horizon |
+| `circuit_deck.png` | Couche de roulement des huit circuits | Vérifier les joints au départ, les reflets et la lisibilité à haute vitesse |
+| `league_strip.png` | Parois et chevrons de la Ligue | Repérer le côté extérieur de la courbe au freinage |
 
-Les neuf portraits, huit paysages, dix silhouettes et huit objets fournissent **35 découpes** prises dans **six planches**. Avec le visuel d’accueil et les quatre matériaux, onze fichiers s’ajoutent aux vingt et un précédents. Les 32 PNG et les 35 découpes ne s’additionnent pas. Les surfaces sont réutilisables. Elles ne constituent pas une série complète de cartes de normales, rugosité et métal par pièce.
+La 2.7 comptait 21 PNG. La 2.8 en a ajouté onze, dont les six planches qui fournissent **35 découpes d’interface**. Les deux planches de ciel et les deux textures de piste de la 2.9 portent le total à **36 fichiers PNG**. Les [huit panoramas](../godot/scripts/visual/circuit_sky.gdshader) proviennent de quatre bandes horizontales par planche. Les illustrations du sélecteur de circuit restent distinctes des ciels affichés en course. Ces surfaces partagées ne constituent pas une série complète de cartes de normales, rugosité et métal par pièce.
+
+### Réactions de la machine
+
+Dans le hangar, le cadre doit rester lisible dans l’espace dégagé par les tiroirs. Sur la piste, les [feux arrière et les tuyères](../godot/tests/mecha_animation_test.gd) rendent la décélération et le boost visibles sur les dix châssis. Comparer à cadrage constant trois états successifs, allure stable, poussée maximale puis décélération. Les reflets de la chaussée ne doivent pas masquer cette transition.
 
 [Manifeste, dimensions et provenance](../godot/assets/textures/openai/manifest.json) · [Découpes par identifiant](../godot/scripts/ui/league_art.gd) · [Matériaux](../godot/scripts/visual/material_library.gd) · [Profils des volumes](../godot/scripts/visual/aero_mesh.gd) · [Équipe](../godot/scripts/visual/garage_pit_crew.gd)
 
 ### Caméras et commandes
+
+En 2.9, la [caméra de poursuite](../godot/scripts/race/race_controller.gd) oriente le regard vers une portion de piste en aval pour anticiper les courbes. La correction de collision reste active. En vue embarquée, la caméra garde son ancrage rigide. Les [instruments de course](../godot/scripts/ui/race_instruments.gd) regroupent vitesse et énergie dans le cadran de droite. À gauche, la température et le blindage permettent d’évaluer le risque avant une poussée. Le [HUD](../godot/scripts/ui/race_hud.gd) prévoit une présentation compacte pour préserver les commandes tactiles.
 
 La TPS garde la silhouette et la trajectoire dans le champ. La vue interne suit l’ancre du cadre. Sept habitacles 3D et trois liaisons par sensorium permettent de distinguer immédiatement présence à bord et télépilotage. L’horizon, le réticule et les diagnostics du sensorium doivent conserver un centre dégagé. Le basculement se fait en course avec V, Tab ou Y à la manette. Le réglage est conservé. Changer de locomotion n’altère pas la présence d’un habitacle.
 

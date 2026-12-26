@@ -166,6 +166,30 @@ func _button(label: String, hint: String) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.tooltip_text = hint
+	var main := label in ["GAZ", "FREIN", "SURCHARGE", "OBJET"]
+	var accent := Color("#ffd95a") if label in ["GAZ", "SURCHARGE"] else Color("#61e7ff")
+	if label == "FREIN":
+		accent = Color("#ff8a78")
+	var skin := StyleBoxFlat.new()
+	skin.bg_color = Color(0.012, 0.045, 0.087, 0.72)
+	skin.border_color = Color(accent, 0.9 if main else 0.56)
+	skin.set_corner_radius_all(18 if main else 12)
+	skin.set_border_width_all(2)
+	skin.border_width_bottom = 5 if main else 3
+	var pressed := skin.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(accent, 0.95)
+	var muted := skin.duplicate() as StyleBoxFlat
+	muted.bg_color = Color(0.02, 0.04, 0.06, 0.46)
+	muted.border_color = Color.WHITE * 0.35
+	button.add_theme_stylebox_override(&"normal", skin)
+	button.add_theme_stylebox_override(&"hover", skin)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"hover_pressed", pressed)
+	button.add_theme_stylebox_override(&"disabled", muted)
+	button.add_theme_color_override(&"font_pressed_color", Color("#04101f"))
+	button.add_theme_color_override(&"font_hover_pressed_color", Color("#04101f"))
+	button.add_theme_color_override(&"font_color", accent if main else Color.WHITE)
+	button.add_theme_font_size_override(&"font_size", 20 if label in ["GAZ", "FREIN"] else 16)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.custom_minimum_size = Vector2(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET)
@@ -287,6 +311,10 @@ func control_regions() -> Dictionary:
 
 ## Insets are converted from physical-window pixels to the logical viewport.
 func _safe_area_insets(viewport_size: Vector2) -> Vector4:
+	# On desktops the work area is in screen coordinates. A second monitor
+	# can have a large origin unrelated to the local game viewport.
+	if not (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		return Vector4.ZERO
 	var window_size := Vector2(DisplayServer.window_get_size())
 	var safe_rect := Rect2(DisplayServer.get_display_safe_area())
 	if window_size.x <= 0.0 or window_size.y <= 0.0 or safe_rect.size.x <= 0.0 or safe_rect.size.y <= 0.0:

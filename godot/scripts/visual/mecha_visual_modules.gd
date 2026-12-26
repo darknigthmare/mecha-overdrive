@@ -70,12 +70,12 @@ static func _core(root: Node3D, module_id: String, primary: Material, joint: Mat
 		"core_balanced":
 			for x: float in [-0.62, 0.62]:
 				_cylinder(holder, 0.28, 1.05, Vector3(x, 3.14, 0.72), slot_surface, Vector3(PI / 2.0, 0, 0))
-				_sphere(holder, 0.22, Vector3(x, 3.14, 1.28), glow)
+				_exhaust(holder, Vector3(x, 3.14, 1.265), 0.52)
 			_box(holder, Vector3(0.72, 0.18, 0.62), Vector3(0, 3.14, 0.62), joint)
 		"core_overdrive":
 			for x: float in [-0.72, 0.72]:
 				_cylinder(holder, 0.36, 1.32, Vector3(x, 2.98, 0.82), slot_surface, Vector3(PI / 2.0, 0, 0))
-				_torus(holder, 0.38, 0.5, Vector3(x, 2.98, 1.5), glow, Vector3(PI / 2.0, 0, 0))
+				_exhaust(holder, Vector3(x, 2.98, 1.50), 0.72)
 			_box(holder, Vector3(0.34, 0.38, 1.1), Vector3(0, 2.98, 0.86), joint)
 		"core_bastion":
 			_box(holder, Vector3(1.25, 0.34, 1.85), Vector3(-1.48, 2.62, 0.2), slot_surface)
@@ -112,7 +112,7 @@ static func _mobility(root: Node3D, module_id: String, dark: Material, joint: Ma
 		"mobility_vector":
 			for x: float in [-1.45, 1.45]:
 				_cylinder(holder, 0.38, 1.18, Vector3(x, 1.55, 1.58), slot_surface, Vector3(PI / 2.0, 0, 0))
-				_sphere(holder, 0.27, Vector3(x, 1.55, 2.22), glow)
+				_exhaust(holder, Vector3(x, 1.55, 2.19), 0.72)
 		"mobility_sprint":
 			for x: float in [-1.52, 1.52]:
 				_cylinder(holder, 0.19, 1.62, Vector3(x, 1.32, 1.24), slot_surface, Vector3(PI / 2.0, 0, 0))
@@ -156,7 +156,7 @@ static func _utility(root: Node3D, module_id: String, joint: Material, glow: Mat
 		"utility_aegis":
 			for x: float in [-1.2, 1.2]:
 				_box(holder, Vector3(0.32, 0.42, 0.82), Vector3(x, 2.72, 0.62), slot_surface)
-				_torus(holder, 0.42, 0.55, Vector3(x, 2.78, 0.65), glow, Vector3(PI / 2.0, 0, 0))
+				_torus(holder, 0.32, 0.46, Vector3(x, 2.78, 0.65), joint, Vector3(PI / 2.0, 0, 0))
 		"utility_scanner":
 			_cylinder(holder, 0.08, 1.35, Vector3(0, 3.75, -0.05), slot_surface)
 			_sphere(holder, 0.28, Vector3(0, 4.42, -0.05), slot_surface, Vector3(1.0, 0.42, 1.0))
@@ -422,6 +422,15 @@ static func _box(root: Node3D, size: Vector3, position: Vector3, material: Mater
 	var node := _mesh(root, AeroMesh.build("plate", false), position, material)
 	node.scale = size
 	return node
+
+
+static func _exhaust(holder: Node3D, position: Vector3, diameter: float) -> void:
+	var visual := holder.get_parent() as RacerVisual
+	var burner := _mesh(holder, AeroMesh.afterburner(int(visual.get_meta("visual_detail_tier")) == 2), position, visual.engine_lights)
+	burner.scale = Vector3.ONE * diameter
+	burner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	burner.add_to_group("mecha_glow")
+	burner.add_to_group("mecha_burner")
 
 
 static func _sphere(root: Node3D, radius: float, position: Vector3, material: Material, scale_value: Vector3 = Vector3.ONE) -> MeshInstance3D:

@@ -39,10 +39,10 @@ static func mecha(color: Color, metallic: float = 0.82, roughness: float = 0.26,
 static func mecha_detail(color: Color, repeat: float = 3.4) -> StandardMaterial3D:
 	return textured(
 		color,
-		0.46,
-		0.35,
+		0.34,
+		0.52,
 		_available_path(MECHA_DETAIL_PANELS, MECHA_ARMOR),
-		Vector3(repeat, repeat, 1.0)
+		Vector3.ONE * minf(repeat, 1.4)
 	)
 
 
@@ -53,19 +53,35 @@ static func mecha_for(chassis: Dictionary, color: Color, layer: String = "primar
 		"command", "experimental", "swarm": preferred_path = MECHA_ARMOR_LIGHT
 		"ground", "stabilized": preferred_path = MECHA_ARMOR_HEAVY
 	var secondary := layer.to_lower() in ["secondary", "dark"]
-	return textured(
+	var finish := textured(
 		color.lerp(Color("99a6b0"), 0.32) if secondary else color,
-		0.52 if secondary else 0.32,
-		0.4 if secondary else 0.29,
+		0.38 if secondary else 0.22,
+		0.49 if secondary else 0.37,
 		_available_path(preferred_path, MECHA_ARMOR),
 		Vector3(1.2, 1.2, 1.0) if secondary else Vector3.ONE
 	)
+	return _ambient_paint(finish, 0.12 if secondary else 0.18)
+
+
+## Retain the livery in backlight without an extra light per vehicle. The
+## ambient term follows the bitmap so seams and cavities stay dark.
+static func _ambient_paint(finish: StandardMaterial3D, energy: float) -> StandardMaterial3D:
+	finish.emission_enabled = true
+	finish.emission_texture = finish.albedo_texture
+	finish.emission = finish.albedo_color
+	finish.emission_energy_multiplier = energy
+	finish.metallic_specular = 0.32
+	return finish
 
 
 ## Keep the paint legible under the dim ambient light of the Web renderer.
 ## The outer shell is enamel, with steel restricted to joints and hot metal.
 static func enamel(paint: Color) -> StandardMaterial3D:
-	return textured(paint.darkened(0.27), 0.35, 0.35, _available_path(SHELL, MECHA_ARMOR_LIGHT))
+	var coat := textured(paint.darkened(0.20), 0.24, 0.56, _available_path(SHELL, MECHA_ARMOR_LIGHT))
+	# Satin titanium panels and recessed, darker ventilation slots.
+	coat.roughness_texture = coat.albedo_texture
+	coat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return _ambient_paint(coat, 0.17)
 
 
 static func trim() -> StandardMaterial3D:
@@ -75,11 +91,30 @@ static func trim() -> StandardMaterial3D:
 
 
 static func actuator() -> StandardMaterial3D:
-	return textured(Color("e5eef5"), 0.48, 0.38, _available_path(SERVO, MODULE_MOBILITY))
+	return _ambient_paint(textured(Color("e5eef5"), 0.50, 0.48, _available_path(SERVO, MODULE_MOBILITY)), 0.10)
 
 
 static func heat_shield() -> StandardMaterial3D:
-	return textured(Color("ffdab0"), 0.46, 0.39, _available_path(THERMAL, MODULE_ENERGY))
+	return _ambient_paint(textured(Color("ffdab0"), 0.48, 0.46, _available_path(THERMAL, MODULE_ENERGY)), 0.15)
+
+
+static func status_lens(color: Color) -> StandardMaterial3D:
+	var lens := textured(color, 0.28, 0.37, _available_path(OPTICS, MODULE_ENERGY))
+	lens.emission_enabled = true
+	lens.emission = color
+	lens.emission_energy_multiplier = 0.23
+	return lens
+
+
+## Vertex gradients are baked into the nozzle and rear lamp meshes. Only the
+## tint changes at runtime. Opaque so overlapping parts still use depth tests.
+static func light_array(tint: Color) -> StandardMaterial3D:
+	var lamp := StandardMaterial3D.new()
+	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.vertex_color_use_as_albedo = true
+	lamp.vertex_color_is_srgb = true
+	lamp.albedo_color = tint
+	return lamp
 
 
 static func visor() -> StandardMaterial3D:
@@ -112,7 +147,7 @@ static func module_for(slot_id: String, color: Color) -> StandardMaterial3D:
 			fallback_path = ENVIRONMENT_PANELS
 			metallic = 0.68
 			roughness = 0.4
-	return textured(color, metallic, roughness, _available_path(preferred_path, fallback_path), Vector3(repeat, repeat, 1.0))
+	return _ambient_paint(textured(color, metallic * 0.7, maxf(0.42, roughness), _available_path(preferred_path, fallback_path), Vector3(repeat, repeat, 1.0)), 0.12)
 
 
 static func joint(color: Color = Color("18212c")) -> StandardMaterial3D:

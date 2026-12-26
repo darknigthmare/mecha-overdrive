@@ -16,6 +16,7 @@ var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
+var _preparing_grid := false
 
 
 func _ready() -> void:
@@ -100,11 +101,22 @@ func _show_secondary_screen(screen_id: StringName) -> void:
 
 
 func _start_race(config: Dictionary) -> void:
+	if _preparing_grid:
+		return
+	_preparing_grid = true
 	_last_config = config.duplicate(true)
 	if is_instance_valid(_active_screen):
 		_active_screen.queue_free()
 		_active_screen = null
 	_end_race_node()
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		var loading := _loading_card(String(config.get("track_id", "foundry")))
+		add_child(loading)
+		# Present a full frame before WebGL links its first 3D shaders.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		loading.queue_free()
+	_preparing_grid = false
 	var race := RaceControllerType.new() as RaceController
 	if race == null:
 		push_error("Race controller script must instantiate RaceController.")
@@ -116,6 +128,33 @@ func _start_race(config: Dictionary) -> void:
 	race.retry_requested.connect(_start_race)
 	add_child(race)
 	race.start(config)
+
+
+func _loading_card(track_id: String) -> Control:
+	var card := TextureRect.new()
+	card.name = "PreparingGrid"
+	card.texture = preload("res://scripts/ui/league_art.gd").picture(&"tracks", track_id)
+	card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color("050d1caa")
+	card.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var layout := VBoxContainer.new()
+	layout.alignment = BoxContainer.ALIGNMENT_CENTER
+	shade.add_child(layout)
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var title := String(GameDatabase.get_track(track_id).get("name", track_id)).to_upper()
+	var lines := ["LIGUE INTERGALACTIQUE    /    03", title, "Préparation de la grille de départ…"]
+	for i in lines.size():
+		var caption := Label.new()
+		caption.text = lines[i]
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_font_size_override("font_size", 58 if i == 1 else 24)
+		caption.add_theme_color_override("font_color", Color("ffdb58") if i == 1 else Color.WHITE)
+		layout.add_child(caption)
+	return card
 
 
 func _show_results(result: Dictionary) -> void:

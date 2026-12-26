@@ -8,11 +8,15 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.8.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.9.0.md)
 
 Dans **Jouer**, choisissez une épreuve puis une architecture. Course rapide, Élimination et Contre-la-montre ouvrent ensuite la sélection du circuit. Pour une Coupe, le calendrier est imposé. **Reprendre** rappelle la grille et les points. **Hangar** permet de comparer un montage avant achat et **Carrière** affiche les records.
 
 Le suivi couvre 54 objectifs. Ouvrez [le tableau interactif](docs/progression.html) localement pour filtrer les statuts. Après une modification de la grille, exécutez `node tools/progress.mjs --write`, puis `npm run progress` pour contrôler les totaux, les images et les preuves.
+
+![Vue Godot du Pod en piste](docs/audits/assets/2.9.0-after/14-course.jpg)
+
+En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que le cadran affiche **ASPIRATION**, votre réserve augmente. Décalez-vous et utilisez Maj pour doubler. Le boost, la dérive et le freinage interrompent la recharge par aspiration.
 
 ## Les deux éditions
 
@@ -21,11 +25,11 @@ Le suivi couvre 54 objectifs. Ouvrez [le tableau interactif](docs/progression.ht
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-La version déclarée dans le projet Godot est `2.8.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
+La version déclarée dans le projet Godot est `2.9.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
 
 ## Jouer en ligne
 
-- **Godot 3D 2.8.0** : [`mecha-overdrive.vercel.app/godot3d/mecha-overdrive`](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive)
+- **Godot 3D en production** [`mecha-overdrive.vercel.app/godot3d/mecha-overdrive`](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive)
 - **Édition web légère** : [`mecha-overdrive.vercel.app`](https://mecha-overdrive.vercel.app)
 
 L’export Godot est mono-thread et WebGL2. Il prend en charge clavier, manette et une surface tactile responsive à dix commandes sur mobile. Son premier chargement transfère le runtime WebAssembly et requiert une connexion ; l’édition web légère reste la variante PWA hors ligne.

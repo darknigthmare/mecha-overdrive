@@ -61,6 +61,7 @@ var heat := 0.0
 var heat_generation := 1.0
 var boost_energy := 0.55
 var boosting := false
+var drafting := false
 var throttle_response := 1.0
 var steer_response := 6.8
 var high_speed_steer := 1.0
@@ -169,6 +170,8 @@ func configure(spec: Dictionary) -> RacerState:
 	lap = 1
 	laps_completed = 0
 	finish_time = 0.0
+	drafting = false
+	boosting = false
 	finished = false
 	dnf = false
 	eliminated = false
@@ -201,6 +204,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	_drift_exit_thrust_time = maxf(0.0, _drift_exit_thrust_time - dt)
 	_last_impact_thrust = move_toward(_last_impact_thrust, 0.0, dt * acceleration * 2.0)
 	boosting = false
+	drafting = false
 
 	if finished or dnf or eliminated:
 		speed = move_toward(speed, 0.0, acceleration * 0.45 * dt)
@@ -284,6 +288,13 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		heat = maxf(0.0, heat - dt * (0.145 if drive_id == "mono_gyro" else 0.075) / heat_generation)
 	else:
 		heat = maxf(0.0, heat - dt * (0.105 if throttle < 0.6 else 0.055) / heat_generation)
+
+	# All entrants read the same previous-step snapshots. The bonus feeds
+	# the next pass and never cancels boost consumption or engine heat.
+	if race_active and speed >= 22.0 and brake < 0.1 and offroad_amount <= 0.0 and not boosting and not drifting and _emp_time <= 0.0 and boost_energy < 1.0:
+		drafting = _inside_wake(context)
+		if drafting:
+			boost_energy = minf(1.0, boost_energy + dt * 0.075)
 
 	if heat >= 0.985:
 		speed = minf(speed, top_speed * 0.72)
@@ -400,6 +411,28 @@ func _passing_target_lane(traffic_lane: float, required_delta: float, ai_lane_li
 	else:
 		explicit_target = maxf(lane, explicit_target)
 	return clampf(explicit_target, -safe_limit, safe_limit)
+
+
+func _inside_wake(context: Dictionary) -> bool:
+	var traffic: Variant = context.get("racers", [])
+	if not traffic is Array:
+		return false
+	for value: Variant in traffic:
+		if not value is Dictionary:
+			continue
+		var lead: Dictionary = value
+		if lead.get("racer_id", "") == racer_id or float(lead.get("speed", 0.0)) < 22.0:
+			continue
+		if lead.get("finished", false) or lead.get("dnf", false) or lead.get("eliminated", false):
+			continue
+		var gap := float(lead.get("distance", 0.0)) - distance
+		var clearance := (vehicle_length + float(lead.get("vehicle_length", vehicle_length))) * 0.5
+		if gap < clearance + 1.0 or gap > 30.0:
+			continue
+		var offset := absf(lane - float(lead.get("lane", 0.0))) * track_width * TrackSafetyType.LANE_SCALE
+		if offset <= 0.52 * float(lead.get("vehicle_width", vehicle_width)) + 0.45:
+			return true
+	return false
 
 
 func _traffic_ahead(context: Dictionary) -> Dictionary:
@@ -632,6 +665,7 @@ func eliminate(elimination_reason: String = "eliminated") -> void:
 	dnf = true
 	reason = elimination_reason
 	boosting = false
+	drafting = false
 
 
 func mark_dnf(dnf_reason: String = "timeout") -> void:
@@ -640,6 +674,7 @@ func mark_dnf(dnf_reason: String = "timeout") -> void:
 	dnf = true
 	reason = dnf_reason
 	boosting = false
+	drafting = false
 
 
 func set_position(value: int) -> void:
@@ -672,6 +707,7 @@ func snapshot() -> Dictionary:
 		"distance": distance,
 		"lane": lane,
 		"track_width": track_width,
+		"steer": clampf(lane_velocity / 1.65, -1.0, 1.0),
 		"vehicle_width": vehicle_width,
 		"vehicle_length": vehicle_length,
 		"lane_limit": lane_limit,
@@ -690,6 +726,7 @@ func snapshot() -> Dictionary:
 		"boost_energy": boost_energy,
 		"item": item,
 		"boosting": boosting,
+		"drafting": drafting,
 		"shielded": _shield_time > 0.0,
 		"ability": ability_profile_snapshot(),
 		"finished": finished,
@@ -713,6 +750,7 @@ func _update_lap_and_finish() -> void:
 		finish_time = _last_elapsed
 		reason = "finished"
 		boosting = false
+		drafting = false
 
 
 func _hazard_drag(hazard: Variant) -> float:

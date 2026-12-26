@@ -6,7 +6,7 @@ config_version=5
 
 config/name="MECHA OVERDRIVE: Circuit Zero"
 config/description="Intergalactic arcade combat racer with 500 modular locomotion configurations, championships, mobile controls and an original eight-world season."
-config/version="2.8.0"
+config/version="2.9.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/app.tscn"
 
@@ -30,6 +30,15 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d.windows=1
+anti_aliasing/quality/msaa_3d.linux=1
+anti_aliasing/quality/msaa_3d.macos=1
+reflections/sky_reflections/ggx_samples.web=16
+reflections/sky_reflections/ggx_samples.mobile=32
+lights_and_shadows/directional_shadow/size.web=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.web=0
+limits/opengl/max_lights_per_object.web=2
+limits/opengl/max_lights_per_object.mobile=2
 
 [audio]
 

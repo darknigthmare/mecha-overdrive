@@ -38,6 +38,8 @@ func _run_tests() -> void:
 		_expect(control != null and control.focus_mode == Control.FOCUS_ALL, "chaque contrôle de cadrage doit accepter le focus clavier/manette")
 		_expect(control != null and control.custom_minimum_size.y >= 44.0, "chaque contrôle tactile doit mesurer au moins 44 px")
 
+	var service_deck := preview.get_node_or_null("Stack/ViewportContainer/PreviewViewport/PreviewWorld/Bay/ServiceBay07")
+	_expect(service_deck != null and service_deck.find_children("*", "MeshInstance3D", true, false).size() == 2, "le plateau et les parois doivent regrouper les surfaces statiques en deux lots")
 	var crew := preview.call(&"pit_crew") as Node3D
 	_expect(crew != null and int(crew.get_meta(&"pit_crew_actor_count", 0)) == 4, "le paddock doit contenir quatre mécanos procéduraux")
 	_expect(crew != null and bool(crew.get_meta(&"web_lightweight", false)), "l’équipe mécano doit déclarer son profil léger Web/mobile")
@@ -65,13 +67,17 @@ func _run_tests() -> void:
 	_expect(crew_texture_found, "la texture OpenAI garage_crew.png doit habiller combinaisons et outils")
 	_expect(crew != null and not crew.is_processing(), "reduced_motion doit immobiliser l’équipe mécano")
 	var drone := crew.get_node_or_null("HaloDiagnosticDrone") as Node3D if crew != null else null
+	var helmet := crew.get_node_or_null("NexusInspector/Helmet") as Node3D
+	var rest_rotation := helmet.rotation if helmet != null else Vector3.ZERO
 	var drone_rest_y := drone.position.y if drone != null else 0.0
 	preview.call(&"set_reduced_motion", false)
 	if crew != null:
 		crew.call(&"_process", 0.5)
+	_expect(helmet != null and not helmet.rotation.is_equal_approx(rest_rotation), "le regard doit accompagner le diagnostic")
 	_expect(crew != null and crew.is_processing(), "les animations de stand doivent pouvoir reprendre")
 	_expect(drone != null and not is_equal_approx(drone.position.y, drone_rest_y), "le drone diagnostic doit animer son inspection")
 	preview.call(&"set_reduced_motion", true)
+	_expect(helmet != null and helmet.rotation.is_equal_approx(rest_rotation), "la réduction du mouvement doit rétablir le casque")
 	_expect(drone != null and is_equal_approx(drone.position.y, drone_rest_y), "reduced_motion doit restaurer la pose de diagnostic stable")
 	for spark: Node in get_nodes_in_group(&"garage_pit_crew_spark"):
 		if crew != null and crew.is_ancestor_of(spark):
@@ -151,6 +157,8 @@ func _test_drawers() -> void:
 	var saved_paint := garage._draft_paint
 	_expect(not garage._is_draft_dirty(), "la teinte enregistrée sans dièse doit être reconnue")
 	for key: String in garage.DRAWERS:
+		var tab := garage.actions.get_node(key.capitalize() + "Tab") as Button
+		_expect(tab.icon != null and not tab.text.is_empty(), "chaque icône doit conserver son libellé")
 		garage.open_drawer(key)
 		await process_frame
 		await process_frame

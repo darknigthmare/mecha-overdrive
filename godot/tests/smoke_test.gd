@@ -218,6 +218,7 @@ func _test_asset_manifest_contract() -> void:
 		"locomotion_antigrav.png", "intergalactic_crown_race.png", "garage_crew.png",
 		"mecha_detail_panels.png", "track_infrastructure_detail.png",
 		"shell.png", "optics.png", "servo.png", "thermal.png", "paddock.png", "gliders.png", "walkers.png", "worlds_inner.png", "worlds_outer.png", "rivals.png", "powerups.png",
+		"sky_meridian.png", "sky_frontier.png", "circuit_deck.png", "league_strip.png",
 	]
 	var assets: Array = manifest.get("assets", [])
 	var seen: Dictionary = {}
@@ -468,11 +469,14 @@ func _test_track_visual_contract() -> void:
 		var length := float(TrackFactoryScript.track_length(track))
 		var quarter_pose: Transform3D = TrackFactoryScript.sample_pose(track, length * 0.25)
 		var road := track.get_node_or_null("Road") as MeshInstance3D
-		var road_material := road.material_override as StandardMaterial3D if road != null else null
+		var road_material := road.material_override as ShaderMaterial if road != null else null
+		var deck := road_material.get_shader_parameter("deck") as Texture2D if road_material != null else null
+		var substrate := road_material.get_shader_parameter("substrate") as Texture2D if road_material != null else null
 		_expect(length > 300.0, "circuit 3D trop court : %s" % track_id)
 		_expect(quarter_pose.origin.is_finite(), "échantillonnage non fini : %s" % track_id)
 		_expect(road != null and road.mesh != null, "chaussée 3D absente : %s" % track_id)
-		_expect(road_material != null and road_material.albedo_texture != null, "texture OpenAI non branchée sur la chaussée : %s" % track_id)
+		_expect(deck != null and deck.resource_path.ends_with("/circuit_deck.png"), "revêtement OpenAI absent sur la chaussée : %s" % track_id)
+		_expect(substrate != null and substrate.resource_path.contains("/openai/track_"), "texture du monde absente sur la chaussée : %s" % track_id)
 		_expect(track.get_node_or_null("Scenery") != null, "décor procédural absent : %s" % track_id)
 		_expect(TrackFactoryScript.gameplay_markers(track).size() >= 8, "marqueurs gameplay insuffisants : %s" % track_id)
 		sampled_profiles["%d:%d:%d" % [roundi(length), roundi(quarter_pose.origin.y * 10.0), roundi(quarter_pose.origin.x)]] = true

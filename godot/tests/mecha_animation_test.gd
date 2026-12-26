@@ -26,6 +26,7 @@ func _init() -> void:
 func _run_tests() -> void:
 	_test_articulated_gait_and_body_inertia()
 	_test_reduced_motion_stability()
+	_test_rear_light_response()
 	_test_wheel_suspension_and_rotation()
 	_test_tread_link_cycle()
 	_test_propulsion_variation()
@@ -71,6 +72,33 @@ func _test_articulated_gait_and_body_inertia() -> void:
 	_expect(float(snapshot.get("boost_blend", 0.0)) > 0.0, "la transition de boost doit être lissée")
 	_expect(String(snapshot.get("drive_id", "")) == "mecha_legs", "le profil technologique marche doit être détecté")
 	visual.free()
+
+
+func _test_rear_light_response() -> void:
+	for chassis: Dictionary in DatabaseScript.CHASSIS:
+		var visual := FactoryScript.build(chassis, Color.WHITE, true)
+		var id := String(chassis.id)
+		var lamps := _group_nodes(visual, "mecha_brake_light")
+		var burners := _group_nodes(visual, "mecha_burner")
+		_expect(lamps.size() == 1, "%s : feux arrière groupés manquants" % id)
+		_expect(burners.size() >= 2, "%s : tuyères de propulsion absentes" % id)
+		visual.set_motion(0.55, 0.0, false, 0.0)
+		_step_visual(visual, 20)
+		var cruise := visual.engine_lights.albedo_color
+		var normal_lens := visual.tail_lights.albedo_color
+		visual.set_motion(1.0, 0.0, true, 0.0)
+		_step_visual(visual, 18)
+		_expect(visual.engine_lights.albedo_color.r > cruise.r, "%s : cœur du réacteur insensible au boost" % id)
+		visual.set_motion(0.50, 0.0, false, 0.0)
+		_step_visual(visual, 4)
+		_expect(visual.tail_lights.albedo_color.g > normal_lens.g, "%s : les feux doivent réagir à la décélération" % id)
+		visual.set_accessibility(true)
+		_step_visual(visual, 1)
+		var stabilized := _capture_transforms(burners)
+		visual.set_motion(1.0, 0.0, true, 0.0)
+		_step_visual(visual, 8)
+		_expect(_count_transform_changes(burners, stabilized) == 0, "%s : les jets doivent rester stables en mouvement réduit" % id)
+		visual.free()
 
 
 func _test_reduced_motion_stability() -> void:

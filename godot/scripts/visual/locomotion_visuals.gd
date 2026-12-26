@@ -329,14 +329,17 @@ static func _twin_antigrav(holder: Node3D, anchors: Dictionary, dimensions: Vect
 		cone.scale = Vector3(1.07, 1.07, z * 0.53)
 		var intake := _torus(pod_holder, 0.44, 0.61, Vector3(0, 0, -z), joint, Vector3(PI / 2.0, 0, 0))
 		_rotor(intake, Vector3.UP, 5.4, side, "gyro")
-		_torus(pod_holder, 0.35, 0.41, Vector3(0, 0, z * 1.18), glow, Vector3(PI / 2.0, 0, 0))
+		_torus(pod_holder, 0.35, 0.41, Vector3(0, 0, z * 1.18), joint, Vector3(PI / 2.0, 0, 0))
 		_torus(pod_holder, 0.38, 0.44, Vector3(0, 0, -z - 0.04), glow, Vector3(PI / 2.0, 0, 0))
 		_sphere(pod_holder, 0.15, Vector3(0, 0, -z - 0.05), heat)
 		if hero:
 			_mesh_node(intake, AeroMesh.compressor(), Vector3.ZERO, enamel).name = "Compressor"
 			_box(pod_holder, Vector3(0.12, 0.54, z * 0.72), Vector3(side * 0.43, 0.43, z * 0.47), dark, Vector3(-0.15, 0, -side * 0.37))
-		var exhaust := _sphere(pod_holder, 0.26, Vector3(0, 0, z * 1.17), glow, Vector3(1.0, 1.0, 1.45))
+		var exhaust := _mesh_node(pod_holder, AeroMesh.afterburner(hero), Vector3(0, 0, z * 1.19), (holder.get_parent() as RacerVisual).engine_lights)
+		exhaust.scale = Vector3.ONE * 0.75
+		exhaust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		exhaust.add_to_group("mecha_glow")
+		exhaust.add_to_group("mecha_burner")
 		var arm := _box(holder, Vector3(x * 0.86, 0.17, 0.23), Vector3(side * x * 0.46, y + 0.28, 0), joint)
 		arm.rotation.z = -side * 0.19
 		_box(holder, Vector3(x * 0.85, 0.085, 0.09), Vector3(side * x * 0.46, y + 0.24, -0.21), glow, Vector3(0, 0, -side * 0.19))

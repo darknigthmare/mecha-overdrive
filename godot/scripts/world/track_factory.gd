@@ -9,6 +9,8 @@ const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 
+const Presentation := preload("res://scripts/visual/circuit_presentation.gd")
+
 const DEFAULT_WIDTH := 35.0
 const SAMPLE_STEP := 4.0
 const POINT_COUNT := 48
@@ -93,41 +95,52 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	var world := WorldEnvironment.new()
 	world.name = "WorldEnvironment"
 	var environment := Environment.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = sky_color
-	sky_material.sky_horizon_color = fog_color.lightened(0.16)
-	sky_material.ground_horizon_color = sky_material.sky_horizon_color
-	sky_material.ground_bottom_color = sky_color.darkened(0.4)
-	sky_material.sky_curve = 0.28
-	environment.sky = Sky.new()
-	environment.sky.sky_material = sky_material
+	environment.sky = Presentation.sky_for(spec, sky_color, fog_color)
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = sky_color.lightened(0.38)
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_color = Color("aabed9").lerp(sky_color, 0.18)
+	environment.ambient_light_energy = 0.86
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = fog_color
+	environment.fog_light_color = fog_color.darkened(0.16)
 	# Keep the far silhouettes legible from the grid even on the densest worlds.
-	environment.fog_density = clampf(float(spec.get("fog_density", 0.014)) * 0.17, 0.001, 0.005)
-	environment.fog_sky_affect = 0.12
+	environment.fog_density = clampf(float(spec.get("fog_density", 0.014)) * 0.078, 0.0007, 0.002)
+	environment.fog_sky_affect = 0.025
 	world.environment = environment
 	root.add_child(world)
 
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "KeyLight"
 	key_light.light_color = _color(palette.get("key", "#b9e8ff"), Color("b9e8ff"))
-	key_light.light_energy = 1.7
+	key_light.light_color = key_light.light_color.lerp(Color.WHITE, 0.46)
+	key_light.light_energy = 1.27
+	key_light.directional_shadow_max_distance = 88.0
+	key_light.directional_shadow_blend_splits = true
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		key_light.directional_shadow_blend_splits = false
 	key_light.shadow_enabled = true
 	key_light.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 	root.add_child(key_light)
+	var rim := DirectionalLight3D.new()
+	rim.name = "SkyRim"
+	rim.rotation_degrees = Vector3(-19.0, 144.0, 0.0)
+	rim.light_color = Color("82baff")
+	rim.light_energy = 0.48
+	root.add_child(rim)
 
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1800.0, 1800.0)
 	ground.mesh = plane
-	ground.position.y = -18.0
+	# The orbital trough drops below -40 m. A fixed ground plane intersected
+	# the camera there and also cut through the downhill at Circuit Zero.
+	var route := root.get_meta("curve") as Curve3D
+	ground.position.y = SCENERY_GROUND_Y
+	for anchor in route.get_baked_points():
+		ground.position.y = minf(ground.position.y, anchor.y - 12.0)
+	ground.visible = String(spec.get("prop_set", "")) not in ["orbital", "urban"]
 	ground.material_override = MaterialLibrary.environment(_color(palette.get("ground", "#05080d"), Color("05080d")), 0.05, 0.92, 8.0)
 	root.add_child(ground)
 	var biome := String(spec.get("prop_set", ""))
@@ -156,11 +169,11 @@ static func _build_horizon(root: Node3D, spec: Dictionary, tint: Color, biome: S
 		for i in segments:
 			var angle := TAU * i / segments
 			var ridge := 0.5 + 0.28 * sin(angle * 7.0 + layer) + 0.19 * cos(angle * 13.0 + layer * 4.0)
-			var summit := 38.0 + layer * 44.0 + 80.0 * ridge + rng.randf_range(-6.0, 7.0)
+			var summit := 16.0 + layer * 8.0 + 27.0 * ridge + rng.randf_range(-6.0, 7.0)
 			if sandstone:
-				summit = snappedf(summit, 20.0) + rng.randf_range(-1.6, 1.6)
+				summit = snappedf(summit, 7.0) + rng.randf_range(-1.6, 1.6)
 			elif glacial:
-				summit += rng.randf_range(0.0, 32.0)
+				summit += rng.randf_range(0.0, 12.0)
 			var distance := radius + 74.0 + 103.0 * layer + rng.randf_range(0.0, 21.0)
 			for level in steps.size():
 				var h := float(steps[level])
@@ -204,12 +217,7 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = road_mesh
-	var road_material := MaterialLibrary.road_for(spec, Color.WHITE, true)
-	road_material.metallic = float(tuning.get("metallic", 0.58))
-	road_material.roughness = float(tuning.get("roughness", 0.38))
-	road_material.uv1_scale.y = float(tuning.get("road_repeat", 0.055))
-	road.material_override = road_material
-	road_material.uv1_scale.x = maxf(2.0, width * 0.18)
+	road.material_override = Presentation.road_for(spec, width, length, road_color, glow_color)
 	root.add_child(road)
 	_build_road_surface_collision(root, road_mesh)
 
@@ -276,7 +284,7 @@ static func _build_road_surface_collision(root: Node3D, road_mesh: ArrayMesh) ->
 
 static func _build_barrier_collision(root: Node3D, curve: Curve3D, length: float, width: float) -> void:
 	var faces := PackedVector3Array()
-	var segment_count := maxi(32, int(ceil(length / 8.0)))
+	var segment_count := maxi(32, int(ceil(length / SAMPLE_STEP)))
 	var lateral_offset := width * 0.5 + 0.34
 	var barrier_height := 2.45
 	for index in range(segment_count):
@@ -306,6 +314,7 @@ static func _build_barrier_collision(root: Node3D, curve: Curve3D, length: float
 	body.add_child(collision)
 	body.set_meta("collision_kind", "static_barrier_trimesh")
 	body.set_meta("segment_count", segment_count * 2)
+	Presentation.add_walls(root, faces, segment_count)
 	root.add_child(body)
 
 
@@ -361,16 +370,10 @@ static func _build_hazard_zones(root: Node3D, curve: Curve3D, length: float, wid
 	holder.set_meta("segment_count", authored_segments)
 
 
-static func _hazard_zone_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	var transparent := color
-	transparent.a = 0.22
-	material.albedo_color = transparent
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = 1.7
+static func _hazard_zone_material(color: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/visual/circuit_hazard.gdshader")
+	material.set_shader_parameter("tint", color)
 	return material
 
 
@@ -1067,7 +1070,7 @@ static func _build_start_finish_complex(root: Node3D, curve: Curve3D, length: fl
 		var slot_mesh := BoxMesh.new()
 		slot_mesh.size = Vector3(5.4, 0.025, 7.2)
 		slot.mesh = slot_mesh
-		slot.material_override = _emissive_material(glow if grid_index % 2 == 0 else accent, 0.7)
+		slot.material_override = Presentation.pad(glow if grid_index % 2 == 0 else accent, true)
 		slot.position = Vector3(
 			TrackSafetyType.grid_lane(grid_index) * width * TrackSafetyType.LANE_SCALE, 0.055,
 			float(grid_index / 2) * TrackSafetyType.GRID_ROW_SPACING + 4.5
@@ -1103,17 +1106,14 @@ static func _build_gameplay_markers(root: Node3D, curve: Curve3D, length: float,
 		var visual := MeshInstance3D.new()
 		visual.name = "%s_%02d" % [kind.capitalize(), index]
 		if kind == "pickup":
-			var capsule := CapsuleMesh.new()
-			capsule.radius = 0.42
-			capsule.height = 1.35
-			visual.mesh = capsule
-			visual.material_override = _emissive_material(pickup_color, 2.4)
-			visual.position = pose.origin + pose.basis.x.normalized() * lane * width * 0.42 + Vector3.UP * 1.15
+			Presentation.build_cell(visual, pickup_color)
+			visual.position = pose.origin + pose.basis.x.normalized() * lane * width * 0.42 + Vector3.UP * 1.36
+			visual.basis = pose.basis
 		else:
 			var pad := BoxMesh.new()
 			pad.size = Vector3(2.8, 0.08, 4.8)
 			visual.mesh = pad
-			visual.material_override = _emissive_material(boost_color, 2.8)
+			visual.material_override = Presentation.pad(boost_color, false)
 			visual.position = pose.origin + pose.basis.x.normalized() * lane * width * 0.42 + Vector3.UP * 0.06
 			visual.basis = pose.basis
 		holder.add_child(visual)

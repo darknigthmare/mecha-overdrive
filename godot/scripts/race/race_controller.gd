@@ -31,6 +31,12 @@ const GRID_BRIEFING_SECONDS := 2.45
 const COUNTDOWN_SECONDS := 3.0
 const FALSE_START_PENALTY_SECONDS := 0.85
 const FINISH_BROADCAST_SECONDS := 1.65
+const DANGER_NAMES := {
+	"vent": "ÉVENT BRÛLANT", "debris": "DÉBRIS", "sand": "SABLE", "ice": "VERGLAS",
+	"gravity": "GRAVITÉ", "mud": "BOUE", "spores": "SPORES", "rain": "PLUIE",
+	"crosswind": "VENT LATÉRAL", "current": "COURANT", "pressure": "PRESSION",
+	"lava": "LAVE", "eruption": "ÉRUPTION",
+}
 
 var _config: Dictionary = {}
 var _track: Node3D
@@ -101,6 +107,7 @@ func start(request: Dictionary) -> void:
 	# Grid and countdown cameras are external even when FPS is the saved choice.
 	_config["camera_active_view"] = "tps"
 	_build_camera()
+	_update_grid_camera(2.0)
 	_build_feedback()
 	_update_racer_visuals(0.0)
 	_set_camera_mode(_camera_mode, false)
@@ -129,6 +136,7 @@ func _process(delta: float) -> void:
 	if _briefing_remaining > 0.0:
 		_briefing_remaining -= delta
 		if _briefing_remaining <= 0.0:
+			_set_start_lights(3)
 			if _hud != null and _hud.has_method(&"hide_race_briefing"):
 				_hud.call(&"hide_race_briefing")
 			if _hud != null and _hud.has_method(&"show_countdown"):
@@ -143,6 +151,7 @@ func _process(delta: float) -> void:
 		var next_second := clampi(ceili(maxf(0.0, _countdown)), 0, 3)
 		if next_second != _last_countdown_number:
 			_last_countdown_number = next_second
+			_set_start_lights(next_second)
 			if _hud != null and _hud.has_method(&"show_countdown"):
 				_hud.call(&"show_countdown", next_second)
 			_audio.play_event("go" if next_second == 0 else "count")
@@ -199,7 +208,8 @@ func _step_simulation(delta: float) -> void:
 		if bool(before.get("finished", false)) or bool(before.get("dnf", false)) or bool(before.get("eliminated", false)):
 			_snapshots.append(before)
 			continue
-		var context: Dictionary = base_context.duplicate(true)
+		# The previous grid is read-only and common to all eight racers.
+		var context: Dictionary = base_context.duplicate()
 		var racer_distance := float(before.get("distance", 0.0))
 		var racer_lane := float(before.get("lane", 0.0))
 		var lookahead := clampf(18.0 + float(before.get("speed", 0.0)) * 0.82, 18.0, 66.0)
@@ -815,7 +825,7 @@ func _race_context() -> Dictionary:
 		"speed_multiplier": float(difficulty.get("speed", 1.0)),
 		"difficulty_skill": float(difficulty.get("skill", 0.69)),
 		"difficulty_aggression": float(difficulty.get("aggression", 0.50)),
-		"racers": _snapshots.duplicate(true),
+		"racers": [] if _config.get("mode") == "time_trial" else _snapshots.duplicate(),
 	}
 
 
@@ -980,6 +990,8 @@ func _build_racers() -> void:
 		var visual: RacerVisual = MechaFactoryType.build(chassis, Color(paint_text), is_player, customization)
 		visual.name = racer_id
 		visual.set_accessibility(_reduced_motion)
+		if not is_player:
+			_set_rival_detail(visual)
 		# Animate limbs first, then reapply the authored track elevation.
 		# This prevents visual bounce from flattening vertical circuits.
 		visual.process_priority = -10
@@ -1093,6 +1105,39 @@ func _player_upgrades(profile: Dictionary, chassis_id: String, performance_class
 	return {}
 
 
+func _set_rival_detail(visual: RacerVisual) -> void:
+	# Keep animated silhouettes, tyres and burners. Retire trim that projects
+	# to a handful of pixels before spending a shadow draw on every fastener.
+	for part in visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh := part as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var dimensions := mesh.get_aabb().size * mesh.scale.abs()
+		var span := dimensions[dimensions.max_axis_index()]
+		if mesh.is_in_group(&"mecha_chassis_detail_part") or span < 0.58:
+			mesh.visibility_range_end = 48.0 if span < 0.58 else 75.0
+			mesh.visibility_range_end_margin = 4.0
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif span < 1.0:
+			mesh.visibility_range_end = 112.0
+			mesh.visibility_range_end_margin = 6.0
+
+
+func _set_start_lights(seconds: int) -> void:
+	var gantry := _track.get_meta("start_complex", null) as Node3D
+	if gantry == null:
+		return
+	for index in 5:
+		var lamp := gantry.get_node_or_null("StartSignal_%d" % index) as MeshInstance3D
+		if lamp == null:
+			continue
+		var mat := lamp.material_override as StandardMaterial3D
+		var lit := seconds == 0 or absi(index - 2) >= seconds - 1
+		mat.albedo_color = Color("50ffac") if seconds == 0 else Color("ff3524") if lit else Color("261929")
+		mat.emission = mat.albedo_color
+		mat.emission_energy_multiplier = 2.2 if lit else 0.05
+
+
 func _build_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "RaceCamera"
@@ -1108,7 +1153,7 @@ func _update_grid_camera(delta: float) -> void:
 	var pose := TrackFactoryType.sample_pose(_track, 0.0, 0.0)
 	var forward := -pose.basis.z.normalized()
 	var side := pose.basis.x.normalized()
-	var progress := clampf(1.0 - _briefing_remaining / GRID_BRIEFING_SECONDS, 0.0, 1.0)
+	var progress := 0.5 if _reduced_motion else clampf(1.0 - _briefing_remaining / GRID_BRIEFING_SECONDS, 0.0, 1.0)
 	var target_position := pose.origin - forward * 15.0 + side * lerpf(-10.5, 7.0, progress) + pose.basis.y.normalized() * 7.6
 	var look_target := pose.origin + forward * 3.5 + pose.basis.y.normalized() * 1.7
 	var weight := 1.0 - exp(-delta * 3.8)
@@ -1284,6 +1329,15 @@ func _update_camera(delta: float) -> void:
 	if _camera_mode == "fps":
 		_camera_collision_adjusted = false
 	else:
+		# Look into the bend from the player's actual lane, keeping the vehicle in frame.
+		var speed := clampf(float(state.get("speed_ratio", 0.0)), 0.0, 1.2)
+		var ahead := TrackFactoryType.sample_pose(_track, float(state.distance) + 10.0 + 11.0 * speed, float(state.lane))
+		look_target = look_target.lerp(ahead.origin + ahead.basis.y * 1.7, 0.40)
+		response = 12.0
+		if not _reduced_motion:
+			var rush := 1.0 if bool(state.get("boosting", false)) else 0.0
+			target_position -= pose.basis.y * (0.44 * speed + 0.18 * rush)
+			target_fov = 69.0 + speed * 7.0 + rush * 5.0
 		var camera_origin := pose.origin + pose.basis.y.normalized() * 2.1
 		target_position = _resolve_tps_camera_collision(camera_origin, target_position)
 	var weight := 1.0 - exp(-delta * response)
@@ -1293,7 +1347,12 @@ func _update_camera(delta: float) -> void:
 	var lock_to_anchor := anchor != null and _camera_mode == "fps"
 	_camera.global_position = target_position if lock_to_anchor else _camera.global_position.lerp(target_position, weight)
 	# Camera3D looks along -Z; `use_model_front` would turn its view away from the track.
-	var next_basis := _camera.global_transform.looking_at(look_target, Vector3.UP, false).basis
+	var up := Vector3.UP
+	if _camera_mode == "tps" and not _reduced_motion:
+		var steer := clampf(float(state.get("steer", 0.0)), -1.0, 1.0)
+		var intensity := clampf(float(state.get("speed_ratio", 0.0)), 0.0, 1.0)
+		up = up.rotated(forward, 0.03 * steer * intensity)
+	var next_basis := _camera.global_transform.looking_at(look_target, up, false).basis
 	_camera.global_basis = next_basis if lock_to_anchor else _camera.global_basis.slerp(next_basis, weight)
 	_camera.fov = lerpf(_camera.fov, target_fov, weight)
 
@@ -1345,7 +1404,8 @@ func _update_feedback() -> void:
 		hud_snapshot["hazard_intensity"] = float(hazard_sample.get("intensity", 0.0))
 		hud_snapshot["hazard_lane_center"] = float(hazard_sample.get("lane_center", 0.0))
 		if bool(hazard_sample.get("active", false)):
-			hud_snapshot["warning"] = "DANGER DE VOIE // %s // DÉGAGEZ LATÉRALEMENT" % String(hazard_sample.get("hazard_id", "")).to_upper()
+			var danger := String(DANGER_NAMES.get(hud_snapshot["hazard_id"], "DANGER"))
+			hud_snapshot["warning"] = "%s  ·  CHANGEZ DE VOIE" % danger
 		if _start_penalty_remaining > 0.0:
 			hud_snapshot["warning"] = "PÉNALITÉ FAUX DÉPART // PROPULSEURS %.1f S" % _start_penalty_remaining
 		_hud.call(&"update_race", hud_snapshot)

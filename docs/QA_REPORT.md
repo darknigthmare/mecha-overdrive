@@ -1,4 +1,19 @@
-# Rapport QA — MECHA OVERDRIVE 2.8.0
+# Rapport QA — MECHA OVERDRIVE 2.9.0
+
+## Qualification locale du 26 décembre 2026
+
+[Revue et captures](audits/2.9.0.md) · [Grille de la bible](PROGRESSION.md) · [Empreintes des neuf fichiers Web](../godot3d/build.json)
+
+- Godot 4.7.2, GL Compatibility sur Radeon RX 6800 XT. Quinze suites automatisées, dont le contrôle des surfaces, des glissières et de l’aspiration. Les cas de sauvegarde défaillante de la suite narrative émettent volontairement des avertissements.
+- Les contrôles de détail ont examiné les 500 montages côté joueur et côté rival. Les plafonds observés atteignent respectivement 140 et 118 maillages visibles. Les huit rendus de piste utilisent une grille complète.
+- `npm run qa` contrôle également le jeu Canvas et la structure Godot. `npm run progress` vérifie les 36 images sources, les références des 54 objectifs et le catalogue.
+- Essai Chrome sur le serveur local, dans un profil de test. Sélection du Pod, course rapide dans la Faille Écarlate, pause, rechargement, tiroir de locomotion en 844 × 390 et reprise de la Coupe Pod après rechargement. Le jeu retrouve la grille et la manche.
+- **Réserve sur le premier départ Web.** Dans un profil Chrome vierge sans fenêtre, une attente de 44,2 secondes a été observée à la première préparation 3D. Le profilage situe l’essentiel du délai dans la compilation des shaders WebGL. Les marquages et glissières utilisent désormais un rendu sans calcul de lumière et une fiche du circuit est présentée lors de la préparation. Les temps dépendent du pilote graphique et du cache.
+- Les essais sur téléphones physiques, les mesures soutenues et les retours de joueurs extérieurs restent à effectuer avant une qualification commerciale. La validation locale est indépendante de la mise en ligne.
+
+---
+
+## Historique — MECHA OVERDRIVE 2.8.0
 
 ## Qualification du 26 décembre 2026
 

@@ -173,6 +173,7 @@ const textures = [
   'locomotion_antigrav.png', 'intergalactic_crown_race.png', 'garage_crew.png',
   'mecha_detail_panels.png', 'track_infrastructure_detail.png',
   'shell.png', 'optics.png', 'servo.png', 'thermal.png', 'paddock.png', 'gliders.png', 'walkers.png', 'worlds_inner.png', 'worlds_outer.png', 'rivals.png', 'powerups.png',
+  'sky_meridian.png', 'sky_frontier.png', 'circuit_deck.png', 'league_strip.png',
 ];
 const textureDir = resolve(root, 'godot/assets/textures/openai');
 for (const texture of textures) {
@@ -250,5 +251,5 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log('Godot static validation: PASS');
-  console.log('10 catégories · 500 locomotions · 8 pistes homologuées · 18 modules · 10 coupes fermées + 1 Grand Open · 32 assets OpenAI · détails production · garage plein écran · mobile · Grand Tour · save v6');
+  console.log('10 catégories · 500 locomotions · 8 pistes homologuées · 18 modules · 10 coupes fermées + 1 Grand Open · 36 assets OpenAI · détails production · garage plein écran · mobile · Grand Tour · save v6');
 }

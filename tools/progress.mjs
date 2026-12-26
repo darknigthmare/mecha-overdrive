@@ -25,14 +25,15 @@ for (const line of report.split('\n')) {
   }
   if (!line.startsWith('| ') || line.startsWith('| ID') || line.startsWith('| Axe') || !group) continue
   const cells = line.slice(1, -1).split('|').map(s => s.trim())
-  assert.equal(cells.length, 5, line)
-  const [id, objective, previous, current, proof] = cells
+  assert.equal(cells.length, 6, line)
+  const [id, objective, previous, intermediate, current, proof] = cells
   assert(/^[A-Z]\d\d$/.test(id) && id[0] === group && !ids.has(id), 'ID invalide ou dupliqué ' + id)
-  assert(objective && proof && statuses.includes(previous) && statuses.includes(current), id)
-  if (previous !== 'Ouvert' || current !== 'Ouvert') {
+  const history = [previous, intermediate, current]
+  assert(objective && proof && history.every(s => statuses.includes(s)), id)
+  if (history.some(s => s !== 'Ouvert')) {
     assert(/\]\(\.\.\//.test(proof), 'Preuve absente pour ' + id)
   }
-  const row = { id, objective, previous, current, proof }
+  const row = { id, objective, previous, intermediate, current, proof }
   ids.add(id)
   sections.get(group).rows.push(row)
   all.push(row)
@@ -50,14 +51,15 @@ const percent = (part, total) => (100 * part / total).toFixed(1).replace('.', ',
 function summary(title, rows) {
   assert(rows.length, 'Axe vide ' + title)
   const old = rows.filter(r => r.previous === 'Acquis').length
+  const middle = rows.filter(r => r.intermediate === 'Acquis').length
   const [done, partial, remaining] = statuses.map(s => rows.filter(r => r.current === s).length)
   const delta = done - old
-  return '| ' + [title, rows.length, old, done, partial, remaining, percent(done, rows.length),
+  return '| ' + [title, rows.length, old, middle, done, partial, remaining, percent(done, rows.length),
     (delta > 0 ? '+' : '') + delta].join(' | ') + ' |'
 }
 const result = [
-  '| Axe | Objectifs | Acquis 2.7 | Acquis 2.8 | Partiels 2.8 | Ouverts 2.8 | Couverture 2.8 | Écart acquis |',
-  '|---|---:|---:|---:|---:|---:|---:|---:|',
+  '| Axe | Objectifs | Acquis 2.7 | Acquis 2.8 | Acquis 2.9 | Partiels 2.9 | Ouverts 2.9 | Couverture 2.9 | Écart depuis 2.7 |',
+  '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
   ...[...sections.values()].map(({ title, rows }) => summary(title, rows)),
   summary('**Ensemble**', all)
 ]
@@ -77,6 +79,8 @@ function series(file, name) {
 }
 const database = name => series('data/game_database', name)
 const art = read('godot/scripts/ui/league_art.gd')
+const sky = read('godot/scripts/visual/circuit_presentation.gd')
+const worlds = JSON.parse(sky.split('const WORLDS := ')[1].split('\n')[0])
 const frames = [...art.matchAll(/"([a-z0-9_]+)": Rect2\(/g)].map(m => m[1])
 const chassis = [...read('godot/scripts/data/game_database.gd').matchAll(/^\s*_chassis\("(\w+)"/gm)].map(m => m[1])
 assert.deepEqual(frames.sort(), chassis.sort(), 'Silhouettes de châssis')
@@ -87,6 +91,7 @@ for (const name of ['TRACKS', 'PILOTS', 'ITEMS']) {
   const entries = name === 'TRACKS'
     ? [...read('godot/scripts/data/game_database.gd').matchAll(/"id": "(\w+)", "name": "[^"]+", "region":/g)].map(m => m[1])
     : database(name)
+  if (name === 'TRACKS') assert.deepEqual(worlds, entries, 'Ordre des panoramas')
   assert.deepEqual(ids.sort(), entries.sort(), name)
   slices += entries.length
 }
@@ -98,6 +103,9 @@ const pngFolder = 'godot/assets/textures/openai/'
 const { assets } = JSON.parse(read(pngFolder + 'manifest.json'))
 const files = readdirSync(new URL(pngFolder, root)).filter(s => s.endsWith('.png'))
 assert.deepEqual(files.sort(), assets.map(a => a.file).sort(), 'Fichiers du manifeste')
+for (const name of ['sky_meridian', 'sky_frontier', 'circuit_deck', 'league_strip']) {
+  assert(files.includes(name + '.png') && sky.includes(name + '.png'), name)
+}
 assert.equal(new Set(assets.map(a => a.sha256)).size, files.length, 'PNG dupliqué')
 for (const asset of assets) {
   const content = readFileSync(new URL(pngFolder + asset.file, root))
@@ -109,7 +117,7 @@ for (const asset of assets) {
 console.log(totals)
 console.log(chassis.length, 'cadres ×', perFrame, '=', chassis.length * perFrame, 'montages,',
   modules.length, 'modules,', database('CHAMPIONSHIPS').length, 'championnats,',
-  files.length, 'PNG vérifiés,', slices, 'découpes référencées.')
+  files.length, 'PNG vérifiés,', slices, 'découpes d’interface,', worlds.length, 'panoramas référencés.')
 const dashboard = 'docs/progression.html'
 const html = read('tools/progress-view.html')
   .replace('/* REVIEW_DATA */', () => JSON.stringify([...sections.values()]).replaceAll('<', '\\u003c'))

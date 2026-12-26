@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.8.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.9.0
 =====================================
 
 JOUER
@@ -14,6 +14,8 @@ PREMIÈRE COURSE
 2. Choisissez une catégorie et un circuit, puis le niveau des adversaires.
 3. Attendez le départ. Utilisez les flèches pour piloter, Maj pour le boost,
    Ctrl pour dériver, E pour l’objet et V pour la vue interne.
+   Suivez un rival à plus de 80 km/h pour recharger le boost par aspiration.
+   Décalez-vous puis activez Maj pour le dépasser.
 4. Dans le hangar, essayez une pièce, consultez sa fiche et validez l’achat.
 5. Gagnez une coupe de catégorie pour entrer au Grand Open des huit mondes.
 
@@ -22,6 +24,6 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.8.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.9.0.md présente la revue des écrans et les limites observées.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.
