@@ -21,11 +21,12 @@ export const GODOT_WEB_ARTIFACTS = [
 
 const SOURCE_ROOTS = ['project.godot', 'export_presets.cfg', 'assets', 'scenes', 'scripts'];
 const EXCLUDED_DIRECTORIES = new Set(['.godot', 'export', 'tests']);
-const EXCLUDED_FILE_SUFFIXES = ['.import', '.rej'];
+const EXCLUDED_FILE_SUFFIXES = ['.rej'];
 
 function collect(path) {
   const information = statSync(path);
   if (information.isFile()) {
+    if (path.endsWith('.import') && dirname(path) !== join(GODOT_ROOT, 'assets', 'textures', 'openai')) return [];
     if (EXCLUDED_FILE_SUFFIXES.some((suffix) => path.endsWith(suffix))) return [];
     return [path];
   }
@@ -39,7 +40,7 @@ function collect(path) {
 
 const TEXT_EXTENSIONS = new Set([
   '.cfg', '.gd', '.gdshader', '.godot', '.json', '.md',
-  '.shader', '.svg', '.tres', '.tscn', '.txt', '.uid',
+  '.shader', '.svg', '.tres', '.tscn', '.txt', '.uid', '.import',
 ]);
 
 function readSource(path) {

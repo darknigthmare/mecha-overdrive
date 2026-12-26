@@ -15,6 +15,7 @@ const SEASON_INTRO_SETTING := "season_intro_arc_2_seen"
 var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
+var _menu_focus := ""
 
 
 func _ready() -> void:
@@ -73,10 +74,13 @@ func _show_main_menu() -> void:
 	menu.race_requested.connect(_start_race)
 	menu.screen_requested.connect(_show_secondary_screen)
 	menu.quit_requested.connect(_quit_game)
+	menu.return_focus = _menu_focus
+	_menu_focus = ""
 	_replace_screen(menu)
 
 
 func _show_secondary_screen(screen_id: StringName) -> void:
+	_menu_focus = "GarageButton" if screen_id == &"garage" else "CodexButton"
 	match screen_id:
 		&"garage":
 			var garage := GARAGE_SCENE.instantiate() as GarageScreen

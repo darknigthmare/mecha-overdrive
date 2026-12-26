@@ -1,12 +1,16 @@
 # Game Design Document — MECHA OVERDRIVE: Circuit Zero
 
-## Contrat de jeu actuel — Godot 2.7.0
+## Référence de conception — Godot 2.8.0
 
-Cette section est la spécification autoritative de l’édition Godot. Elle remplace, pour cette édition, les quantités et limites de la baseline Canvas/PWA 1.0 archivée plus bas.
+La [bible du jeu](BIBLE_DU_JEU.md) réunit les règles, les personnages, la progression, les choix artistiques et les extensions proposées. Le [tableau de progression](PROGRESSION.md) compare le socle 2.7.0 à la version de travail 2.8.0, objectif par objectif, avec les preuves disponibles et les points encore à tester.
+
+## Socle historique de comparaison — Godot 2.7.0
+
+Cette synthèse conserve les quantités de la 2.7.0. Pour les règles actuelles, se reporter à la bible, notamment pour l’homologation, les chronos et les distances. L’ancienne édition Canvas/PWA 1.0 possède sa propre annexe.
 
 ### Promesse narrative
 
-Les Portes du Nexus relient huit mondes dans trois galaxies. Le Hangar 08, dernière écurie indépendante, engage le joueur dans le Grand Tour des Huit Mondes. Mara Vex, double championne de Meridian Apex, vise une troisième Couronne qui donnerait à son consortium le contrôle technique de la Ligue pendant dix cycles.
+Les Portes du Nexus relient huit mondes dans trois galaxies. Le Hangar 08, dernière écurie à licence ouverte, engage le joueur dans le Grand Tour des Huit Mondes. Mara Vex, double championne de Meridian Apex, vise une troisième Couronne qui donnerait à son consortium le contrôle technique de la Ligue pendant dix cycles.
 
 Le conflit traduit directement la personnalisation : Vex défend une architecture propriétaire unique, tandis que le Hangar 08 doit prouver que cinq cents configurations ouvertes peuvent gagner. Une victoire de Coupe vaut invitation sportive au Grand Open ; la huitième manche, exclusivement disputée sur Circuit Zero, décide de la Charte libre.
 
@@ -58,8 +62,8 @@ Trois classes de performance encadrent l’écart de puissance :
 | ID | Nom affiché | Modules | Améliorations |
 |---|---|---|---|
 | `stock` | Série | configuration d’usine | niveau 0 |
-| `tuned` | Préparé | choix libre parmi les modules | niveau maximal 2 |
-| `unlimited` | Prototype | choix libre parmi les modules | niveau maximal 4 |
+| `tuned` | Préparé | niveau 1, budget de 6 unités | niveau maximal 2 |
+| `unlimited` | Prototype | niveau 2, budget de 9 unités | niveau maximal 4 |
 
 Chaque châssis possède un chargement enregistré dans **3 emplacements** — Noyau, Mobilité, Utilitaire — avec **18 modules** au total, soit six options par emplacement. Les neuf pièces historiques restent universelles et acquises ; neuf pièces spécialisées ajoutent affinités de division, tier, consommation, fabricant, rôle et lore. Le garage affiche le vrai modèle 3D de course et compare la base à la configuration finale avant tout achat.
 

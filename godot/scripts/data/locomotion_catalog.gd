@@ -186,8 +186,12 @@ static func is_configuration_allowed_for_class(configuration: Dictionary, perfor
 	if configuration.is_empty() or performance_class.is_empty():
 		return false
 	var family_id := String(configuration.get("family_id", "biped"))
+	# The factory mount is always legal, even the Pod's tier-2 nacelles.
+	# Otherwise the same configuration is both rejected and used as fallback.
+	if family_id in FAMILY_IDS and String(configuration.get("id", "")) == get_default_configuration_id(family_id):
+		return true
 	if String(performance_class.get("module_policy", "all")) == "defaults_only":
-		return String(configuration.get("id", "")) == get_default_configuration_id(family_id)
+		return false
 	var max_tier := maxi(0, int(performance_class.get("max_module_tier", 0)))
 	var power_budget := maxi(0, int(performance_class.get("module_power_budget", 0)))
 	return int(configuration.get("tier", 0)) <= max_tier and int(configuration.get("power_draw", 0)) <= power_budget

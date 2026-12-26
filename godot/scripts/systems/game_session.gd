@@ -55,7 +55,9 @@ func configure(request: Dictionary) -> Dictionary:
 	if not mode in MODES:
 		mode = "quick"
 	var difficulty := String(request.get("difficulty", "pilot"))
-	if not GameDatabase.has_difficulty(difficulty):
+	# Solo runs have no AI opposition. Ranking and rewards must not depend
+	# on the difficulty remembered from the previous competitive race.
+	if mode == "time_trial" or not GameDatabase.has_difficulty(difficulty):
 		difficulty = "pilot"
 	var track_id := String(request.get("track_id", "foundry"))
 	if not GameDatabase.has_track(track_id):

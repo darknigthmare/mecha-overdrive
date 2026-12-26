@@ -1,11 +1,166 @@
 {
   "schema_version": 2,
   "project": "MECHA OVERDRIVE",
-  "generated_at": "2026-08-25",
+  "baseline_generated_at": "2026-08-25",
+  "release": "2.8.0",
   "generator": "OpenAI built-in image generation",
   "mode": "new raster asset generation",
   "license_note": "Original project assets generated for MECHA OVERDRIVE; no franchise logos, text, trademarks, or copied key art.",
   "assets": [
+    {
+      "file": "shell.png",
+      "generation_id": "exec-782a5729-d70c-45e7-91a4-dce7a1c66741",
+      "sha256": "745e46889841758add27150c4ec1f63f2a15d24e823dad0035c6b84a903f4778",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "primary fairing"
+      ],
+      "prompt": "Use case: stylized-concept. A square, orthographic, seamless tileable albedo texture for a sci-fi racing game. Pearl silver ceramic titanium racing armor, aerodynamic tapered interlocking fairing panels and chamfered grooves, tiny flush titanium fasteners, narrow deep graphite flex seams, small carbon vents and two sparse thin amber accent strokes. Neutral light, mainly light silver gray surfaces for tinting in-engine. Premium hard surface detailing. Full bleed flat material sheet only. No perspective, border, letters, text, emblems, symbols or watermark."
+    },
+    {
+      "file": "servo.png",
+      "generation_id": "exec-41b52fa7-6903-4e57-8d63-a116c081fb19",
+      "sha256": "3522170d98f642d033b1559025f6165aa9565ed9824674fae79a7212e5d85e80",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "exposed mechanics"
+      ],
+      "prompt": "Use case: stylized-concept. A square, orthographic tileable material texture for a sci-fi racing game. Full bleed flat albedo sheet, intricate industrial design, neutral light, no perspective, letters, logos, numerals, UI or watermark. Exposed compact precision mecha servos, rows of brushed steel and chrome pistons, graphite joints, copper cables, braided hoses, navy flexible bellows, a few cobalt diagnostic flecks. Restrained fine grime, realistic scale and density."
+    },
+    {
+      "file": "thermal.png",
+      "generation_id": "exec-443674ba-db5f-4fd1-85a4-fcd10022990b",
+      "sha256": "19e698dafcea18045d6a39c5458ac32e6e00bb3e1218adf734078ffdd515af63",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "turbine shielding"
+      ],
+      "prompt": "Use case: stylized-concept. A square, orthographic tileable material texture for a sci-fi racing game. Full bleed flat albedo sheet, intricate industrial design, neutral light, no perspective, letters, logos, numerals, UI or watermark. Turbine heat shields of a racing hovercraft, dark titanium heat-dyed bronze and violet scales, rows of narrow angled perforated radiator fins with sparse coral incandescence through the inner vents, scorched ceramic ribbing, realistic scale and density."
+    },
+    {
+      "file": "optics.png",
+      "generation_id": "exec-259f81bd-1d70-4fe6-a4c8-e512a969c312",
+      "sha256": "f91ffa32c887b6d144bb71e590c7d2ea588648e5e3055241cd5906cc21fc5da1",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "optical sensors"
+      ],
+      "prompt": "Use case: stylized-concept. A square, orthographic tileable material texture for a sci-fi racing game. Full bleed flat albedo sheet, intricate industrial design, neutral light, no perspective, letters, logos, numerals, UI or watermark. Smoked sapphire electrochromic lens material, polished blue iridescent glass facets with graphite bezels, micro aperture clusters, tight inset lines, sparse cyan diagnostic diodes. Rich aquamarine depth in dark cobalt glass, restrained cyan highlights, no scene reflection."
+    },
+    {
+      "file": "paddock.png",
+      "generation_id": "exec-98becd99-0516-4fd4-be21-4cee03c47d9d",
+      "sha256": "6c1a3b24fa42e16a1fd0239a7be5992f1dfb16913bbeef75ab474da9dd7cea1f",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "main menu"
+      ],
+      "prompt": "Use case: stylized-concept. A very wide cinematic 16:9 full bleed key visual background for an original high end indie intergalactic racing video game's main menu. On the RIGHT side a striking low three-quarter frontal view of a pearl white and orange twin turbine racing pod, two independent giant hovering intake turbines flanking a sleek needle cockpit with curved cobalt glass, polished layered angular ceramic armor, glowing cyan vector vanes, scorching blue exhaust plumes, as it crests a wet graphite elevated circuit at sunset. Hero vehicle fully visible and crisp at 70 percent across frame. A huge pale crescent planet above a futuristic orbital spaceport with distant amber lights and a long sweeping track bending to the horizon. Brushwork with fine hard-surface industrial detail, dramatic rim light, anamorphic speed, vivid deep petrol, indigo and warm apricot light. LEFT 42 percent of the image is very dark navy night sky and soft track shadows, visually quiet negative space for game UI. No typography anywhere, no text, logos, numerals, HUD, border or watermark, no characters, original design."
+    },
+    {
+      "file": "powerups.png",
+      "generation_id": "exec-92bda413-40a4-4c64-b0a7-f42e96794afb",
+      "sha256": "4331ab58d7cf4da4e89f4be12bef53373dcf74b998441a66ccca0d846d3f1a97",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "tileable": false,
+      "usage": [
+        "HUD + Codex: ion, emp, shield, overdrive, mine, repair, shockwave, rail"
+      ],
+      "prompt": "Use case: stylized-concept. A production-ready 2D game powerup sprite sheet. Wide horizontal canvas 2:1, four columns and two rows of eight ISOLATED individual colorful icons in perfectly even square cells, on actual transparent background. No plate or border. Each icon centered in its cell with generous transparent padding (occupy 65 percent width) so it can be extracted, very crisp strong silhouettes, luminous faceted arcade 3D sci-fi style, thick dark outer outlines. Exactly these EIGHT pickup symbols. TOP ROW left to right: one blue electrical lightning bolt, one purple pulse orb with two concentric energy rings, one cyan hexagonal shield, one orange double speed chevron. BOTTOM ROW left to right: one red spiky spherical gravity mine, one lime green mechanical wrench, one golden circular shockwave explosion, one pink electromagnetic rail dart pointing diagonally up. Each item must be different, no words no letters no numerals no grid lines no watermarks no drop shadows. Original sci-fi racing game."
+    },
+    {
+      "file": "worlds_inner.png",
+      "generation_id": "exec-05603643-284b-414c-96be-c5e2a696cb61",
+      "sha256": "322f939ed262febeb4964130ba41a0f60c3536deb2f68e6540821030f0103bbb",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "tracks: foundry, dunes, glacier, orbital"
+      ],
+      "prompt": "Use case: stylized-concept. A 16:9 horizontal video game environment atlas, exactly FOUR distinct equal full-bleed wide landscape paintings arranged in a precise edge-to-edge 2 by 2 grid. Each quadrant is a complete widescreen 16:9 illustration. Perfect split on horizontal and vertical midlines, no gutters, labels, borders or margins. No text, numbers, watermark, UI, logos or vehicles. All four paintings show different worlds in one original intergalactic racing league, AAA cinematic motorsport concept art. In each, a dramatic broad winding engineered racing track with luminous kerbs leads the eye through spectacular vistas. High craft, crisp strong graphic silhouettes readable even as small thumbnails. Top left: fiery neon orange industrial foundry furnace, towering steel gantries and flying sparks. Top right: brilliant daylit scarlet sandstone desert canyon winding through wind sculpted dunes and tall natural rock arches. Bottom left: pristine bright polar ice blue mountain glaciers and a luminous circular gateway in drifting snow. Bottom right: purple outer space orbital ring road amid colossal drifting wrecked starships, broken planetoid above a starry void."
+    },
+    {
+      "file": "worlds_outer.png",
+      "generation_id": "exec-f5b325d1-6360-4d73-89eb-c48752c2498f",
+      "sha256": "76ee8b21a02914fcdd2004b6f427eac722617de85d83c094a7fb3e7b95b735b4",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "tracks: canopy, tempest, abyss, caldera"
+      ],
+      "prompt": "Use case: stylized-concept. A 16:9 horizontal video game environment atlas, exactly FOUR distinct equal full-bleed wide landscape paintings arranged in a precise edge-to-edge 2 by 2 grid. Each quadrant is a complete widescreen 16:9 illustration. Perfect split on horizontal and vertical midlines, no gutters, labels, borders or margins. No text, numbers, watermark, UI, logos or vehicles. All four paintings show different worlds in one original intergalactic racing league, AAA cinematic motorsport concept art. In each, a dramatic broad winding engineered racing track with luminous kerbs leads the eye through spectacular vistas. High craft, crisp strong graphic silhouettes readable even as small thumbnails. Top left: lush green alien rain forest elevated track weaving between gigantic luminescent trees and waterfalls. Top right: stormy futuristic megacity track on skyscraper roofs in cobalt rain with yellow windows and bright lightning. Bottom left: deep sea teal abyss through transparent underwater tube, bioluminescent jellyfish swimming outside, underwater godrays. Bottom right: volcanic black basalt islands in a lake of glowing red lava under a towering ring shaped plasma reactor, flares high into the sky."
+    },
+    {
+      "file": "rivals.png",
+      "generation_id": "exec-73e37582-a6c3-4579-8a4b-c34aff308f22",
+      "sha256": "87d65900586e0dcdaac345354f0c5d603f2fb31a37c8d17302f29b66ee7d7937",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "Codex: Vex, K-17, Rook, Nyx, Tao, Sable, Brakk, Iris, Echo"
+      ],
+      "prompt": "Use case: illustration-story. A square character portrait atlas, clean EXACTLY 3 columns by 3 rows grid of NINE equal square portraits, edge to edge, no gutters. Premium original sci fi intergalactic racing league, 9 DIFFERENT adult rival racers in matching futuristic race suits, clean graphic painterly concept illustration, dynamic hard rim lights, high contrast, dark navy backgrounds, no letters symbols words logos numbers UI or watermark. Center one head in each square with comfortable padding all sides and show shoulders. Top row: red team determined champion woman with dark auburn asymmetric haircut and angular eyebrows, ice blue humanoid synthetic pilot with faceted silver face, grizzled older Black man with white beard and amber collar. Middle row: violet team sharp female engineer with black braids and violet lenses, young East Asian male racer with jade team accents, mysterious masked racer fully enclosed silver helmet with black glass. Bottom row: strong imposing older bald man with orange impact visor, strategic female pilot with short pink hair, young male independent drifter with navy blue racing helmet and silver blue bangs. Entirely original characters only."
+    },
+    {
+      "file": "walkers.png",
+      "generation_id": "exec-472d10ab-1e21-40e2-9f63-5a394e1f2903",
+      "sha256": "cc14edb08eed1da21227174562d225068e4c88878dc95393538d4eb7f9f0304d",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "category illustrations: biped, tripod, quadruped, hexapod, octopod"
+      ],
+      "prompt": "Use case: stylized-concept. A wide 16:9 horizontal vehicle concept art atlas. Exactly FIVE separate full-body racing machines, presented as two horizontal strips. First row 2 machines centered at x=25 and 75 percent. Second row 3 machines centered at x=16, 50 and 84 percent. Perfectly equal height rows, machines fit fully inside each slot with comfortable margin, dark midnight blue studio colored background with soft floor reflections. Consistent three quarter front view, clean silhouettes, high fidelity polished brushed titanium and glossy colored ceramic fairings, luminous cyan pin lights, realistic mechanical joints, stylized AAA sci-fi racing game, original vehicles only, no weapons, people, words, numbers, lines, emblems, lettering or watermarks. Upper row from left: teal heavy armored TWO-LEGGED biped racing mech with cockpit instead of head, tall elegant violet THREE-legged robot tripod on slender long stilts. Lower row from left: low red predatory FOUR-legged wolf racing mech, green lightweight SIX-legged insect racing robot, magenta heavy EIGHT-legged spider racer with broad shell."
+    },
+    {
+      "file": "gliders.png",
+      "generation_id": "exec-7557213c-00ca-46fb-93c2-c5ef711c9bc2",
+      "sha256": "71deb0a6de53bdf9846fc56cabcc895ac10eb76edbce3bc641f1e24031cdae46",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "category illustrations: tracked, monowheel, orb, hover, centurion"
+      ],
+      "prompt": "Use case: stylized-concept. A wide 16:9 horizontal vehicle concept art atlas. Exactly FIVE separate full-body racing machines, presented as two horizontal strips. First row 2 machines centered at x=25 and 75 percent. Second row 3 machines centered at x=16, 50 and 84 percent. Perfectly equal height rows, machines fit fully inside each slot with comfortable margin, dark midnight blue studio colored background with soft floor reflections. Consistent three quarter front view, clean silhouettes, high fidelity polished brushed titanium and glossy colored ceramic fairings, luminous cyan pin lights, realistic mechanical joints, stylized AAA sci-fi racing game, original vehicles only, no weapons, people, words, numbers, lines, emblems, lettering or watermarks. Upper row from left: orange twin turbine pod racer with separated engines flanking a suspended sleek glass cockpit, slim yellow single large gyroscopic wheel racing cycle with racing fairing. Lower row from left: orange armored spherical rolling racer with suspended circular core, blue hovering broad delta wing with circular downward thrust fans, lime green and white flat very low land speeder with parallel long skids."
+    },
     {
       "file": "mecha_armor.png",
       "generation_id": "exec-16c591eb-ae6f-4299-8676-8b64e361df05",

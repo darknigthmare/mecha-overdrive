@@ -349,66 +349,41 @@ func _test_main_menu_access_states() -> void:
 	get_root().add_child(menu)
 	await process_frame
 	await process_frame
-	var selector := menu.get_node("%ChampionshipSelect") as OptionButton
-	var action := menu.get_node("%GrandPrixButton") as Button
-	var status := menu.get_node("%StatusMessage") as Label
-	var open_index := _find_championship_item(selector, "nexus_open")
-	_expect(open_index >= 0, "le Grand Open doit apparaître dans le sélecteur")
-	if open_index >= 0:
-		_expect(selector.is_item_disabled(open_index), "l’item Grand Open doit être désactivé à zéro titre")
-		_expect(selector.get_item_text(open_index).contains("VERROUILLÉ"), "l’item verrouillé doit afficher son badge")
-		_expect(selector.get_popup().get_item_tooltip(open_index).contains("Coupe de catégorie"), "l’item verrouillé doit expliquer comment obtenir l’invitation")
+	(menu.find_child("Play", true, false) as Button).pressed.emit()
+	(menu.find_child("Mode_grand_prix", true, false) as Button).pressed.emit()
+	var open := menu.find_child("Open", true, false) as Button
+	_expect(open.disabled and open.text.contains("VERROUILLÉ"), "Grand Open verrouillé à zéro titre")
+	_expect(open.tooltip_text.contains("Coupe de catégorie"), "la condition de déverrouillage est visible")
 	var dedicated_available := 0
-	for index in range(selector.item_count):
-		if String(selector.get_item_metadata(index)) != "nexus_open" and not selector.is_item_disabled(index):
+	for category: Dictionary in DatabaseScript.RACE_CATEGORIES:
+		var action := menu.find_child("Craft_" + String(category.chassis_id), true, false) as Button
+		if action and not action.disabled:
 			dedicated_available += 1
-	_expect(dedicated_available == 10, "les dix Coupes de catégorie doivent rester sélectionnables")
-	_expect(status.text.contains("GRAND OPEN VERROUILLÉ"), "le statut de saison doit annoncer le verrou du Grand Open")
-	if open_index >= 0:
-		selector.set_item_disabled(open_index, false)
-		selector.select(open_index)
-		menu.call(&"_on_race_option_selected", open_index)
-		_expect(action.disabled, "le bouton Grand Prix doit refuser un Grand Open verrouillé")
-		_expect(action.text.contains("GRAND OPEN VERROUILLÉ"), "le bouton verrouillé doit avoir un libellé explicite")
-		_expect(action.tooltip_text.contains("Coupe de catégorie"), "le bouton verrouillé doit reprendre l’instruction data-driven")
-		_expect(selector.tooltip_text.contains("Coupe de catégorie"), "le sélecteur doit exposer le même tooltip de verrouillage")
-		_expect(status.text.contains("GRAND OPEN VERROUILLÉ"), "une tentative de sélection doit conserver le statut de verrouillage")
-
+	_expect(dedicated_available == 10, "les dix Coupes restent accessibles")
+	open.pressed.emit()
+	_expect(menu.find_child("Start", true, false) == null, "une action forcée doit aussi respecter le verrou")
 	stats["championships"] = 1
-	test_profile["stats"] = stats
-	save.set("profile", test_profile)
 	menu.call(&"refresh")
-	await process_frame
-	if open_index >= 0:
-		_expect(not selector.is_item_disabled(open_index), "le Grand Open doit être activé après un titre")
-		_expect(selector.get_item_text(open_index).contains("OPEN"), "l’item déverrouillé doit retrouver son badge OPEN")
-		_expect(not action.disabled and action.text.contains("NOUVEAU CHAMPIONNAT"), "le bouton doit permettre de démarrer le Grand Open déverrouillé")
-		_expect(selector.tooltip_text.contains("Invitation obtenue"), "le tooltip doit confirmer l’invitation obtenue")
-	_expect(status.text.contains("INVITATION ACQUISE"), "le statut de saison doit confirmer le déverrouillage")
-
+	open = menu.find_child("Open", true, false) as Button
+	_expect(not open.disabled and open.text.contains("Invitation acquise"), "un titre ouvre le Grand Open")
+	_expect(open.tooltip_text.contains("Invitation obtenue"), "l’accès doit être expliqué")
+	open.pressed.emit()
+	_expect(menu.find_child("Start", true, false) != null, "le Grand Open doit être jouable")
+	(menu.find_child("Back", true, false) as Button).pressed.emit()
 	stats["championships"] = 0
-	test_profile["stats"] = stats
-	save.set("profile", test_profile)
 	var open_definition := DatabaseScript.get_championship("nexus_open")
 	session.set("championship", {
-		"active": true,
-		"championship_id": "nexus_open",
-		"cup_id": "nexus_open",
-		"name": open_definition.get("name", "Grand Open des Huit Mondes"),
-		"tracks": Array(open_definition.get("track_ids", [])).duplicate(),
-		"round_index": 2,
-		"difficulty": "pilot",
+		"active": true, "championship_id": "nexus_open", "cup_id": "nexus_open",
+		"name": open_definition.name, "tracks": Array(open_definition.track_ids).duplicate(),
+		"round_index": 2, "difficulty": "pilot",
 	})
 	menu.call(&"refresh")
-	await process_frame
-	if open_index >= 0:
-		_expect(selector.selected == open_index, "un Grand Open actif doit être sélectionné automatiquement")
-		_expect(not selector.is_item_disabled(open_index), "l’exception de reprise doit réactiver l’item")
-		_expect(selector.get_item_text(open_index).contains("REPRISE"), "l’item actif doit afficher le badge REPRISE")
-		_expect(not action.disabled and action.text.contains("REPRENDRE"), "le bouton doit reprendre le Grand Open actif")
-		_expect(action.tooltip_text.contains("sauvegardé"), "le tooltip de reprise doit annoncer la grille et les points sauvegardés")
-	_expect(status.text.contains("MANCHE 3/8"), "le statut de reprise doit afficher la manche active")
-
+	open = menu.find_child("Open", true, false) as Button
+	_expect(not open.disabled and open.text.contains("REPRENDRE"), "la reprise reste autorisée sans titre")
+	_expect(open.tooltip_text.contains("sauvegardé") and open.text.contains("Manche 3 sur 8"), "la manche active doit être visible")
+	open.pressed.emit()
+	var resume := menu.find_child("Start", true, false) as Button
+	_expect(resume.text.contains("REPRENDRE") and menu.find_child("Level_ace", true, false) == null, "reprise avec la difficulté de saison")
 	menu.queue_free()
 	await process_frame
 	save.set("profile", original_profile)
@@ -558,13 +533,6 @@ func _saved_title_count(service: Node) -> int:
 		return -1
 	var stats_value: Variant = Dictionary(profile_value).get("stats", {})
 	return int(Dictionary(stats_value).get("championships", -1)) if stats_value is Dictionary else -1
-
-
-func _find_championship_item(selector: OptionButton, championship_id: String) -> int:
-	for index in range(selector.item_count):
-		if String(selector.get_item_metadata(index)) == championship_id:
-			return index
-	return -1
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -31,6 +31,9 @@ var _speed_value: Label
 var _heat_bar: ProgressBar
 var _armor_bar: ProgressBar
 var _item_label: Label
+var _item_sprite: TextureRect
+var _shown_item := ""
+const LeagueArt = preload("res://scripts/ui/league_art.gd")
 var _warning_label: Label
 var _race_layout: Control
 var _briefing_overlay: Control
@@ -38,6 +41,9 @@ var _briefing_eyebrow: Label
 var _briefing_track: Label
 var _briefing_region: Label
 var _briefing_session: Label
+var _briefing_art: TextureRect
+var _briefing_pilots: HBoxContainer
+var _mobile_item: TextureRect
 var _briefing_rules: Label
 var _briefing_grid: Label
 var _briefing_announcer: Label
@@ -110,6 +116,10 @@ func configure(config: Dictionary) -> void:
 	_heat_bar.value = 0.0
 	_armor_bar.value = 100.0
 	_item_label.text = "MODULE  //  VIDE"
+	_shown_item = ""
+	_item_sprite.hide()
+	_mobile_item.hide()
+	_mobile_status_label.offset_left = 0
 	_warning_label.visible = false
 	_countdown_notice_label.visible = false
 	_race_layout.visible = true
@@ -136,6 +146,20 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_session.text = String(briefing.get("session", "COURSE RAPIDE"))
 	_briefing_rules.text = String(briefing.get("rules", "RÈGLEMENT STANDARD")) + "\n" + String(briefing.get("rules_detail", ""))
 	_briefing_grid.text = _grid_text(grid_entries)
+	_briefing_art.texture = LeagueArt.picture(&"tracks", String(config.get("track_id", "foundry")))
+	for old in _briefing_pilots.get_children():
+		_briefing_pilots.remove_child(old)
+		old.queue_free()
+	for entry: Dictionary in grid_entries.slice(0, 4):
+		var face := TextureRect.new()
+		face.texture = LeagueArt.picture(&"chassis", String(entry.get("chassis_id", "biped"))) if entry.get("is_player", false) else LeagueArt.picture(&"pilots", String(entry.get("racer_id", "")))
+		if face.texture == null:
+			face.texture = LeagueArt.picture(&"chassis", String(entry.get("chassis_id", "biped")))
+		face.custom_minimum_size = Vector2(158, 158)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_briefing_pilots.add_child(face)
 	_briefing_announcer.text = "DIRECT // « %s »" % String(briefing.get("announcer", "Grille scellée."))
 	_briefing_lore.text = String(briefing.get("lore", "Circuit homologué par la Ligue."))
 	_briefing_conditions.text = "%s\n%s" % [String(briefing.get("objective", "OBJECTIF // VICTOIRE")), String(briefing.get("conditions", "CIRCUIT HOMOLOGUÉ"))]
@@ -185,6 +209,14 @@ func update_race(snapshot: Dictionary) -> void:
 
 	var item: Variant = snapshot.get("item", snapshot.get("item_id", ""))
 	var item_name := "VIDE"
+	var item_id := String(Dictionary(item).get("id", "")) if item is Dictionary else str(item)
+	if item_id != _shown_item:
+		_shown_item = item_id
+		_item_sprite.texture = LeagueArt.picture(&"items", item_id)
+		_item_sprite.visible = _item_sprite.texture != null
+		_mobile_item.texture = _item_sprite.texture
+		_mobile_item.visible = _mobile_item.texture != null
+		_mobile_status_label.offset_left = 54 if _mobile_item.visible else 0
 	if item is Dictionary:
 		var held_item: Dictionary = item
 		item_name = String(held_item.get("short", held_item.get("name", "MODULE"))).to_upper()
@@ -409,6 +441,14 @@ func _build_interface() -> void:
 	_armor_bar.custom_minimum_size.y = 24.0
 	systems.add_child(_armor_bar)
 
+	_item_sprite = TextureRect.new()
+	_item_sprite.name = "PickupIcon"
+	_item_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_item_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_item_sprite.custom_minimum_size = Vector2(78, 78)
+	_item_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_sprite.hide()
+	bottom.add_child(_item_sprite)
 	_item_label = _label("MODULE  //  VIDE", &"SectionLabel", HORIZONTAL_ALIGNMENT_RIGHT)
 	_item_label.custom_minimum_size.x = 330.0
 	_item_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -487,23 +527,46 @@ func _build_briefing_overlay() -> void:
 	var rules_panel := _panel()
 	rules_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.add_child(rules_panel)
-	_briefing_rules = _label("DIVISION DÉDIÉE", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	var venue := VBoxContainer.new()
+	venue.add_theme_constant_override("separation", 14)
+	rules_panel.add_child(venue)
+	_briefing_art = TextureRect.new()
+	_briefing_art.name = "VenueArt"
+	_briefing_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_briefing_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_briefing_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_briefing_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	venue.add_child(_briefing_art)
+	_briefing_rules = _label("DIVISION DÉDIÉE", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_briefing_rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_briefing_rules.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rules_panel.add_child(_briefing_rules)
+	venue.add_child(_briefing_rules)
 	var grid_panel := _panel()
 	grid_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.add_child(grid_panel)
-	_briefing_grid = _label("GRILLE // 01 VOUS", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	var entrants := VBoxContainer.new()
+	entrants.alignment = BoxContainer.ALIGNMENT_CENTER
+	entrants.add_theme_constant_override("separation", 20)
+	grid_panel.add_child(entrants)
+	_briefing_pilots = HBoxContainer.new()
+	_briefing_pilots.name = "GridPortraits"
+	_briefing_pilots.alignment = BoxContainer.ALIGNMENT_CENTER
+	_briefing_pilots.add_theme_constant_override("separation", 12)
+	entrants.add_child(_briefing_pilots)
+	_briefing_grid = _label("GRILLE // 01 VOUS", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_briefing_grid.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_briefing_grid.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	grid_panel.add_child(_briefing_grid)
+	_briefing_grid.add_theme_font_size_override("font_size", 28 if _settings().get("large_text", false) else 25)
+	_briefing_grid.add_theme_constant_override("line_spacing", 6)
+	entrants.add_child(_briefing_grid)
 	_briefing_announcer = _label("DIRECT // GRILLE SCELLÉE", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_briefing_announcer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_briefing_lore = _label("Circuit homologué par la Ligue.", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_briefing_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_briefing_conditions = _label("OBJECTIF // VICTOIRE", &"EyebrowLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_briefing_conditions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_briefing_lore.add_theme_font_size_override("font_size", 22)
+	_briefing_conditions.add_theme_font_size_override("font_size", 21)
 	content.add_child(_briefing_announcer)
 	content.add_child(_briefing_lore)
 	content.add_child(_briefing_conditions)
@@ -595,6 +658,15 @@ func _build_mobile_status() -> void:
 	_mobile_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	content.add_child(_mobile_status_label)
 	_mobile_status_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mobile_item = TextureRect.new()
+	_mobile_item.name = "MobilePickupIcon"
+	_mobile_item.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mobile_item.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_mobile_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(_mobile_item)
+	_mobile_item.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_mobile_item.offset_right = 50
+	_mobile_item.hide()
 	_layout_mobile_status()
 
 

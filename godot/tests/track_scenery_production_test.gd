@@ -28,6 +28,12 @@ func _run() -> void:
 		_expect(int(profile.get("animated_props", -1)) == 0, "%s ne doit pas imposer d’animation décorative au mode mouvement réduit" % track_id)
 
 		var track: Node3D = TrackFactoryScript.build(spec)
+		var sky := (track.get_node("WorldEnvironment") as WorldEnvironment).environment
+		_expect(track.has_node("LaneGuides"), "%s doit montrer le marquage des trois voies" % track_id)
+		if spec.get("prop_set") in ["desert", "ice", "volcanic", "jungle", "abyss"]:
+			_expect(track.has_node("Horizon0") and track.has_node("Horizon1"), "%s doit générer deux plans de relief" % track_id)
+		_expect(sky.background_mode == Environment.BG_SKY and sky.sky != null, "%s doit avoir un ciel" % track_id)
+		_expect(sky.fog_density <= 0.0051 and sky.fog_sky_affect < 0.2, "%s doit laisser le virage et l’horizon visibles" % track_id)
 		var scenery := track.get_node_or_null("Scenery") as Node3D
 		_expect(scenery != null, "%s doit générer un nœud Scenery" % track_id)
 		if scenery == null:

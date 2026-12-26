@@ -1,0 +1,122 @@
+extends RefCounted
+
+## Shared lofts, centred and one unit across. The length axis is Z, nose at -Z.
+## Every station holds (longitudinal position, beam, height, vertical offset).
+## Only the node scale and finish vary between liveries or mounting dimensions.
+const STATIONS := {
+	"fairing": [
+		Vector4(-0.50, 0.30, 0.20, -0.16), Vector4(-0.42, 0.58, 0.41, -0.10),
+		Vector4(-0.21, 0.87, 0.82, -0.02), Vector4(0.06, 1, 1, 0),
+		Vector4(0.34, 0.92, 0.88, 0.04), Vector4(0.47, 0.78, 0.73, 0.08),
+		Vector4(0.50, 0.66, 0.61, 0.08)
+	],
+	"deck": [
+		Vector4(-0.50, 0.52, 0.37, -0.06), Vector4(-0.43, 0.68, 0.68, -0.07),
+		Vector4(-0.25, 0.82, 0.88, -0.04), Vector4(0.10, 0.96, 1, 0),
+		Vector4(0.33, 1, 0.92, 0.03), Vector4(0.47, 0.91, 0.85, 0.06),
+		Vector4(0.50, 0.84, 0.65, 0.06)
+	],
+	"plate": [
+		Vector4(-0.50, 0.82, 0.59, 0), Vector4(-0.41, 1, 1, 0),
+		Vector4(0.43, 1, 1, 0), Vector4(0.50, 0.91, 0.78, 0)
+	],
+	"canopy": [
+		Vector4(-0.50, 0.48, 0.13, -0.30), Vector4(-0.41, 0.67, 0.43, -0.20),
+		Vector4(-0.27, 0.87, 0.81, -0.05), Vector4(-0.10, 0.99, 0.98, 0),
+		Vector4(0.06, 1, 1, 0), Vector4(0.26, 0.89, 0.81, -0.06),
+		Vector4(0.43, 0.69, 0.47, -0.18), Vector4(0.5, 0.41, 0.19, -0.24)
+	],
+	"turbine": [
+		Vector4(-0.50, 0.86, 0.86, 0), Vector4(-0.47, 0.99, 0.99, 0),
+		Vector4(-0.40, 0.99, 0.99, 0), Vector4(-0.38, 0.90, 0.90, 0),
+		Vector4(-0.25, 1, 1, 0), Vector4(-0.08, 0.94, 0.94, 0),
+		Vector4(0.15, 0.77, 0.77, 0), Vector4(0.24, 0.8, 0.8, 0),
+		Vector4(0.25, 0.93, 0.93, 0), Vector4(0.3, 0.93, 0.93, 0),
+		Vector4(0.31, 0.82, 0.82, 0), Vector4(0.44, 0.72, 0.72, 0),
+		Vector4(0.49, 0.78, 0.78, 0), Vector4(0.5, 0.72, 0.72, 0)
+	],
+	"ram": [
+		Vector4(-0.5, 0.73, 0.73, 0), Vector4(-0.46, 1, 1, 0),
+		Vector4(-0.34, 1, 1, 0), Vector4(-0.32, 0.83, 0.83, 0),
+		Vector4(0.04, 0.83, 0.83, 0), Vector4(0.06, 0.94, 0.94, 0),
+		Vector4(0.16, 0.94, 0.94, 0), Vector4(0.18, 0.49, 0.49, 0),
+		Vector4(0.39, 0.49, 0.49, 0), Vector4(0.41, 0.78, 0.78, 0),
+		Vector4(0.48, 0.78, 0.78, 0), Vector4(0.5, 0.61, 0.61, 0)
+	],
+}
+
+static var _cache: Dictionary = {}
+
+
+## One draw per rotating blade assembly, independent of blade count.
+static func compressor() -> ArrayMesh:
+	if _cache.has("compressor"):
+		return _cache["compressor"] as ArrayMesh
+	var vane := build("plate", false)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for blade in range(10):
+		var a := TAU * float(blade) / 10.0
+		var attitude := Basis.from_euler(Vector3(0.51, -a + 0.22, 0))
+		var offset := Vector3(0.27 * cos(a), -0.05, 0.27 * sin(a))
+		var transform := Transform3D(attitude, offset).scaled_local(Vector3(0.36, 0.055, 0.115))
+		surface.append_from(vane, 0, transform)
+	var mesh := surface.commit()
+	mesh.resource_name = "compressor"
+	_cache["compressor"] = mesh
+	return mesh
+
+
+static func build(profile: String, hero: bool) -> ArrayMesh:
+	var key := profile + ("_hero" if hero else "_rival")
+	if _cache.has(key):
+		return _cache[key] as ArrayMesh
+	var round_profile := profile in ["turbine", "ram", "canopy"]
+	var points := (32 if hero else 16) if round_profile else (20 if hero else 8)
+	var stations: Array = STATIONS[profile]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: Array[PackedVector3Array] = []
+	for station: Vector4 in stations:
+		var row := PackedVector3Array()
+		for i in range(points):
+			var arc := TAU * float(i) / float(points)
+			var xy := Vector2.from_angle(arc) * 0.5
+			if not round_profile:
+				# Sweep a quarter fillet at each corner. Between corners, leave
+				# the broad flats on which the cockpit livery catches the light.
+				var per_corner := points / 4
+				var quadrant := i / per_corner
+				var corner := Vector2.from_angle((float(quadrant) + 0.5) * PI / 2.0).sign()
+				var progress := float(i % per_corner) / float(per_corner - 1)
+				xy = corner * 0.28 + Vector2.from_angle((quadrant + progress) * PI / 2.0) * 0.22
+			var point := Vector3(xy.x * station.y, xy.y * station.z + station.w, station.x)
+			if profile == "ram":
+				point = Vector3(point.x, point.z, -point.y)
+			row.append(point)
+		rows.append(row)
+	for s in range(rows.size() - 1):
+		var row := rows[s]
+		var next_row := rows[s + 1]
+		for i in range(points):
+			var j := (i + 1) % points
+			# Godot uses clockwise faces. Split the UVs at the seam.
+			var normal := (row[j] - row[i]).cross(next_row[i] - row[i]).normalized()
+			surface.set_normal(normal)
+			for offset: Vector2i in [Vector2i(0,0), Vector2i(0,1), Vector2i(1,1), Vector2i(0,0), Vector2i(1,1), Vector2i(1,0)]:
+				var station: Vector4 = stations[s + offset.y]
+				surface.set_uv(Vector2(float(i + offset.x) / points, station.x + 0.5))
+				surface.add_vertex(rows[s + offset.y][(i + offset.x) % points])
+	for cap: int in [0, rows.size() - 1]:
+		var normal := Vector3.UP if profile == "ram" else Vector3.BACK
+		surface.set_normal(-normal if cap == 0 else normal)
+		for i in range(1, points - 1):
+			for index: int in ([0, i, i + 1] if cap == 0 else [0, i + 1, i]):
+				var vertex := rows[cap][index]
+				surface.set_uv(Vector2(vertex.x, vertex.z if profile == "ram" else vertex.y) + Vector2(0.5, 0.5))
+				surface.add_vertex(vertex)
+	surface.index()
+	var mesh := surface.commit()
+	mesh.resource_name = key
+	_cache[key] = mesh
+	return mesh

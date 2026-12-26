@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.7.0** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.8.0** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -22,6 +22,18 @@ godot --path godot
 
 Sous Windows, remplacez `godot` par le chemin de `Godot_v4.7.2-stable_win64.exe` ou de la variante console.
 
+## Navigation et vérification
+
+Depuis l’accueil, **Jouer** sépare épreuve, catégorie, circuit et briefing. Seules les courses Open acceptent plusieurs catégories. Dans le hangar, les sept tiroirs laissent le modèle visible pendant les essais. Les vignettes du catalogue sont des illustrations. Le hangar affiche la géométrie réellement équipée.
+
+La [bible](../docs/BIBLE_DU_JEU.md) et le [tableau de progression](../docs/PROGRESSION.md) distinguent le contenu livré des extensions envisagées.
+
+```bash
+godot --headless --path godot --script res://tests/menu_flow_test.gd
+godot --headless --path godot --script res://tests/career_integrity_test.gd
+godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
+```
+
 ## Contenu
 
 - **10 catégories de course** : Pod, Cycle, Rouleur, Bipède lourd, Tripode, Quadrupède, Hexapode, Octopode, Hover et Land Speeder ;
@@ -34,7 +46,7 @@ Sous Windows, remplacez `godot` par le chemin de `Godot_v4.7.2-stable_win64.exe`
 - **8 objets** de combat/mobilité ;
 - grilles limitées au châssis/catégorie actif par défaut, mélange des dix catégories uniquement en Open explicite ;
 - garage, peintures, améliorations, codex, HUD, résultats et progression ;
-- **21 assets bitmap OpenAI** sur méchas, cockpits, pistes, décors, introduction et équipe mécano ;
+- **32 images OpenAI** sur méchas, cockpits, pistes, décors, introduction et équipe mécano ;
 - Grand Tour intergalactique, Mara Vex, onglet des dix pilotes, briefing, compte à rebours, arrivée, podium et épilogue ;
 - commandes tactiles multitouch à dix actions et IA profilée avec anticipation, danger, trafic et objets contextuels ;
 - grille de départ 2 × 4, contacts et dépassements IA tenant compte des gabarits ;

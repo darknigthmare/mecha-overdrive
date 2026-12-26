@@ -217,10 +217,11 @@ func _test_asset_manifest_contract() -> void:
 		"prop_industrial.png", "prop_biome.png", "prop_urban_wet.png", "race_ceremonial.png",
 		"locomotion_antigrav.png", "intergalactic_crown_race.png", "garage_crew.png",
 		"mecha_detail_panels.png", "track_infrastructure_detail.png",
+		"shell.png", "optics.png", "servo.png", "thermal.png", "paddock.png", "gliders.png", "walkers.png", "worlds_inner.png", "worlds_outer.png", "rivals.png", "powerups.png",
 	]
 	var assets: Array = manifest.get("assets", [])
 	var seen: Dictionary = {}
-	_expect(assets.size() == 21, "le manifest OpenAI doit décrire 21 assets")
+	_expect(assets.size() == expected_files.size(), "le manifest doit décrire toutes les textures")
 	for asset_value: Variant in assets:
 		if not asset_value is Dictionary:
 			_expect(false, "entrée du manifest OpenAI invalide")
@@ -231,7 +232,8 @@ func _test_asset_manifest_contract() -> void:
 		_expect(String(Dictionary(asset_value).get("generation_id", "")).begins_with("exec-"), "identifiant de génération absent : %s" % file_name)
 		_expect(String(Dictionary(asset_value).get("sha256", "")).length() == 64, "empreinte SHA-256 absente : %s" % file_name)
 		var dimensions: Array = Dictionary(asset_value).get("dimensions", [])
-		var expected_dimensions := Vector2i(1672, 941) if file_name == "intergalactic_crown_race.png" else Vector2i(1254, 1254)
+		var texture := load("res://assets/textures/openai/%s" % file_name) as Texture2D
+		var expected_dimensions := Vector2i(texture.get_size()) if texture else Vector2i.ZERO
 		_expect(dimensions.size() == 2 and int(dimensions[0]) == expected_dimensions.x and int(dimensions[1]) == expected_dimensions.y, "dimensions de provenance invalides : %s" % file_name)
 		_expect(FileAccess.file_exists("res://assets/textures/openai/%s" % file_name), "asset OpenAI absent : %s" % file_name)
 		seen[file_name] = true

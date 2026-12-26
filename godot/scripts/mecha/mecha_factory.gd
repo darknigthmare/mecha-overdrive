@@ -2,9 +2,10 @@ class_name MechaFactory
 extends RefCounted
 
 ## Procedural factory for the ten original racing architectures. Every model is
-## assembled from Godot primitives, keeping the source portable and editable.
+## assembled from cached airframe sections and animated mechanical parts.
 
 const CockpitVisualsType := preload("res://scripts/visual/cockpit_visuals.gd")
+const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 
 const HERO_DETAIL_PART_LIMIT := 46
 const RACE_DETAIL_PART_LIMIT := 28
@@ -34,11 +35,11 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 
 	var primary := MaterialLibrary.mecha_for(chassis, paint, "primary")
 	var dark := MaterialLibrary.mecha_for(chassis, paint.darkened(0.64), "secondary")
-	var detail_surface := MaterialLibrary.mecha_detail(paint.lerp(Color.WHITE, 0.08), 3.8 if is_player else 3.2)
-	var joint := MaterialLibrary.joint()
-	var cockpit := MaterialLibrary.cockpit()
+	var detail_surface := MaterialLibrary.mecha_detail(paint.lerp(Color.WHITE, 0.35), 1.0)
+	var joint := MaterialLibrary.actuator()
+	var cockpit := MaterialLibrary.visor()
 	var glow_color := Color("64ebff") if is_player else Color(String(chassis.get("glow", "ff9c55")))
-	var glow := MaterialLibrary.emissive(glow_color, 3.4 if is_player else 2.3)
+	var glow := MaterialLibrary.emissive(glow_color, 1.15 if is_player else 1.0)
 
 	match chassis_id:
 		"tripod": _radial(root, native_locomotion, 3, 2.35, primary, dark, joint, glow, 0.0)
@@ -51,6 +52,7 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 		"orb": _orb(root, native_locomotion, primary, dark, glow)
 		"centurion": _centurion(root, native_locomotion, primary, dark, joint, glow)
 		_: _biped(root, native_locomotion, primary, dark, joint, glow)
+	_bodywork(root, chassis_id, MaterialLibrary.enamel(paint), MaterialLibrary.trim(), cockpit, MaterialLibrary.heat_shield(), glow, is_player)
 	var detail_holder := _detail_holder(root, chassis_id, is_player)
 	_architecture_details(detail_holder, chassis_id, primary, detail_surface, dark, joint, cockpit, glow, detail_tier)
 	root.set_meta("procedural_detail_parts", detail_holder.get_child_count())
@@ -82,7 +84,7 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 
 
 static func _biped(root: Node3D, native_locomotion: Node3D, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
-	_box(root, Vector3(2.8, 1.0, 3.6), Vector3(0, 2.4, 0.15), primary)
+	_shell(root, "RaptorKeel", "deck", Vector3(2.8, 1.18, 3.6), Vector3(0, 2.36, 0.15), primary)
 	for index in range(2):
 		var x := -0.92 if index == 0 else 0.92
 		var hip := Vector3(x, 2.1, 0.2)
@@ -95,7 +97,7 @@ static func _biped(root: Node3D, native_locomotion: Node3D, primary: Material, d
 
 
 static func _quadruped(root: Node3D, native_locomotion: Node3D, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
-	_box(root, Vector3(3.35, 0.95, 4.5), Vector3(0, 1.75, 0), primary)
+	_shell(root, "FenrirKeel", "deck", Vector3(3.35, 1.17, 4.5), Vector3(0, 1.75, 0), primary)
 	var anchors := [Vector3(-1.25, 1.55, -1.5), Vector3(1.25, 1.55, -1.5), Vector3(-1.25, 1.55, 1.4), Vector3(1.25, 1.55, 1.4)]
 	for index in range(anchors.size()):
 		var hip: Vector3 = anchors[index]
@@ -124,8 +126,8 @@ static func _radial(root: Node3D, native_locomotion: Node3D, count: int, radius:
 
 
 static func _hover(root: Node3D, native_locomotion: Node3D, primary: Material, dark: Material, glow: Material) -> void:
-	_box(root, Vector3(4.2, 0.75, 5.4), Vector3(0, 1.35, 0), primary)
-	_box(root, Vector3(2.5, 0.65, 3.5), Vector3(0, 1.9, -0.25), dark)
+	_shell(root, "WraithKeel", "fairing", Vector3(4.2, 1.02, 5.4), Vector3(0, 1.35, 0), primary)
+	_shell(root, "WraithAirbox", "deck", Vector3(2.5, 0.75, 3.5), Vector3(0, 1.9, -0.25), dark)
 	for x: float in [-1.75, 1.75]:
 		for z: float in [-1.55, 1.55]:
 			_cylinder(native_locomotion, 0.52, 1.35, Vector3(x, 0.72, z), dark, Vector3(PI / 2.0, 0, 0))
@@ -136,10 +138,10 @@ static func _hover(root: Node3D, native_locomotion: Node3D, primary: Material, d
 static func _tracked(root: Node3D, _native_locomotion: Node3D, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	# Aether Lance is a light central pilot cell carried between two external
 	# propulsion pods installed by LocomotionVisuals, never a tracked tank.
-	var pilot_cell := _box(root, Vector3(1.72, 0.72, 3.78), Vector3(0, 1.72, -0.02), primary)
+	var pilot_cell := _shell(root, "AetherCell", "deck", Vector3(1.72, 0.86, 3.78), Vector3(0, 1.72, -0.02), primary)
 	pilot_cell.rotation.x = -0.035
 	_sphere(root, 0.72, Vector3(0, 2.02, -0.64), dark, Vector3(0.88, 0.56, 1.48))
-	var nose := _box(root, Vector3(1.26, 0.42, 1.62), Vector3(0, 1.58, -2.25), dark)
+	var nose := _shell(root, "AetherSplitter", "fairing", Vector3(1.26, 0.42, 1.62), Vector3(0, 1.58, -2.25), dark)
 	nose.rotation.x = -0.14
 	for side: float in [-1.0, 1.0]:
 		var pylon := _box(root, Vector3(1.42, 0.14, 0.22), Vector3(side * 1.02, 1.56, 0.22), joint)
@@ -163,7 +165,7 @@ static func _monowheel(root: Node3D, native_locomotion: Node3D, primary: Materia
 	wheel_node.add_to_group("mecha_limb")
 	wheel_node.set_meta("phase", 0.0)
 	native_locomotion.add_child(wheel_node)
-	_box(root, Vector3(1.55, 2.1, 2.5), Vector3(0, 1.8, 0), primary)
+	_shell(root, "ValkyrFlywheelCase", "fairing", Vector3(1.28, 1.46, 3.30), Vector3(0, 2.12, 0), primary)
 	_sphere(root, 0.65, Vector3(0, 1.8, 0.2), joint)
 	_reactor(root, Vector3(0, 1.75, 1.35), Vector3(1.0, 0.25, 0.18), glow)
 
@@ -190,13 +192,13 @@ static func _orb(root: Node3D, native_locomotion: Node3D, primary: Material, dar
 static func _centurion(root: Node3D, _native_locomotion: Node3D, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	# Skimmer LS9 uses one rigid, low-slung ground-effect hull. Its selected
 	# locomotion remains modular, but the canonical frame is not a myriapod.
-	var hull := _box(root, Vector3(3.34, 0.54, 5.56), Vector3(0, 1.28, 0.08), primary)
+	var hull := _shell(root, "SkimmerKeel", "deck", Vector3(3.34, 0.62, 5.56), Vector3(0, 1.28, 0.08), primary)
 	hull.rotation.x = -0.025
-	var nose := _box(root, Vector3(2.48, 0.36, 1.88), Vector3(0, 1.20, -2.78), dark)
+	var nose := _shell(root, "SkimmerSplitter", "deck", Vector3(2.48, 0.36, 1.88), Vector3(0, 1.20, -2.78), dark)
 	nose.rotation.x = -0.16
-	_box(root, Vector3(2.18, 0.32, 3.18), Vector3(0, 1.64, -0.12), dark)
+	_shell(root, "SkimmerTunnel", "fairing", Vector3(2.18, 0.48, 3.18), Vector3(0, 1.64, -0.12), dark)
 	for side: float in [-1.0, 1.0]:
-		var side_blade := _box(root, Vector3(0.56, 0.28, 4.68), Vector3(side * 1.73, 1.12, 0.18), primary)
+		var side_blade := _shell(root, "SkimmerBlade", "fairing", Vector3(0.56, 0.28, 4.68), Vector3(side * 1.73, 1.12, 0.18), primary)
 		side_blade.rotation.z = side * 0.035
 		_cylinder(root, 0.16, 0.52, Vector3(side * 1.56, 1.02, 1.92), joint, Vector3(0, 0, PI / 2.0))
 	_reactor(root, Vector3(0, 1.30, 2.92), Vector3(2.34, 0.20, 0.18), glow)
@@ -245,7 +247,6 @@ static func _architecture_details(
 			_centurion_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
 		_:
 			_biped_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
-	_common_surface_detail(root, chassis_id, primary, detail_surface, dark, joint, cockpit, glow, detail_tier)
 
 
 static func _biped_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
@@ -340,13 +341,15 @@ static func _tracked_detail(root: Node3D, panel: Material, dark: Material, joint
 
 static func _monowheel_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
 	for side: float in [-1.0, 1.0]:
-		_detail_box(root, Vector3(0.3, 2.82, 0.48), Vector3(side * 1.16, 1.75, 0.06), panel, Vector3(0, 0, side * 0.08), "GyroFork")
-		_detail_torus(root, 0.46, 0.62, Vector3(side * 1.02, 1.74, 0.0), joint, Vector3(0, 0, PI / 2.0), "HubCollar")
-		_detail_cylinder(root, 0.31, 0.72, Vector3(side * 0.82, 1.74, 0.0), dark, Vector3(0, 0, PI / 2.0), "HubActuator")
-	for index in range(6 if detail_tier > 1 else 4):
-		var angle := TAU * float(index) / float(6 if detail_tier > 1 else 4)
-		var offset := Vector3(cos(angle) * 0.88, sin(angle) * 0.88, -0.62)
-		_detail_box(root, Vector3(0.38, 0.18, 0.54), Vector3(0, 1.78, 0) + offset, panel, Vector3(0, 0, -angle), "HubArmor")
+		var spindle := Vector3(side * 0.78, 1.69, 0.14)
+		_detail_box(root, Vector3(0.18, 0.28, 1.89), spindle + Vector3.UP * 0.16, panel, Vector3(-0.25, 0, 0), "GyroFork")
+		_detail_torus(root, 0.34, 0.47, spindle, joint, Vector3(0, 0, PI / 2.0), "HubCollar")
+		_detail_cylinder(root, 0.31, 0.52, Vector3(side * 0.69, 1.69, 0.14), dark, Vector3(0, 0, PI / 2.0), "HubActuator")
+		var segments := 6 if detail_tier > 1 else 4
+		for index in range(segments):
+			var angle := TAU * float(index) / segments
+			var offset := Vector3(0, cos(angle), sin(angle)) * 0.46
+			_detail_box(root, Vector3(0.24, 0.12, 0.29), spindle + offset, panel, Vector3(angle, 0, 0), "HubArmor")
 	_detail_sensor_cluster(root, Vector3(0, 2.92, -1.06), cockpit, glow, 0.55)
 	_detail_vent_bank(root, Vector3(0, 1.66, 1.34), Vector3(0.3, 0, 0), Vector3(0.16, 0.12, 0.4), 3, dark)
 
@@ -381,25 +384,105 @@ static func _centurion_detail(root: Node3D, panel: Material, dark: Material, joi
 	_detail_vent_bank(root, Vector3(0, 1.70, 2.62), Vector3(0.32, 0, 0), Vector3(0.18, 0.10, 0.44), 5 if detail_tier > 1 else 3, dark)
 
 
-static func _common_surface_detail(
-	root: Node3D,
-	chassis_id: String,
-	_primary: Material,
-	panel: Material,
-	dark: Material,
-	joint: Material,
-	cockpit: Material,
-	glow: Material,
-	detail_tier: int
-) -> void:
-	var compact_height := 2.16 if chassis_id in ["hover", "tracked", "orb", "monowheel", "centurion"] else 2.7
-	_detail_box(root, Vector3(0.12, 0.16, 1.24), Vector3(0, compact_height, -1.36), dark, Vector3.ZERO, "CenterSeam")
-	for side: float in [-1.0, 1.0]:
-		_detail_sphere(root, 0.09, Vector3(side * 0.54, compact_height + 0.08, -1.42), joint, Vector3(1.0, 0.52, 1.0), "PanelFastener")
-	if detail_tier > 1:
-		_detail_box(root, Vector3(1.18, 0.08, 0.22), Vector3(0, compact_height + 0.32, -1.43), panel, Vector3.ZERO, "IdentificationRail")
-		_detail_sphere(root, 0.08, Vector3(0, compact_height + 0.33, -1.57), glow, Vector3(1.5, 0.5, 1.0), "IdentificationLight")
-		_detail_sphere(root, 0.14, Vector3(0, compact_height + 0.54, -1.34), cockpit, Vector3(1.0, 0.62, 1.0), "TelemetryLens")
+static func _shell(root: Node3D, label: String, profile: String, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = AeroMesh.build(profile, int(root.get_meta("visual_detail_tier", 1)) == 2)
+	node.name = label + "_%02d" % root.get_child_count()
+	node.position = position
+	node.rotation = rotation
+	node.scale = size
+	node.material_override = material
+	node.add_to_group("mecha_damage_part")
+	node.add_to_group("mecha_fps_occluder")
+	node.add_to_group("mecha_bodywork")
+	root.add_child(node)
+	return node
+
+
+## Front glazing, lateral armour and heat rejection are separate pieces. Pairs
+## share one loft; only the silhouette, mounting angle and paint are varied.
+static func _bodywork(root: Node3D, id: String, enamel: Material, trim: Material, glass: Material, heat: Material, glow: Material, hero: bool) -> void:
+	match id:
+		"hover", "centurion", "tracked":
+			_glider_shell(root, id, enamel, trim, glass, heat, glow, hero)
+		"biped", "quadruped":
+			var biped := id == "biped"
+			var eye := Vector3(0, 3.12, -1.02) if biped else Vector3(0, 2.45, -1.79)
+			_shell(root, "Neck", "plate", Vector3(1.47, 0.6, 1.53), eye + Vector3(0, -0.36, 0.08), enamel)
+			_shell(root, "Visor", "canopy", Vector3(1.36, 0.85, 1.51), eye, glass)
+			_shell(root, "Brow", "deck", Vector3(1.51, 0.23, 1.38), eye + Vector3(0, 0.33, -0.06), trim)
+			for side: float in [-1, 1]:
+				var shoulder := Vector3(side * 1.47, 2.79, -0.43) if biped else Vector3(side * 1.52, 2.04, -1.34)
+				_shell(root, "Gauntlet", "deck", Vector3(0.96, 0.88, 2.1), shoulder, enamel, Vector3(-0.15, side * 0.18, side * -0.15))
+				_shell(root, "Carapace", "fairing", Vector3(0.66, 0.25, 2.04), shoulder + Vector3(0, 0.39, 0), trim, Vector3(-0.15, side * 0.18, 0))
+				var exhaust := Vector3(side * 0.98, 2.53 if biped else 1.98, 1.44)
+				_shell(root, "Exchanger", "turbine", Vector3(0.71, 0.8, 1.84), exhaust, heat)
+				_shell(root, "Intercooler", "fairing", Vector3(0.76, 0.34, 1.58), exhaust + Vector3(0, 0.30, -0.14), enamel)
+				if hero:
+					_shell(root, "Daylight", "plate", Vector3(0.55, 0.064, 0.12), shoulder + Vector3(-side * 0.18, -0.22, -1.04), glow)
+					_shell(root, "Temple", "plate", Vector3(0.21, 0.57, 0.78), eye + Vector3(side * 0.65, 0.04, 0.02), enamel)
+		"monowheel":
+			_shell(root, "WindDeflector", "canopy", Vector3(0.88, 1.06, 1.85), Vector3(0, 2.51, -0.94), glass, Vector3(-0.32, 0, 0))
+			_shell(root, "CycleNose", "fairing", Vector3(1.45, 0.69, 1.77), Vector3(0, 2.07, -1.15), enamel)
+			_shell(root, "Tail", "deck", Vector3(1.14, 0.47, 1.88), Vector3(0, 2.36, 1.29), trim, Vector3(-0.18, 0, 0))
+			for side: float in [-1, 1]:
+				_shell(root, "CycleExhaust", "turbine", Vector3(0.34, 0.34, 2.18), Vector3(side * 0.68, 1.93, 0.74), heat, Vector3(-0.24, 0, 0))
+				_shell(root, "Tank", "fairing", Vector3(0.52, 0.81, 2.45), Vector3(side * 0.57, 2.15, -0.26), enamel)
+				if hero:
+					_shell(root, "CycleInlay", "fairing", Vector3(0.19, 0.14, 2.0), Vector3(side * 0.71, 2.47, -0.29), trim)
+		"orb":
+			_shell(root, "OrbitGlass", "canopy", Vector3(1.65, 0.9, 1.23), Vector3(0, 2.53, -1.45), glass)
+			for side: float in [-1, 1]:
+				_shell(root, "HubShield", "canopy", Vector3(1.36, 0.42, 1.8), Vector3(side * 1.64, 1.81, 0), enamel, Vector3(0, 0, -side * PI / 2))
+				_shell(root, "Axle", "turbine", Vector3(0.58, 0.58, 0.75), Vector3(side * 1.83, 1.8, 0), heat, Vector3(0, side * PI / 2, 0))
+				for n in range(6 if hero else 4):
+					var a := TAU * float(n) / (6 if hero else 4)
+					_shell(root, "OrbitScale", "plate", Vector3(0.63, 0.32, 1.05), Vector3(side * 0.92, 1.8 + cos(a) * 1.34, sin(a) * 1.65), trim if n % 3 == 0 else enamel, Vector3(a, 0, 0))
+		_:
+			var count := 3 if id == "tripod" else (6 if id == "hexapod" else 8)
+			var radius := 1.55 + count * 0.08
+			var rise := 0.35 if count == 3 else 0.0
+			_shell(root, "SensorNeck", "deck", Vector3(1.5, 0.85 + rise, 1.86), Vector3(0, 2.78 + rise * 0.5, -0.97), enamel)
+			var width := 1.60 if count == 3 else (1.83 if count == 6 else 2.38)
+			_shell(root, "CompoundVisor", "canopy", Vector3(width, 0.81 + rise * 0.6, 1.7), Vector3(0, 3.0 + rise, -1.19), glass)
+			_shell(root, "Corona", "fairing", Vector3(width + 0.21, 0.28, 1.92), Vector3(0, 3.28 + rise, -1.25), trim)
+			for n in range(count):
+				var a := TAU * float(n) / count + (0.0 if count == 3 else PI / count)
+				var position := Vector3(sin(a) * radius, 2.03, cos(a) * radius)
+				_shell(root, "Petal", "fairing", Vector3(0.98, 0.55, 1.52), position, enamel, Vector3(0.25, a, 0))
+				if hero:
+					_shell(root, "Crest", "deck", Vector3(0.25, 0.20, 1.32), position + Vector3.UP * 0.25, trim, Vector3(0.25, a, 0))
+			for side: float in [-1, 1]:
+				_shell(root, "CoolingPort", "turbine", Vector3(0.52, 0.52, 1.23), Vector3(side * 0.61, 2.39, radius - 0.26), heat)
+
+
+static func _glider_shell(root: Node3D, id: String, enamel: Material, trim: Material, glass: Material, heat: Material, glow: Material, hero: bool) -> void:
+	var is_pod := id == "tracked"
+	var is_hover := id == "hover"
+	var canopy_center := Vector3(0, 2.20, -0.92) if is_pod else (Vector3(0, 2.16, -1.41) if is_hover else Vector3(0, 1.83, -1.56))
+	var width := 1.1 if is_pod else (1.83 if is_hover else 1.55)
+	_shell(root, "CanopyRim", "fairing", Vector3(width + 0.24, 0.57, 3.07), canopy_center - Vector3.UP * 0.23, trim)
+	_shell(root, "PilotGlass", "canopy", Vector3(width, 0.83, 2.86), canopy_center, glass, Vector3(-0.12, 0, 0))
+	_shell(root, "CockpitSpine", "deck", Vector3(width * 0.67, 0.32, 2.3), canopy_center + Vector3(0, 0.14, 1.04), enamel)
+	for side: float in [-1, 1]:
+		var x := 0.60 if is_pod else (1.69 if is_hover else 1.39)
+		var y := 1.80 if is_pod else (1.58 if is_hover else 1.41)
+		var z := 1.53 if is_pod else (2.03 if is_hover else 2.16)
+		var root_position := Vector3(x * side, y, z)
+		var beam := 0.35 if is_pod else 0.77
+		var slope := -0.12 if is_pod else (-0.31 if is_hover else -0.05)
+		var blade := Vector3(0, slope * side, -side * 0.18)
+		var length := 3.23 if is_pod else (4.38 if is_hover else 5.79)
+		var flank := Vector3(x * side, y, -0.37)
+		_shell(root, "Chine", "fairing", Vector3(beam, 0.65, length), flank, enamel, blade)
+		_shell(root, "RacingFlash", "fairing", Vector3(beam * 0.32, 0.13, length * 0.8), flank + Vector3(0, 0.29, 0.15), trim, blade)
+		_shell(root, "Diffuser", "turbine", Vector3(beam, beam, z * 0.87), root_position, heat)
+		_shell(root, "Fin", "fairing", Vector3(0.16, 0.66 if is_pod else 0.99, 1.48), root_position + Vector3(0, 0.42, -0.33), enamel, Vector3(-0.29, 0, -side * (0.68 if is_hover else 0.26)))
+		if hero:
+			_shell(root, "RunningLight", "plate", Vector3(0.10, 0.08, length * 0.36), flank + Vector3(0.12 * side, 0.16, -length * 0.21), glow, blade)
+			_shell(root, "CanopyBrace", "plate", Vector3(0.075, 0.55, 0.22), canopy_center + Vector3(side * width * 0.5, 0, -0.12), trim, Vector3(0.47, 0, side * 0.12))
+			for n in range(4):
+				_shell(root, "CoolingVane", "plate", Vector3(beam * 0.71, 0.13, 0.075), root_position + Vector3(0.08 * side, beam * 0.47, n * 0.13 - 0.1), heat, Vector3(-0.45, 0, 0))
 
 
 static func _detail_sensor_cluster(root: Node3D, position: Vector3, cockpit: Material, glow: Material, width: float) -> void:
@@ -549,10 +632,9 @@ static func _reactor(root: Node3D, position: Vector3, size: Vector3, material: M
 
 
 static func _box(root: Node3D, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = AeroMesh.build("plate", int(root.get_meta("detail_tier", 1)) == 2)
+	node.scale = size
 	node.position = position
 	node.material_override = material
 	node.add_to_group("mecha_damage_part")

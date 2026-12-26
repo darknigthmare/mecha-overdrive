@@ -8,6 +8,10 @@ const MECHA_ARMOR := "res://assets/textures/openai/mecha_armor.png"
 const MECHA_ARMOR_LIGHT := "res://assets/textures/openai/mecha_armor_light.png"
 const MECHA_ARMOR_HEAVY := "res://assets/textures/openai/mecha_armor_heavy.png"
 const MECHA_DETAIL_PANELS := "res://assets/textures/openai/mecha_detail_panels.png"
+const SHELL := "res://assets/textures/openai/shell.png"
+const SERVO := "res://assets/textures/openai/servo.png"
+const THERMAL := "res://assets/textures/openai/thermal.png"
+const OPTICS := "res://assets/textures/openai/optics.png"
 const TRACK_SURFACE := "res://assets/textures/openai/track_surface.png"
 const TRACK_CRYO := "res://assets/textures/openai/track_cryo.png"
 const TRACK_THERMAL := "res://assets/textures/openai/track_thermal.png"
@@ -25,6 +29,7 @@ const RACE_CEREMONIAL := "res://assets/textures/openai/race_ceremonial.png"
 const LOCOMOTION_ANTIGRAV := "res://assets/textures/openai/locomotion_antigrav.png"
 
 static var _textures: Dictionary = {}
+static var _trim: StandardMaterial3D
 
 
 static func mecha(color: Color, metallic: float = 0.82, roughness: float = 0.26, repeat: float = 2.0) -> StandardMaterial3D:
@@ -34,8 +39,8 @@ static func mecha(color: Color, metallic: float = 0.82, roughness: float = 0.26,
 static func mecha_detail(color: Color, repeat: float = 3.4) -> StandardMaterial3D:
 	return textured(
 		color,
-		0.9,
-		0.3,
+		0.46,
+		0.35,
 		_available_path(MECHA_DETAIL_PANELS, MECHA_ARMOR),
 		Vector3(repeat, repeat, 1.0)
 	)
@@ -49,12 +54,39 @@ static func mecha_for(chassis: Dictionary, color: Color, layer: String = "primar
 		"ground", "stabilized": preferred_path = MECHA_ARMOR_HEAVY
 	var secondary := layer.to_lower() in ["secondary", "dark"]
 	return textured(
-		color,
-		0.9 if secondary else 0.82,
-		0.31 if secondary else 0.24,
+		color.lerp(Color("99a6b0"), 0.32) if secondary else color,
+		0.52 if secondary else 0.32,
+		0.4 if secondary else 0.29,
 		_available_path(preferred_path, MECHA_ARMOR),
-		Vector3(2.4, 2.4, 1.0) if secondary else Vector3(1.8, 1.8, 1.0)
+		Vector3(1.2, 1.2, 1.0) if secondary else Vector3.ONE
 	)
+
+
+## Keep the paint legible under the dim ambient light of the Web renderer.
+## The outer shell is enamel, with steel restricted to joints and hot metal.
+static func enamel(paint: Color) -> StandardMaterial3D:
+	return textured(paint.darkened(0.27), 0.35, 0.35, _available_path(SHELL, MECHA_ARMOR_LIGHT))
+
+
+static func trim() -> StandardMaterial3D:
+	if _trim == null:
+		_trim = enamel(Color("d4dfe8"))
+	return _trim
+
+
+static func actuator() -> StandardMaterial3D:
+	return textured(Color("e5eef5"), 0.48, 0.38, _available_path(SERVO, MODULE_MOBILITY))
+
+
+static func heat_shield() -> StandardMaterial3D:
+	return textured(Color("ffdab0"), 0.46, 0.39, _available_path(THERMAL, MODULE_ENERGY))
+
+
+static func visor() -> StandardMaterial3D:
+	var glass := textured(Color("7c96a3"), 0.42, 0.24, _available_path(OPTICS, COCKPIT_COMPOSITE))
+	glass.emission_enabled = true
+	glass.emission = Color("08293e")
+	return glass
 
 
 static func module_for(slot_id: String, color: Color) -> StandardMaterial3D:
@@ -141,7 +173,7 @@ static func locomotion_for(drive_id: String, color: Color) -> StandardMaterial3D
 	var normalized_drive := drive_id.to_lower()
 	var use_antigrav := normalized_drive in ["twin_antigrav", "antigrav", "twin_engine", "remote_thruster", "aeroglider"]
 	var texture_path := _available_path(LOCOMOTION_ANTIGRAV, MODULE_MOBILITY) if use_antigrav else MODULE_MOBILITY
-	var material := textured(color, 0.84, 0.27, texture_path, Vector3(2.6, 2.6, 1.0))
+	var material := textured(color, 0.46, 0.33, texture_path, Vector3(1.35, 1.35, 1.0))
 	material.set_meta("locomotion_drive_id", normalized_drive)
 	material.set_meta("texture_path", texture_path)
 	material.set_meta("uses_antigrav_texture", use_antigrav and texture_path == LOCOMOTION_ANTIGRAV)

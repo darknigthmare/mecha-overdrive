@@ -5,6 +5,7 @@ signal back_requested
 
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
 const LoreData = preload("res://scripts/data/lore_database.gd")
+const LeagueArt = preload("res://scripts/ui/league_art.gd")
 
 @onready var chassis_tab: Button = %ChassisTab
 @onready var tracks_tab: Button = %TracksTab
@@ -29,6 +30,10 @@ var _entries: Array[Dictionary] = []
 
 func _ready() -> void:
 	theme = ThemeFactory.create_theme(_settings())
+	entries_list.fixed_icon_size = Vector2i(74, 62)
+	entries_list.add_theme_font_size_override("font_size", 23 if _settings().get("large_text", false) else 21)
+	for body: Label in [detail_description, feature_description]:
+		body.add_theme_font_size_override("font_size", 25 if _settings().get("large_text", false) else 23)
 	chassis_tab.pressed.connect(_set_category.bind(&"chassis"))
 	tracks_tab.pressed.connect(_set_category.bind(&"tracks"))
 	pilots_tab.pressed.connect(_set_category.bind(&"pilots"))
@@ -91,7 +96,8 @@ func _populate_list() -> void:
 	entries_list.clear()
 	for index in range(_entries.size()):
 		var entry := _entries[index]
-		entries_list.add_item(_entry_label(entry, index))
+		var icon := _illustration(entry)
+		entries_list.add_item(_entry_label(entry, index), icon)
 		entries_list.set_item_metadata(index, String(entry.get("id", "")))
 	count_summary.text = "%d ARCHITECTURES   •   %d PILOTES   •   %d CIRCUITS   •   %d ARCHIVES" % [
 		GameDatabase.CHASSIS.size(), GameDatabase.PILOTS.size() + 1, GameDatabase.TRACKS.size(), LoreData.ENTRIES.size(),
@@ -101,24 +107,35 @@ func _populate_list() -> void:
 		_show_entry(0)
 
 
+func _illustration(entry: Dictionary) -> Texture2D:
+	var id := String(entry.get("id", ""))
+	if _category == &"pilots" and id == "player":
+		return LeagueArt.picture(&"chassis", String(_profile().get("selected_chassis", "biped")))
+	if _category == &"lore":
+		match id:
+			"mara_vex": return LeagueArt.picture(&"pilots", "vex")
+			"circuit_zero": return LeagueArt.picture(&"tracks", "caldera")
+			"hangar_08": return load("res://assets/textures/openai/garage_bay.png") as Texture2D
+			"grand_tour": return load("res://assets/textures/openai/intergalactic_crown_race.png") as Texture2D
+			"season_three": return load("res://assets/textures/openai/paddock.png") as Texture2D
+			"third_crown_clause": return LeagueArt.picture(&"tracks", "orbital")
+			"five_divisions": return LeagueArt.picture(&"chassis", "tripod")
+			"grid_ten": return LeagueArt.picture(&"chassis", "tracked")
+	return LeagueArt.picture(_category, id)
+
+
 func _entry_label(entry: Dictionary, index: int) -> String:
-	match _category:
-		&"tracks":
-			return "%02d  //  %s\n%s" % [index + 1, String(entry.get("name", "CIRCUIT")).to_upper(), String(entry.get("region", "SECTEUR"))]
-		&"pilots":
-			return "%02d  //  %s\n%s" % [index + 1, String(entry.get("callsign", "PILOTE")).to_upper(), String(entry.get("team", "INDÉPENDANT")).to_upper()]
-		&"items":
-			return "%02d  //  %s\n%s" % [index + 1, String(entry.get("name", "OBJET")).to_upper(), String(entry.get("kind", "système")).to_upper()]
-		&"lore":
-			return "%02d  //  %s\n%s" % [index + 1, String(entry.get("title", "ARCHIVE")).to_upper(), String(entry.get("epoch", "NEXUS"))]
-		_:
-			return "%02d  //  %s\n%s" % [index + 1, String(entry.get("category", "ARCHITECTURE")), String(entry.get("name", "CHÂSSIS")).to_upper()]
+	var key := "callsign" if _category == &"pilots" else "title" if _category == &"lore" else "name"
+	return "%02d   /   %s" % [index + 1, entry.get(key, "—")]
 
 
 func _show_entry(index: int) -> void:
 	if index < 0 or index >= _entries.size():
 		return
 	var entry := _entries[index]
+	var art := %DetailArt as TextureRect
+	art.texture = _illustration(entry)
+	art.visible = art.texture != null
 	index_value.text = "%02d / %02d" % [index + 1, _entries.size()]
 	match _category:
 		&"tracks": _show_track(entry)
@@ -150,7 +167,16 @@ func _show_track(entry: Dictionary) -> void:
 	detail_description.text = String(entry.get("description", ""))
 	feature_name.text = "DANGER %d / 5" % int(entry.get("difficulty", 1))
 	var hazards: Array = entry.get("hazards", [])
-	feature_description.text = "Dangers identifiés : %s." % ", ".join(PackedStringArray(hazards)).to_upper()
+	var names := {
+		"vent": "évents", "debris": "débris", "sand": "sable", "ice": "verglas",
+		"gravity": "gravité variable", "mud": "boue", "spores": "spores",
+		"rain": "pluie", "crosswind": "vent latéral", "current": "courants",
+		"pressure": "pression", "lava": "lave", "eruption": "éruptions",
+	}
+	var warnings := PackedStringArray()
+	for hazard: String in hazards:
+		warnings.append(names.get(hazard, hazard))
+	feature_description.text = "Sur la piste    /    " + " et ".join(warnings)
 	telemetry_label.text = "TOURS STANDARD  %d\nTEMPS DE RÉFÉRENCE  %s\nPROTOCOLES  RAPIDE • CHRONO • ÉLIMINATION • GRAND PRIX" % [
 		int(entry.get("default_laps", 3)), _format_time(float(entry.get("par_time", 0.0))),
 	]
@@ -169,9 +195,9 @@ func _show_pilot(entry: Dictionary) -> void:
 
 
 func _show_item(entry: Dictionary) -> void:
-	detail_eyebrow.text = "ARSENAL DE COURSE // %s" % String(entry.get("kind", "système")).to_upper()
+	detail_eyebrow.text = "ARSENAL DE COURSE"
 	detail_title.text = String(entry.get("name", "OBJET")).to_upper()
-	detail_subtitle.text = "IDENTIFIANT TACTIQUE : %s" % String(entry.get("short", entry.get("id", "--"))).to_upper()
+	detail_subtitle.text = "IDENTIFIANT TACTIQUE    /    %s" % String(entry.get("short", entry.get("id", "--"))).to_upper()
 	detail_description.text = String(entry.get("description", ""))
 	feature_name.text = _item_role(String(entry.get("kind", "")))
 	feature_description.text = "Activation instantanée. Un seul module peut être conservé à la fois. La distribution favorise les pilotes distancés."

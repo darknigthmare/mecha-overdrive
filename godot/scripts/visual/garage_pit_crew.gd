@@ -76,23 +76,23 @@ func set_reduced_motion(enabled: bool) -> void:
 ## Keeps the crew outside the selected frame, including the widest locomotion
 ## modules, while preserving the centre sightline to the mecha.
 func arrange_around(vehicle_radius: float) -> void:
-	var spread := clampf(vehicle_radius + 0.65, 2.7, 3.65)
+	var spread := clampf(vehicle_radius + 1.0, 3.35, 4.65)
 	# The camera approaches from +X/+Z. Distribute actors along its image plane
 	# so every silhouette stays human-sized instead of looming in the foreground.
 	if is_instance_valid(_inspector):
-		_inspector.position = Vector3(-spread * 0.80, 0.0, spread * 0.48)
+		_inspector.position = Vector3(-spread * 0.81, 0.0, spread * 0.60)
 		_face_stage(_inspector)
 	if is_instance_valid(_engineer):
-		_engineer.position = Vector3(spread * 0.55, 0.0, spread * 0.40)
+		_engineer.position = Vector3(spread * 0.92, 0.0, -spread * 0.44)
 		_face_stage(_engineer)
 	if is_instance_valid(_service_bot):
-		_service_bot.position = Vector3(-spread * 0.78, 0.0, 0.05)
+		_service_bot.position = Vector3(-spread * 0.92, 0.0, -spread * 0.26)
 		_face_stage(_service_bot)
 	if is_instance_valid(_drone):
-		_drone.position.x = spread * 0.50
-		_drone.position.z = spread * 0.10
+		_drone.position.x = spread * 0.60
+		_drone.position.z = -spread * 0.98
 	if is_instance_valid(_toolbox):
-		_toolbox.position = Vector3(spread * 0.62, 0.34, spread * 0.36)
+		_toolbox.position = Vector3(spread * 0.96, 0.34, -spread * 0.16)
 
 
 func actor_count() -> int:
@@ -138,6 +138,7 @@ func _build_humanoid(
 	var actor := Node3D.new()
 	actor.name = actor_name
 	actor.position = actor_position
+	actor.scale = Vector3.ONE * 0.88
 	actor.add_to_group(&"garage_pit_crew_actor")
 	actor.set_meta(&"actor_kind", "humanoid")
 	actor.set_meta(&"pit_role", role)
@@ -150,7 +151,7 @@ func _build_humanoid(
 	_part(actor, "Helmet", _sphere(0.31), suit_material, Vector3(0.0, 1.91, 0.0))
 	_part(actor, "Visor", _box(Vector3(0.43, 0.18, 0.07)), _cyan_glow, Vector3(0.0, 1.94, -0.29))
 	for side: float in [-1.0, 1.0]:
-		_part(actor, "Leg", _cylinder(0.11, 0.62), _dark_material, Vector3(side * 0.2, 0.46, 0.0))
+		_part(actor, "Leg", _cylinder(0.13, 0.74), _dark_material, Vector3(side * 0.2, 0.35, 0.0))
 
 	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -0.48, -0.16)
 	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", 0.48, 0.2)
@@ -282,7 +283,7 @@ func _material(
 	if emission_color.a > 0.0:
 		material.emission_enabled = true
 		material.emission = emission_color
-		material.emission_energy_multiplier = 3.8
+		material.emission_energy_multiplier = 0.045 if use_crew_texture else 0.65
 	return material
 
 
@@ -297,7 +298,7 @@ func _cylinder(radius: float, height: float) -> CylinderMesh:
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 8
+	mesh.radial_segments = 12
 	return mesh
 
 
@@ -305,6 +306,6 @@ func _sphere(radius: float) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh.radial_segments = 8
-	mesh.rings = 4
+	mesh.radial_segments = 16
+	mesh.rings = 8
 	return mesh

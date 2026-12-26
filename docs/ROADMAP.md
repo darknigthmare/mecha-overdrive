@@ -1,4 +1,10 @@
-# Roadmap après Godot 2.7.0
+# Feuille de route après Godot 2.8.0
+
+Consulter la [bible](BIBLE_DU_JEU.md) et les [54 objectifs](PROGRESSION.md). La version 2.8.0 sépare la navigation, protège la reprise d’une coupe, ajoute sept tiroirs au hangar, revoit les dix modèles et intègre onze nouvelles images OpenAI. [Voir les captures](audits/2.8.0.md).
+
+Les prochains essais prioritaires concernent le temps de chargement, la reprise sur appareils physiques et la durée réelle des manches. Le fantôme de K-17 sur l’Arc Polaire constitue le premier prototype proposé au chapitre 9 de la bible.
+
+## Historique du socle
 
 Godot 2.7.0 transforme les dix architectures en catégories de course réellement distinctes et ferme chaque grille dédiée à un seul cadre. Son export, ses validations et sa publication sont suivis dans `docs/QA_REPORT.md`.
 
@@ -23,7 +29,7 @@ Godot 2.7.0 transforme les dix architectures en catégories de course réellemen
 
 1. ~~Remplacer les enveloppes de proximité par de vraies collisions 3D et valider leurs interactions avec les caméras TPS/FPS.~~ Livré en 2.6.0.
 2. ~~Rendre chaque hazard sensible à la voie occupée au lieu d’appliquer seulement un contexte global de secteur.~~ Livré en 2.6.0.
-3. Demander confirmation avant d’écraser un championnat actif par une nouvelle coupe.
+3. ~~Demander confirmation avant d’écraser un championnat actif par une nouvelle coupe.~~ Livré en 2.8.0.
 4. Fournir un remapping complet clavier, manette et profils tactiles.
 5. Étendre les déblocages progressifs aux châssis, modules, peintures et difficultés ; le Grand Open est déjà qualifié après une Coupe remportée.
 6. Auditer les caméras TPS/FPS sur les 500 configurations locomotrices, y compris les gabarits extrêmes.

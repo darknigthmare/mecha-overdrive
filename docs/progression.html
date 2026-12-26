@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MECHA OVERDRIVE · Bilan de la saison 03</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#07121f;--panel:#0d1d2e;--muted:#b3c5d5;--border:#2b4157;--white:#f7fbff;--gold:#ffda40;--blue:#6ae1ef;--open:#415972}
+body{margin:0;background:var(--base);color:var(--white);font:16px/1.45 "Segoe UI",Arial,sans-serif}
+main,header,footer{width:min(1200px,93%);margin:auto}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{text-decoration-color:var(--gold)}
+h1,h2,p{margin:0}
+header,footer,.head,.controls,.filters,.line,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:21px 0}
+header strong{letter-spacing:-.04em;font:italic 900 22px/1 "Arial Black","Segoe UI",sans-serif}
+strong span,.highlight{color:var(--gold)}
+nav{display:flex;gap:22px;font-size:14px}
+.hero{background:linear-gradient(90deg,#0d1d2e 40%,#0d1d2ef5 43%,#0d1d2e00 73%),url('audits/assets/2.8.0-after/01-accueil.jpg') right 47%/103% auto no-repeat;min-height:290px;position:relative;overflow:hidden;padding:32px 3.2%;display:flex;flex-direction:column;justify-content:center;isolation:isolate;border-left:5px solid var(--gold)}
+.hero h1{font-size:clamp(23px,3vw,34px);line-height:1.08;letter-spacing:-.045em;margin-top:8px}
+.eyebrow,.tag,.counter,.code{font:bold 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--blue)}
+.hero .score{font-weight:800;font-size:clamp(54px,7vw,87px);letter-spacing:-.07em;line-height:1.1;margin:7px 0;font-variant-numeric:tabular-nums}
+.hero p{max-width:49%;color:#e1ebf4}
+.hero .tag{font-size:12px;display:inline-block;background:var(--gold);color:var(--base);padding:4px 8px;letter-spacing:0;margin-right:6px}
+button,input,select{font:inherit;color:inherit;background:var(--panel);padding:10px 14px;border:1px solid var(--border);border-radius:3px}
+button,select{cursor:pointer}
+button:hover,select:hover{border-color:var(--blue)}
+button[aria-pressed=true]{color:var(--base);background:var(--gold);border-color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h2{font-size:23px;letter-spacing:-.035em}
+.head{margin:32px 0 16px}
+.legend{color:var(--muted);gap:19px;font-size:14px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--c);margin-right:7px}
+#axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.axis{padding:17px 19px;text-align:left;border-left:3px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.axis[aria-pressed=true]{border-color:var(--gold);color:inherit;background:#182a3d}
+.axis b{font-size:16px}
+.axis .fraction{color:var(--gold);margin-left:auto;font-weight:700;white-space:nowrap}
+.axis .line{flex-wrap:nowrap}
+.scale{display:flex;gap:4px}
+.scale i{height:8px;flex:1;background:var(--open)}
+.acquired i,.scale .done{background:var(--gold)}
+.scale .partial{background:var(--blue)}
+.meta,.note,.counter,footer{font-size:14px;color:var(--muted)}
+.note{margin-top:11px;max-width:900px}
+.filters{justify-content:flex-start;gap:6px}
+.filters button{font-weight:600;font-size:14px}
+input{width:min(100%,290px)}
+.counter{font-size:13px;letter-spacing:.05em}
+.controls{margin-bottom:20px}
+.table{border-top:1px solid var(--border)}
+.row{display:grid;grid-template-columns:44px minmax(0,2fr) 168px minmax(0,1.3fr);gap:18px;padding:15px 4px;align-items:center;border-bottom:1px solid var(--border);font-size:15px}
+.row:hover{background:#102033}
+.row .code{letter-spacing:.05em}
+.row small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.row .status{font-weight:600}
+.row .proof{font-size:14px;color:var(--muted)}
+.Acquis{color:var(--gold)}
+.Partiel{color:var(--blue)}
+.Ouvert{color:#dbe5ed}
+footer{padding-bottom:42px}
+@media(max-width:890px){#axes{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{background-size:cover,auto 140%;background-position:center,right 47%}.hero p{max-width:61%}.row{grid-template-columns:40px 1fr 130px}.proof{grid-column:2 / -1}.row{row-gap:5px}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0d1d2edb 17%,#0d1d2e00)}}
+@media(max-width:570px){#axes{grid-template-columns:1fr}.axis{padding:12px 14px;gap:6px}.row{grid-template-columns:33px 1fr;gap:7px}.status,.proof{grid-column:2}.status small{display:inline;margin-right:10px}.hero{padding:22px 16px;justify-content:flex-end;min-height:324px;background:linear-gradient(0deg,#0d1d2e 12%,#0d1d2ebf 47%,#0d1d2e00 100%),url('audits/assets/2.8.0-after/01-accueil.jpg') right top/173% auto no-repeat}.hero:after{display:none}.hero p{max-width:100%}.filters button{padding:10px 11px}.eyebrow{letter-spacing:.08em}nav{gap:15px}input{width:100%}.hero h1{text-shadow:0 2px 6px #000}}
+@media print{body{background:white;color:black}header,footer,.filters,input,select{display:none}.hero{background:none}.hero p,.meta,.counter,.note,.proof,.status,.row small,.axis .fraction,.row a{color:black}.axis{background:transparent}.row,.axis{break-inside:avoid}.row{font-size:12px}}
+</style>
+</head>
+<body>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="audits/assets/2.8.0-after/08-montage.jpg">Voir le hangar</a></nav></header>
+<main>
+<section class="hero">
+<div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
+<h1>Progression du jeu</h1>
+<div id="score" class="score"></div>
+<p id="context"></p>
+</section>
+<div class="head"><h2>Couverture de la bible</h2><div class="legend" id="legend"></div></div>
+<div id="axes" aria-label="Filtrer par domaine"></div>
+<p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
+<section id="detail">
+<div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
+<div class="controls">
+<div class="filters" id="filters"></div>
+<input type="search" id="query" placeholder="Chercher un objectif…" aria-label="Chercher un objectif">
+<select id="version" aria-label="Version examinée"><option value="current">Version 2.8.0</option><option value="previous">Version 2.7.0</option></select>
+</div>
+<p id="count" class="counter" role="status"></p>
+<div id="list" class="table"></div>
+</section>
+</main>
+<footer><span>Godot 3D · Évaluation du périmètre solo</span><a href="#">Retour en haut ↑</a></footer>
+<script>
+const groups = [{"title":"Course et adversaires","rows":[{"id":"A01","objective":"Les quatre modes se terminent avec un résultat cohérent avec leur règle","previous":"Acquis","current":"Acquis","proof":"[Départ et verdict par mode](../godot/tests/runtime_flow_test.gd)"},{"id":"A02","objective":"Grille dédiée par défaut, Open explicite, rejet d’une catégorie incohérente","previous":"Acquis","current":"Acquis","proof":"[Politique de grille et normalisation](../godot/tests/race_category_test.gd)"},{"id":"A03","objective":"Briefing, décompte, faux départ, pause et présentation d’arrivée","previous":"Acquis","current":"Acquis","proof":"[Séquence du contrôleur](../godot/scripts/race/race_controller.gd)"},{"id":"A04","objective":"Huit objets jouables, ciblage et effets pour le joueur et les IA","previous":"Acquis","current":"Acquis","proof":"[Systèmes et décisions des rivaux](../godot/tests/gameplay_safety_test.gd)"},{"id":"A05","objective":"Trois difficultés et profils IA avec preuve d’écarts cohérents sur les huit mondes","previous":"Partiel","current":"Partiel","proof":"[Mesurer dispersion, contacts et abandons par graine](../godot/scripts/race/racer_state.gd)"},{"id":"A06","objective":"Chrono avec fantôme local compatible, temps de secteur et reprise après version incompatible","previous":"Ouvert","current":"Ouvert","proof":"Prototype du tour de K-17 au §9"}]},{"title":"Saison et carrière","rows":[{"id":"B01","objective":"Dix Coupes dédiées de quatre manches et un Grand Open de huit","previous":"Acquis","current":"Acquis","proof":"[Calendriers et finale](../godot/scripts/data/game_database.gd)"},{"id":"B02","objective":"Qualification après une Coupe, reprise du plateau et classement cumulé","previous":"Acquis","current":"Acquis","proof":"[Conditions d’accès et continuité](../godot/tests/narrative_progression_test.gd)"},{"id":"B03","objective":"Introduction, huit entrées de Codex et trois issues selon le champion","previous":"Acquis","current":"Acquis","proof":"[Voir aussi le Codex et le bilan de saison](../godot/scripts/data/race_broadcast.gd)"},{"id":"B04","objective":"Chrono solo sans victoire, podium ou multiplicateur de difficulté IA","previous":"Partiel","current":"Acquis","proof":"[Contrôles des compteurs, du gain et du record](../godot/tests/career_integrity_test.gd)"},{"id":"B05","objective":"Départage sportif annoncé avant le départ et bilan détaillé","previous":"Partiel","current":"Partiel","proof":"[Remplacer le dernier tri par identifiant](../godot/scripts/systems/game_session.gd)"},{"id":"B06","objective":"Contrats de rivalité persistants et récompenses de maîtrise par catégorie","previous":"Ouvert","current":"Ouvert","proof":"Premiers contrats du carnet au §9"}]},{"title":"Châssis et préparation","rows":[{"id":"C01","objective":"Dix cadres avec dix profils de conduite distincts","previous":"Acquis","current":"Acquis","proof":"[Réponse des commandes et paramètres](../godot/tests/race_category_test.gd)"},{"id":"C02","objective":"Cinquante configurations modulaires par cadre avec géométrie et statistiques","previous":"Acquis","current":"Acquis","proof":"[Dix technologies et cinq montages](../godot/tests/locomotion_catalog_test.gd)"},{"id":"C03","objective":"Dix-huit modules en trois emplacements et quatre familles d’améliorations","previous":"Acquis","current":"Acquis","proof":"[Données et compatibilités](../godot/scripts/data/game_database.gd)"},{"id":"C04","objective":"Montage de repli autorisé pour les 500 combinaisons dans les trois classes","previous":"Partiel","current":"Acquis","proof":"[Exception du montage constructeur du Pod](../godot/tests/career_integrity_test.gd)"},{"id":"C05","objective":"Coût, comparaison et prévisualisation 3D avant achat","previous":"Acquis","current":"Acquis","proof":"[Brouillon distinct du montage sauvegardé](../godot/scripts/ui/garage.gd)"},{"id":"C06","objective":"Choix du règlement avec détail de chaque pièce conservée ou remplacée avant le départ","previous":"Partiel","current":"Partiel","proof":"[Homologation en course, détail préalable à compléter](../godot/scripts/race/race_controller.gd)"}]},{"title":"Circuits et physique","rows":[{"id":"D01","objective":"Huit tracés avec adhérence, identité visuelle et deux risques par monde","previous":"Acquis","current":"Acquis","proof":"[Profils de décors et catalogue](../godot/tests/track_scenery_production_test.gd)"},{"id":"D02","objective":"Longueurs indiquées sur les huit fiches conformes à l’axe réellement parcouru","previous":"Partiel","current":"Acquis","proof":"[Mesure de la courbe au mètre](../godot/tests/career_integrity_test.gd)"},{"id":"D03","objective":"Largeur minimale de 35 m et départ en quatre rangées de deux","previous":"Acquis","current":"Acquis","proof":"[Contrat de gabarit et de dégagement](../godot/scripts/world/track_safety.gd)"},{"id":"D04","objective":"Volumes de collision, zones de danger par voie et anticipation par l’IA","previous":"Acquis","current":"Acquis","proof":"[Contrôles des volumes et des dangers](../godot/tests/physics_hazard_test.gd)"},{"id":"D05","objective":"Dépassements vérifiés pour tous les grands montages dans les virages et les deux vues","previous":"Partiel","current":"Partiel","proof":"[Ajouter des essais dynamiques sur les huit circuits](../godot/tests/physics_hazard_test.gd)"},{"id":"D06","objective":"Itinéraire alternatif homologué avec jonction, IA et décompte des tours","previous":"Ouvert","current":"Ouvert","proof":"Prototyper La Cale renversée au §9"}]},{"title":"Menus et hangar","rows":[{"id":"E01","objective":"Accueil autonome et navigation séparée mode, catégorie, circuit puis départ","previous":"Partiel","current":"Acquis","proof":"[Parcours dédié et étapes conditionnelles](../godot/scripts/ui/main_menu.gd)"},{"id":"E02","objective":"Reprise de la Coupe depuis l’accueil et confirmation avant de la remplacer","previous":"Partiel","current":"Acquis","proof":"[Écrans de reprise et de confirmation](../godot/scripts/ui/main_menu.gd)"},{"id":"E03","objective":"Pages carrière, son, accessibilité et guide des commandes","previous":"Partiel","current":"Acquis","proof":"[Navigation par sections](../godot/scripts/ui/main_menu.gd)"},{"id":"E04","objective":"Hangar plein écran, tiroirs refermables et second niveau de détail","previous":"Partiel","current":"Acquis","proof":"[Ouverture, retour et aperçu](../godot/tests/garage_preview_test.gd)"},{"id":"E05","objective":"Confirmation avant dépense et protection du brouillon à la sortie","previous":"Partiel","current":"Acquis","proof":"[Validation ou annulation](../godot/scripts/ui/garage.gd)"},{"id":"E06","objective":"Parcours de première prise en main validé par cinq joueurs sur profil vierge","previous":"Ouvert","current":"Ouvert","proof":"Observer les hésitations et les erreurs du §3"}]},{"title":"Image et animation","rows":[{"id":"F01","objective":"Profils de coque détaillés, compresseurs et matériaux distincts des vérins, optiques et surfaces chaudes","previous":"Partiel","current":"Acquis","proof":"[Contrôler aussi les matériaux au §8](../godot/scripts/visual/aero_mesh.gd)"},{"id":"F02","objective":"Animations des architectures et activité des quatre mécanos du hangar","previous":"Acquis","current":"Acquis","proof":"[Mouvements des cadres et équipe au garage](../godot/tests/mecha_animation_test.gd)"},{"id":"F03","objective":"Sept habitacles, trois sensoriums et transition TPS/FPS liée au départ","previous":"Acquis","current":"Acquis","proof":"[Contrats des dix vues internes](../godot/tests/fps_presentation_test.gd)"},{"id":"F04","objective":"Illustration d’accueil et visuels dédiés aux dix catégories et huit tracés","previous":"Ouvert","current":"Acquis","proof":"[Identifiants et découpes des planches](../godot/scripts/ui/league_art.gd)"},{"id":"F05","objective":"Neuf portraits et huit pictogrammes d’objet raccordés au Codex et au HUD selon leur usage","previous":"Ouvert","current":"Acquis","proof":"[Portraits dans le Codex et objets aussi en course](../godot/scripts/ui/codex_screen.gd)"},{"id":"F06","objective":"Origine, dimensions, empreintes et usages des PNG documentés","previous":"Acquis","current":"Acquis","proof":"[Contrôle automatique des fichiers](../godot/assets/textures/openai/manifest.json)"}]},{"title":"Profil et économie","rows":[{"id":"G01","objective":"Migration des anciennes Coupes et profils vers le format courant","previous":"Acquis","current":"Acquis","proof":"[Profil v6 et schéma de Coupe v4](../godot/scripts/systems/save_system.gd)"},{"id":"G02","objective":"Écriture temporaire, secours et isolement d’un fichier illisible","previous":"Acquis","current":"Acquis","proof":"[Ordre de récupération local](../godot/scripts/systems/save_system.gd)"},{"id":"G03","objective":"Retour au solde et au profil précédents avant le signal d’échec d’écriture","previous":"Partiel","current":"Acquis","proof":"[Neuf échecs simulés puis reprise avec débit unique](../godot/tests/career_integrity_test.gd)"},{"id":"G04","objective":"Reprise de manche et de réglages vérifiée après fermeture sur le Web public et mobile","previous":"Partiel","current":"Partiel","proof":"[Conserver les relevés des deux navigateurs et profils réels](../godot/tests/runtime_flow_test.gd)"},{"id":"G05","objective":"Records séparés par piste, mode, classe, aides et version de physique","previous":"Partiel","current":"Partiel","proof":"[Seuls piste et mode sont discriminés actuellement](../godot/scripts/systems/save_system.gd)"},{"id":"G06","objective":"Références chrono, prix et gains par minute calibrés sur des courses mesurées","previous":"Partiel","current":"Partiel","proof":"[Comparer les temps du §7 et la fréquence du bonus](../godot/scripts/systems/game_session.gd)"}]},{"title":"Accessibilité, mobile et son","rows":[{"id":"H01","objective":"Clavier, manette et commandes tactiles intégrés en course","previous":"Acquis","current":"Acquis","proof":"[Entrées et actions de course](../godot/scripts/input/mobile_touch_controls.gd)"},{"id":"H02","objective":"Contraste renforcé, grands textes et réduction des animations disponibles","previous":"Acquis","current":"Acquis","proof":"[Réglages disponibles et thème](../godot/scripts/ui/ui_theme.gd)"},{"id":"H03","objective":"Réaffectation persistante des commandes et détection des conflits","previous":"Ouvert","current":"Ouvert","proof":"Prévoir aussi remise à zéro et annulation"},{"id":"H04","objective":"Parcours intégral grands textes, contraste et mouvement réduit sur appareils physiques","previous":"Partiel","current":"Partiel","proof":"[Combiner les trois aides et relever les débordements](../godot/scripts/ui/main_menu.gd)"},{"id":"H05","objective":"Moteur sonore, événements et activation audio Web après interaction","previous":"Acquis","current":"Acquis","proof":"[Synthèse et lecture locale](../godot/scripts/audio/audio_director.gd)"},{"id":"H06","objective":"Signature sonore de chaque monde et mixage validé au casque et sur téléphone","previous":"Partiel","current":"Partiel","proof":"[Ajouter les ambiances et mesurer l’intelligibilité](../godot/scripts/audio/audio_director.gd)"}]},{"title":"Validation et diffusion","rows":[{"id":"I01","objective":"Suites de régression Godot référencées dans l’intégration continue","previous":"Acquis","current":"Acquis","proof":"[Contrôle de la liste des scripts, exécution séparée](../.github/workflows/quality.yml)"},{"id":"I02","objective":"Export Web contrôlé et procédure de vérification du contenu versionné","previous":"Acquis","current":"Acquis","proof":"[Présence du processus, qualification à répéter par version](../docs/QA_REPORT.md)"},{"id":"I03","objective":"Parcours réel complet après déploiement, reprise hors ligne et retour de version testés","previous":"Partiel","current":"Partiel","proof":"[Conserver URL, version, captures et incident de reprise simulé](../docs/QA_REPORT.md)"},{"id":"I04","objective":"Temps d’image et mémoire mesurés sur PC, Android et iOS après trois manches","previous":"Ouvert","current":"Ouvert","proof":"Relevés du §10 sur appareils nommés"},{"id":"I05","objective":"Langues de sortie testées, crédits, licences et dossier boutique revus ensemble","previous":"Partiel","current":"Partiel","proof":"[Provenance des images disponible, dossier global à établir](../godot/assets/textures/openai/manifest.json)"},{"id":"I06","objective":"Enquête de satisfaction, incidents bloquants classés et décision de sortie tracée sur la version finale","previous":"Ouvert","current":"Ouvert","proof":"Établir le bilan de sortie par plateforme"}]}]
+const $ = id => document.getElementById(id)
+const rows = groups.flatMap(({title,rows}) => rows.map(row=>({...row,title})))
+const states = ['Acquis','Partiel','Ouvert']
+const colors = ['gold','blue','open']
+const norm = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
+const format = fraction => (100*fraction).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'
+const count = (rows,status,key) => rows.filter(row=>row[key]===status).length
+const total = (list,key) => count(list,'Acquis',key)
+const old = total(rows,'previous'), recent = total(rows,'current')
+let domain = '', mode = 'Tous'
+function node(tag,parent,words='',css='') {
+  const part=document.createElement(tag)
+  part.textContent=words
+  part.className=css
+  parent.append(part)
+  return part
+}
+function refresh() {
+  const key=$('version').value
+  const compare=key==='current'
+  $('score').textContent=format(total(rows,key)/rows.length)
+  $('context').replaceChildren()
+  node('span',$('context'),compare?'2.8.0':'2.7.0','tag')
+  node('b',$('context'),total(rows,key)+' objectifs acquis sur '+rows.length+'.')
+  node('div',$('context'),compare?(recent-old)+' de plus qu’en 2.7.0 ('+format(old/rows.length)+').':'Version de référence pour la comparaison.')
+  $('legend').replaceChildren()
+  states.forEach((state,i)=>{
+    const chip=node('span',$('legend'),count(rows,state,key)+' '+['acquis','partiels','ouverts'][i])
+    chip.style.setProperty('--c','var(--'+colors[i]+')')
+  })
+  $('axes').replaceChildren()
+  groups.forEach(({title,rows})=>{
+    const button=node('button',$('axes'),'','axis')
+    button.setAttribute('aria-pressed',String(domain===title))
+    const line=node('div',button,'','line')
+    node('b',line,title)
+    const n=total(rows,key),p=count(rows,'Partiel',key)
+    node('span',line,n+' / '+rows.length,'fraction')
+    const bar=node('div',button,'','scale')
+    for(let i=0;i<rows.length;i++)node('i',bar,'',i<n?'done':i<n+p?'partial':'')
+    const caption=node('div',button,'','line meta')
+    node('span',caption,p+' partiel'+(p<2?'':'s')+' · '+(rows.length-p-n)+' ouvert'+(rows.length-p-n===1?'':'s'))
+    const diff=n-total(rows,'previous')
+    node('span',caption,compare&&diff?(diff>0?'+':'')+diff+' acquis':format(n/rows.length),'highlight')
+    button.onclick=()=>{
+      domain=domain===title?'':title
+      refresh()
+      $('detail').scrollIntoView()
+      $('reset').focus({preventScroll:true})
+    }
+  })
+  $('title').textContent=domain||'Tous les objectifs'
+  $('filters').replaceChildren()
+  for (const type of ['Tous',...states,'Évolution']) {
+    const button=node('button',$('filters'),type)
+    button.dataset.state=type
+    button.setAttribute('aria-pressed',String(mode===type))
+    button.onclick=()=>{mode=type;refresh();$('filters').querySelector('[data-state="'+type+'"]').focus()}
+  }
+  $('list').replaceChildren()
+  for (const row of rows) {
+    if(domain && row.title!==domain) continue
+    if(mode==='Évolution' ? row.current===row.previous : mode!=='Tous' && mode!==row[key]) continue
+    if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
+    const line=node('div',$('list'),'','row')
+    node('span',line,row.id,'code')
+    const description=node('div',line)
+    node('small',description,row.title)
+    node('span',description,row.objective)
+    const state=node('div',line,'','status')
+    node('small',state,(compare?'2.7 · ':'2.8 · ')+(compare?row.previous:row.current))
+    node('span',state,(compare?'2.8 · ':'2.7 · ')+row[key],row[key])
+    const proof=node('div',line,'','proof'),ref=row.proof.match(/^\[(.+)\]\((.+)\)$/)
+    if(ref)node('a',proof,ref[1]+' ↗').href=ref[2]
+    else proof.textContent=row.proof
+  }
+  const visible=$('list').childElementCount
+  $('count').textContent=visible?visible+' / '+rows.length+' objectifs':'Aucun objectif. Retirez un filtre ou changez de recherche.'
+}
+$('reset').onclick=()=>{domain='';mode='Tous';$('query').value='';refresh()}
+$('query').oninput=refresh
+$('version').onchange=refresh
+refresh()
+</script>
+</body>
+</html>

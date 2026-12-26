@@ -3,7 +3,14 @@
 .audit
 .audit-*
 .tools
-.tmp-*.patch
+.tmp-*
+.agents
+.ai-tools
+.claude
+.external-sources
+.gitmodules
+AGENTS.md
+CLAUDE.md
 *.rej
 .tmp
 .vercel

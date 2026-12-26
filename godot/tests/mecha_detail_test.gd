@@ -32,6 +32,12 @@ func _run_tests() -> void:
 			var visual_count := _mesh_count(visual)
 			var detail_triangle_count := _triangle_count(detail_holder)
 			var triangle_count := _triangle_count(visual)
+			var finishes: Dictionary = {}
+			_collect_finishes(visual, finishes)
+			for bitmap: String in ["shell.png", "servo.png", "thermal.png", "optics.png"]:
+				_expect(finishes.has(bitmap), "%s : texture absente sur les pièces visibles : %s" % [chassis_id, bitmap])
+			_expect(_group_mesh_count(visual, "mecha_bodywork") >= 5, "%s : carénages profilés manquants" % chassis_id)
+			_expect(_group_triangle_count(visual, "mecha_bodywork") >= (2000 if hero_detail else 800), "%s : géométrie des carénages insuffisante" % chassis_id)
 			var declared_detail_count := int(visual.get_meta("detail_mesh_count", -1))
 			var declared_visual_count := int(visual.get_meta("visual_mesh_count", -1))
 			var detail_budget := int(visual.get_meta("visual_detail_part_budget", 0))
@@ -82,6 +88,8 @@ func _run_tests() -> void:
 	for chassis_id: String in hero_counts:
 		_expect(int(hero_counts[chassis_id]) >= int(race_counts.get(chassis_id, 0)), "%s : le modèle hero est moins détaillé que le LOD course" % chassis_id)
 
+	if "--all-mounts" in OS.get_cmdline_user_args():
+		_test_all_mounts()
 	if _failures.is_empty():
 		print("MECHA DETAIL PRODUCTION: PASS (10 architectures, hero/race LOD, textured panels, modular greebles, measured mesh/triangle budgets)")
 		quit(0)
@@ -89,6 +97,44 @@ func _run_tests() -> void:
 	for failure: String in _failures:
 		push_error("MECHA DETAIL PRODUCTION: %s" % failure)
 	quit(1)
+
+
+func _collect_finishes(node: Node, finishes: Dictionary) -> void:
+	if node is Node3D and not (node as Node3D).visible:
+		return
+	if node is MeshInstance3D:
+		var part := node as MeshInstance3D
+		var mat := part.material_override as StandardMaterial3D
+		if mat != null and mat.albedo_texture != null:
+			finishes[mat.albedo_texture.resource_path.get_file()] = true
+		if part.is_in_group("mecha_bodywork"):
+			_expect(part.mesh is ArrayMesh, "%s : coque sans profil" % part.name)
+			var arrays := part.mesh.surface_get_arrays(0)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			_expect(vertices.size() == uv.size() and vertices.size() > 0, "%s : UV manquants" % part.name)
+	for child: Node in node.get_children():
+		_collect_finishes(child, finishes)
+
+
+func _test_all_mounts() -> void:
+	for hero: bool in [true, false]:
+		var count := 0
+		var max_meshes := 0
+		var max_triangles := 0
+		for chassis: Dictionary in DatabaseScript.CHASSIS:
+			for config: Dictionary in LocomotionCatalog.get_configurations_for_family(String(chassis.id)):
+				var id := String(config.id)
+				var racer := MechaFactoryScript.build(chassis, Color.WHITE, hero, {"locomotion_id": id})
+				var meshes := int(racer.get_meta("render_mesh_count"))
+				var triangles := int(racer.get_meta("render_triangle_count"))
+				_expect(meshes <= 140 and triangles <= 50000, "%s / hero=%s : %d maillages et %d triangles visibles" % [id, hero, meshes, triangles])
+				max_meshes = maxi(max_meshes, meshes)
+				max_triangles = maxi(max_triangles, triangles)
+				count += 1
+				racer.free()
+		_expect(count == 500, "Configurations absentes du banc 3D")
+		print("MECHA MOUNTS: hero=%s count=%d visible maxima: %d meshes, %d triangles" % [hero, count, max_meshes, max_triangles])
 
 
 func _mesh_count(node: Node) -> int:

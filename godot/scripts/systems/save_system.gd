@@ -75,17 +75,25 @@ func load_profile() -> Dictionary:
 
 func save_profile() -> bool:
 	profile["version"] = SAVE_VERSION
+	var failure := _write_profile()
+	if not failure.is_empty():
+		_report_save_failure(failure)
+		return false
+	return true
+
+
+## Separate disk errors from notifications. A listener responding to a failed
+## purchase must see the original balance even during the save_failed signal.
+func _write_profile() -> String:
 	var file := FileAccess.open(_temp_path, FileAccess.WRITE)
 	if file == null:
-		_report_save_failure("Impossible d’ouvrir le fichier temporaire")
-		return false
+		return "Impossible d’ouvrir le fichier temporaire"
 	file.store_string(JSON.stringify(profile, "\t", false))
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
 	if write_error != OK:
-		_report_save_failure("Écriture incomplète du profil")
-		return false
+		return "Écriture incomplète du profil"
 
 	var target_absolute := ProjectSettings.globalize_path(_save_path)
 	var temp_absolute := ProjectSettings.globalize_path(_temp_path)
@@ -95,33 +103,32 @@ func save_profile() -> bool:
 		if FileAccess.file_exists(_backup_path):
 			var remove_error := DirAccess.remove_absolute(backup_absolute)
 			if remove_error != OK:
-				_report_save_failure("Impossible de remplacer le backup précédent")
-				return false
+				return "Impossible de remplacer le backup précédent"
 		var backup_error := DirAccess.rename_absolute(target_absolute, backup_absolute)
 		if backup_error != OK:
-			_report_save_failure("Impossible de sécuriser l’ancienne sauvegarde")
-			return false
+			return "Impossible de sécuriser l’ancienne sauvegarde"
 		secured_previous_save = true
 	var replace_error := DirAccess.rename_absolute(temp_absolute, target_absolute)
 	if replace_error != OK:
 		if secured_previous_save and FileAccess.file_exists(_backup_path):
 			DirAccess.rename_absolute(backup_absolute, target_absolute)
-		_report_save_failure("Impossible de finaliser la sauvegarde")
-		return false
-	return true
+		return "Impossible de finaliser la sauvegarde"
+	return ""
 
 
 func reset_profile() -> Dictionary:
+	var snapshot := profile
 	profile = _default_profile()
-	_commit_profile()
+	_commit_profile(snapshot)
 	return profile.duplicate(true)
 
 
 func select_chassis(chassis_id: String) -> bool:
 	if not GameDatabase.has_chassis(chassis_id):
 		return false
+	var snapshot := profile.duplicate(true)
 	profile["selected_chassis"] = chassis_id
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func set_paint(chassis_id: String, paint_hex: String = "") -> bool:
@@ -131,10 +138,11 @@ func set_paint(chassis_id: String, paint_hex: String = "") -> bool:
 		chassis_id = String(profile.get("selected_chassis", "biped"))
 	if not GameDatabase.has_chassis(chassis_id) or not Color.html_is_valid(paint_hex):
 		return false
+	var snapshot := profile.duplicate(true)
 	var paints: Dictionary = profile.get("paints", {})
 	paints[chassis_id] = Color(paint_hex).to_html(false).to_upper()
 	profile["paints"] = paints
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func set_module(chassis_id: String, slot_id: String, module_id: String) -> bool:
@@ -143,12 +151,13 @@ func set_module(chassis_id: String, slot_id: String, module_id: String) -> bool:
 	var division_id := String(GameDatabase.get_chassis(chassis_id).get("division_id", ""))
 	if not GameDatabase.is_module_allowed_for_division(module_id, division_id) or not is_module_owned(module_id):
 		return false
+	var snapshot := profile.duplicate(true)
 	var loadouts: Dictionary = profile.get("loadouts", {})
 	var loadout := _sanitize_loadout(loadouts.get(chassis_id, {}), chassis_id)
 	loadout[slot_id] = module_id
 	loadouts[chassis_id] = loadout
 	profile["loadouts"] = loadouts
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func set_locomotion(chassis_id: String, locomotion_id: String) -> bool:
@@ -159,10 +168,11 @@ func set_locomotion(chassis_id: String, locomotion_id: String) -> bool:
 		return false
 	if not is_locomotion_owned(locomotion_id):
 		return false
+	var snapshot := profile.duplicate(true)
 	var locomotions: Dictionary = profile.get("locomotions", {})
 	locomotions[chassis_id] = locomotion_id
 	profile["locomotions"] = locomotions
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func get_locomotion(chassis_id: String = "") -> String:
@@ -281,10 +291,7 @@ func purchase_and_apply_garage(chassis_id: String, paint_hex: String, requested_
 	profile["paints"] = paints
 	profile["locomotions"] = locomotions
 	profile["credits"] = credits - cost
-	if _commit_profile():
-		return true
-	profile = snapshot
-	return false
+	return _commit_profile(snapshot)
 
 
 func get_loadout(chassis_id: String = "") -> Dictionary:
@@ -299,10 +306,7 @@ func get_loadout(chassis_id: String = "") -> Dictionary:
 func set_camera_view(camera_view: String) -> bool:
 	if camera_view not in ["tps", "fps"]:
 		return false
-	var settings: Dictionary = profile.get("settings", {})
-	settings["camera_view"] = camera_view
-	profile["settings"] = settings
-	return _commit_profile()
+	return update_settings({"camera_view": camera_view})
 
 
 func get_camera_view() -> String:
@@ -331,13 +335,14 @@ func buy_upgrade(upgrade_id: String, chassis_id: String = "") -> bool:
 	var credits := maxi(0, int(profile.get("credits", 0)))
 	if credits < cost:
 		return false
+	var snapshot := profile.duplicate(true)
 	var all_upgrades: Dictionary = profile.get("upgrades", {})
 	var chassis_upgrades: Dictionary = all_upgrades.get(chassis_id, {})
 	chassis_upgrades[upgrade_id] = current_level + 1
 	all_upgrades[chassis_id] = chassis_upgrades
 	profile["upgrades"] = all_upgrades
 	profile["credits"] = credits - cost
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func get_upgrade_level(upgrade_id: String, chassis_id: String = "") -> int:
@@ -356,6 +361,7 @@ func get_upgrade_cost(upgrade_id: String, chassis_id: String = "") -> int:
 
 
 func update_settings(changes: Dictionary) -> bool:
+	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = profile.get("settings", {})
 	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen"]:
 		if changes.has(key) and changes[key] is bool:
@@ -366,15 +372,16 @@ func update_settings(changes: Dictionary) -> bool:
 	if changes.has("camera_view"):
 		settings["camera_view"] = _sanitize_camera_view(String(changes["camera_view"]))
 	profile["settings"] = settings
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func set_pilot_name(pilot_name: String) -> bool:
 	var sanitized := pilot_name.strip_edges().substr(0, 18)
 	if sanitized.is_empty():
 		return false
+	var snapshot := profile.duplicate(true)
 	profile["pilot_name"] = sanitized
-	return _commit_profile()
+	return _commit_profile(snapshot)
 
 
 func get_championship() -> Dictionary:
@@ -388,10 +395,7 @@ func get_championship() -> Dictionary:
 func save_championship(championship_data: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
 	profile["championship"] = _sanitize_championship(championship_data)
-	if _commit_profile():
-		return true
-	profile = snapshot
-	return false
+	return _commit_profile(snapshot)
 
 
 func clear_championship() -> bool:
@@ -400,10 +404,7 @@ func clear_championship() -> bool:
 		return true
 	var snapshot := profile.duplicate(true)
 	profile["championship"] = {}
-	if _commit_profile():
-		return true
-	profile = snapshot
-	return false
+	return _commit_profile(snapshot)
 
 
 func record_race_result(result: Dictionary) -> bool:
@@ -413,9 +414,11 @@ func record_race_result(result: Dictionary) -> bool:
 		championship_data = Dictionary(result["championship"]).duplicate(true)
 		profile["championship"] = _sanitize_championship(championship_data)
 	var finished := bool(result.get("finished", false)) and not bool(result.get("dnf", false))
+	var mode := String(result.get("mode", "quick"))
 	var stats: Dictionary = profile.get("stats", {})
 	stats["races"] = maxi(0, int(stats.get("races", 0))) + 1
-	if finished:
+	# A solo time trial still pays credits and sets records, but has no podium.
+	if finished and mode != "time_trial":
 		var position := maxi(1, int(result.get("position", 99)))
 		if position == 1:
 			stats["wins"] = maxi(0, int(stats.get("wins", 0))) + 1
@@ -434,10 +437,7 @@ func record_race_result(result: Dictionary) -> bool:
 
 	# DNF results deliberately stop here: no credits, no best time, no record.
 	if not finished:
-		if _commit_profile():
-			return true
-		profile = snapshot
-		return false
+		return _commit_profile(snapshot)
 
 	var reward := maxi(0, int(result.get("reward", 0)))
 	profile["credits"] = maxi(0, int(profile.get("credits", 0))) + reward
@@ -446,7 +446,6 @@ func record_race_result(result: Dictionary) -> bool:
 
 	var elapsed := float(result.get("elapsed", 0.0))
 	var track_id := String(result.get("track_id", ""))
-	var mode := String(result.get("mode", "quick"))
 	if bool(result.get("record_valid", true)) and elapsed > 0.0 and GameDatabase.has_track(track_id):
 		var records: Dictionary = profile.get("records", {})
 		var track_records: Dictionary = records.get(track_id, {})
@@ -455,18 +454,18 @@ func record_race_result(result: Dictionary) -> bool:
 			track_records[mode] = elapsed
 			records[track_id] = track_records
 			profile["records"] = records
-	if _commit_profile():
-		return true
-	profile = snapshot
-	return false
+	return _commit_profile(snapshot)
 
 
-func _commit_profile() -> bool:
+func _commit_profile(snapshot: Dictionary) -> bool:
 	profile = _sanitize_profile(profile)
-	var did_save := save_profile()
-	if did_save:
-		profile_changed.emit(profile.duplicate(true))
-	return did_save
+	var failure := _write_profile()
+	if not failure.is_empty():
+		profile = snapshot
+		_report_save_failure(failure)
+		return false
+	profile_changed.emit(profile.duplicate(true))
+	return true
 
 
 func _default_profile() -> Dictionary:

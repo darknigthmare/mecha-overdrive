@@ -21,7 +21,7 @@ const CHAPTERS: Array[Dictionary] = [
 	{
 		"stage": "LICENCE H08 // VOTRE SAISON",
 		"heading": "PROUVEZ QUE TOUTE ARCHITECTURE PEUT GAGNER.",
-		"narrative": "Le Hangar 08, dernière écurie indépendante, vous confie son unique place. Remportez une Coupe, traversez les huit mondes et affrontez Vex sur Circuit Zero.",
+		"narrative": "Le Hangar 08, dernière écurie à licence ouverte, vous confie son unique place. Remportez une Coupe, traversez les huit mondes et affrontez Vex sur Circuit Zero.",
 		"role": "CONSTRUISEZ. QUALIFIEZ-VOUS. PRENEZ LA COURONNE.",
 	},
 ]

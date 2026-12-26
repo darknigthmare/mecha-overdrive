@@ -10,6 +10,7 @@ const MODULE_RADIAL_SEGMENTS := 16
 const MODULE_SPHERE_RINGS := 8
 const MODULE_TORUS_RINGS := 20
 const MODULE_TORUS_SEGMENTS := 8
+const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 
 static func install(root: RacerVisual, chassis: Dictionary, customization: Dictionary, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var authored: Dictionary = chassis.get("default_loadout", {}) if chassis.get("default_loadout", {}) is Dictionary else {}
@@ -21,6 +22,7 @@ static func install(root: RacerVisual, chassis: Dictionary, customization: Dicti
 	_core(root, core_id, primary, joint, glow)
 	_mobility(root, mobility_id, dark, joint, glow)
 	_utility(root, utility_id, joint, glow)
+	_fit_to_frame(root, String(chassis.get("id", "biped")), utility_id)
 	_camera_anchors(root, chassis)
 	var detail_mesh_count := _count_group_meshes(root, "mecha_module_detail_part")
 	var detail_triangle_count := _count_group_triangles(root, "mecha_module_detail_part")
@@ -29,6 +31,35 @@ static func install(root: RacerVisual, chassis: Dictionary, customization: Dicti
 	root.set_meta("module_detail_triangle_count", detail_triangle_count)
 	root.set_meta("module_detail_triangle_budget", MODULE_DETAIL_TRIANGLE_BUDGET * 3)
 	root.set_meta("module_detail_triangle_budget_ok", detail_triangle_count <= MODULE_DETAIL_TRIANGLE_BUDGET * 3)
+
+
+## Mounting rails are authored for the Raptor. Reposition the entire module
+## (including fasteners) so that short chassis do not carry floating parts.
+static func _fit_to_frame(root: Node3D, chassis_id: String, utility_id: String) -> void:
+	# Width ratio, height of the roof rail, vertical position of the drive rack.
+	var mounts := Vector3(1, 2.85, 1.94)
+	match chassis_id:
+		"tracked": mounts = Vector3(0.65, 2.02, 1.48)
+		"hover": mounts = Vector3(1, 2.14, 1.23)
+		"centurion": mounts = Vector3(0.92, 1.78, 1.13)
+		"monowheel": mounts = Vector3(0.50, 2.60, 1.67)
+		"orb": mounts = Vector3(0.8, 3.18, 1.51)
+		"quadruped": mounts = Vector3(1, 2.15, 1.40)
+		"tripod", "hexapod", "octopod": mounts = Vector3(1, 2.65, 1.67)
+	for child: Node in root.get_children():
+		var rack := child as Node3D
+		if rack == null:
+			continue
+		if rack.is_in_group("mecha_module_mobility"):
+			rack.scale = Vector3(mounts.x, 0.9, 0.95)
+			rack.position.y = mounts.z - 1.18 * rack.scale.y
+		elif rack.is_in_group("mecha_module_core") or rack.is_in_group("mecha_module_utility"):
+			var compact := chassis_id in ["tracked", "hover", "centurion", "monowheel"]
+			rack.scale = Vector3(mounts.x, 0.70 if compact else 0.88, 0.9)
+			rack.position.y = mounts.y - 2.7 * rack.scale.y
+			if rack.is_in_group("mecha_module_utility"):
+				rack.position.z = 0.50 if utility_id != "utility_impact_ram" else -0.5
+				rack.position.y += 0.05
 
 
 static func _core(root: Node3D, module_id: String, primary: Material, joint: Material, glow: Material) -> void:
@@ -388,9 +419,9 @@ static func _holder(root: Node3D, node_name: String, group: String) -> Node3D:
 
 
 static func _box(root: Node3D, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return _mesh(root, mesh, position, material)
+	var node := _mesh(root, AeroMesh.build("plate", false), position, material)
+	node.scale = size
+	return node
 
 
 static func _sphere(root: Node3D, radius: float, position: Vector3, material: Material, scale_value: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -426,7 +457,7 @@ static func _torus(root: Node3D, inner_radius: float, outer_radius: float, posit
 	return node
 
 
-static func _mesh(root: Node3D, mesh: PrimitiveMesh, position: Vector3, material: Material) -> MeshInstance3D:
+static func _mesh(root: Node3D, mesh: Mesh, position: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = position

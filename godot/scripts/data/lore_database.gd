@@ -10,9 +10,9 @@ const ENTRIES: Array[Dictionary] = [
 		"title": "LE GRAND TOUR DES HUIT MONDES",
 		"epoch": "SAISON 03 // NEXUS GRAND LEAGUE",
 		"subtitle": "La même grille, trois galaxies, huit mondes",
-		"description": "Les Portes du Nexus transportent paddocks et méchas d’un monde à l’autre en quelques heures. Dix Coupes de catégorie révèlent les spécialistes; le Grand Open réunit toutes les architectures sur la tournée complète.",
+		"description": "Les Portes du Nexus transportent paddocks et méchas d’un monde à l’autre en quelques heures. Dix Coupes de catégorie révèlent les spécialistes. Le Grand Open réunit toutes les architectures sur la tournée complète.",
 		"protocol": "CHAMPIONNAT INTERGALACTIQUE",
-		"protocol_description": "Chaque position homologuée à l’arrivée rapporte des points. La Couronne récompense la constance sur une saison entière, pas seulement la vitesse sur un tour.",
+		"protocol_description": "Chaque position homologuée à l’arrivée rapporte des points. La Couronne récompense la constance sur l’ensemble des manches du Grand Open.",
 		"telemetry": "MONDES    8\nGALAXIES  3\nFINALE    CIRCUIT ZERO",
 	},
 	{
@@ -32,7 +32,7 @@ const ENTRIES: Array[Dictionary] = [
 		"subtitle": "Le titre qui pourrait fermer la grille",
 		"description": "Meridian Apex finance une part décisive de la Ligue. Si Mara Vex obtient un troisième titre consécutif, une option lui accorde le marché exclusif des châssis pour dix cycles.",
 		"protocol": "ENJEU DE SAISON",
-		"protocol_description": "Battre Vex protège la Charte libre et donne au Hangar 08 un siège au Conseil des constructeurs.",
+		"protocol_description": "Remporter le Grand Open protège la Charte libre et donne au Hangar 08 un siège au Conseil des constructeurs.",
 		"telemetry": "TITRES VEX   2\nSEUIL        3\nGRILLE LIBRE MENACÉE",
 	},
 	{
@@ -42,15 +42,15 @@ const ENTRIES: Array[Dictionary] = [
 		"subtitle": "Cinq affinités techniques, dix cadres de course",
 		"description": "Commandement, Stabilisés, Essaim, Sol et Expérimental classent les compatibilités d’atelier. Chaque cadre conserve sa propre catégorie de course, quelle que soit sa locomotion.",
 		"protocol": "HOMOLOGATION DU CADRE",
-		"protocol_description": "Chaque architecture accepte cinquante configurations locomotrices; la classe de performance contrôle la puissance réellement autorisée.",
+		"protocol_description": "Chaque architecture accepte cinquante configurations locomotrices. La classe de performance contrôle la puissance réellement autorisée.",
 		"telemetry": "DIVISIONS       5\nARCHITECTURES   10\nCONFIGURATIONS  500",
 	},
 	{
 		"id": "hangar_08",
 		"title": "HANGAR 08",
-		"epoch": "LICENCE INDÉPENDANTE // DERNIÈRE ACTIVE",
+		"epoch": "LICENCE OUVERTE // DERNIÈRE ACTIVE",
 		"subtitle": "Une licence, un pilote, cinq cents réponses",
-		"description": "Installé dans une ancienne navette-paddock, le Hangar 08 refuse les châssis propriétaires. Sept cadres embarquent leur pilote; Mantis H6, Orb S7 et Skimmer LS9 sont des corps de course sans habitacle joints par sensorium.",
+		"description": "Installé dans une ancienne navette-paddock, le Hangar 08 refuse les châssis propriétaires. Sept cadres embarquent leur pilote. Mantis H6, Orb S7 et Skimmer LS9 sont des corps de course sans habitacle joints par sensorium.",
 		"protocol": "OBJECTIF PILOTE",
 		"protocol_description": "La Charte reconnaît comme pilote tout contrôleur organique ou synthétique, embarqué ou lié à distance. Tous peuvent remporter une Coupe et la Couronne.",
 		"telemetry": "BUDGET       LIMITÉ\nPLACE        10 / 10\nDEVISE       AUCUNE FORME UNIQUE",
@@ -70,8 +70,8 @@ const ENTRIES: Array[Dictionary] = [
 		"title": "LA GRILLE DES DIX",
 		"epoch": "ROSTER OFFICIEL // SAISON 03",
 		"subtitle": "Neuf rivaux et votre place",
-		"description": "Vex et Brakk défendent Meridian Apex; Iris et Tao courent pour Argon Vector; K-17 et Rook représentent Free Relay; Nyx et Sable-9 sortent d’Umbra Lab; Echo Vale reste indépendant. Le dixième siège appartient au Hangar 08.",
-		"protocol": "RIVALITÉS DYNAMIQUES",
+		"description": "Vex et Brakk défendent Meridian Apex. Iris et Tao courent pour Argon Vector. K-17 et Rook représentent Free Relay. Nyx et Sable-9 sortent d’Umbra Lab. Echo Vale reste indépendant. Le dixième siège appartient au Hangar 08.",
+		"protocol": "PROFILS DE COURSE",
 		"protocol_description": "Chaque pilote possède une origine, une équipe, une ligne préférée et un comportement tactique identifiable.",
 		"telemetry": "PILOTES      10\nÉCURIES      6\nINDÉPENDANTS 2",
 	},
@@ -93,7 +93,7 @@ static func get_all() -> Array[Dictionary]:
 	var names := division_names()
 	for entry: Dictionary in entries:
 		if String(entry.get("id", "")) == "five_divisions":
-			entry["description"] = "%s classent les affinités de modules et les compatibilités d’atelier. Chaque cadre conserve sa catégorie; seul le Grand Open autorise tous les croisements." % _french_list(names)
+			entry["description"] = "%s classent les affinités de modules et les compatibilités d’atelier. Chaque cadre conserve sa catégorie. Seuls une grille Open ou le Grand Open permettent de les mélanger." % _french_list(names)
 			entry["telemetry"] = "DIVISIONS       %d\nARCHITECTURES   10\nCONFIGURATIONS  500" % names.size()
 	return entries
 

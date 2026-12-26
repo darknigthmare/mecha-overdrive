@@ -19,6 +19,7 @@ const RACE_TRIANGLE_BUDGET := 50000
 const HERO_TRIANGLE_BUDGET := 70000
 const RACE_MESH_BUDGET := 140
 const HERO_MESH_BUDGET := 200
+const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 
 
 static func install(
@@ -48,6 +49,7 @@ static func install(
 	holder.set_meta("mount_id", visual.get("mount_id", "balanced"))
 	holder.set_meta("family_id", family_id)
 	holder.set_meta("support_count", support_count)
+	holder.set_meta("hero", int(root.get_meta("visual_detail_tier", 1)) == 2)
 	holder.set_meta("surface_texture_path", textured_surface.get_meta("texture_path", ""))
 	holder.set_meta("uses_antigrav_texture", bool(textured_surface.get_meta("uses_antigrav_texture", false)))
 	holder.set_meta("suppressed_native_count", suppressed_native_count)
@@ -149,11 +151,12 @@ static func _mecha_legs(holder: Node3D, anchors: Dictionary, dimensions: Vector3
 	var support_count := int(anchors.get("support_count", 4))
 	var compact_race_lod := support_count >= 6
 	holder.set_meta("support_animation_lod", "race_2_segment_contact_joint" if compact_race_lod else "hero_3_segment")
-	var positions := _support_positions(support_count, float(anchors.x), float(anchors.z) * 0.78)
+	var walker := family_id in ["tripod", "quadruped", "hexapod", "octopod"]
+	var positions := _support_positions(support_count, float(anchors.x) * (1.12 if walker else 1.0), float(anchors.z) * (1.03 if walker else 0.78))
 	for index in range(positions.size()):
 		var planar: Vector3 = positions[index]
-		var hip := planar * 0.5 + Vector3.UP * (ground + 1.15 * dimensions.y)
-		var knee := planar * 0.82 + Vector3.UP * (ground + 0.58 * dimensions.y)
+		var hip := planar * 0.5 + Vector3.UP * _hip_height(family_id)
+		var knee := planar * (1.06 if walker else 0.82) + Vector3.UP * (ground + 0.85 * dimensions.y)
 		var foot := planar + Vector3.UP * ground
 		var phase := TAU * float(index) / float(maxi(1, support_count))
 		_limb(holder, hip, knee, 0.11 * dimensions.y, dark, phase, index, "upper", "hip", "knee")
@@ -186,7 +189,13 @@ static func _wheels(holder: Node3D, anchors: Dictionary, dimensions: Vector3, pr
 			suspension.set_meta("suspension_phase", longitudinal * 0.8 + side)
 			suspension.set_meta("steering_factor", 1.0 if longitudinal < 0.0 else 0.16)
 			var wheel := _torus(suspension, 0.48 * dimensions.y, 0.72 * dimensions.y, Vector3.ZERO, dark, Vector3(0, 0, PI / 2.0))
-			_rotor(wheel, Vector3.RIGHT, 7.5, longitudinal * 0.8 + side, "wheel")
+			_rotor(wheel, Vector3.UP, 7.5, longitudinal * 0.8 + side, "wheel")
+			# Tie the steering knuckle to the sprung chassis instead of leaving
+			# a floating axle below the tall walkers.
+			var top := Vector3(-side * x * 0.44, _hip_height(String(anchors.family_id)) - y, -longitudinal * z * 0.49)
+			var strut := _mesh_node(suspension, AeroMesh.build("ram", bool(holder.get_meta("hero"))), top * 0.5, joint)
+			strut.scale = Vector3(0.28, top.length(), 0.28)
+			strut.quaternion = Quaternion(Vector3.UP, top.normalized())
 			_cylinder(suspension, 0.2, 0.56 * dimensions.x, Vector3.ZERO, joint, Vector3(0, 0, PI / 2.0))
 			_sphere(suspension, 0.15, Vector3(side * 0.12, 0, 0), glow)
 			_box(suspension, Vector3(0.18, 0.16, 0.75) * dimensions, Vector3(-side * 0.3, 0.45, 0), primary)
@@ -207,7 +216,7 @@ static func _treads(holder: Node3D, anchors: Dictionary, dimensions: Vector3, pr
 		for longitudinal: float in [-0.72, 0.0, 0.72]:
 			var wheel_position := Vector3(side * 0.02, 0, longitudinal * z)
 			var wheel := _torus(tread, 0.25, 0.38, wheel_position, joint, Vector3(0, 0, PI / 2.0))
-			_rotor(wheel, Vector3.RIGHT, 5.2, longitudinal + side, "track_roller")
+			_rotor(wheel, Vector3.UP, 5.2, longitudinal + side, "track_roller")
 		for link_index in range(10):
 			var track_phase := float(link_index) / 10.0
 			var link := _box(tread, Vector3(0.84, 0.11, maxf(0.32, z * 0.34)), Vector3(0, 0.46, lerpf(-z * 0.92, z * 0.92, track_phase)), primary)
@@ -228,8 +237,8 @@ static func _multi_support(holder: Node3D, anchors: Dictionary, dimensions: Vect
 	var positions := _support_positions(support_count, float(anchors.x), float(anchors.z))
 	for index in range(positions.size()):
 		var planar: Vector3 = positions[index]
-		var hip := planar * 0.48 + Vector3.UP * (ground + 1.0 * dimensions.y)
-		var knee := planar * 0.82 + Vector3.UP * (ground + 0.48 * dimensions.y)
+		var hip := planar * 0.48 + Vector3.UP * _hip_height(family_id)
+		var knee := planar * 1.08 + Vector3.UP * (ground + 0.78 * dimensions.y)
 		var foot := planar + Vector3.UP * ground
 		var phase := TAU * float(index) / float(maxi(1, support_count))
 		_limb(holder, hip, knee, 0.1 * dimensions.y, dark, phase, index, "upper", "hip", "knee")
@@ -268,12 +277,16 @@ static func _sphere_drive(holder: Node3D, anchors: Dictionary, dimensions: Vecto
 
 
 static func _mono_gyro(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
-	var y := float(anchors.y) + 0.72 * dimensions.y
 	var radius := minf(float(anchors.x) * 0.72, 1.35 * dimensions.y)
+	var y := radius + 0.04
 	for longitudinal: float in [-1.0, 1.0]:
-		var position := Vector3(0, y, longitudinal * float(anchors.z) * 0.56)
-		var ring := _torus(holder, radius * 0.72, radius, position, dark, Vector3(PI / 2.0, 0, 0))
-		_rotor(ring, Vector3.RIGHT, 6.8, longitudinal * PI, "gyro")
+		var position := Vector3(0, y, longitudinal * maxf(radius + 0.10, float(anchors.z) * 0.82))
+		var ring := _torus(holder, radius * 0.63, radius, position, dark, Vector3(0, 0, PI / 2.0))
+		_rotor(ring, Vector3.UP, 6.8, longitudinal * PI, "gyro")
+		_torus(holder, radius * 0.56, radius * 0.65, position, glow, Vector3(0, 0, PI / 2.0))
+		for side: float in [-1, 1]:
+			var fork := _box(holder, Vector3(0.17, 1.22, 0.31), position + Vector3(side * 0.31, 0.46, -longitudinal * 0.24), primary)
+			fork.rotation.x = -longitudinal * 0.46
 		_cylinder(holder, 0.2, radius * 1.5, position, joint, Vector3(0, 0, PI / 2.0))
 		_sphere(holder, 0.17, position + Vector3(0, 0, longitudinal * 0.12), glow)
 	_box(holder, Vector3(0.45, 0.35, float(anchors.z) * 1.2), Vector3(0, y, 0), primary)
@@ -298,19 +311,35 @@ static func _twin_antigrav(holder: Node3D, anchors: Dictionary, dimensions: Vect
 	var x := float(anchors.x) * 1.22
 	var z := float(anchors.z)
 	var y := float(anchors.y) + 0.72 * dimensions.y
+	var hero := bool(holder.get_meta("hero"))
+	var heat := MaterialLibrary.heat_shield()
+	var enamel := MaterialLibrary.trim()
 	for side: float in [-1.0, 1.0]:
-		var pod := Vector3(side * x, y, 0)
+		var pod := Vector3(side * x, y, -z * 0.47)
 		var pod_holder := _motion_holder(holder, "AntigravPod_%s" % int(side), pod, "mecha_propulsion_pod")
 		pod_holder.set_meta("side", side)
 		pod_holder.set_meta("pod_phase", side * 0.7)
-		_box(pod_holder, Vector3(0.88, 0.66, z * 1.9), Vector3.ZERO, primary)
-		_box(pod_holder, Vector3(0.68, 0.4, z * 1.98), Vector3(0, -0.06, 0.08), dark)
-		var intake := _torus(pod_holder, 0.3, 0.45, Vector3(0, 0, -z), joint, Vector3(PI / 2.0, 0, 0))
-		_rotor(intake, Vector3.FORWARD, 2.4, side, "gyro")
-		var exhaust := _sphere(pod_holder, 0.3, Vector3(0, 0, z), glow, Vector3(1.0, 0.72, 1.5))
+		pod_holder.set_meta("hero", hero)
+		var nacelle := _mesh_node(pod_holder, AeroMesh.build("turbine", hero), Vector3.ZERO, primary)
+		nacelle.name = "Nacelle"
+		nacelle.scale = Vector3(1.26, 1.26, z * 2.0)
+		var shield := _mesh_node(pod_holder, AeroMesh.build("fairing", hero), Vector3(0, 0.53, -0.18 * z), enamel)
+		shield.scale = Vector3(0.89, 0.32, z * 1.56)
+		var cone := _mesh_node(pod_holder, AeroMesh.build("turbine", hero), Vector3(0, 0, z * 0.92), heat)
+		cone.scale = Vector3(1.07, 1.07, z * 0.53)
+		var intake := _torus(pod_holder, 0.44, 0.61, Vector3(0, 0, -z), joint, Vector3(PI / 2.0, 0, 0))
+		_rotor(intake, Vector3.UP, 5.4, side, "gyro")
+		_torus(pod_holder, 0.35, 0.41, Vector3(0, 0, z * 1.18), glow, Vector3(PI / 2.0, 0, 0))
+		_torus(pod_holder, 0.38, 0.44, Vector3(0, 0, -z - 0.04), glow, Vector3(PI / 2.0, 0, 0))
+		_sphere(pod_holder, 0.15, Vector3(0, 0, -z - 0.05), heat)
+		if hero:
+			_mesh_node(intake, AeroMesh.compressor(), Vector3.ZERO, enamel).name = "Compressor"
+			_box(pod_holder, Vector3(0.12, 0.54, z * 0.72), Vector3(side * 0.43, 0.43, z * 0.47), dark, Vector3(-0.15, 0, -side * 0.37))
+		var exhaust := _sphere(pod_holder, 0.26, Vector3(0, 0, z * 1.17), glow, Vector3(1.0, 1.0, 1.45))
 		exhaust.add_to_group("mecha_glow")
-		_box(holder, Vector3(x * 0.78, 0.12, 0.2), Vector3(side * x * 0.5, y + 0.1, 0), joint)
-		_cylinder(pod_holder, 0.11, 0.72, Vector3(0, 0.5, -z * 0.3), dark, Vector3(0, 0, side * PI / 5.0))
+		var arm := _box(holder, Vector3(x * 0.86, 0.17, 0.23), Vector3(side * x * 0.46, y + 0.28, 0), joint)
+		arm.rotation.z = -side * 0.19
+		_box(holder, Vector3(x * 0.85, 0.085, 0.09), Vector3(side * x * 0.46, y + 0.24, -0.21), glow, Vector3(0, 0, -side * 0.19))
 	_box(holder, Vector3(0.32, 0.16, z * 0.92), Vector3(0, y + 0.1, 0), dark)
 
 
@@ -326,7 +355,7 @@ static func _articulated_rail(holder: Node3D, anchors: Dictionary, dimensions: V
 			rail.set_meta("rail_index", segment)
 			rail.set_meta("side", side)
 			var roller := _cylinder(holder, 0.16, 0.52, Vector3(side * x, y - 0.12, segment_z), joint, Vector3(0, 0, PI / 2.0))
-			_rotor(roller, Vector3.RIGHT, 8.0, float(segment), "track_roller")
+			_rotor(roller, Vector3.UP, 8.0, float(segment), "track_roller")
 		_box(holder, Vector3(0.16, 0.1, z * 1.9), Vector3(side * x, y - 0.18, 0), glow)
 
 
@@ -340,7 +369,7 @@ static func _ducted_fans(holder: Node3D, anchors: Dictionary, dimensions: Vector
 			var pod := _motion_holder(holder, "DuctedPod_%s_%s" % [int(side), int(longitudinal)], position, "mecha_propulsion_pod")
 			pod.set_meta("side", side)
 			pod.set_meta("pod_phase", side + longitudinal * 0.6)
-			_torus(pod, 0.38, 0.58, Vector3.ZERO, primary, Vector3(PI / 2.0, 0, 0))
+			_torus(pod, 0.38, 0.58, Vector3.ZERO, primary)
 			var rotor := _motion_holder(pod, "FanRotor", Vector3.ZERO, "mecha_locomotion_rotor")
 			rotor.set_meta("rotation_axis", Vector3.UP)
 			rotor.set_meta("rotation_rate", 12.0)
@@ -351,6 +380,14 @@ static func _ducted_fans(holder: Node3D, anchors: Dictionary, dimensions: Vector
 				var angle := TAU * float(blade) / 3.0
 				_box(rotor, Vector3(0.08, 0.05, 0.5), Vector3(sin(angle) * 0.15, 0, cos(angle) * 0.15), joint, Vector3(0, angle, 0))
 			_sphere(pod, 0.1, Vector3(0, -0.16, 0), glow)
+
+
+static func _hip_height(family_id: String) -> float:
+	match family_id:
+		"biped": return 2.12
+		"quadruped", "tracked": return 1.59
+		"centurion", "hover": return 1.26
+		_: return 1.78
 
 
 static func _support_positions(count: int, half_width: float, half_length: float) -> Array[Vector3]:
@@ -494,9 +531,9 @@ static func _mesh_node(holder: Node3D, mesh: Mesh, position: Vector3, material: 
 
 
 static func _box(holder: Node3D, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return _mesh_node(holder, mesh, position, material, rotation)
+	var node := _mesh_node(holder, AeroMesh.build("plate", false), position, material, rotation)
+	node.scale = size
+	return node
 
 
 static func _sphere(holder: Node3D, radius: float, position: Vector3, material: Material, scale_value: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -524,14 +561,23 @@ static func _torus(holder: Node3D, inner_radius: float, outer_radius: float, pos
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = inner_radius
 	mesh.outer_radius = outer_radius
-	mesh.rings = TORUS_RINGS
-	mesh.ring_segments = TORUS_RING_SEGMENTS
+	var hero := bool(holder.get_meta("hero", false))
+	mesh.rings = 32 if hero else TORUS_RINGS
+	mesh.ring_segments = 12 if hero else TORUS_RING_SEGMENTS
 	return _mesh_node(holder, mesh, position, material, rotation)
 
 
 static func _limb(holder: Node3D, start: Vector3, finish: Vector3, radius: float, material: Material, phase: float, support_index: int, segment_role: String, start_role: String, end_role: String) -> MeshInstance3D:
 	var direction := finish - start
-	var node := _cylinder(holder, radius, direction.length(), (start + finish) * 0.5, material)
+	var hero := bool(holder.get_meta("hero"))
+	var count := int(holder.get_meta("support_count"))
+	var diameter := radius * (4.0 if count == 2 else (3.6 if count <= 4 else 2.7))
+	var node := _mesh_node(holder, AeroMesh.build("ram", hero), (start + finish) * 0.5, material)
+	node.scale = Vector3(diameter, direction.length(), diameter)
+	if hero and segment_role != "ankle" and count <= 8:
+		# Child geometry inherits the active segment's attitude and extension.
+		var cuff := _mesh_node(node, AeroMesh.build("plate", true), Vector3(0, 0, -0.35), MaterialLibrary.trim())
+		cuff.scale = Vector3(1.26, 0.72, 0.68)
 	if direction.length_squared() > 0.0001:
 		node.quaternion = Quaternion(Vector3.UP, direction.normalized())
 	node.add_to_group("mecha_limb")

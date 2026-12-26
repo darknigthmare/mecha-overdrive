@@ -1,10 +1,11 @@
 {
   "name": "mecha-overdrive-circuit-zero",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
-  "description": "MECHA OVERDRIVE 2.7.0 : dix catégories de course distinctes, dix coupes dédiées et Grand Open intergalactique sous Godot.",
+  "description": "MECHA OVERDRIVE 2.8.0 : dix catégories de course distinctes, dix coupes dédiées et Grand Open intergalactique sous Godot.",
   "type": "module",
   "scripts": {
+    "progress": "node tools/progress.mjs",
     "start": "node tools/server.mjs",
     "serve": "node tools/server.mjs",
     "serve:python": "python3 tools/serve.py",

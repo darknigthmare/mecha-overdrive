@@ -8,9 +8,9 @@ static var CHASSIS: Array[Dictionary] = [
 	_chassis("quadruped", "QUADRUPÈDE", "stabilized", Vector3(0.0, 2.05, 0.25), "Fenrir Q4", "Sprint prédateur", "Foulée prédatrice", "Déclenche une reprise temporaire après freinage, impact ou retour en piste.", "#FF765E", "#FFE2D9", [81, 91, 84, 58, 84, 70], [1.05, 1.20, 1.08, 0.91, 1.13, 1.04, 0.90]),
 	_chassis("hexapod", "HEXAPODE", "swarm", Vector3(0.0, 1.85, 0.20), "Mantis H6", "Précision arachnéenne", "Pas adaptatifs", "Réduit fortement la pénalité hors-piste et améliore le braquage à basse vitesse.", "#68F29C", "#E2FFEC", [71, 74, 96, 65, 92, 69], [0.97, 1.01, 1.23, 1.01, 1.42, 0.99, 1.05]),
 	_chassis("octopod", "OCTOPODE", "swarm", Vector3(0.0, 1.95, 0.15), "Arachne O8", "Forteresse mobile", "Bélier réparti", "Inflige davantage de dégâts de contact et conserve mieux son élan.", "#F253AD", "#FFE1F3", [66, 61, 72, 97, 99, 62], [0.91, 0.84, 0.92, 1.45, 1.16, 0.95, 1.55]),
-	_chassis("hover", "AÉROGLISSEUR", "experimental", Vector3(0.0, 1.65, 0.35), "Wraith V0", "Vitesse sans contact", "Coussin magnétique", "Ignore les mines au sol et conserve sa vitesse sur les terrains meubles.", "#4FA9FF", "#DCEEFF", [98, 78, 59, 48, 51, 94], [1.19, 1.04, 0.83, 0.73, 1.30, 1.20, 0.72]),
+	_chassis("hover", "AÉROGLISSEUR", "experimental", Vector3(0.0, 1.65, 0.35), "Wraith V0", "Vitesse sans contact", "Coussin magnétique", "Glisse sur les terrains meubles. Les patins magnétiques et le bi-propulseur Aether esquivent les mines.", "#4FA9FF", "#DCEEFF", [98, 78, 59, 48, 51, 94], [1.19, 1.04, 0.83, 0.73, 1.30, 1.20, 0.72]),
 	_chassis("tracked", "POD VECTORIEL", "ground", Vector3(0.0, 1.70, 0.34), "Aether Lance P2", "Bi-nacelles de course", "Poussée jumelée", "Deux nacelles indépendantes tirent une cellule centrale légère : accélération féroce, grande vitesse et braquage exigeant.", "#F4B84A", "#FFF1CF", [100, 94, 55, 42, 48, 92], [1.26, 1.18, 0.72, 0.64, 1.18, 1.28, 0.68]),
-	_chassis("monowheel", "CYCLE", "ground", Vector3(0.0, 2.15, 0.00), "Valkyr C1", "Cycle gyroscopique", "Lean-drift", "Un cycle de course étroit qui s'incline dans la courbe et transforme la dérive maîtrisée en relance.", "#FFE15B", "#FFF8CF", [94, 91, 96, 40, 51, 86], [1.17, 1.15, 1.22, 0.62, 0.86, 1.14, 0.70]),
+	_chassis("monowheel", "CYCLE", "ground", Vector3(0.0, 2.15, 0.00), "Valkyr C1", "Cycle gyroscopique", "Lean-drift", "Un cycle étroit qui s'incline en courbe. La gyro-roue ajoute une relance en sortie de dérive.", "#FFE15B", "#FFF8CF", [94, 91, 96, 40, 51, 86], [1.17, 1.15, 1.22, 0.62, 0.86, 1.14, 0.70]),
 	_chassis("orb", "ROULEUR SPHÉRIQUE", "experimental", Vector3(0.0, 1.90, 0.15), "Orb S7", "Inertie omnidirectionnelle", "Rebond inertiel", "Une coque roulante autour d'un noyau stabilisé, capable de pivoter sur place et de restituer les impacts latéraux.", "#FF9F43", "#FFF0D8", [86, 80, 92, 82, 98, 73], [1.08, 1.05, 1.18, 1.22, 1.15, 1.02, 1.18]),
 	_chassis("centurion", "LAND SPEEDER", "command", Vector3(0.0, 1.55, 0.42), "Skimmer LS9", "Glisseur de surface", "Effet de sol", "Une plateforme basse qui rase la piste, conserve sa vitesse dans les grandes courbes et glisse sous freinage tardif.", "#B8FF5E", "#F0FFD9", [96, 88, 83, 55, 76, 88], [1.20, 1.12, 1.04, 0.78, 1.24, 1.18, 0.82]),
 ]
@@ -33,56 +33,56 @@ const TRACKS: Array[Dictionary] = [
 		"id": "foundry", "name": "Fonderie Néon", "region": "MONDE-FORGE MERIDIAN", "difficulty": 2, "base_grip": 1.0, "layout_profile": "industrial_loop", "texture_set": "industrial", "prop_set": "industrial",
 		"default_laps": 3, "par_time": 77.0, "seed": 1707, "radius": 112.0, "width": 36.0,
 		"verticality": 5.5, "fog_density": 0.014, "description": "Ouverture du Grand Tour entre fours stellaires, docks-portes et transferts magnétiques.",
-		"tags": ["TECHNIQUE", "CHALEUR", "3,8 KM"], "hazards": ["vent", "debris"],
+		"tags": ["TECHNIQUE", "CHALEUR", "740 M"], "hazards": ["vent", "debris"],
 		"palette": {"primary": "#FF6A42", "secondary": "#F2C84B", "fog": "#6F3429", "sky": "#130A12", "ground": "#241015", "road": "#201D22", "shoulder": "#752D1F", "glow": "#FF5B31", "accent": "#F2C84B", "key": "#FFB46A"},
 	},
 	{
 		"id": "dunes", "name": "Faille Écarlate", "region": "PLANÈTE VERMILLON", "difficulty": 3, "base_grip": 0.91, "layout_profile": "speed_bowls", "texture_set": "desert", "prop_set": "desert",
 		"default_laps": 3, "par_time": 86.0, "seed": 3229, "radius": 154.0, "width": 42.0,
 		"verticality": 13.0, "fog_density": 0.021, "description": "Lignes intercontinentales, dunes aveuglantes et berceau clandestin de Mara Vex.",
-		"tags": ["VITESSE", "SABLE", "5,1 KM"], "hazards": ["sand", "debris"],
+		"tags": ["VITESSE", "SABLE", "1011 M"], "hazards": ["sand", "debris"],
 		"palette": {"primary": "#F26D3D", "secondary": "#FFD45B", "fog": "#D8693D", "sky": "#3E1518", "ground": "#6E2C1D", "road": "#33221D", "shoulder": "#C6532B", "glow": "#FF7C3D", "accent": "#FFD45B", "key": "#FFE0A3"},
 	},
 	{
 		"id": "glacier", "name": "Arc Polaire", "region": "LUNE CRYO KHEPRI", "difficulty": 4, "base_grip": 0.82, "layout_profile": "technical_ridges", "texture_set": "glacier", "prop_set": "ice",
 		"default_laps": 3, "par_time": 81.0, "seed": 4811, "radius": 124.0, "width": 35.0,
 		"verticality": 8.0, "fog_density": 0.028, "description": "Épingles lissées autour de la première Porte intergalactique stable et vents latéraux.",
-		"tags": ["GLACE", "ÉPINGLES", "4,2 KM"], "hazards": ["ice", "debris"],
+		"tags": ["GLACE", "ÉPINGLES", "865 M"], "hazards": ["ice", "debris"],
 		"palette": {"primary": "#65E9FF", "secondary": "#A9F3FF", "fog": "#8CC9DA", "sky": "#061A2B", "ground": "#B9DCE4", "road": "#193544", "shoulder": "#6AAEC2", "glow": "#51E9FF", "accent": "#D8FAFF", "key": "#F4FFFF"},
 	},
 	{
 		"id": "orbital", "name": "Cimetière Orbital", "region": "ANNEAU DE MORRIGAN", "difficulty": 5, "base_grip": 0.88, "layout_profile": "orbital_wave", "texture_set": "orbital", "prop_set": "orbital",
 		"default_laps": 3, "par_time": 84.0, "seed": 7709, "radius": 142.0, "width": 36.0,
 		"verticality": 22.0, "fog_density": 0.006, "description": "Mémorial de trois galaxies, épaves en apesanteur et virages suspendus au-dessus du vide.",
-		"tags": ["EXPERT", "VIDE", "4,7 KM"], "hazards": ["gravity", "debris"],
+		"tags": ["EXPERT", "VIDE", "988 M"], "hazards": ["gravity", "debris"],
 		"palette": {"primary": "#D85BFF", "secondary": "#40DFFC", "fog": "#191A42", "sky": "#02030D", "ground": "#090B1D", "road": "#15172B", "shoulder": "#3D245C", "glow": "#D85BFF", "accent": "#40DFFC", "key": "#D8EEFF"},
 	},
 	{
 		"id": "canopy", "name": "Canopée d’Azura", "region": "FORÊT-MONDE ELYSIA", "biome": "living_jungle", "difficulty": 3, "base_grip": 0.86, "layout_profile": "jungle_switchback", "texture_set": "jungle", "prop_set": "jungle",
 		"default_laps": 3, "par_time": 88.0, "seed": 9203, "radius": 134.0, "width": 36.0,
 		"verticality": 16.0, "fog_density": 0.032, "description": "Ruban vivant, boue bioluminescente et raccourcis écologiques qui suivent la canopée.",
-		"tags": ["TOUT-TERRAIN", "VIVANT", "4,5 KM"], "hazards": ["mud", "spores"], "mechanic": {"id": "living_shortcuts", "name": "Raccourcis vivants"},
+		"tags": ["TOUT-TERRAIN", "VIVANT", "920 M"], "hazards": ["mud", "spores"], "mechanic": {"id": "living_shortcuts", "name": "Raccourcis vivants"},
 		"palette": {"primary": "#54F28B", "secondary": "#C8FF6A", "fog": "#235A48", "sky": "#071D19", "ground": "#173C2C", "road": "#1A2E28", "shoulder": "#3A7A46", "glow": "#52FFB2", "accent": "#D7FF72", "key": "#E5FFD0"},
 	},
 	{
 		"id": "tempest", "name": "Couronne Tempête", "region": "MÉGALOPOLE STRATOS", "biome": "storm_city", "difficulty": 4, "base_grip": 0.90, "layout_profile": "urban_chicane", "texture_set": "wet", "prop_set": "urban",
 		"default_laps": 3, "par_time": 83.0, "seed": 11437, "radius": 146.0, "width": 38.0,
 		"verticality": 28.0, "fog_density": 0.019, "description": "Capitale médiatique du Tour, toits détrempés et rafales qui déplacent la trajectoire idéale.",
-		"tags": ["VERTICAL", "ORAGE", "4,9 KM"], "hazards": ["rain", "crosswind"], "mechanic": {"id": "crosswind_windows", "name": "Fenêtres de vent"},
+		"tags": ["VERTICAL", "ORAGE", "982 M"], "hazards": ["rain", "crosswind"], "mechanic": {"id": "crosswind_windows", "name": "Fenêtres de vent"},
 		"palette": {"primary": "#55B9FF", "secondary": "#F4E85B", "fog": "#53677C", "sky": "#081321", "ground": "#182332", "road": "#202D3A", "shoulder": "#385D79", "glow": "#64D6FF", "accent": "#FFE95C", "key": "#D9F3FF"},
 	},
 	{
 		"id": "abyss", "name": "Tranchée Hadale", "region": "OCÉAN DE NÉRÉIDE", "biome": "abyssal_ocean", "difficulty": 5, "base_grip": 0.84, "layout_profile": "abyss_spiral", "texture_set": "abyss", "prop_set": "abyss",
 		"default_laps": 3, "par_time": 91.0, "seed": 15061, "radius": 136.0, "width": 36.0,
 		"verticality": 19.0, "fog_density": 0.041, "description": "Tunnels pressurisés et sas de Néréide alternent adhérence, courants latéraux et faible gravité.",
-		"tags": ["PRESSION", "COURANTS", "4,4 KM"], "hazards": ["current", "pressure"], "mechanic": {"id": "pressure_tides", "name": "Marées de pression"},
+		"tags": ["PRESSION", "COURANTS", "945 M"], "hazards": ["current", "pressure"], "mechanic": {"id": "pressure_tides", "name": "Marées de pression"},
 		"palette": {"primary": "#2DE2E6", "secondary": "#7B61FF", "fog": "#12384B", "sky": "#010A14", "ground": "#09212D", "road": "#102D3B", "shoulder": "#174E5F", "glow": "#32F6E8", "accent": "#9A7BFF", "key": "#B9FFF7"},
 	},
 	{
 		"id": "caldera", "name": "Circuit Zero", "region": "CALDEIRA IX // TRACÉ ORIGINEL", "biome": "volcanic_reactor", "difficulty": 5, "base_grip": 0.92, "layout_profile": "volcanic_crown", "texture_set": "volcanic", "prop_set": "volcanic",
 		"default_laps": 3, "par_time": 89.0, "seed": 18793, "radius": 154.0, "width": 40.0,
 		"verticality": 24.0, "fog_density": 0.024, "description": "Finale de la Couronne autour du réacteur tellurique, entre plasma et éruptions cycliques.",
-		"tags": ["EXTRÊME", "PLASMA", "5,0 KM"], "hazards": ["lava", "eruption"], "mechanic": {"id": "eruption_cycles", "name": "Cycles d’éruption"},
+		"tags": ["EXTRÊME", "PLASMA", "1068 M"], "hazards": ["lava", "eruption"], "mechanic": {"id": "eruption_cycles", "name": "Cycles d’éruption"},
 		"palette": {"primary": "#FF4D32", "secondary": "#FFB12E", "fog": "#713326", "sky": "#160507", "ground": "#35100D", "road": "#241817", "shoulder": "#7C2418", "glow": "#FF3B20", "accent": "#FFC13D", "key": "#FFD7A1"},
 	},
 ]
@@ -95,7 +95,7 @@ const ITEMS: Array[Dictionary] = [
 	{"id": "mine", "name": "Charge gravitique", "short": "MINE", "kind": "trap", "description": "Déclenche une charge sur le rival le plus proche derrière."},
 	{"id": "repair", "name": "Drone réparateur", "short": "RÉPARATION", "kind": "repair", "description": "Restaure une partie du blindage maximal."},
 	{"id": "shockwave", "name": "Onde cinétique", "short": "ONDE", "kind": "area", "description": "Repousse et endommage les machines voisines."},
-	{"id": "rail", "name": "Railburst", "short": "RAIL", "kind": "projectile", "description": "Frappe frontale instantanée qui récompense l’alignement."},
+	{"id": "rail", "name": "Railburst", "short": "RAIL", "kind": "projectile", "description": "Frappe instantanée sur le premier rival devant, à portée de 108 m."},
 ]
 
 const PILOTS: Array[Dictionary] = [
@@ -633,7 +633,7 @@ static func _manufacturer(chassis_id: String) -> String:
 
 static func _lore(chassis_id: String) -> String:
 	match chassis_id:
-		"biped": return "Premier châssis homologué du Circuit Zero, le Raptor reste la référence des pilotes qui changent de ligne au dernier instant."
+		"biped": return "Premier châssis homologué du Circuit Zero, le Raptor reste la référence des pilotes qui préparent leur trajectoire un virage à l’avance."
 		"tripod": return "Le Triarch fut conçu pour les plateformes minières orbitales; ses trois appuis lisent les vibrations avant que la piste ne cède."
 		"quadruped": return "Fenrir convertit chaque freinage en tension mécanique, puis libère cette énergie dans une relance prédatrice."
 		"hexapod": return "Le Mantis est un corps de course sans pilote embarqué : ses six jambes négocient indépendamment boue, glace et débris sous le sensorium distant de son opérateur."

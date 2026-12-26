@@ -93,15 +93,24 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	var world := WorldEnvironment.new()
 	world.name = "WorldEnvironment"
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = sky_color
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = sky_color
+	sky_material.sky_horizon_color = fog_color.lightened(0.16)
+	sky_material.ground_horizon_color = sky_material.sky_horizon_color
+	sky_material.ground_bottom_color = sky_color.darkened(0.4)
+	sky_material.sky_curve = 0.28
+	environment.sky = Sky.new()
+	environment.sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = sky_color.lightened(0.38)
 	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = fog_color
-	environment.fog_density = float(spec.get("fog_density", 0.0024))
+	# Keep the far silhouettes legible from the grid even on the densest worlds.
+	environment.fog_density = clampf(float(spec.get("fog_density", 0.014)) * 0.17, 0.001, 0.005)
+	environment.fog_sky_affect = 0.12
 	world.environment = environment
 	root.add_child(world)
 
@@ -121,6 +130,67 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	ground.position.y = -18.0
 	ground.material_override = MaterialLibrary.environment(_color(palette.get("ground", "#05080d"), Color("05080d")), 0.05, 0.92, 8.0)
 	root.add_child(ground)
+	var biome := String(spec.get("prop_set", ""))
+	if biome in ["desert", "ice", "volcanic", "jungle", "abyss"]:
+		_build_horizon(root, spec, fog_color, biome)
+
+
+# Two single-draw rings behind the scenery. Their inside edge is derived from
+# the longest radius of the actual course, including its non-circular lobes.
+static func _build_horizon(root: Node3D, spec: Dictionary, tint: Color, biome: String) -> void:
+	var curve := root.get_meta("curve") as Curve3D
+	var radius := 0.0
+	for point in curve.get_baked_points():
+		radius = maxf(radius, Vector2(point.x, point.z).length())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(spec.get("seed", 1)) + 827
+	var sandstone := biome == "desert"
+	var glacial := biome == "ice"
+	var base_color := Color("#da7242") if sandstone else Color("#bcdeec") if glacial else tint
+	for layer in 2:
+		var segments := 112
+		var rings: Array[PackedVector3Array] = []
+		var steps := [0.0, 0.27, 0.34, 0.59, 0.66, 0.9, 1.0]
+		for level in steps.size():
+			rings.append(PackedVector3Array())
+		for i in segments:
+			var angle := TAU * i / segments
+			var ridge := 0.5 + 0.28 * sin(angle * 7.0 + layer) + 0.19 * cos(angle * 13.0 + layer * 4.0)
+			var summit := 38.0 + layer * 44.0 + 80.0 * ridge + rng.randf_range(-6.0, 7.0)
+			if sandstone:
+				summit = snappedf(summit, 20.0) + rng.randf_range(-1.6, 1.6)
+			elif glacial:
+				summit += rng.randf_range(0.0, 32.0)
+			var distance := radius + 74.0 + 103.0 * layer + rng.randf_range(0.0, 21.0)
+			for level in steps.size():
+				var h := float(steps[level])
+				var shelf := floorf(h * 3.0) * 11.0 if sandstone else 0.0
+				var offset := distance + h * 33.0 + shelf + rng.randf_range(-3.0, 3.0)
+				rings[level].append(Vector3(cos(angle) * offset, SCENERY_GROUND_Y - 1.0 + h * summit, sin(angle) * offset))
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for level in steps.size() - 1:
+			var color := base_color.darkened(0.2 * layer + (0.25 if level % 2 == 0 else 0.04))
+			for i in segments:
+				var j := (i + 1) % segments
+				var a := rings[level][i]
+				var b := rings[level][j]
+				var c := rings[level + 1][j]
+				var d := rings[level + 1][i]
+				_add_triangle(surface, a, b, c, color, Vector2.ZERO, Vector2.RIGHT, Vector2.ONE)
+				_add_triangle(surface, a, c, d, color, Vector2.ZERO, Vector2.ONE, Vector2.DOWN)
+		surface.generate_normals()
+		var ridge_mesh := MeshInstance3D.new()
+		ridge_mesh.name = "Horizon%d" % layer
+		ridge_mesh.mesh = surface.commit()
+		var rock := MaterialLibrary.prop_for(spec, Color.WHITE, 1.0).duplicate() as StandardMaterial3D
+		rock.cull_mode = BaseMaterial3D.CULL_DISABLED
+		rock.vertex_color_use_as_albedo = true
+		rock.metallic = 0.0
+		rock.roughness = 0.98
+		ridge_mesh.material_override = rock
+		ridge_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(ridge_mesh)
 
 
 static func _build_road(root: Node3D, curve: Curve3D, length: float, width: float, spec: Dictionary) -> void:
@@ -139,6 +209,7 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 	road_material.roughness = float(tuning.get("roughness", 0.38))
 	road_material.uv1_scale.y = float(tuning.get("road_repeat", 0.055))
 	road.material_override = road_material
+	road_material.uv1_scale.x = maxf(2.0, width * 0.18)
 	root.add_child(road)
 	_build_road_surface_collision(root, road_mesh)
 
@@ -161,6 +232,28 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 		rail.mesh = _ribbon_mesh(curve, length, width * 0.5 * side, 0.22, 0.1)
 		rail.material_override = _emissive_material(glow_color, 2.8)
 		root.add_child(rail)
+	# Both dashed guides share one draw call and follow the banked racing surface.
+	var lines := SurfaceTool.new()
+	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stripe_count := maxi(1, roundi(length / 15.0))
+	for side: float in [-1.0, 1.0]:
+		for i in stripe_count:
+			var distance := length * i / stripe_count
+			var a := curve.sample_baked_with_rotation(distance, true, true)
+			var b := curve.sample_baked_with_rotation(distance + 5.0, true, true)
+			var lane := side * width / 6.0
+			var p := a.origin + a.basis.x.normalized() * lane + Vector3.UP * 0.08
+			var q := b.origin + b.basis.x.normalized() * lane + Vector3.UP * 0.08
+			var w := a.basis.x.normalized() * 0.14
+			_add_triangle(lines, p-w, q+w, p+w, Color.WHITE, Vector2.ZERO, Vector2.ONE, Vector2.RIGHT)
+			_add_triangle(lines, p-w, q-w, q+w, Color.WHITE, Vector2.ZERO, Vector2.DOWN, Vector2.ONE)
+	lines.generate_normals()
+	var guides := MeshInstance3D.new()
+	guides.name = "LaneGuides"
+	guides.mesh = lines.commit()
+	guides.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	guides.material_override = _emissive_material(Color("#c5d0ca"), 0.32)
+	root.add_child(guides)
 	_build_barrier_collision(root, curve, length, width)
 
 

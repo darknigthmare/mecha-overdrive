@@ -164,6 +164,8 @@ static func _add_button_variations(theme: Theme, palette: Dictionary, scale: flo
 	theme.set_stylebox(&"pressed", &"PrimaryButton", _button_box(ORANGE, YELLOW, 8))
 	theme.set_stylebox(&"focus", &"PrimaryButton", _focus_box(CYAN, 8))
 	theme.set_color(&"font_color", &"PrimaryButton", Color("#171004"))
+	theme.set_color(&"font_focus_color", &"PrimaryButton", Color("#171004"))
+	theme.set_color(&"font_hover_pressed_color", &"PrimaryButton", Color("#171004"))
 	theme.set_color(&"font_hover_color", &"PrimaryButton", Color("#171004"))
 	theme.set_color(&"font_pressed_color", &"PrimaryButton", Color("#171004"))
 

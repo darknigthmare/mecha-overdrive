@@ -23,6 +23,7 @@ dist/
 godot/.godot/
 godot/export/
 *.import
+!godot/assets/textures/openai/*.png.import
 *.translation
 *.pck
 !godot3d/*.pck

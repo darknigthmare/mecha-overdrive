@@ -77,11 +77,326 @@ var _focused_slot := "core"
 var _syncing := false
 
 
+const DRAWERS := {
+	"fleet": "Flotte", "drive": "Locomotion", "modules": "Modules", "paint": "Peinture",
+	"upgrades": "Évolutions", "specs": "Fiche", "camera": "Caméra",
+}
+@onready var drawer: PanelContainer = %Drawer
+@onready var pages: VBoxContainer = %Pages
+@onready var actions: GridContainer = %Actions
+@onready var details_button: Button = %DetailsButton
+@onready var sheet_scroll: ScrollContainer = %SheetScroll
+@onready var confirm: ConfirmationDialog = %Confirm
+@onready var drive_family: OptionButton = %DriveFamily
+@onready var drive_mount: OptionButton = %DriveMount
+@onready var toast: PanelContainer = %Toast
+var _drawer_id := ""
+var _detail_open := false
+var _drawer_transition: Tween
+var _before_details: Control
+var _toast_timer: Timer
+var _pending_action: Callable
+var _swatches: Array[Button] = []
+var _spin_enabled := true
+
+
+func _setup_sheet() -> void:
+	for key: String in DRAWERS:
+		var tab := actions.get_node(key.capitalize() + "Tab") as Button
+		tab.pressed.connect(_toggle_drawer.bind(key))
+	(%CloseDrawer as Button).pressed.connect(_back)
+	details_button.pressed.connect(open_details)
+	confirm.confirmed.connect(_confirmed)
+	confirm.canceled.connect(_dismiss)
+	confirm.get_cancel_button().text = "Annuler"
+	_toast_timer = Timer.new()
+	_toast_timer.one_shot = true
+	_toast_timer.wait_time = 3.2
+	add_child(_toast_timer)
+	_toast_timer.timeout.connect(toast.hide)
+	toast.hide()
+	# One viewport and one set of camera actions. The overlay lives inside
+	# the camera sheet so it can never cover the middle of the stage.
+	var camera_controls := garage_preview.get_node("Stack/Overlay") as MarginContainer
+	camera_controls.reparent(%Camera, false)
+	camera_controls.show()
+	var spin := %SpinToggle as Button
+	spin.pressed.connect(_toggle_rotation)
+	for choice: Dictionary in LocomotionCatalog.get_drive_options():
+		drive_family.add_item(String(choice.name))
+		drive_family.set_item_metadata(drive_family.item_count - 1, choice.id)
+	for mount: Dictionary in LocomotionCatalog.get_mount_options():
+		drive_mount.add_item(String(mount.name))
+		drive_mount.set_item_metadata(drive_mount.item_count - 1, mount.id)
+	drive_family.item_selected.connect(_drive_changed)
+	drive_mount.item_selected.connect(_drive_changed)
+	for index in range(GameDatabase.DEFAULT_PAINTS.size()):
+		var tile := Button.new()
+		var color := Color(GameDatabase.DEFAULT_PAINTS[index])
+		tile.size_flags_horizontal = SIZE_EXPAND_FILL
+		tile.tooltip_text = paint_option.get_item_text(index)
+		tile.accessibility_name = tile.tooltip_text
+		for state: String in ["normal", "hover", "pressed"]:
+			var paint_box := StyleBoxFlat.new()
+			paint_box.bg_color = color if state == "normal" else color.lightened(0.20)
+			paint_box.border_color = Color.WHITE if state != "normal" else Color.WHITE.darkened(0.4)
+			paint_box.set_border_width_all(2)
+			paint_box.set_corner_radius_all(5)
+			tile.add_theme_stylebox_override(state, paint_box)
+		tile.pressed.connect(_on_paint_selected.bind(index))
+		%Swatches.add_child(tile)
+		_swatches.append(tile)
+	resized.connect(_layout)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	if not is_inside_tree() or not is_instance_valid(drawer):
+		return
+	var portrait := size.x < size.y
+	var ratio := clampf(minf(size.x / 1920.0, size.y / 1080.0), 0.6, 1.0)
+	var narrow := size.x < 1400.0 or portrait
+	var compact := DisplayServer.is_touchscreen_available() or get_window().size.x <= 1000
+	var large := bool(_settings().get("large_text", false))
+	var unit := ratio * (1.18 if large else 1.0) * (1.1 if compact else 1.0)
+	var height := maxf(52.0, (94.0 if compact else 76.0) * ratio)
+	var font := roundi(24.0 * unit)
+	for kind: StringName in [&"Label", &"Button", &"OptionButton", &"ItemList", &"PopupMenu", &"MutedLabel", &"WarningLabel"]:
+		theme.set_font_size(&"font_size", kind, font)
+	theme.set_font_size(&"font_size", &"EyebrowLabel", roundi(22.0 * unit))
+	theme.set_font_size(&"font_size", &"TitleLabel", roundi(36.0 * unit))
+	theme.set_font_size(&"font_size", &"MetricLabel", roundi(27.0 * unit))
+	theme.set_color(&"font_focus_color", &"PrimaryButton", Color("111923"))
+	theme.set_constant(&"v_separation", &"ItemList", int(height * 0.28))
+	theme.set_constant(&"v_separation", &"PopupMenu", int(height * 0.38))
+	# Keep long catalogue labels in the scrollable inspector on smaller displays.
+	for node: Node in find_children("*", "Button", true, false):
+		var button := node as Button
+		button.custom_minimum_size.y = height
+		if button.get_parent() == actions:
+			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 25) * unit))
+		if button is OptionButton:
+			(button as OptionButton).get_popup().max_size = Vector2i(int(size.x * 0.9), int(size.y * 0.65))
+	actions.columns = 4 if narrow else 7
+	for choice: Button in [confirm.get_cancel_button(), confirm.get_ok_button()]:
+		choice.custom_minimum_size = Vector2(180.0 * unit, height)
+	var bar_height := maxf(height, 82.0 * unit) + 36.0
+	var foot_height := height * (2 if narrow else 1) + (44 if narrow else 36)
+	for panel: PanelContainer in [%Header, %Dock, drawer, toast]:
+		var surface := StyleBoxFlat.new()
+		surface.bg_color = Color("020812") if bool(_settings().get("high_contrast", false)) else Color("061221f5")
+		surface.set_content_margin_all(18.0)
+		surface.border_color = ThemeFactory.CYAN if panel == drawer else Color("26546c")
+		if panel == drawer:
+			surface.border_width_left = 4
+		elif panel == %Header:
+			surface.border_width_bottom = 2
+		else:
+			surface.border_width_top = 2
+		panel.add_theme_stylebox_override(&"panel", surface)
+	(%Header as Control).offset_bottom = bar_height
+	(%Dock as Control).offset_top = -foot_height
+	selected_badge.visible = not portrait and size.x > 900.0
+	var sheet_width := minf(size.x - 40.0, maxf(size.x * 0.33, 632.0 * unit))
+	drawer.offset_left = -sheet_width - 20.0 if not portrait else -size.x + 20.0
+	drawer.offset_top = size.y * 0.49 if portrait else bar_height + 18.0
+	drawer.offset_bottom = -foot_height - 18.0
+	toast.offset_left = 22.0
+	toast.offset_right = maxf(300.0, minf(size.x - 36.0, size.x - sheet_width - 70.0)) if not portrait else size.x - 20.0
+	toast.offset_top = -foot_height - 100.0 if not portrait else -size.y * 0.64
+	toast.offset_bottom = -foot_height - 20.0 if not portrait else -size.y * 0.54
+	var inset := Vector2.ZERO
+	if drawer.visible:
+		inset = Vector2(0, 0.44) if portrait else Vector2((sheet_width + 40.0) / maxf(size.x, 1.0), 0.0)
+	garage_preview.call(&"set_stage_inset", inset)
+
+
+func _toggle_rotation() -> void:
+	_spin_enabled = not _spin_enabled
+	garage_preview.set("auto_rotation_speed", 0.14 if _spin_enabled else 0.0)
+	(%SpinToggle as Button).text = "Suspendre la rotation" if _spin_enabled else "Activer la rotation"
+
+
+func _toggle_drawer(key: String) -> void:
+	if key == _drawer_id:
+		close_drawer()
+	else:
+		open_drawer(key)
+
+
+func open_drawer(key: String) -> void:
+	if not DRAWERS.has(key):
+		return
+	_drawer_id = key
+	_detail_open = false
+	_show_page(key)
+	drawer.show()
+	_layout()
+	_configure_focus()
+	if _drawer_transition != null:
+		_drawer_transition.kill()
+	drawer.modulate = Color.WHITE
+	var duration := ThemeFactory.motion_duration(_settings(), 0.15)
+	if duration > 0.0:
+		_drawer_transition = create_tween().set_parallel()
+		_drawer_transition.tween_property(drawer, "modulate:a", 1.0, duration).from(0.0)
+		_drawer_transition.tween_property(drawer, "offset_right", -20.0, duration).from(-4.0)
+
+
+func _show_page(key: String) -> void:
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet"]
+	if key == "fleet":
+		_refresh_roster()
+		chassis_list.call_deferred("ensure_current_is_visible")
+	for page: Node in pages.get_children():
+		(page as Control).visible = page.name == StringName(key.capitalize())
+	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS[_drawer_id])
+	(%CloseDrawer as Button).text = "Retour" if _detail_open else "Fermer"
+	details_button.visible = not _detail_open and key not in ["camera", "upgrades"]
+	details_button.text = "Fiche technique" if key != "specs" else "Montage et constructeur"
+	for name_id: String in DRAWERS:
+		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
+		button.theme_type_variation = &"PrimaryButton" if name_id == _drawer_id else &""
+	sheet_scroll.scroll_vertical = 0
+
+
+func open_details() -> void:
+	if not drawer.visible or _detail_open:
+		return
+	_before_details = get_viewport().gui_get_focus_owner()
+	_detail_open = true
+	var chassis := GameDatabase.get_chassis(_current_id)
+	var part := LocomotionCatalog.get_configuration(_draft_locomotion_id) if _drawer_id == "drive" else GameDatabase.get_module_option(_focused_slot, String(_draft_loadout.get(_focused_slot, "")))
+	if _drawer_id not in ["modules", "drive"]:
+		part = chassis
+	(%PartName as Label).text = String(part.get("name", "")).to_upper()
+	(%PartDescription as Label).text = String(part.get("description", part.get("ability_description", "")))
+	var story := %PartStory as Label
+	story.text = String(part.get("lore", ""))
+	story.visible = not story.text.is_empty() and story.text != (%PartDescription as Label).text
+	(%PartData as Label).text = String(part.get("manufacturer", "Nexus Works"))
+	if part.has("tier"):
+		(%PartData as Label).text += "   /   Niveau %d   /   Puissance %d\n%s" % [int(part.tier), int(part.power_draw), _format_deltas(part.stats)]
+	(%Installed as Label).text = module_summary.text
+	(%InstalledTitle as Label).text = "Simulation" if _is_draft_dirty() else "Équipement actuel"
+	_show_page("technical")
+	_configure_focus()
+
+
+func close_drawer() -> void:
+	if _drawer_id.is_empty():
+		return
+	var previous := actions.get_node(_drawer_id.capitalize() + "Tab") as Button
+	_drawer_id = ""
+	_detail_open = false
+	drawer.hide()
+	for tab: Node in actions.get_children():
+		(tab as Button).theme_type_variation = &""
+	_layout()
+	_configure_focus()
+	previous.grab_focus()
+
+
+func _back() -> void:
+	if _detail_open:
+		_detail_open = false
+		_show_page(_drawer_id)
+		_configure_focus()
+		if is_instance_valid(_before_details) and _before_details.is_visible_in_tree():
+			_before_details.grab_focus()
+	elif drawer.visible:
+		close_drawer()
+	else:
+		_request_exit()
+
+
+func _request_exit() -> void:
+	_store_current_draft()
+	if not _drafts.is_empty():
+		_ask("Quitter le hangar", "Abandonner les modifications non enregistrées de %d châssis ?" % _drafts.size(), "Abandonner", func() -> void: back_requested.emit())
+	else:
+		back_requested.emit()
+
+
+func _ask(title: String, description: String, action_label: String, callback: Callable) -> void:
+	_pending_action = callback
+	confirm.title = title
+	confirm.dialog_text = description
+	confirm.ok_button_text = action_label
+	confirm.popup_centered(Vector2i(mini(710, int(size.x * 0.9)), mini(360, int(size.y * 0.8))))
+	confirm.get_cancel_button().grab_focus()
+
+
+func _dismiss() -> void:
+	_pending_action = Callable()
+
+
+func _confirmed() -> void:
+	var action := _pending_action
+	_dismiss()
+	if action.is_valid():
+		action.call()
+
+
+func _request_apply() -> void:
+	var cost := _current_loadout_cost()
+	if cost > 0:
+		_ask("Confirmer l’achat", "Installer cette configuration sur %s pour %d CR ? Solde après achat : %d CR." % [chassis_name.text, cost, int(_profile.credits) - cost], "Acheter", _apply_draft)
+	else:
+		_apply_draft()
+
+
+func _request_upgrade(id: String) -> void:
+	var upgrade := GameDatabase.get_upgrade(id)
+	var level := _upgrade_level(id)
+	var costs: Array = upgrade.get("costs", [])
+	if level < costs.size():
+		_ask("Confirmer l’évolution", "%s  /  %s\nPasser au niveau %d pour %d CR ?" % [chassis_name.text, String(upgrade.name), level + 1, int(costs[level])], "Installer", _buy_upgrade.bind(id))
+
+
+func _drive_changed(_index: int) -> void:
+	var selection := "%s__%s__%s" % [_current_id, drive_family.get_item_metadata(drive_family.selected), drive_mount.get_item_metadata(drive_mount.selected)]
+	_select_locomotion_value(selection)
+	_on_locomotion_selected(locomotion_option.selected)
+
+
+func _notify(message: String, variation: StringName = &"SectionLabel") -> void:
+	status_message.text = message
+	status_message.theme_type_variation = variation
+	toast.show()
+	_toast_timer.start()
+
+
+func _configure_focus() -> void:
+	var chain: Array[Control] = []
+	if drawer.visible:
+		for node: Node in pages.find_children("*", "Control", true, false):
+			var item := node as Control
+			if item.is_visible_in_tree() and (item is ItemList or (item is Button and not (item as Button).disabled)):
+				chain.append(item)
+		for button: Button in [details_button, apply_button, cancel_button, %CloseDrawer]:
+			if button.is_visible_in_tree() and not button.disabled:
+				chain.append(button)
+	else:
+		for node: Node in actions.get_children():
+			chain.append(node as Button)
+		chain.append(back_button)
+	for index in range(chain.size()):
+		var item := chain[index]
+		item.focus_mode = Control.FOCUS_ALL
+		item.focus_previous = item.get_path_to(chain[posmod(index - 1, chain.size())])
+		item.focus_next = item.get_path_to(chain[(index + 1) % chain.size()])
+	if not chain.is_empty() and not chain.has(get_viewport().gui_get_focus_owner()):
+		chain[0].grab_focus()
+
+
 func _ready() -> void:
 	theme = ThemeFactory.create_theme(_settings())
 	_bind_actions()
 	_populate_divisions()
 	_populate_paints()
+	_setup_sheet()
 	_bind_save_events()
 	refresh()
 	call_deferred("_configure_focus")
@@ -93,11 +408,24 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or confirm.visible:
 		return
+	if event is InputEventJoypadButton and event.is_pressed():
+		var button := (event as InputEventJoypadButton).button_index
+		if button == JOY_BUTTON_LEFT_SHOULDER or button == JOY_BUTTON_RIGHT_SHOULDER:
+			var keys := DRAWERS.keys()
+			var step := 1 if button == JOY_BUTTON_RIGHT_SHOULDER else -1
+			var index := keys.find(_drawer_id) if drawer.visible else (-1 if step > 0 else 0)
+			open_drawer(String(keys[posmod(index + step, keys.size())]))
+			get_viewport().set_input_as_handled()
+			return
+		if button == JOY_BUTTON_Y and details_button.is_visible_in_tree():
+			open_details()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		back_requested.emit()
+		_back()
 	elif event is InputEventKey:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:
@@ -123,6 +451,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh() -> void:
 	_profile = _read_profile()
 	theme = ThemeFactory.create_theme(_settings())
+	_layout()
+	(%SpinToggle as Button).disabled = bool(_settings().get("reduced_motion", false))
+	(%SpinToggle as Button).text = "Mouvement réduit" if (%SpinToggle as Button).disabled else ("Suspendre la rotation" if _spin_enabled else "Activer la rotation")
 	credits_value.text = "%s CR" % _format_number(_number(_profile, "credits", 0.0))
 	_all_entries = GameDatabase.get_all_chassis()
 	_refresh_roster()
@@ -131,6 +462,8 @@ func refresh() -> void:
 func _bind_actions() -> void:
 	division_filter.item_selected.connect(_on_division_filter_selected)
 	chassis_list.item_selected.connect(_show_chassis)
+	for slot: String in ["core", "mobility", "utility"]:
+		_option_for_slot(slot).focus_entered.connect(_inspect_slot.bind(slot))
 	chassis_list.item_activated.connect(_activate_chassis)
 	paint_option.item_selected.connect(_on_paint_selected)
 	locomotion_option.item_selected.connect(_on_locomotion_selected)
@@ -141,14 +474,14 @@ func _bind_actions() -> void:
 	preset_speed.pressed.connect(_apply_preset.bind("speed"))
 	preset_control.pressed.connect(_apply_preset.bind("control"))
 	preset_armor.pressed.connect(_apply_preset.bind("armor"))
-	apply_button.pressed.connect(_apply_draft)
+	apply_button.pressed.connect(_request_apply)
 	cancel_button.pressed.connect(_cancel_draft)
 	select_button.pressed.connect(_select_current)
-	back_button.pressed.connect(func() -> void: back_requested.emit())
-	engine_button.pressed.connect(_buy_upgrade.bind("engine"))
-	servos_button.pressed.connect(_buy_upgrade.bind("servos"))
-	reactor_button.pressed.connect(_buy_upgrade.bind("reactor"))
-	armor_button.pressed.connect(_buy_upgrade.bind("armor"))
+	back_button.pressed.connect(_request_exit)
+	engine_button.pressed.connect(_request_upgrade.bind("engine"))
+	servos_button.pressed.connect(_request_upgrade.bind("servos"))
+	reactor_button.pressed.connect(_request_upgrade.bind("reactor"))
+	armor_button.pressed.connect(_request_upgrade.bind("armor"))
 
 
 func _bind_save_events() -> void:
@@ -199,15 +532,14 @@ func _refresh_roster() -> void:
 		if not filter_id.is_empty() and String(chassis.get("division_id", "")) != filter_id:
 			continue
 		var chassis_id := String(chassis.get("id", ""))
-		var division := GameDatabase.get_division(String(chassis.get("division_id", "")))
 		var locked := not _is_unlocked(chassis_id)
 		_entries.append(chassis)
 		var index := _entries.size() - 1
 		var prefix := "VERROUILLÉ  //  " if locked else ""
-		chassis_list.add_item("%s%s  //  %s  •  %s" % [
-			prefix, String(chassis.get("name", chassis_id)).to_upper(),
-			String(chassis.get("category", "ARCHITECTURE")), String(division.get("short", "DIV")),
-		])
+		var marker := "   •   " + ("Actif" if chassis_id == _profile.get("selected_chassis", "biped") else String(chassis.get("category", "")).capitalize())
+		if _drafts.has(chassis_id):
+			marker = "   •   Essai"
+		chassis_list.add_item(prefix + String(chassis.get("name", chassis_id)) + marker)
 		chassis_list.set_item_metadata(index, chassis_id)
 		chassis_list.set_item_disabled(index, locked)
 		chassis_list.set_item_tooltip(index, String(chassis.get("subtitle", "")))
@@ -225,10 +557,11 @@ func _show_chassis(index: int) -> void:
 	if index < 0 or index >= _entries.size():
 		return
 	_store_current_draft()
+	chassis_list.select(index)
 	var chassis := _entries[index]
 	_current_id = String(chassis.get("id", ""))
 	var division := GameDatabase.get_division(String(chassis.get("division_id", "command")))
-	chassis_category.text = "%s  //  DIVISION %s" % [
+	chassis_category.text = "HANGAR     /     %s     /     %s" % [
 		String(chassis.get("category", "ARCHITECTURE")).to_upper(),
 		String(division.get("name", "DIVISION")).to_upper(),
 	]
@@ -252,8 +585,6 @@ func _show_chassis(index: int) -> void:
 	_populate_modules_for_current()
 	_refresh_configuration()
 	_refresh_upgrades()
-	status_message.theme_type_variation = &"MutedLabel"
-	status_message.text = "ARCHITECTURE %02d / %02d  //  Q E : ROTATION  •  MOLETTE : ZOOM" % [index + 1, _entries.size()]
 
 
 func _load_draft(chassis: Dictionary) -> void:
@@ -274,6 +605,9 @@ func _load_draft(chassis: Dictionary) -> void:
 func _store_current_draft() -> void:
 	if _current_id.is_empty() or _draft_loadout.is_empty():
 		return
+	if not _is_draft_dirty():
+		_drafts.erase(_current_id)
+		return
 	_drafts[_current_id] = {
 		"paint": _draft_paint,
 		"loadout": _draft_loadout.duplicate(true),
@@ -283,10 +617,16 @@ func _store_current_draft() -> void:
 
 func _sync_paint() -> void:
 	var closest := 0
-	for index in range(paint_option.item_count):
-		if String(paint_option.get_item_metadata(index)).to_upper() == _draft_paint.to_upper():
+	for index in range(GameDatabase.DEFAULT_PAINTS.size()):
+		if Color(String(paint_option.get_item_metadata(index))) == Color(_draft_paint):
 			closest = index
 			break
+	if paint_option.item_count > GameDatabase.DEFAULT_PAINTS.size():
+		paint_option.remove_item(GameDatabase.DEFAULT_PAINTS.size())
+	if Color(String(paint_option.get_item_metadata(closest))) != Color(_draft_paint):
+		closest = paint_option.item_count
+		paint_option.add_item("Teinte d’origine")
+		paint_option.set_item_metadata(closest, _draft_paint)
 	_syncing = true
 	paint_option.select(closest)
 	_syncing = false
@@ -369,35 +709,37 @@ func _select_module_value(option_button: OptionButton, module_id: String) -> voi
 
 
 func _on_paint_selected(index: int) -> void:
-	if _syncing or _current_id.is_empty() or index < 0:
+	if _syncing or _current_id.is_empty() or index < 0 or index >= paint_option.item_count:
 		return
+	paint_option.select(index)
 	_draft_paint = String(paint_option.get_item_metadata(index))
 	paint_preview.color = Color(_draft_paint)
 	_store_current_draft()
 	_refresh_configuration()
-	status_message.theme_type_variation = &"MutedLabel"
-	status_message.text = "APERÇU PEINTURE // APPLIQUEZ POUR SAUVEGARDER"
+
+
+func _inspect_slot(slot: String) -> void:
+	_focused_slot = slot
+	_refresh_module_detail()
 
 
 func _on_module_selected(index: int, slot_id: String, option_button: OptionButton) -> void:
 	if _syncing or _current_id.is_empty() or index < 0 or index >= option_button.item_count:
 		return
+	option_button.select(index)
 	_focused_slot = slot_id
 	_draft_loadout[slot_id] = String(option_button.get_item_metadata(index))
 	_store_current_draft()
 	_refresh_configuration()
-	status_message.theme_type_variation = &"MutedLabel"
-	status_message.text = "%s // APERÇU INSTALLÉ, VALIDATION EN ATTENTE" % option_button.get_item_text(index)
 
 
 func _on_locomotion_selected(index: int) -> void:
 	if _syncing or _current_id.is_empty() or index < 0 or index >= locomotion_option.item_count:
 		return
+	locomotion_option.select(index)
 	_draft_locomotion_id = String(locomotion_option.get_item_metadata(index))
 	_store_current_draft()
 	_refresh_configuration()
-	status_message.theme_type_variation = &"MutedLabel"
-	status_message.text = "%s // APERÇU 3D INSTANTANÉ, VALIDATION EN ATTENTE" % locomotion_option.get_item_text(index)
 
 
 func _apply_preset(preset_id: String) -> void:
@@ -409,7 +751,7 @@ func _apply_preset(preset_id: String) -> void:
 	_populate_modules_for_current()
 	_store_current_draft()
 	_refresh_configuration()
-	status_message.text = "PRÉRÉGLAGE %s // APERÇU PRÊT" % preset_id.to_upper()
+	_notify("Préréglage adapté aux pièces compatibles.")
 
 
 func _refresh_configuration() -> void:
@@ -419,6 +761,21 @@ func _refresh_configuration() -> void:
 	_refresh_module_detail()
 	_refresh_module_summary()
 	_refresh_apply_state()
+	for index in range(_swatches.size()):
+		var tile := _swatches[index]
+		tile.text = "Actif" if Color(GameDatabase.DEFAULT_PAINTS[index]) == Color(_draft_paint) else ""
+		tile.add_theme_color_override("font_color", Color.BLACK if Color(GameDatabase.DEFAULT_PAINTS[index]).get_luminance() > 0.3 else Color.WHITE)
+	var configuration := LocomotionCatalog.get_configuration(_draft_locomotion_id)
+	_select_module_value(drive_family, String(configuration.get("drive_id", "")))
+	_select_module_value(drive_mount, String(configuration.get("mount_id", "")))
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet"]
+	selected_badge.text = "NON ENREGISTRÉ" if _is_draft_dirty() else ("ACTIF" if select_button.disabled else "APERÇU")
+	selected_badge.theme_type_variation = &"MetricLabel" if _is_draft_dirty() or select_button.disabled else &"MutedLabel"
+	if _detail_open:
+		_detail_open = false
+		_show_page(_drawer_id)
+	if drawer.visible:
+		_configure_focus()
 
 
 func _update_preview() -> void:
@@ -485,7 +842,8 @@ func _refresh_module_detail() -> void:
 		division_names.append(String(division.get("short", division_id)).to_upper())
 	var affinity := "TOUTES DIVISIONS" if division_names.is_empty() else "AFFINITÉ " + " / ".join(division_names)
 	var state := "POSSÉDÉ" if _is_module_owned(module_id) else "À ACQUÉRIR • %d CR" % int(option.get("cost", 0))
-	module_detail.text = "%s  //  %s\n%s  •  TIER %d  •  %s\n%s\n%s\n%s" % [
+	module_detail.text = "%s   /   %s\n%s" % [String(option.get("role", "Module")), state, String(option.get("description", ""))]
+	module_detail.tooltip_text = "%s  //  %s\n%s  •  TIER %d  •  %s\n%s\n%s\n%s" % [
 		String(option.get("name", module_id)).to_upper(),
 		String(option.get("manufacturer", "NEXUS RACING")).to_upper(),
 		String(option.get("role", "Polyvalent")).to_upper(),
@@ -503,7 +861,8 @@ func _refresh_locomotion_detail() -> void:
 		locomotion_detail.text = "Sélectionnez une locomotion pour afficher sa fiche."
 		return
 	var ownership := "POSSÉDÉ" if _is_locomotion_owned(_draft_locomotion_id) else "À ACQUÉRIR • %d CR" % int(configuration.get("cost", 0))
-	locomotion_detail.text = "%s  //  %s  •  TIER %d  •  %s\n%s\n%s  •  PUISSANCE %d" % [
+	locomotion_detail.text = "%s\n%s" % [ownership, String(configuration.get("description", ""))]
+	locomotion_detail.tooltip_text = "%s  //  %s  •  TIER %d  •  %s\n%s\n%s  •  PUISSANCE %d" % [
 		String(configuration.get("name", "LOCOMOTION")).to_upper(),
 		String(configuration.get("manufacturer", "NEXUS RACING")).to_upper(),
 		int(configuration.get("tier", 0)),
@@ -541,11 +900,11 @@ func _refresh_apply_state() -> void:
 		apply_button.text = "CRÉDITS INSUFFISANTS"
 		purchase_summary.text = "Coût %d CR  •  Solde %d CR  •  Manque %d CR" % [cost, credits, cost - credits]
 	elif cost > 0:
-		apply_button.text = "ACHETER + APPLIQUER  •  %d CR" % cost
-		purchase_summary.text = "Achat définitif des nouveaux modules, peinture et montage inclus."
+		apply_button.text = "Acheter et installer   /   %d CR" % cost
+		purchase_summary.text = "Solde après achat   /   %d CR" % (credits - cost)
 	elif dirty:
-		apply_button.text = "APPLIQUER LA CONFIGURATION"
-		purchase_summary.text = "Tous les modules sélectionnés sont possédés."
+		apply_button.text = "Enregistrer"
+		purchase_summary.text = "Sans frais"
 	else:
 		apply_button.text = "CONFIGURATION ACTIVE"
 		purchase_summary.text = "Aucune modification en attente."
@@ -569,9 +928,8 @@ func _apply_draft() -> void:
 		_drafts[_current_id] = retained
 		_show_error("ACHAT OU MONTAGE REFUSÉ")
 		return
-	status_message.theme_type_variation = &"MetricLabel"
-	status_message.text = "CONFIGURATION SAUVEGARDÉE // MÉCHA PRÊT POUR LA COURSE"
 	refresh()
+	_notify("Configuration enregistrée pour %s." % chassis_name.text)
 
 
 func _cancel_draft() -> void:
@@ -582,7 +940,7 @@ func _cancel_draft() -> void:
 	_draft_locomotion_id = ""
 	var index := chassis_list.get_selected_items()[0] if not chassis_list.get_selected_items().is_empty() else 0
 	_show_chassis(index)
-	status_message.text = "MODIFICATIONS ANNULÉES // CONFIGURATION SAUVEGARDÉE RESTAURÉE"
+	_notify("Configuration enregistrée restaurée.")
 
 
 func _current_loadout_cost() -> int:
@@ -596,7 +954,7 @@ func _is_draft_dirty() -> bool:
 	var chassis := GameDatabase.get_chassis(_current_id)
 	var paints: Dictionary = _profile.get("paints", {}) if _profile.get("paints", {}) is Dictionary else {}
 	var saved_paint := String(paints.get(_current_id, chassis.get("paint", "#5EE7FF")))
-	if saved_paint.to_upper() != _draft_paint.to_upper():
+	if Color(saved_paint) != Color(_draft_paint):
 		return true
 	var all_loadouts: Dictionary = _profile.get("loadouts", {}) if _profile.get("loadouts", {}) is Dictionary else {}
 	var saved: Dictionary = all_loadouts.get(_current_id, chassis.get("default_loadout", {})) if all_loadouts.get(_current_id, {}) is Dictionary else {}
@@ -622,8 +980,7 @@ func _select_current() -> void:
 	if save == null or not save.has_method(&"select_chassis") or not bool(save.call(&"select_chassis", _current_id)):
 		_show_error("SÉLECTION DU CHÂSSIS IMPOSSIBLE")
 		return
-	status_message.theme_type_variation = &"MetricLabel"
-	status_message.text = "%s // CHÂSSIS ACTIF" % chassis_name.text
+	_notify("%s est le châssis actif." % chassis_name.text)
 
 
 func _buy_upgrade(upgrade_id: String) -> void:
@@ -631,7 +988,7 @@ func _buy_upgrade(upgrade_id: String) -> void:
 	var level := _upgrade_level(upgrade_id)
 	var costs: Array = upgrade.get("costs", [])
 	if level >= costs.size():
-		status_message.text = "%s // NIVEAU MAXIMUM" % String(upgrade.get("name", upgrade_id)).to_upper()
+		_notify("Niveau maximum atteint.")
 		return
 	var cost := int(costs[level])
 	if int(_number(_profile, "credits", 0.0)) < cost:
@@ -641,8 +998,7 @@ func _buy_upgrade(upgrade_id: String) -> void:
 	if not _purchase_current_upgrade(save, upgrade_id):
 		_show_error("AMÉLIORATION REFUSÉE")
 		return
-	status_message.theme_type_variation = &"MetricLabel"
-	status_message.text = "%s // INSTALLATION TERMINÉE" % String(upgrade.get("name", upgrade_id)).to_upper()
+	_notify("%s installé." % String(upgrade.get("name", upgrade_id)))
 
 
 func _purchase_current_upgrade(save_system: Node, upgrade_id: String) -> bool:
@@ -669,7 +1025,9 @@ func _update_upgrade_ui(upgrade_id: String, level_label: Label, button: Button) 
 		button.disabled = true
 	else:
 		button.text = "INSTALLER  •  %d CR" % int(costs[level])
-		button.disabled = false
+		button.disabled = int(costs[level]) > int(_profile.get("credits", 0))
+		if button.disabled:
+			button.text = "Solde insuffisant   /   %d CR" % int(costs[level])
 
 
 func _upgrade_level(upgrade_id: String) -> int:
@@ -730,24 +1088,6 @@ func _first_unlocked_index() -> int:
 	return 0
 
 
-func _configure_focus() -> void:
-	var focus_chain: Array[Control] = [division_filter, chassis_list]
-	if garage_preview != null and garage_preview.has_method(&"focus_controls"):
-		var preview_controls: Variant = garage_preview.call(&"focus_controls")
-		if preview_controls is Array:
-			for value: Variant in preview_controls:
-				if value is Control:
-					focus_chain.append(value)
-	focus_chain.append_array([
-		select_button, paint_option,
-		preset_balanced, preset_speed, preset_control, preset_armor,
-		locomotion_option, core_option, mobility_option, utility_option, apply_button, cancel_button,
-		engine_button, servos_button, reactor_button, armor_button, back_button,
-	])
-	ThemeFactory.connect_focus_chain(focus_chain)
-	chassis_list.grab_focus()
-
-
 func _on_profile_changed(_data: Dictionary = {}) -> void:
 	refresh()
 
@@ -757,8 +1097,7 @@ func _on_save_failed(message: String = "Sauvegarde indisponible") -> void:
 
 
 func _show_error(message: String) -> void:
-	status_message.text = message
-	status_message.theme_type_variation = &"WarningLabel"
+	_notify(message, &"WarningLabel")
 
 
 func _save_system() -> Node:

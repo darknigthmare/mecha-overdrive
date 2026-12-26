@@ -1,4 +1,19 @@
-# Rapport QA — MECHA OVERDRIVE 2.7.0
+# Rapport QA — MECHA OVERDRIVE 2.8.0
+
+## Qualification du 26 décembre 2026
+
+[Revue de l’interface et captures](audits/2.8.0.md) · [Grille de la bible](PROGRESSION.md) · [Empreintes des neuf fichiers Web](../godot3d/build.json)
+
+- Godot 4.7.2, GL Compatibility sur Radeon RX 6800 XT. Les quatorze suites du [workflow](../.github/workflows/quality.yml) couvrent le parcours du menu, la carrière, la progression narrative, les huit environnements, les contacts, les dix catégories, l’atelier, le déroulé de course et les vues internes. Le test de détail a aussi tourné avec `-- --all-mounts`.
+- Les quatre avertissements d’écriture de la suite narrative correspondent à des pannes de sauvegarde provoquées pour vérifier le retour à l’état précédent. Les essais ont utilisé des données de test isolées.
+- `npm run qa` contrôle les scripts, les 115 vérifications Web et d’export, les 12 tests moteur, les 21 vérifications d’intégration de l’édition Canvas et la structure Godot. `npm run progress` vérifie les totaux de la grille, les fichiers de preuve, les PNG et les découpes.
+- Source exportée `bff5942dac4c40389f16c36f5b801f57c2498a6edc3974d24074604682a6e590`. Le PCK est passé de 44 120 612 octets en 2.7 à 16 812 528 octets. Le runtime WebAssembly de 39 514 754 octets s’y ajoute. Les valeurs sont des tailles de fichiers avant compression HTTP.
+- Les passages sous Chrome utilisent un profil vierge, le clavier et des événements tactiles simulés. Le contrôle 844 × 390 vérifie l’ouverture du tiroir de locomotion en paysage. La reprise du championnat recharge la manche avec sa grille. Le point exact d’une course interrompue ne fait pas partie des données restaurées.
+- La qualification commerciale reste ouverte. Les appareils physiques, la performance sur trois manches et les essais avec des joueurs extérieurs restent à documenter.
+
+---
+
+## Historique — MECHA OVERDRIVE 2.7.0
 
 Date de validation locale : 30 août 2026
 

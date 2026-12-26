@@ -4,7 +4,8 @@ extends SceneTree
 const DatabaseScript = preload("res://scripts/data/game_database.gd")
 const GaragePreviewScene = preload("res://scenes/components/garage_preview.tscn")
 
-const DEFAULT_YAW := -0.34
+const GarageScene = preload("res://scenes/garage.tscn")
+const DEFAULT_YAW := PI - 0.19
 const DEFAULT_ZOOM := 0.96
 
 var _failures: Array[String] = []
@@ -27,7 +28,7 @@ func _run_tests() -> void:
 	var turntable := preview.get_node_or_null("Stack/ViewportContainer/PreviewViewport/PreviewWorld/Turntable") as Node3D
 	_expect(stack != null and stack.size.x > 0.0 and stack.size.is_equal_approx(preview.size), "le Stack 3D doit remplir tout le garage")
 	_expect(viewport != null and preview.find_children("*", "SubViewport", true, false).size() == 1, "un unique SubViewport réactif est attendu")
-	_expect(overlay != null and is_equal_approx(overlay.anchor_left, 0.205) and is_equal_approx(overlay.anchor_right, 0.705), "le HUD de preview doit rester ancré dans la scène centrale")
+	_expect(overlay != null and not overlay.visible, "les contrôles de caméra doivent quitter la zone centrale")
 
 	var controls_value: Variant = preview.call(&"focus_controls")
 	var controls: Array = controls_value if controls_value is Array else []
@@ -91,8 +92,8 @@ func _run_tests() -> void:
 		if camera != null and actor_3d != null and viewport != null:
 			var screen_position := camera.unproject_position(actor_3d.to_global(Vector3(0.0, 1.0, 0.0)))
 			var screen_x := screen_position.x / maxf(1.0, float(viewport.size.x))
-			_expect(screen_x >= 0.205 and screen_x <= 0.705, "%s sort de la zone centrale translucide (x=%.3f)" % [actor.name, screen_x])
-			_expect(absf(screen_x - 0.455) >= 0.075, "%s masque la silhouette centrale (x=%.3f)" % [actor.name, screen_x])
+			_expect(screen_x >= 0.04 and screen_x <= 0.96, "%s sort du cadre (x=%.3f)" % [actor.name, screen_x])
+			_expect(absf(screen_x - 0.5) >= 0.05, "%s masque la silhouette centrale (x=%.3f)" % [actor.name, screen_x])
 		_expect(actor_3d != null and absf(actor_3d.position.x) >= 1.3, "les mécanos ne doivent pas masquer l’axe central du mécha")
 
 	preview.call(&"rotate", 0.63)
@@ -129,13 +130,69 @@ func _run_tests() -> void:
 
 	preview.queue_free()
 	await process_frame
+	await _test_drawers()
 	if _failures.is_empty():
-		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, live modules, 4 animated textured pit crew actors)")
+		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, exclusive drawers, purchase guard, draft restore, live modules, 4 animated textured pit crew actors)")
 		quit(0)
 		return
 	for failure: String in _failures:
 		push_error("MECHA GARAGE PREVIEW: %s" % failure)
 	quit(1)
+
+
+func _test_drawers() -> void:
+	var garage := GarageScene.instantiate() as GarageScreen
+	root.add_child(garage)
+	await process_frame
+	await process_frame
+	_expect(not garage.drawer.visible, "aucun tiroir ne doit recouvrir le mécha à l’arrivée")
+	_expect(root.gui_get_focus_owner() == garage.get_node("%FleetTab"), "la flotte doit être la première action")
+	var saved := garage._read_profile()
+	var saved_paint := garage._draft_paint
+	_expect(not garage._is_draft_dirty(), "la teinte enregistrée sans dièse doit être reconnue")
+	for key: String in garage.DRAWERS:
+		garage.open_drawer(key)
+		await process_frame
+		await process_frame
+		var visible_pages := 0
+		for page: Node in garage.pages.get_children():
+			if (page as Control).is_visible_in_tree():
+				visible_pages += 1
+				_expect(page.name == StringName(key.capitalize()), "le tiroir doit correspondre à la famille choisie")
+		_expect(visible_pages == 1, "un seul tiroir à la fois : %s" % key)
+		_expect(garage.drawer.is_ancestor_of(root.gui_get_focus_owner()), "le focus doit rejoindre le tiroir : %s" % key)
+		_expect(garage.drawer.get_rect().position.x > garage.size.x * 0.44, "l’atelier ne doit pas recouvrir le centre")
+	garage.open_drawer("drive")
+	garage.drive_mount.select((garage.drive_mount.selected + 1) % garage.drive_mount.item_count)
+	garage._drive_changed(garage.drive_mount.selected)
+	_expect(garage._is_draft_dirty(), "la sélection par montage doit préparer une modification")
+	garage.open_details()
+	_expect(garage._detail_open and not garage.drive_family.is_visible_in_tree(), "la fiche remplace la sélection")
+	garage._back()
+	_expect(garage.drive_family.is_visible_in_tree() and not garage._detail_open, "le retour doit restaurer le tiroir")
+	garage._cancel_draft()
+	garage.open_drawer("paint")
+	garage._on_paint_selected((garage.paint_option.selected + 1) % GameDatabase.DEFAULT_PAINTS.size())
+	var draft_paint := garage._draft_paint
+	garage._show_chassis(1 if garage._current_id == "biped" else 0)
+	garage._request_exit()
+	_expect(garage.confirm.visible, "les essais des autres châssis doivent aussi être protégés")
+	garage.confirm.hide()
+	garage._dismiss()
+	garage._show_chassis(garage._entries.find(GameDatabase.get_chassis(String(saved.get("selected_chassis", "biped")))))
+	_expect(garage._draft_paint == draft_paint, "les essais doivent survivre au changement de châssis")
+	garage._cancel_draft()
+	_expect(garage._draft_paint == saved_paint and garage._drafts.is_empty(), "annulation sans brouillon résiduel")
+	garage._request_upgrade("engine")
+	if garage._upgrade_level("engine") < 4:
+		_expect(garage.confirm.visible, "la dépense nécessite une confirmation")
+		garage.confirm.hide()
+		garage._dismiss()
+	_expect(garage._read_profile() == saved, "les essais ne doivent jamais débiter le profil")
+	garage.close_drawer()
+	_expect(not garage.drawer.visible and root.gui_get_focus_owner() == garage.get_node("%PaintTab"), "le retour doit retrouver la tuile d’origine")
+	garage.queue_free()
+	await process_frame
 
 
 func _expect(condition: bool, message: String) -> void:

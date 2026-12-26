@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.8.0] — 2026-12-26
+
+- Accueil illustré, navigation par épreuve, catégorie et circuit, briefing, records, réglages et guide des commandes.
+- Reprise depuis l’accueil et confirmation avant de remplacer une coupe.
+- Sept tiroirs de hangar, aperçu des montages, confirmation des dépenses et restitution des essais.
+- Carénages et pièces mécaniques des dix cadres, quatre matériaux, portraits des neuf rivaux, huit sprites d’objet et illustrations des dix machines et huit mondes.
+- Correction des statistiques solo, des crédits, des échecs d’enregistrement, de l’homologation et des distances.
+- [Bible de la saison](docs/BIBLE_DU_JEU.md), [progression](docs/PROGRESSION.md), [audit visuel](docs/audits/2.8.0.md) et deux nouvelles suites Godot.
+
 ## [2.7.0] — 2026-08-30
 
 ### Ajouté

@@ -143,7 +143,7 @@ check(source.mechaFactory.includes('MaterialLibrary.mecha_detail(') && source.vi
 check(source.visualModules.includes('"CameraTPS"') && source.visualModules.includes('"CameraFPS"'), 'méchas: ancres caméra absentes');
 check(!source.visualModules.includes('.contains('), 'méchas: dispatch module par sous-chaîne encore présent');
 check((source.visualModules.match(/MaterialLibrary\.module_for\(/g) ?? []).length >= 3, 'méchas: matériaux de slot v2.2 non branchés');
-check(source.mainMenu.includes('championship_select') && source.mainMenu.includes('grid_policy_select'), 'menu: options championnat/grille absentes');
+check(['_categories', '_tracks', '_brief', '_resume_saved', '_request_start', '_confirm'].every((name) => source.mainMenu.includes(`func ${name}(`)), 'menu: options championnat/grille absentes');
 check(source.garage.includes('%GaragePreview') && source.garage.includes('call(&"configure"'), 'garage: aperçu 3D non branché');
 check(source.garagePreview.includes('class_name GaragePreview') && /MechaFactory\w*\.build\(/.test(source.garagePreview), 'garage: script d’aperçu 3D incomplet');
 check(source.garagePreviewScene.includes('SubViewport') && source.garagePreviewScene.includes('garage_bay.png'), 'garage: scène d’aperçu v2.2 incomplète');
@@ -172,6 +172,7 @@ const textures = [
   'prop_industrial.png', 'prop_biome.png', 'prop_urban_wet.png', 'race_ceremonial.png',
   'locomotion_antigrav.png', 'intergalactic_crown_race.png', 'garage_crew.png',
   'mecha_detail_panels.png', 'track_infrastructure_detail.png',
+  'shell.png', 'optics.png', 'servo.png', 'thermal.png', 'paddock.png', 'gliders.png', 'walkers.png', 'worlds_inner.png', 'worlds_outer.png', 'rivals.png', 'powerups.png',
 ];
 const textureDir = resolve(root, 'godot/assets/textures/openai');
 for (const texture of textures) {
@@ -180,7 +181,7 @@ for (const texture of textures) {
 const deliveredPngs = existsSync(textureDir)
   ? readdirSync(textureDir).filter((name) => name.toLowerCase().endsWith('.png')).sort()
   : [];
-check(deliveredPngs.length === 21 && textures.every((name) => deliveredPngs.includes(name)), 'textures OpenAI: exactement les 21 PNG v2.5 sont requis');
+check(deliveredPngs.length === textures.length && textures.every((name) => deliveredPngs.includes(name)), 'textures OpenAI: le catalogue et les PNG livrés divergent');
 let manifest = {};
 try {
   manifest = JSON.parse(source.manifest);
@@ -190,19 +191,20 @@ try {
 check(Number(manifest.schema_version) === 2, 'textures OpenAI: manifest schema 2 requis');
 const manifestAssets = Array.isArray(manifest.assets) ? manifest.assets : [];
 const manifestFiles = manifestAssets.map((asset) => asset?.file).filter(Boolean);
-check(manifestAssets.length === 21, 'textures OpenAI: 21 entrées de manifeste requises');
-check(new Set(manifestFiles).size === 21 && textures.every((name) => manifestFiles.includes(name)), 'textures OpenAI: manifeste incomplet ou dupliqué');
-const specialDimensions = { 'intergalactic_crown_race.png': [1672, 941] };
+check(manifestAssets.length === textures.length, 'textures OpenAI: taille du manifeste incohérente');
+check(new Set(manifestFiles).size === textures.length && textures.every((name) => manifestFiles.includes(name)), 'textures OpenAI: manifeste incomplet ou dupliqué');
 for (const asset of manifestAssets) {
   const file = String(asset?.file ?? '');
   const dimensions = Array.isArray(asset?.dimensions) ? asset.dimensions : [];
-  const expectedDimensions = specialDimensions[file] ?? [1254, 1254];
   check(/^exec-[a-z0-9-]+$/i.test(String(asset?.generation_id ?? '')), `textures OpenAI: génération absente pour ${file}`);
   check(/^[a-f0-9]{64}$/i.test(String(asset?.sha256 ?? '')), `textures OpenAI: SHA-256 absent pour ${file}`);
-  check(dimensions.length === 2 && dimensions[0] === expectedDimensions[0] && dimensions[1] === expectedDimensions[1], `textures OpenAI: dimensions invalides pour ${file}`);
   const assetPath = resolve(textureDir, file);
   if (existsSync(assetPath) && /^[a-f0-9]{64}$/i.test(String(asset?.sha256 ?? ''))) {
-    const actualHash = createHash('sha256').update(readFileSync(assetPath)).digest('hex');
+    const png = readFileSync(assetPath);
+    check(png.length >= 24 && png.toString('ascii', 1, 4) === 'PNG' && dimensions.length === 2 &&
+      dimensions[0] === png.readUInt32BE(16) && dimensions[1] === png.readUInt32BE(20) &&
+      dimensions.every((n) => n > 0), `textures OpenAI: dimensions invalides pour ${file}`);
+    const actualHash = createHash('sha256').update(png).digest('hex');
     check(actualHash === String(asset.sha256).toLowerCase(), `textures OpenAI: empreinte incohérente pour ${file}`);
   }
 }
@@ -248,5 +250,5 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log('Godot static validation: PASS');
-  console.log('10 catégories · 500 locomotions · 8 pistes homologuées · 18 modules · 10 coupes fermées + 1 Grand Open · 21 assets OpenAI · détails production · garage plein écran · mobile · Grand Tour · save v6');
+  console.log('10 catégories · 500 locomotions · 8 pistes homologuées · 18 modules · 10 coupes fermées + 1 Grand Open · 32 assets OpenAI · détails production · garage plein écran · mobile · Grand Tour · save v6');
 }

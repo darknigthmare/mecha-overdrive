@@ -4,22 +4,23 @@
 [ext_resource type="Texture2D" path="res://assets/textures/openai/garage_bay.png" id="2_bay"]
 
 [sub_resource type="StandardMaterial3D" id="Material_bay"]
-albedo_color = Color(0.2, 0.29, 0.36, 1)
+albedo_color = Color(0.38, 0.47, 0.58, 1)
 albedo_texture = ExtResource("2_bay")
-metallic = 0.72
+metallic = 0.36
 roughness = 0.42
 uv1_scale = Vector3(2.8, 2.8, 1)
 
 [sub_resource type="StandardMaterial3D" id="Material_floor"]
-albedo_color = Color(0.24, 0.3, 0.35, 1)
+albedo_color = Color(0.46, 0.58, 0.72, 1)
 albedo_texture = ExtResource("2_bay")
 metallic = 0.48
 roughness = 0.52
 uv1_scale = Vector3(4, 4, 1)
 
 [sub_resource type="StandardMaterial3D" id="Material_platform"]
-albedo_color = Color(0.055, 0.09, 0.13, 1)
-metallic = 0.88
+albedo_color = Color(0.26, 0.34, 0.43, 1)
+albedo_texture = ExtResource("2_bay")
+metallic = 0.42
 roughness = 0.3
 
 [sub_resource type="StandardMaterial3D" id="Material_glow"]
@@ -28,7 +29,7 @@ metallic = 0.5
 roughness = 0.2
 emission_enabled = true
 emission = Color(0.17, 0.82, 1, 1)
-emission_energy_multiplier = 3.2
+emission_energy_multiplier = 0.78
 
 [sub_resource type="PlaneMesh" id="Plane_floor"]
 size = Vector2(18, 18)
@@ -81,7 +82,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 2
-tooltip_text = "Glissez pour tourner, utilisez la molette ou pincez pour zoomer. Double-cliquez ou double-tapez pour recentrer."
 stretch = true
 
 [node name="PreviewViewport" type="SubViewport" parent="Stack/ViewportContainer"]
@@ -90,6 +90,7 @@ handle_input_locally = false
 size = Vector2i(1280, 720)
 own_world_3d = true
 render_target_update_mode = 2
+msaa_3d = 1
 
 [node name="PreviewWorld" type="Node3D" parent="Stack/ViewportContainer/PreviewViewport"]
 
@@ -113,7 +114,7 @@ mesh = SubResource("Box_side_wall")
 material_override = SubResource("Material_bay")
 
 [node name="RightWall" type="MeshInstance3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld/Bay"]
-position = Vector3(6, 3, -0.3)
+position = Vector3(6, 3, -4.25)
 mesh = SubResource("Box_side_wall")
 material_override = SubResource("Material_bay")
 
@@ -155,119 +156,77 @@ unique_name_in_owner = true
 position = Vector3(0, 0.27, 0)
 
 [node name="KeyLight" type="DirectionalLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
-rotation_degrees = Vector3(-48, -32, 0)
-light_color = Color(0.78, 0.92, 1, 1)
-light_energy = 1.65
+rotation_degrees = Vector3(-42, 18, 0)
+light_color = Color(1, 0.95, 0.88, 1)
+light_energy = 0.84
 shadow_enabled = true
 
 [node name="FillLight" type="OmniLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 position = Vector3(-4.5, 4.6, 4.2)
-light_color = Color(0.42, 0.72, 1, 1)
-light_energy = 4.2
+light_color = Color(0.69, 0.86, 1, 1)
+light_energy = 3.2
 omni_range = 12.0
 
 [node name="RimLight" type="OmniLight3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
-position = Vector3(4.6, 3.4, -3.8)
+position = Vector3(3.9, 3.9, -3.5)
 light_color = Color(0.23, 0.95, 1, 1)
-light_energy = 5.0
+light_energy = 4.1
 omni_range = 11.0
 
 [node name="PreviewCamera" type="Camera3D" parent="Stack/ViewportContainer/PreviewViewport/PreviewWorld"]
 unique_name_in_owner = true
 position = Vector3(5.4, 4.4, 8.6)
 current = true
-fov = 44.0
+fov = 36.0
 near = 0.08
 far = 80.0
 
 [node name="Overlay" type="MarginContainer" parent="Stack"]
+visible = false
 layout_mode = 1
-anchor_left = 0.205
-anchor_top = 0.2
-anchor_right = 0.705
-anchor_bottom = 0.64
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-z_index = 4
 
-[node name="OverlayLayout" type="VBoxContainer" parent="Stack/Overlay"]
+[node name="Controls" type="GridContainer" parent="Stack/Overlay"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="TopBar" type="PanelContainer" parent="Stack/Overlay/OverlayLayout"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 52)
-mouse_filter = 2
-theme_type_variation = &"GarageHudPanel"
-
-[node name="TopRow" type="HBoxContainer" parent="Stack/Overlay/OverlayLayout/TopBar"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="PreviewCaption" type="Label" parent="Stack/Overlay/OverlayLayout/TopBar/TopRow"]
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+[node name="RotateLeftButton" type="Button" parent="Stack/Overlay/Controls"]
 unique_name_in_owner = true
-layout_mode = 2
+custom_minimum_size = Vector2(84, 76)
 size_flags_horizontal = 3
-theme_type_variation = &"EyebrowLabel"
-text = "APERÇU 3D // EN ATTENTE"
-
-[node name="MotionState" type="Label" parent="Stack/Overlay/OverlayLayout/TopBar/TopRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "ROTATION AUTO"
-horizontal_alignment = 2
-
-[node name="StageSpacer" type="Control" parent="Stack/Overlay/OverlayLayout"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="ControlsCenter" type="CenterContainer" parent="Stack/Overlay/OverlayLayout"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="ControlsPanel" type="PanelContainer" parent="Stack/Overlay/OverlayLayout/ControlsCenter"]
-layout_mode = 2
-mouse_filter = 1
-theme_type_variation = &"GarageHudPanel"
-
-[node name="Controls" type="HBoxContainer" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="RotateLeftButton" type="Button" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(58, 56)
 layout_mode = 2
 tooltip_text = "Tourner le mécha vers la gauche"
-text = "◀"
+text = "Gauche"
 
-[node name="RotateRightButton" type="Button" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel/Controls"]
+[node name="RotateRightButton" type="Button" parent="Stack/Overlay/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(58, 56)
+custom_minimum_size = Vector2(84, 76)
+size_flags_horizontal = 3
 layout_mode = 2
 tooltip_text = "Tourner le mécha vers la droite"
-text = "▶"
+text = "Droite"
 
-[node name="ZoomOutButton" type="Button" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel/Controls"]
+[node name="ZoomOutButton" type="Button" parent="Stack/Overlay/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(58, 56)
+custom_minimum_size = Vector2(84, 76)
+size_flags_horizontal = 3
 layout_mode = 2
 tooltip_text = "Éloigner la caméra"
-text = "−"
+text = "Zoom −"
 
-[node name="ZoomInButton" type="Button" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel/Controls"]
+[node name="ZoomInButton" type="Button" parent="Stack/Overlay/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(58, 56)
+custom_minimum_size = Vector2(84, 76)
+size_flags_horizontal = 3
 layout_mode = 2
 tooltip_text = "Rapprocher la caméra"
-text = "+"
+text = "Zoom +"
 
-[node name="ResetButton" type="Button" parent="Stack/Overlay/OverlayLayout/ControlsCenter/ControlsPanel/Controls"]
+[node name="ResetButton" type="Button" parent="Stack/Overlay/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 56)
+custom_minimum_size = Vector2(84, 76)
+size_flags_horizontal = 3
 layout_mode = 2
 tooltip_text = "Rétablir l’angle et le zoom par défaut"
-text = "RECENTRER"
+text = "Recentrer"

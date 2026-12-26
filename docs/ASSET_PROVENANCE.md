@@ -1,5 +1,22 @@
 # Provenance des assets
 
+## Édition Godot 2.8.0
+
+Le [manifeste](../godot/assets/textures/openai/manifest.json) réunit les 32 fichiers PNG, leurs dimensions, leurs identifiants de génération et leurs empreintes. Onze nouvelles images ont été générées avec OpenAI pour ce jeu.
+
+| Fichiers | Destination |
+|---|---|
+| `paddock.png` | Illustration de l’accueil et fond des menus |
+| `walkers.png`, `gliders.png` | Dix illustrations de catégories |
+| `worlds_inner.png`, `worlds_outer.png` | Huit paysages de circuit |
+| `rivals.png` | Neuf portraits de rivaux |
+| `powerups.png` | Huit pictogrammes transparents pour le Codex et la course |
+| `shell.png`, `servo.png`, `thermal.png`, `optics.png` | Émail, acier, pièces chaudes et verre des modèles 3D |
+
+L’import Godot conserve les PNG sources en pleine définition. Les fichiers `.png.import` fixent la qualité de compression du jeu à 0,92 pour les illustrations et les icônes ou 0,86 pour les surfaces. Des niveaux de résolution supplémentaires sont calculés pour les surfaces 3D. Ces réglages font partie de l’empreinte des sources de l’export.
+
+Les [régions des planches](../godot/scripts/ui/league_art.gd) sont identifiées par les clés du catalogue. Les modèles et pistes jouables restent procéduraux. Le test du menu contrôle les 35 découpes. La commande `npm run progress` vérifie les PNG, le catalogue et les empreintes.
+
 ## Key art MECHA OVERDRIVE
 
 - **Fichier** : `media/openai/mecha-overdrive-hero.png`

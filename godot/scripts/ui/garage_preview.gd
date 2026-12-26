@@ -11,16 +11,16 @@ const ThemeFactory := preload("res://scripts/ui/ui_theme.gd")
 const PitCrewType := preload("res://scripts/visual/garage_pit_crew.gd")
 
 const DEFAULT_PAINT := Color("5EE7FF")
-const DEFAULT_YAW := -0.34
+const DEFAULT_YAW := PI - 0.19
 const ROTATION_STEP := PI / 8.0
 const PLATFORM_TOP := 0.27
 const MIN_ZOOM := 0.68
 const MAX_ZOOM := 1.52
 const DEFAULT_ZOOM := 0.96
-const DESKTOP_PIXEL_BUDGET := 1440000.0
+const DESKTOP_PIXEL_BUDGET := 2073600.0
 const TOUCH_PIXEL_BUDGET := 700000.0
 
-@export_range(0.0, 1.0, 0.01) var auto_rotation_speed := 0.22
+@export_range(0.0, 1.0, 0.01) var auto_rotation_speed := 0.14
 @export var reduced_motion := false
 
 @onready var _viewport_container: SubViewportContainer = %ViewportContainer
@@ -30,8 +30,6 @@ const TOUCH_PIXEL_BUDGET := 700000.0
 @onready var _turntable: Node3D = %Turntable
 @onready var _mecha_anchor: Node3D = %MechaAnchor
 @onready var _camera: Camera3D = %PreviewCamera
-@onready var _caption: Label = %PreviewCaption
-@onready var _motion_state: Label = %MotionState
 @onready var _rotate_left_button: Button = %RotateLeftButton
 @onready var _rotate_right_button: Button = %RotateRightButton
 @onready var _zoom_out_button: Button = %ZoomOutButton
@@ -43,6 +41,7 @@ var _paint := DEFAULT_PAINT
 var _loadout: Dictionary = {}
 var _visual: RacerVisual
 var _pit_crew: Node3D
+var _stage_inset := Vector2.ZERO
 var _camera_target := Vector3(0.0, 2.1, 0.0)
 var _base_camera_distance := 8.5
 var _zoom_factor := DEFAULT_ZOOM
@@ -60,7 +59,6 @@ func _ready() -> void:
 	_configure_environment()
 	_build_pit_crew()
 	_bind_controls()
-	_refresh_motion_state()
 	resized.connect(_sync_viewport_size)
 	_viewport_container.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_reset_view(false)
@@ -72,7 +70,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_dragging = false
-	if not is_visible_in_tree() or reduced_motion or _dragging or not is_instance_valid(_visual):
+	if not is_visible_in_tree() or reduced_motion or _dragging or not _touch_points.is_empty() or not is_instance_valid(_visual):
 		return
 	_manual_rotation_pause = maxf(0.0, _manual_rotation_pause - delta)
 	if _manual_rotation_pause <= 0.0:
@@ -142,8 +140,6 @@ func set_reduced_motion(enabled: bool) -> void:
 		_visual.set_accessibility(reduced_motion)
 	if is_instance_valid(_pit_crew) and _pit_crew.has_method(&"set_reduced_motion"):
 		_pit_crew.call(&"set_reduced_motion", reduced_motion)
-	if is_node_ready():
-		_refresh_motion_state()
 
 
 ## Rebuilds the local theme when accessibility settings change while the
@@ -185,7 +181,6 @@ func _bind_controls() -> void:
 func _rebuild_visual(reset_frame: bool = true) -> void:
 	_clear_visual()
 	if _chassis.is_empty():
-		_caption.text = "APERÇU 3D // EN ATTENTE"
 		return
 
 	var visual: RacerVisual = MechaFactoryType.build(_chassis, _paint, true, _loadout)
@@ -201,7 +196,6 @@ func _rebuild_visual(reset_frame: bool = true) -> void:
 		_reset_view(false)
 	else:
 		_apply_camera()
-	_caption.text = "APERÇU PLEIN ÉCRAN // %s  •  GLISSER / PINCER" % String(_chassis.get("name", _chassis.get("id", "CHÂSSIS"))).to_upper()
 	configured.emit(String(_chassis.get("id", "")))
 
 
@@ -222,19 +216,21 @@ func _fit_visual() -> void:
 
 	var center := bounds.get_center()
 	_mecha_anchor.position = Vector3(-center.x, PLATFORM_TOP - bounds.position.y, -center.z)
-	var height := maxf(bounds.size.y, 2.0)
+	var height := maxf(bounds.size.y, 1.8)
 	var vehicle_radius := maxf(bounds.size.x, bounds.size.z) * 0.5
 	if is_instance_valid(_pit_crew) and _pit_crew.has_method(&"arrange_around"):
 		_pit_crew.call(&"arrange_around", vehicle_radius)
-	var horizontal_radius := maxf(4.8, Vector2(bounds.size.x, bounds.size.z).length() * 0.5)
+	var horizontal_radius := maxf(4.55, Vector2(bounds.size.x, bounds.size.z).length() * 0.5)
 	var viewport_size := _preview_viewport.size
 	var aspect := maxf(0.35, float(viewport_size.x) / maxf(1.0, float(viewport_size.y)))
 	var vertical_fov := deg_to_rad(_camera.fov)
 	var horizontal_fov := 2.0 * atan(tan(vertical_fov * 0.5) * aspect)
-	var vertical_distance := (height * 0.55) / maxf(0.1, tan(vertical_fov * 0.5))
-	var horizontal_distance := horizontal_radius / maxf(0.1, tan(horizontal_fov * 0.5))
-	_base_camera_distance = maxf(5.5, maxf(vertical_distance, horizontal_distance) * 1.28)
-	_camera_target = Vector3(0.0, PLATFORM_TOP + height * 0.42, 0.0)
+	var vertical_distance := (height * 0.5 + horizontal_radius * 0.17) / maxf(0.1, tan(vertical_fov * 0.5)) / (0.74 - _stage_inset.y)
+	var horizontal_distance := maxf(horizontal_radius, minf(vehicle_radius + 1.5, 5.2)) / maxf(0.1, tan(horizontal_fov * 0.5)) / (0.94 - _stage_inset.x)
+	# Reserve space below the nearest nacelle as wide frames rotate above the dock.
+	var orbital_distance := maxf(9.8, 7.6 + vehicle_radius * 1.27)
+	_base_camera_distance = maxf(orbital_distance, maxf(vertical_distance * 1.19, horizontal_distance * 1.09))
+	_camera_target = Vector3(0.0, PLATFORM_TOP + height * 0.39, 0.0)
 	_apply_camera()
 
 
@@ -243,7 +239,7 @@ func _visual_bounds() -> AABB:
 	var has_bounds := false
 	for candidate: Node in _visual.find_children("*", "MeshInstance3D", true, false):
 		var part := candidate as MeshInstance3D
-		if part == null or part.mesh == null or not part.visible:
+		if part == null or part.mesh == null or not part.is_visible_in_tree():
 			continue
 		var relative_transform := _mecha_anchor.global_transform.affine_inverse() * part.global_transform
 		var part_bounds: AABB = relative_transform * part.get_aabb()
@@ -252,12 +248,26 @@ func _visual_bounds() -> AABB:
 	return bounds
 
 
+## Keep the vehicle centred in the unobstructed area, with the full stage
+## still rendered behind the sheet. No change to the user's orbit or zoom.
+func set_stage_inset(inset: Vector2) -> void:
+	if _stage_inset.is_equal_approx(inset):
+		return
+	_stage_inset = inset
+	if is_instance_valid(_visual):
+		_fit_visual()
+
+
 func _apply_camera() -> void:
 	if not is_node_ready():
 		return
-	var view_direction := Vector3(0.64, 0.36, 1.0).normalized()
+	var view_direction := Vector3(0.64, 0.33, 1.0).normalized()
 	_camera.position = _camera_target + view_direction * (_base_camera_distance * _zoom_factor)
 	_camera.look_at(_camera_target, Vector3.UP)
+	var half_height := tan(deg_to_rad(_camera.fov) * 0.5) * _base_camera_distance * _zoom_factor
+	var aspect := float(_preview_viewport.size.x) / maxf(1.0, float(_preview_viewport.size.y))
+	_camera.h_offset = half_height * aspect * _stage_inset.x
+	_camera.v_offset = -half_height * _stage_inset.y
 
 
 func _reset_view(mark_as_manual: bool) -> void:
@@ -337,9 +347,19 @@ func _configure_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("050911")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("6f93ab")
-	environment.ambient_light_energy = 0.74
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.ambient_light_color = Color("b7d3e2")
+	environment.ambient_light_energy = 0.9
+	# Metallic paint needs a reflection source even under GL Compatibility.
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("455872")
+	sky_material.sky_horizon_color = Color("7e96b0")
+	sky_material.ground_bottom_color = Color("1c2934")
+	sky_material.ground_horizon_color = Color("425364")
+	sky_material.sun_angle_max = 0.0
+	environment.sky = Sky.new()
+	environment.sky.sky_material = sky_material
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_world_environment.environment = environment
 
 
@@ -359,6 +379,9 @@ func _sync_viewport_size() -> void:
 	var logical := Vector2(maxf(1.0, size.x), maxf(1.0, size.y))
 	var pixel_budget := TOUCH_PIXEL_BUDGET if DisplayServer.is_touchscreen_available() else DESKTOP_PIXEL_BUDGET
 	var requested_pixels := logical.x * logical.y
+	if logical.y > logical.x:
+		pixel_budget = minf(pixel_budget, 1440000.0)
+	_preview_viewport.msaa_3d = Viewport.MSAA_DISABLED if DisplayServer.is_touchscreen_available() else Viewport.MSAA_2X
 	# SubViewportContainer owns the child size while stretch is enabled. Its
 	# integer shrink factor is the supported way to cap pixels without leaving
 	# uncovered bands around the full-screen preview.
@@ -379,11 +402,6 @@ func _current_pinch_distance() -> float:
 	for value: Vector2 in _touch_points.values():
 		positions.append(value)
 	return positions[0].distance_to(positions[1])
-
-
-func _refresh_motion_state() -> void:
-	_motion_state.text = "MOUVEMENT RÉDUIT" if reduced_motion else "ROTATION AUTO"
-	_motion_state.tooltip_text = "Rotation automatique désactivée" if reduced_motion else "Glisser : tourner  •  molette/pincement : zoom  •  double-tap : recentrer"
 
 
 func _coerce_color(value: Variant, fallback: Color) -> Color:

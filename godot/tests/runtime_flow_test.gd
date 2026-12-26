@@ -221,6 +221,10 @@ func _run() -> void:
 	# explicit start penalty.
 	_expect(String(race.call(&"start_phase")) == "briefing", "la course doit ouvrir sur le briefing de grille")
 	_expect(hud.has_method(&"is_briefing_visible") and bool(hud.call(&"is_briefing_visible")), "le HUD doit afficher circuit, règlement et grille")
+	var venue := hud.find_child("VenueArt", true, false) as TextureRect
+	var faces := hud.find_child("GridPortraits", true, false) as HBoxContainer
+	_expect(venue != null and venue.texture != null, "le briefing doit illustrer le monde de départ")
+	_expect(faces != null and faces.get_child_count() == 4, "le briefing doit illustrer le joueur et les trois premiers rivaux")
 	var prestart_camera := race.get("_camera") as Camera3D
 	var prestart_visuals_value: Variant = race.get("_visuals")
 	var prestart_player_visual: Node3D

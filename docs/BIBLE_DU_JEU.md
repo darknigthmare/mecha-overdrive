@@ -1,0 +1,325 @@
+# MECHA OVERDRIVE — Circuit Zero
+
+**Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
+
+Édition Godot 3D · référence de travail 2.8.0 · [Suivi par objectif](PROGRESSION.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+> La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
+
+Cette scène donne l’intention du jeu. Les sections 1 à 8 décrivent les règles jouables et leurs motifs de conception. Les passages **Cible** fixent les qualités à vérifier. Les sections 9 et 10 distinguent les extensions proposées et les conditions de sortie. Une proposition n’entre dans le bilan qu’après ajout d’un critère dans le tableau de progression. Le prototype Web historique et l’édition Godot ont des catalogues et des profils distincts.
+
+## 1. La promesse
+
+Un jeu de course arcade solo en 3D où la manière de se déplacer devient un choix sportif. Pour la première course, le joueur doit pouvoir reconnaître sa machine, voir l’obstacle suivant et comprendre son résultat. Pour la centième, il doit encore hésiter entre deux montages pour un même tracé.
+
+| Principe | Décision en jeu | Critère de conception |
+|---|---|---|
+| Le corps donne le rythme | Freiner avant l’appui du Tripode ou attendre le pivot du Rouleur | Pouvoir distinguer les profils en masquant le nom et le compteur |
+| Chaque pièce a une conséquence | Gagner en pointe contre une marge de refroidissement ou de contact | Montrer la pièce, le gain, le coût et sa légalité avant de payer |
+| Un duel doit être lisible | Garder le bouclier pour le contact ou le déclencher à l’entrée d’une zone dangereuse | L’origine d’une perte de contrôle doit pouvoir être identifiée sans le son |
+| La victoire appartient au championnat | Assurer une deuxième place avec peu de blindage | Rendre le classement et l’enjeu de la manche suivante faciles à retrouver |
+| La diversité est un choix | Maîtriser une catégorie seule, puis l’éprouver contre les autres | Garantir une grille homogène tant qu’aucun Open n’est choisi |
+
+**Public et périmètre.** Partie courte au clavier, à la manette ou au tactile en paysage, puis championnat repris entre les manches. Les autres pilotes sont gérés localement par l’IA. Les classements en ligne, le jeu en réseau et la synchronisation de compte sont hors du périmètre actuel.
+
+## 2. La saison et les visages de la Ligue
+
+Les Portes du Nexus transportent les navettes-paddocks entre trois galaxies en quelques heures. Sur Caldeira IX, le premier circuit libre encercle un réacteur tellurique. La fenêtre de plasma qui rend la piste praticable a donné son rendez-vous annuel à la finale. Le règlement accepte tout pilote organique ou synthétique, embarqué ou lié à distance.
+
+Le Hangar 08 est une ancienne navette transformée en atelier. Sa devise, **« Aucune forme unique »**, résume la dernière licence ouverte de la Ligue. Un pilote indépendant comme Echo peut courir pour son propre compte. Le privilège du Hangar est de défendre une architecture que d’autres ateliers peuvent reprendre et modifier.
+
+Mara Vex a remporté deux Couronnes pour Meridian Apex. Une troisième victoire consécutive accorderait à son consortium l’exclusivité des châssis pendant dix cycles. Le joueur dispose de la dixième licence et d’un budget limité. Il choisit le cadre avec lequel gagner une première Coupe, puis entre dans le Grand Open pour défendre la Charte libre au Conseil des constructeurs.
+
+### Distribution
+
+La Ligue réunit le joueur et neuf rivaux. Une grille comporte huit places. Les sept adversaires inscrits au début d’un championnat conservent leurs identités d’une manche à l’autre. Les dialogues doivent pouvoir s’adapter à l’absence d’un rival particulier.
+
+| Pilote | Origine et écurie | Profil actuel | Écriture proposée pour une rencontre |
+|---|---|---|---|
+| Mara Vex | Vermillon · Meridian Apex | Agressive, défend son titre | Elle vante les réparations rapides qu’apporterait un standard commun. Lui opposer une machine sauvée par une pièce locale. |
+| K-17 Sol | Khepri · Free Relay | Navigateur synthétique, précis | Répondre par un temps de secteur à une question sur la peur du verglas. |
+| Rook Calder | Meridian · Free Relay | Défensif, spécialiste des lourds | Apprendre à laisser le passage à l’extérieur avant de revenir à la corde. |
+| Nyx Amani | Néréide · Umbra Lab | Ingénieure opportuniste | Offrir un relevé de pression contre la promesse de rendre les essais publics. |
+| Tao Mercer | Elysia · Argon Vector | Trajectoire propre | Défendre le droit d’une forêt à interrompre une manche. |
+| Sable-9 | Origine inconnue · Umbra Lab | S’adapte au monde | Détourner la télémétrie de son équipier pour faire croire à un autre style. |
+| Brakk Orlov | Caldeira IX · Meridian Apex | Privilégie le contact | Refuser un accrochage devant les tribunes familiales et demander une revanche. |
+| Iris Quell | Stratos · Argon Vector | Stratège, économise ses systèmes | Commenter le dernier virage de deux points de vue selon la caméra d’arrivée. |
+| Echo Vale | Morrigan · Indépendant | Dérive orbitale | Couper la radio devant les coques des convois disparus, puis rendre l’antenne à l’arrivée. |
+
+### Arc de la saison
+
+1. **La dernière licence.** L’introduction donne le nom de la rivalité et le droit qui se joue sur la piste. Le Codex conserve l’explication longue. Les huit fiches de l’univers sont consultables hors course.
+2. **La preuve.** Les dix Coupes spécialisées sont des voies d’accès parallèles. Une seule victoire de championnat qualifie le pilote. Un podium isolé, un chrono ou une victoire de manche ne suffisent pas.
+3. **La traversée.** Le Grand Open parcourt les huit mondes dans l’ordre du `6. Les annonces mettent en avant le danger local, la classe et l’enjeu du classement.
+4. **La Couronne.** Le total de points décide du titre après Circuit Zero. Si le Hangar 08 l’emporte, il protège la Charte et obtient un siège au Conseil. Si Vex l’emporte, la clause est activée. Si un autre rival gagne, la grille demeure ouverte pour le moment. Une fin de saison doit permettre de rejouer avec le profil acquis.
+
+Sources du canon · [Codex](../godot/scripts/data/lore_database.gd) · [Intro](../godot/scripts/ui/season_intro.gd) · [Annonces et conclusions](../godot/scripts/data/race_broadcast.gd) · [Résultats](../godot/scripts/ui/results_screen.gd)
+
+## 3. Le parcours du joueur
+
+### Entrer dans la compétition
+
+L’accueil sert de point de retour. La préparation distingue l’épreuve, le règlement et le circuit, en conservant la machine choisie au hangar. Un championnat fournit sa propre suite de pistes. Une reprise doit indiquer quelle manche est engagée. Remplacer la Coupe active demande une confirmation. Les options, la carrière et le Codex se lisent séparément de la grille de départ.
+
+| Épreuve | Partants et règle de victoire | Pourquoi la choisir |
+|---|---|---|
+| Course rapide | Huit. Arriver premier au terme des tours prévus. | Essayer un montage ou demander une grille Open. |
+| Contre-la-montre | Une seule machine. Réduire le temps total. | Mesurer son propre progrès. La difficulté IA est neutralisée. |
+| Élimination | Huit. La dernière machine active est menacée à 42 s, puis toutes les 32 s. L’arrivée peut écourter la séquence. | Remonter vite sans sacrifier son blindage. |
+| Grand Prix | Huit. Cumuler les points de quatre manches dédiées ou des huit manches du Grand Open. | Vivre la saison et décrocher la Couronne. |
+
+Le format ordinaire comprend trois tours. La simulation possède des paramètres utiles aux essais plus courts. Ils ne constituent pas une promesse de réglages disponibles dans les menus.
+
+### Du briefing au podium
+
+| Moment | Contrat actuel | Information prioritaire |
+|---|---|---|
+| Grille · 2,45 s | Présentation extérieure de la piste et de la configuration | Nom du tracé, règlement, correction éventuelle d’homologation |
+| Décompte · 3 s | Caméra extérieure y compris en pause avant le départ. Un faux départ coûte 0,85 s | Chiffres et signal de départ |
+| Course | Calcul à 120 pas par seconde, affichage indépendant. Limite de session par défaut de quinze minutes | Tracé, position, tour, état thermique, réserve d’énergie et blindage |
+| Derniers mètres | Enregistrement du temps ou du motif d’abandon | Verdict sportif |
+| Arrivée · 1,65 s puis résultats | Présentation d’arrivée, podium et bilan selon le mode | Gain, record, points et poursuite de la Coupe |
+
+**Cible de prise en main.** Sur profil vierge, demander à cinq personnes de lancer un Bipède, changer une pièce, trouver son prix et reprendre une Coupe. Observer les détours et les validations accidentelles sans donner d’explications. Le premier lancement direct doit rester possible sans acheter de pièce ni lire le Codex.
+
+## 4. Piloter et se défendre
+
+La direction agit sur la position latérale le long d’une courbe. L’accélération, le freinage, le grip, le montage et les contacts changent la vitesse avec laquelle la machine peut rejoindre la ligne souhaitée. La masse et les appuis donnent une identité au cadre malgré les variantes mécaniques.
+
+| Catégorie · châssis | Vue interne | Geste à apprendre | Faiblesse exploitable |
+|---|---|---|---|
+| Pod vectoriel · Aether Lance P2 | Cockpit | Aligner les deux nacelles avant d’ouvrir les gaz | Le braquage diminue à haute vitesse et le blindage est léger |
+| Cycle · Valkyr C1 | Cockpit | Pencher tôt, relâcher la dérive au moment de sortir avec la gyro-roue | Faible masse lors d’un coude à coude |
+| Rouleur · Orb S7 | Sensorium | Pivoter court puis accompagner le rebond de la coque | L’inertie peut prolonger une correction |
+| Bipède lourd · Raptor R2 | Cockpit | Prendre appui avant l’entrée et utiliser le freinage puissant | Changement de voie lent |
+| Tripode · Triarch T3 | Cockpit | Conserver le cap à travers le contact, transférer l’appui une fois | Les inversions rapides de direction coûtent du temps |
+| Quadrupède · Fenrir Q4 | Cockpit | Réaccélérer après le freinage ou un choc pendant la fenêtre de reprise de 0,85 s | Un contact prolongé entame vite sa réserve |
+| Hexapode · Mantis H6 | Sensorium | Resserrer la courbe à faible vitesse et tolérer un passage sur l’accotement | Pointe inférieure aux grands glisseurs |
+| Octopode · Arachne O8 | Cockpit | Conserver son élan au milieu d’un groupe et maîtriser l’encombrement | Relance et rotation lentes |
+| Hover · Wraith V0 | Cockpit | Prévoir une longue glisse et ménager le champ porteur | La montée en chaleur pénalise les boosts successifs |
+| Land Speeder · Skimmer LS9 | Sensorium | Garder de la vitesse dans une grande courbe, freiner avant la cassure | Une entrée tardive élargit la sortie |
+
+### Énergie et intégrité
+
+Le boost puise dans l’énergie et génère de la chaleur. Il demande plus de 1,5 % de réserve et moins de 96 % de chaleur. À partir de 98,5 % de chaleur, la limite de vitesse est pénalisée. Relâcher les gaz accélère le refroidissement. Dériver en braquant et franchir une plaque d’énergie offrent deux autres façons de gérer le réacteur. Un blindage vide entraîne l’abandon. Un retour en piste est possible en bordure ou après blocage, avec délai de réutilisation.
+
+### Huit systèmes de course
+
+Un seul objet est conservé à la fois. Les portées sont longitudinales sur le tracé. Les dégâts indiqués sont bruts, avant les effets défensifs. La tactique doit être compréhensible à partir du pictogramme, du nom et de la position des adversaires.
+
+| Objet | Effet | Bonne décision |
+|---|---|---|
+| Décharge ion | Premier rival devant à portée de 72 m, 20 dégâts | Se rapprocher avant d’utiliser la charge |
+| Railburst | Premier rival devant à portée de 108 m, 25 dégâts | Interrompre une échappée |
+| Impulsion EMP | Rivaux à moins de 24 m, 10 dégâts et perturbation de 1,8 s | Déclencher à l’entrée d’un virage technique |
+| Onde cinétique | Rivaux à moins de 24 m, 16 dégâts et impulsion latérale | Se dégager d’un groupe |
+| Charge gravitique | Premier poursuivant dans les 18 m, 18 dégâts. Les patins magnétiques et les nacelles Aether l’évitent | Identifier le montage qui revient derrière soi |
+| Bouclier phase | Quatre secondes. Les dégâts d’impact et l’impulsion passent à 15 % de leur valeur | Anticiper le contact |
+| Cellule Overdrive | Remplit l’énergie et retire 38 points de chaleur | Déclencher après une première poussée |
+| Drone réparateur | Restaure jusqu’à 34 % du blindage maximal | Préserver un classement sans gaspiller le soin |
+
+Les profils IA modulent agressivité, précision, risque de surchauffe et réactions face aux objets. Trois difficultés changent la pression de course. Un ajustement de rythme borné à ±3,5 % décroît au fil de l’épreuve. **Cible** — vérifier avec les mêmes graines que les difficultés changent les temps et le comportement, que l’IA laisse de la place aux machines larges et que les écarts gagnés restent perceptibles au dernier tour.
+
+Sources sportives · [Déroulement](../godot/scripts/race/race_controller.gd) · [Simulation](../godot/scripts/race/racer_state.gd) · [Collisions](../godot/scripts/race/race_collision_system.gd) · [Classes et concurrents](../godot/scripts/data/game_database.gd)
+
+## 5. Le Hangar 08
+
+### Du cadre au règlement
+
+Le cadre détermine la catégorie sportive. Les jambes, les roues et les autres technologies déterminent le comportement du montage. Un Raptor sur chenilles reste un Bipède lourd dans sa Coupe. Un Pod équipé de jambes reste un Pod. Certaines clés de sauvegarde sont héritées des prototypes, comme `tracked` pour le Pod, `monowheel` pour le Cycle et `centurion` pour le Land Speeder.
+
+Les cinq divisions ne servent qu’aux affinités d’atelier et aux migrations. Commandement réunit Bipède et Land Speeder, Stabilisés réunit Tripode et Quadrupède, Essaim réunit Hexapode et Octopode, Sol réunit Pod et Cycle, Expérimental réunit Hover et Rouleur.
+
+| Classe | Limite des améliorations | Niveau maximal des pièces | Enveloppe |
+|---|---|---|---|
+| Série | 0 | Montage et modules d’usine | 0 unité à répartir |
+| Préparé | 2 | 1 | 6 unités, classe des dix Coupes |
+| Prototype | 4 | 2 | 9 unités, classe du Grand Open |
+
+Le montage d’usine est toujours homologué, y compris les nacelles d’origine du Pod en Préparé. Le règlement réserve d’abord la puissance de locomotion puis traite Noyau, Mobilité et Utilitaire. Une option incompatible, trop avancée ou trop gourmande cède sa place à la pièce standard pour la course. Le garage doit conserver l’achat. Exemple en Préparé, si la locomotion consomme deux unités et les deux premiers modules deux chacun, il reste zéro pour l’Utilitaire.
+
+### Cinquante configurations par cadre
+
+| Technologie | Intention d’usage | Contrepartie à comparer |
+|---|---|---|
+| Jambes mécha articulées | Direction et relance | Dissipation |
+| Roues vectorielles | Vitesse sur sol propre | Traînée hors piste |
+| Chenilles segmentées | Stabilité et contact | Changement de ligne |
+| Appuis distribués | Accotements et virages | Pointe et puissance mobilisée |
+| Roulage sphérique | Pivot serré | Blindage |
+| Cycle gyroscopique | Récupération en dérive | Résistance aux chocs |
+| Hover magnétique | Survol des irrégularités | Refroidissement |
+| Pods vectoriels Aether | Poussée sans contact | Budget et encombrement |
+| Glisseur de surface | Grandes courbes | Réaction sur l’accotement |
+| Turbines carénées | Poussée continue | Réserve de puissance |
+
+Chaque technologie existe en **Compact**, **Équilibré**, **Voie large**, **Endurance** et **Pointe**. Les facteurs de largeur vont de 0,78 à 1,28 avant application des limites d’empreinte. Chaque variante combine technologie, géométrie, coût et statistiques. Le catalogue contient 500 combinaisons construites à partir de pièces communes. Ce total ne mesure ni le nombre de sculptures individuelles ni celui des véhicules simultanément en course.
+
+### Les dix-huit modules
+
+| Emplacement | Trois options initiales | Trois spécialisations à acquérir |
+|---|---|---|
+| Noyau | Noyau Synchrone, Cœur Overdrive, Cœur Bastion | Relais Tactique, Condensateur Ruche, Réseau de Phase |
+| Mobilité | Servos Vectoriels, Articulations Sprint, Appuis Adaptatifs | Rail Gyrovectoriel, Train Multi-appuis, Patins de Phase |
+| Utilitaire | Boucle Cryo, Plaques Aegis, Scanner Apex | Liaison Stratège, Éperon Inertiel, Dissipateur de Phase |
+
+**Lecture du garage.** Le premier niveau laisse le mécha en pied avec son identité et le solde. Un tiroir donne accès aux pièces d’une famille. Le détail explique la provenance, le coût et les écarts de statistiques. La prévisualisation modifie la vraie machine de course. Un brouillon doit pouvoir être annulé. En cas d’échec de sauvegarde, le profil précédent redevient la référence avant toute notification.
+
+**Deux essais à comparer.** À Fonderie Néon, essayer d’abord le Raptor d’usine, puis les chenilles et un Cœur Bastion. Comparer les contacts traversés et le temps de relance. À Couronne Tempête, comparer le Cycle gyroscopique et les roues en gardant les mêmes modules. Relever le pic de chaleur après deux dérives. Ces protocoles visent à vérifier que les différences perçues correspondent aux statistiques.
+
+Sources atelier · [Catalogue](../godot/scripts/data/locomotion_catalog.gd) · [Garage](../godot/scripts/ui/garage.gd) · [Aperçu](../godot/scripts/ui/garage_preview.gd) · [Assemblage des modèles](../godot/scripts/mecha/mecha_factory.gd)
+
+## 6. Les huit mondes
+
+Les longueurs indiquent l’axe d’un tour, mesuré sur la courbe Godot puis arrondi au mètre. Les largeurs sont celles du ruban de course. Les huit tours unitaires représentent environ **7,52 km**, donc **22,56 km** sur un Grand Open à trois tours par manche. Les décors racontent la fonction du lieu. Dans la dernière colonne, la première silhouette sert de repère artistique à préserver ou à renforcer.
+
+| Manche | Monde · piste | Tour · largeur · grip | Risques | Repère et geste du pilote |
+|---|---|---|---|---|
+| 1 | Meridian · Fonderie Néon | 740 m · 36 m · 1,00 | Évents, débris | Docks-portes. Lever les gaz avant l’évent pour garder du boost en sortie. |
+| 2 | Vermillon · Faille Écarlate | 1 011 m · 42 m · 0,91 | Sable, débris | Faille des anciennes ligues clandestines. Conserver la ligne rapide sans couper l’accotement. |
+| 3 | Khepri · Arc Polaire | 865 m · 35 m · 0,82 | Glace, débris | Première Porte stable. Préparer l’épingle avant le verglas. |
+| 4 | Morrigan · Cimetière Orbital | 988 m · 36 m · 0,88 | Gravité, débris | Convois à la dérive. Revenir au centre avant la perturbation. |
+| 5 | Elysia · Canopée d’Azura | 920 m · 36 m · 0,86 | Boue, spores | Racines bioluminescentes. Profiter d’un intervalle libre sans perdre l’appui. |
+| 6 | Stratos · Couronne Tempête | 982 m · 38 m · 0,90 | Pluie, vent latéral | Tours de diffusion. Conserver une voie de correction sous la rafale. |
+| 7 | Néréide · Tranchée Hadale | 945 m · 36 m · 0,84 | Courants, pression | Sas de plongée. Protéger le blindage avant le passage sous pression. |
+| 8 | Caldeira IX · Circuit Zero | 1 068 m · 40 m · 0,92 | Lave, éruption | Réacteur tellurique. Entrer dans la fenêtre de plasma avec une réserve thermique. |
+
+**Contrat de piste.** Trois secteurs dangereux répartis sur douze secteurs de simulation, trois voies de lecture et deux types de risques par circuit. Les emplacements sont déterministes. Les variations d’adhérence et de poussée sont jouées sur un ruban continu. Une mention de raccourci dans le décor n’implique pas l’existence d’une deuxième route praticable.
+
+Une nouvelle piste doit accueillir trois machines de 9,5 m de front, ménager un dégagement latéral, placer quatre rangées de deux au départ et respecter un minimum de 35 m de chaussée. Le contrôle automatique des empreintes doit être complété par des dépassements en virage, en TPS et en FPS, avec les montages les plus larges. Un décor peut surplomber le circuit si le point de corde et le signal de danger restent visibles.
+
+Sources piste · [Construction](../godot/scripts/world/track_factory.gd) · [Largeurs et volumes](../godot/scripts/world/track_safety.gd) · [Dangers](../godot/scripts/world/track_hazard_system.gd) · [Mesures](../godot/tests/career_integrity_test.gd)
+
+## 7. Progression sportive et crédits
+
+### Les calendriers
+
+Les nombres ci-dessous renvoient à la colonne « Manche » des mondes. Une Coupe ne change jamais de catégorie entre deux courses. Seul le Grand Open mélange les catégories parmi les championnats. L’option Open permet aussi de les mélanger en épreuve libre avec adversaires.
+
+| Coupe | Manche 1 | Manche 2 | Manche 3 | Manche 4 |
+|---|---|---|---|---|
+| Bipède | 1 | 6 | 3 | 4 |
+| Tripode | 2 | 5 | 1 | 7 |
+| Quadrupède | 1 | 5 | 2 | 6 |
+| Hexapode | 5 | 3 | 7 | 4 |
+| Octopode | 7 | 1 | 3 | 4 |
+| Pod | 2 | 1 | 6 | 7 |
+| Cycle | 6 | 2 | 1 | 4 |
+| Hover | 4 | 6 | 7 | 3 |
+| Rouleur | 3 | 5 | 4 | 6 |
+| Land Speeder | 2 | 6 | 4 | 7 |
+
+Un premier titre au Grand Open demande au minimum douze manches de championnat, soit trente-six tours au format standard. Disputer une fois les onze calendriers représente quarante-huit manches et cent quarante-quatre tours. Les dix Coupes partagent sept tracés et la finale introduit le huitième. Cette durée s’exprime en manches, en attendant des mesures de temps de jeu.
+
+### Classement et récompenses
+
+| Rang homologué | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Points en championnat | 15 | 12 | 10 | 8 | 6 | 5 | 4 | 3 |
+| Crédits de base | 950 | 720 | 560 | 430 | 340 | 270 | 210 | 160 |
+
+- Une arrivée de Grand Prix ajoute 180 CR au barème avant le multiplicateur de difficulté. Recrue applique ×0,8, Pilote ×1 et As ×1,3. L’abandon ou l’élimination ne rapporte aucun point ni crédit.
+- Un résultat de deuxième, premier, troisième et premier en Coupe vaut **52 points** sur 60 et **3 900 CR** en Pilote. Il faut encore battre le total des sept rivaux. Un Grand Open parfait vaut 120 points.
+- L’ordre des concurrents encore actifs peut être figé au verdict du joueur. À égalité de points, le tri actuel départage les identifiants. **Cible** — préférer le nombre de victoires, puis les deuxièmes places et enfin le résultat de la finale. Le règlement doit annoncer ce choix avant la première manche.
+- Le chrono rapporte 700 CR, plus 250 si le temps total respecte la référence par tour multipliée par les tours. Il compte comme course et peut donner un record. Il ne crée ni victoire ni podium et la difficulté IA ne change plus le paiement. Les statistiques agrégées historiques sont conservées.
+- Les records actuels séparent pistes et modes. Une comparaison compétitive exigera également la classe, le nombre de tours, le châssis, les aides et la version de physique.
+
+### Ce que finance une saison
+
+Le profil commence avec 1 800 CR, les dix cadres, leurs montages d’origine, les neuf modules de départ et huit couleurs. Les améliorations sont propres au châssis. Le premier niveau de moteur coûte 650 CR, les servomoteurs 600 CR, le refroidissement 700 CR et le blindage 600 CR. Un achat moteur et direction laisse 550 CR. Une première arrivée classée fournit de quoi financer le premier refroidissement en Pilote, même à la huitième place.
+
+Les quatre séries complètes de niveaux coûtent **27 150 CR** par cadre hors modules et locomotion. Les niveaux supérieurs à deux sont plafonnés en Préparé. **Cible** — chronométrer l’accès à une première configuration personnelle et au Grand Open, puis comparer les crédits par minute du chrono, des Coupes et de l’élimination. Les références actuelles du chrono, de 77 à 91 s par tour, restent à étalonner sur les distances réellement courues.
+
+### Continuité du profil
+
+Profil local version 6, championnat de schéma 4. Le fichier principal, le temporaire et la copie de secours vivent dans `user://`. Le profil garde notamment achats, réglages, statistiques, records et Coupe active. La reprise porte sur la dernière manche validée et le prochain départ. Les paramètres évoluent avec l’homologation, les migrations doivent conserver la qualification acquise et la finale prévue. Aucun compte n’est requis.
+
+Sources carrière · [Session](../godot/scripts/systems/game_session.gd) · [Sauvegarde et migrations](../godot/scripts/systems/save_system.gd) · [Scénarios d’intégrité](../godot/tests/career_integrity_test.gd)
+
+## 8. Image, son et confort
+
+### Identité visuelle
+
+Le paddock est un lieu de travail. Réserver les grandes plaques aux couleurs d’écurie, les petits contrastes aux joints, et la lumière aux pièces actives. De loin, distinguer la posture et les points d’appui. À mi-distance, reconnaître la configuration. En inspection, rendre lisibles le mécanisme de verrouillage, le sens de rotation et les surfaces exposées à la chaleur.
+
+La mise en scène mobilise deux mécaniciens humanoïdes, un robot-outilleur et un drone de diagnostic. Leur tâche doit être compréhensible même avec les animations secondaires désactivées. À proximité d’un mécha doté de longues nacelles, vérifier que les agents restent hors des turbines et des bras mobiles.
+
+| Ressource 2.8 | Usage | Vérification visuelle |
+|---|---|---|
+| `paddock.png` | Illustration d’accueil | Préserver le sujet à droite ou à gauche suivant le recadrage et garder le texte de menu indépendant |
+| `walkers.png`, `gliders.png` | Dix silhouettes des catégories | Chaque cellule doit montrer un seul cadre, avec des marges propres |
+| `worlds_inner.png`, `worlds_outer.png` | Huit paysages | Le repère dominant doit rappeler la piste effectivement choisie |
+| `rivals.png` | Neuf portraits | Vérifier l’association exacte de l’indicatif et du visage |
+| `powerups.png` | Huit pictogrammes d’objets | Vérifier les silhouettes à la taille du HUD, sur fond clair et sombre |
+| `shell.png`, `servo.png`, `thermal.png`, `optics.png` | Coques, vérins, zones chaudes, optiques | Contrôler raccords, échelle sur le mécha, scintillement à distance et coût GPU |
+
+Les neuf portraits, huit paysages, dix silhouettes et huit objets fournissent **35 découpes** prises dans **six planches**. Avec le visuel d’accueil et les quatre matériaux, onze fichiers s’ajoutent aux vingt et un précédents. Les 32 PNG et les 35 découpes ne s’additionnent pas. Les surfaces sont réutilisables. Elles ne constituent pas une série complète de cartes de normales, rugosité et métal par pièce.
+
+[Manifeste, dimensions et provenance](../godot/assets/textures/openai/manifest.json) · [Découpes par identifiant](../godot/scripts/ui/league_art.gd) · [Matériaux](../godot/scripts/visual/material_library.gd) · [Profils des volumes](../godot/scripts/visual/aero_mesh.gd) · [Équipe](../godot/scripts/visual/garage_pit_crew.gd)
+
+### Caméras et commandes
+
+La TPS garde la silhouette et la trajectoire dans le champ. La vue interne suit l’ancre du cadre. Sept habitacles 3D et trois liaisons par sensorium permettent de distinguer immédiatement présence à bord et télépilotage. L’horizon, le réticule et les diagnostics du sensorium doivent conserver un centre dégagé. Le basculement se fait en course avec V, Tab ou Y à la manette. Le réglage est conservé. Changer de locomotion n’altère pas la présence d’un habitacle.
+
+Les contrôles tactiles doivent accepter simultanément direction, accélération et objet, puis relâcher les actions à la perte de contact. Vérifier les paysages étroits, les encoches, une rotation, une interruption de l’application et le retour. Contraste, grands textes et réduction des animations doivent pouvoir se combiner sans cacher le bouton de reprise.
+
+### Bande-son
+
+Le moteur audio local synthétise notamment propulsion, accélération et signaux de course. Sur le Web, vérifier l’activation lors d’une interaction du joueur, puis la pause et la reprise. **Cible** — hiérarchiser l’alerte de danger et le décompte au-dessus des impacts, puis des moteurs et de la musique. Différencier les dix cadres avec un rythme de pas, de roue ou de poussée que l’on reconnaît les yeux fermés. Doubler les indices essentiels par des formes ou des textes. Prévoir des ambiances propres aux huit mondes et une musique originale évolutive, avec mixage testé en haut-parleur de téléphone et au casque.
+
+[Vue embarquée](../godot/scripts/ui/first_person_overlay.gd) · [Cockpits](../godot/scripts/visual/cockpit_visuals.gd) · [Tactile](../godot/scripts/input/mobile_touch_controls.gd) · [Son](../godot/scripts/audio/audio_director.gd)
+
+## 9. Extensions proposées pour la prochaine saison
+
+Ces idées prolongent les choix existants. Elles restent à prototyper et ne figurent pas dans le catalogue jouable.
+
+### Premier prototype — Le tour de K-17
+
+Une invitation de Free Relay apparaît après le premier chrono valide à l’Arc Polaire. K-17 envoie un enregistrement de sa trajectoire et explique où anticiper le verglas. Le joueur choisit entre le fantôme de démonstration et son meilleur essai local. Trois temps intermédiaires indiquent l’endroit où le tour s’est joué.
+
+- Conserver les échantillons de progression, écart latéral et orientation, plus la version de physique, le circuit, le nombre de tours, le cadre, la classe et les aides. Le fantôme ne peut toucher ni objet ni rival.
+- Classer séparément les anciens chronos sans ces informations. En cas d’enregistrement tronqué ou de version incompatible, proposer un départ normal et conserver le record historique.
+- Comparer une séquence de référence à 30, 60 et 120 images/s. Le dernier écart doit correspondre à la différence des temps à un pas de simulation près.
+- Premier déblocage proposé, une livrée translucide « Givre de Khepri ». Réussir de nouveau améliore le temps et ne débite rien.
+
+### Deuxième prototype — Le carnet du Hangar 08
+
+Trois contrats courts par Coupe offriraient une raison de changer de pièces. Une mission peut être épinglée avant le départ et montre sa condition au briefing. Le carnet garde la meilleure tentative par contrat. Une défaite conserve le championnat et permet une revanche en course libre.
+
+| Rencontre proposée | Condition à essayer | Souvenir de paddock |
+|---|---|---|
+| Rook à Meridian | Terminer sans toucher les barrières avec un cadre lourd | Plaque de dock numérotée |
+| Vex à Vermillon | Reprendre une place au dernier secteur sans contact | Calque des trajectoires rivales |
+| K-17 à Khepri | Améliorer deux secteurs dans un même essai | Livrée Givre |
+| Echo à Morrigan | Enchaîner deux dérives entre les balises du mémorial | Marquage de convoi |
+| Tao à Elysia | Passer les trois zones dangereuses sans surchauffer | Motif végétal réactif |
+| Iris à Stratos | Conserver une cellule jusqu’au dernier virage puis l’utiliser | Rediffusion du dépassement |
+| Nyx à Néréide | Sortir du sas avec plus de la moitié du blindage | Verrière abyssale ou filtre de sensorium |
+| Brakk sur Circuit Zero | Remporter une manche sans objet offensif | Plaque de carénage en céramique |
+| Sable-9 sur deux mondes | Battre deux fois sa référence avec deux technologies distinctes | Palette irisée de l’Umbra Lab |
+
+Les bonus sont esthétiques ou pédagogiques. Si le pilote requis est absent du plateau, la mission utilise une référence locale explicitement identifiée. Une revanche préparée doit conserver le règlement de la Coupe et rester séparée de son classement.
+
+### Troisième prototype — Deux pistes avec un choix de trajectoire
+
+**Meridian, La Cale renversée.** Une course de nuit sous une navette en réparation. Après un premier freinage, choisir une voie intérieure étroite qui coupe l’alimentation du boost ou une voie extérieure longue dotée d’une plaque de recharge. Les deux itinéraires rejoignent la ligne principale avant une épingle visible depuis les deux entrées. Les mécaniciens du Hangar réutilisent les portiques comme repères.
+
+**Néréide, Le Puits de verre.** Une spirale autour d’un ascenseur océanique. Trois balises lumineuses annoncent la prochaine impulsion de pression. Le joueur peut la traverser protégé ou lever le pied pour la laisser passer. Le dernier tunnel se vide et révèle la ville sous-marine, assez loin pour conserver la lecture de la courbe.
+
+**Condition technique préalable.** La simulation suit aujourd’hui un axe par circuit. Prototyper les bifurcations sur un seul secteur avec distances de progression communes, chronométrage sans double passage, trajectoires IA et caméra de réunion. Accepter le tracé seulement après essai des dix cadres, dont les plus larges, sur les deux lignes, sans avantage systématique d’une seule voie.
+
+### Prolonger la carrière
+
+Proposer des Coupes personnalisées à partir des pistes validées, avec ordre choisi, catégorie dédiée par défaut et Open explicite. Sauvegarder ces calendriers à part pour éviter qu’un parcours d’une manche ne débloque la Couronne. Un musée du Hangar pourrait ensuite exposer les montages champions et permettre de les réessayer avec leur règlement d’époque.
+
+## 10. Quand envisager la sortie commerciale
+
+Les objectifs ci-dessous sont des critères de décision proposés. Les mesures encore manquantes restent visibles dans le [tableau de progression](PROGRESSION.md).
+
+1. **Intégrité.** Sur un profil isolé, terminer une Coupe, fermer le jeu après chaque manche, recharger puis finir le Grand Open. Simuler disque indisponible, profil tronqué et copie de secours. Contrôler le reçu, les points et le solde après chaque reprise.
+2. **Équité.** Mesurer au moins dix graines par combinaison piste et catégorie en conditions comparables. Comparer médianes de temps, abandons, contacts, fréquence d’utilisation des objets et gains par minute. Classer à part l’Open et le chrono.
+3. **Lisibilité.** Rejouer le départ, les zones dangereuses des huit pistes et les fins de course en TPS et FPS. Contrôler l’interface standard puis grands caractères, contraste et mouvement réduit combinés. Tester clavier, manette et multitouch.
+4. **Fluidité.** Publier les appareils, versions, résolution et réglages avec les résultats. Sur une course complète à huit, viser au moins 95 % des images sous 16,7 ms sur PC cible et sous 33,3 ms sur mobile cible. Mesurer aussi mémoire, premier chargement, retour au hangar et échauffement après trois manches.
+5. **Distribution.** Rejouer le parcours sur l’export livré et son URL publique, stockage persistant inclus. Contrôler les crédits, l’origine des ressources, les langues annoncées, les écrans de support et la procédure de retour à la version précédente.
+
+Un pourcentage de fonctionnalités réalisées ne remplace aucun de ces essais. Un effacement de profil, un blocage de progression, un achat en double ou une commande de course inutilisable empêche la validation de la cible concernée.
