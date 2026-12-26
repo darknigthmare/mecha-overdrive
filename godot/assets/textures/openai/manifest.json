@@ -2,7 +2,7 @@
   "schema_version": 2,
   "project": "MECHA OVERDRIVE",
   "baseline_generated_at": "2026-08-25",
-  "release": "2.13.0",
+  "release": "2.14.0",
   "generator": "OpenAI built-in image generation",
   "mode": "new raster asset generation",
   "license_note": "Original project assets generated for MECHA OVERDRIVE; no franchise logos, text, trademarks, or copied key art.",
@@ -528,6 +528,34 @@
         "safety barriers and turn arrows"
       ],
       "prompt": "Use case: game asset. Ultra-wide premium sci-fi motorsport INDUSTRIAL RACE BARRIER panel, physically based, seamless tileable TEXTURE. One horizontal mural filling a landscape 3:1 aspect ratio rectilinear orthographic front view from edge to edge, NO perspective. Entire canvas is the surface of an intricately engineered racing barrier and its luminous LED signage. Anthracite machined and perforated titanium horizontally oriented motorsport safety crash barriers with stacked rails along the top and bottom, flush fasteners, short reinforcement stiffeners, inset charcoal honeycomb rubber padding. Central wide horizontal band fills half of the total height with one bold, legible succession of repeated RIGHT POINTING WHITE CHEVRONS >>>>>> at a constant interval against a deep blue-black LED matrix, micro dot matrix surface, very high contrast and sleek. Small amber position lamps on metallic corners. Even neutral diffuse light flat albedo, no lettering, no typography or numbers, no logos, no ground, no vehicles or sky, no objects, no white border, no scene, the physical barrier panel covers 100% of the whole canvas."
+    },
+    {
+      "file": "strata.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "23bde50dfd00a6490554e975d95ce6ca01c2fde8980f7d1d9863268909b4d402",
+      "generation_id": "exec-36a61ca3-73ce-46c7-bcb8-78980af4b90c",
+      "tileable": false,
+      "usage": [
+        "World-aligned sandstone, ice, basalt and moss strata on circuit rock formations"
+      ],
+      "prompt": "Use case: game asset. Create a perfectly SQUARE four-material environment texture atlas for a premium science fiction racing videogame. Orthographic material scans, square-on, 2 by 2 EXACTLY EQUAL adjoining quadrants in one image NO borders or padding, no typography or watermark. Each quadrant is a seamless albedo surface filling exactly a quarter of the square, lit under uniform neutral overcast light, no cast shadows, micro occlusion only, natural photorealistic physically based material detail. TOP LEFT warm weathered burnt orange red sandstone cliff, strong horizontal sedimentary strata, thin sandy striations and cracks. TOP RIGHT cold vivid blue ice face with cloudy white veins of powder frost and dark glacial fissures, faceted diffusion. BOTTOM LEFT damp nearly black volcanic basalt, small sharp obsidian crevices containing a few threads of glowing orange lava. BOTTOM RIGHT dark grey slate cliff richly mottled with fresh emerald moss and tiny rainforest lichens on ledges. Face-on flat scan throughout. Do NOT draw whole mountains, perspective, environment, light sources, skies, vehicles, lettering, mockup, frame, white or black dividing lines. Dense even fine detail from edge to edge, realistic."
+    },
+    {
+      "file": "stratos.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "5d4b66e626aee74eddd3281ce890ade3e3f5dad628400aa20528148faa2c1241",
+      "generation_id": "exec-b0b044cb-fb9a-4de8-ae5d-8ab130cf70b0",
+      "tileable": false,
+      "usage": [
+        "Illuminated arcology facades in Couronne Tempête"
+      ],
+      "prompt": "Use case: a production-ready square seamless high-detail sci-fi skyscraper facade ALBEDO TEXTURE for an original futuristic motorsport game. Perfectly orthographic straight-on exterior wall elevation of an enormous futuristic tower in stormy dusk at night. The building continues endlessly beyond all 4 edges, only the texture atlas of the flat facade. Consistent scale fine plausible intricate detail over the entire square; dark navy and blue-grey metal, titanium frame, repeating deep black glass windows in regimented horizontal ribbons divided by thin vertical mullions, 22 levels high and 18 window bays wide. About 1/4 of the windows randomly lit soft warm white/apricot, others dim cool cyan or black. Dark slit vents, inset wiring greebles, industrial service panels, steel structural trusses, a few subtle amber emergency pin lights, restrained turquoise edge light. Clean photographic architectural game quality, realistic roughness, fine machined seams and scratches, very high contrast and clear scale. No visible perspective, identical illumination and scale throughout, no street, sky or rooftop visible. NO pedestrians, no camera angles, zero typography, no numbers, no text, no billboards or signage, no watermarks, no logos or frames. Exactly one continuous facade wall covering the whole SQUARE image."
     }
   ]
 }

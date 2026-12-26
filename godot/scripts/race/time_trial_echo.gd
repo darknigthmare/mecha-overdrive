@@ -30,6 +30,8 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 	# do not change physics. Reduced motion is the selectable driving aid.
 	var settings: Dictionary = profile.get("settings", {})
 	var rules := String(config.get("ruleset_id", "division_locked"))
+	if config.get("mode") in ["quick", "elimination", "grand_prix"] and not config.has("k17_id"):
+		rules += "+front1"
 	if config.get("drive_damage", false) and config.get("mode") in ["quick", "elimination"]:
 		rules += "+drive1"
 	return "%s/%s/%s/%s/%s/%d/%s/%s" % [

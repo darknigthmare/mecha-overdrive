@@ -1,21 +1,22 @@
-# Reprise de MECHA OVERDRIVE 2.13.0
+# Reprise de MECHA OVERDRIVE 2.14.0 · Fronts stellaires
 
-## État de la branche Godot 3D
+## État vérifié
 
-Les quatre chantiers de la 2.12.0 sont intégrés. [Revue et captures](docs/audits/2.13.0.md) · [Validation](docs/QA_REPORT.md) · [Bible](docs/BIBLE_DU_JEU.md) · [Suivi](docs/progression.html). Le tableau compte 39 acquis, 11 partiels et 4 ouverts. Le [manifeste](godot3d/build.json) identifie l’export par `bbde984b`. Avant tout test public, comparer avec [la version servie](https://mecha-overdrive.vercel.app/godot3d/build.json). Une limitation de déploiement a déjà retardé une mise en ligne.
+[Revue illustrée](docs/audits/2.14.0.md) · [100 grilles](docs/audits/2.14.0-grilles.md) · [QA](docs/QA_REPORT.md) · [Bible](docs/BIBLE_DU_JEU.md) · [Suivi](docs/progression.html). 40 critères acquis, 10 partiels et 4 ouverts. Comparer [le manifeste public](https://mecha-overdrive.vercel.app/godot3d/build.json) à [l’export local](godot3d/build.json) avant tout essai en ligne. L’empreinte de cette version commence par `8068c8e8`. Une limitation Vercel a déjà retardé une publication.
 
-| Travail intégré | Sources principales | Vérification à conserver |
+Les 32 suites du [workflow](.github/workflows/quality.yml) et les contrôles Web ont réussi localement. Les captures sont dans [le dossier d’audit](docs/audits/assets/2.14.0-after). Les scripts suivants sont relatifs à [godot/scripts](godot/scripts).
+
+| Fonction | Fichiers à ouvrir | Contrat à préserver |
 |---|---|---|
-| Départ Web et mobile, ombres de contact ou dynamiques | `app.gd`, `race/race_controller.gd`, `world/track_factory.gd`, `visual/circuit_surface.gdshader`, `visual/material_library.gd` | `staged_start_test.gd`, 16 étapes en grille complète, 9 en solo. Pendant le chargement, compteur bloqué et commandes coupées. |
-| Dépassement et entrée aux ateliers | `race/racer_state.gd`, `race/race_collision_system.gd` | [Protocole des 80 grilles](docs/audits/2.13.0-grilles.md). 1 456 impacts et 640 arrivées en un tour. |
-| Contrats et teinte Givre | `race/k17_contract.gd`, `systems/game_session.gd`, `systems/save_system.gd`, `ui/main_menu.gd`, `ui/race_hud.gd`, `ui/results_screen.gd`, `ui/garage.gd` | `k17_contract_test.gd`. Conserver l’ordre thaw, relay, beacon, la prime unique de 2 700 CR au total et le réessai si l’écriture échoue. |
-| Réparation indépendante en 0,96 s | `mecha/impact_rig.gd`, `mecha/impact_skin.gdshader`, `mecha/pod_dynamics.gd`, `ui/garage_bench.gd` | `impact_rig_test.gd` et `impact_rig_capture.gd`. Vérifier les deux flancs et le mode mouvements réduits. Garder les records avec avaries séparés par `+drive1`. |
-
-Les sources sont dans [godot/scripts](godot/scripts) et les contrôles dans [godot/tests](godot/tests). La série est accessible dans Jouer → Contrats de K-17. La troisième prime débloque la peinture Givre. Le banc d’essai du hangar laisse la carrière intacte.
+| Météo | `visual/weather_front.gd`, `cloud_volume.gdshader`, `race_atmosphere.gd`, `circuit_surface.gdshader`, `visor_rain.gdshader`, `race/race_controller.gd`, `audio/audio_director.gd` | L’horloge à pas fixe gouverne l’adhérence. Préserver les anciens chronos de compétition et les contrats sans variation de grip. `+front1` et `+drive1` distinguent les nouvelles règles. |
+| Relief et ville | `visual/scenery_fabrication.gd`, `visual/scenery_finish.gdshader`, `assets/textures/openai/manifest.json` sous godot | Ne pas inclure les quadrants voisins dans les niveaux de détail de Strata. Le champ 48³ est livré dans le dépôt. Sa régénération exige un moteur graphique actif avec `res://tests/bake_cloud_density.gd`. |
+| Qualité | `visual/render_quality.gd`, `app.gd`, `ui/main_menu.gd`, `systems/save_system.gd` | Les trois résolutions concernent la scène. Les cibles tactiles et le texte conservent leurs dimensions. |
+| Carrière | `systems/league_season.gd`, `systems/game_session.gd`, `ui/season_cinematic.gd`, `ui/results_screen.gd` | Profil v6, choix de saison 03 persistant, classement provisoire en cas de refus d’écriture, primes uniques et dix maîtrises. |
+| Chocs et trajectoires | `mecha/breakaway_panel.gd`, `impact_rig.gd`, `exhaust_stream.gd`, `racer_visual.gd`, `race/racer_state.gd` | Carénage libéré à 60 % d’usure. Débris visuels sans collision entre concurrents. Le poursuivant relâche sous 25 cm de marge latérale lors du chevauchement. |
 
 ## Prochaine action
 
-1. Démarrer `node tools/server.mjs 8134` depuis la racine. Dans un second terminal avec Chrome et Playwright Python, lancer `py tools/measure-grid.py --trace --out .tmp/grid-01`. Contrôler les images de configuration et de pause. Répéter avec des dossiers distincts. Rechercher la pointe de 1,668 s observée après la grille, en isolant les premières apparitions de matériaux d’impact et d’effets de course avant toute modification. La préparation à froid prend encore 5,58 à 6,05 s sur Chrome logiciel.
-2. Sur un Android et un iPhone en paysage, comparer les deux réglages d’ombres, le son et les appuis simultanés. Aller jusqu’au bilan du deuxième et du troisième contrat Web puis vérifier Givre après fermeture. Les trois parcours sont testés sous Godot, le premier est aussi validé sur Web avec rechargement.
-3. Étendre [les grilles](docs/audits/2.13.0-grilles.md) aux montages extrêmes et à la catégorie mixte. Examiner en priorité les 80 impacts de la grille Hexapode sur l’Arc Polaire et la perte moyenne de 0,728 s du Rouleur.
-4. Avant toute livraison, exécuter `npm run qa`, `npm run progress` et les suites du [workflow](.github/workflows/quality.yml) sur un profil isolé. Si les sources exportées changent, suivre [la procédure Godot](godot/README.md) et contrôler les neuf fichiers publiés.
+1. Démarrer `node tools/server.mjs 8134` puis lancer `py tools/measure-grid.py --trace --out .tmp/next-grid` dans un second terminal avec Chrome et Playwright Python. Répéter à froid cinq fois, contrôler la médiane et le pire intervalle. Le dernier relevé donne 5,697 s à froid et 0,763 s à la relance. La coupure maximale de 1,789 s reste supérieure à la 2.13.
+2. Sur un Android et un iPhone en paysage, ouvrir Jouer → Course rapide → Pod vectoriel → Couronne Tempête. Comparer Auto et Éco dix minutes, suivre cadence, température, gestes simultanés et visibilité des virages. En cockpit, contrôler la pluie et ses exclusions. Vérifier le son sur matériel.
+3. Relancer les [scénarios de grilles](docs/audits/2.14.0-grilles.md) après toute modification de l’IA. Priorité aux 98 contacts de l’Octopode en orbite et aux 124 impacts sur les dix grilles de trois tours avec objets. Étendre au Grand Open et aux montages extrêmes.
+4. Après modification des sources du jeu, suivre [la procédure Godot](godot/README.md), puis lancer `node tools/progress.mjs --write`, `npm run qa`, `npm run progress` et les suites Godot dans un profil de test. Vérifier le manifeste et les neuf fichiers de l’export servi.

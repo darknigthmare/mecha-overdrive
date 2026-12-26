@@ -23,6 +23,13 @@ static func coating_for(spec: Dictionary, infrastructure := false) -> ShaderMate
 	var palette: Dictionary = spec.get("palette", {})
 	var source := MaterialLibrary.infrastructure(Color.WHITE) if infrastructure else MaterialLibrary.prop_for(spec)
 	material.set_shader_parameter("finish", source.albedo_texture)
+	if not infrastructure and spec.get("prop_set") == "urban":
+		material.set_shader_parameter("city", true)
+		material.set_shader_parameter("facade", preload("res://assets/textures/openai/stratos.png"))
+	var geology := ["desert", "ice", "volcanic", "jungle"].find(String(spec.get("prop_set", "")))
+	if not infrastructure and geology >= 0:
+		material.set_shader_parameter("strata", preload("res://assets/textures/openai/strata.png"))
+		material.set_shader_parameter("rock", geology)
 	material.set_shader_parameter("atmosphere", Color(palette.get("fog", "#32485a")))
 	return material
 
@@ -48,7 +55,7 @@ func _drum(center: Vector3, r: float, h: float, color: Color, tilt := Vector3.ZE
 func terrain(biome: String, kind: int, tier: String) -> ArrayMesh:
 	far = tier == "background"
 	detail = tier == "foreground"
-	sides = 8 if far else 16 if detail else 10
+	sides = 8 if far else 22 if detail else 12
 	rng.seed = 923 + kind * 4579
 	match biome:
 		"desert", "ice", "volcanic": _outcrop(biome)
@@ -96,6 +103,10 @@ func _outcrop(biome: String) -> void:
 			var level := contour[layer]
 			for p in points:
 				var pos := Vector3(p.x * level.x, height * level.y * (1.0 + p.y), p.z * level.x)
+				# Offset shelves around the whole rim without opening seams.
+				var seam := sin(1.43 * p.x + 0.88 * p.z + level.y * 1.8)
+				pos.y += (0.32 if glacier else 0.15) * seam
+				pos.x += 0.20 * seam
 				pos.y -= 4.0 if layer == 0 else 0.0
 				ring.append(center + (pos + lean * level.y) * factor)
 			if layer > 0:
@@ -175,12 +186,16 @@ func _arcology(kind: int) -> void:
 	var h := rng.randf_range(16.0, 30.0) * (0.46 if far else 1.0)
 	var neon := Color("fb68ce") if kind % 3 == 0 else ICE
 	# Foundations reach below the suspended circuit even on the steep descent.
-	box(Vector3(0, h * 0.5 - 24, 0), Vector3(4.5, h + 48, 4.5), _metal(STEEL))
+	box(Vector3(0, h * 0.5 - 24, 0), Vector3(4.5, h + 48, 4.5), Color(STEEL, 0.86))
 	for i in (2 if far else 4):
 		var angle := TAU * i / (2.0 if far else 4.0)
 		var offset := Vector3.RIGHT.rotated(Vector3.UP, angle)
 		var wing := h * rng.randf_range(0.58, 0.94)
-		box(offset * 2.45 + Vector3.UP * (wing * 0.5 - 18), Vector3(1.05, wing + 36, 3.8), _metal(GUNMETAL), Vector3(0, angle, 0))
+		box(offset * 2.45 + Vector3.UP * (wing * 0.5 - 18), Vector3(1.05, wing + 36, 3.8), Color(GUNMETAL, 0.86), Vector3(0, angle, 0))
+		if not far:
+			for y: float in [wing * 0.47, wing - 0.3]:
+				box(offset * 2.48 + Vector3.UP * y, Vector3(1.38, 0.33, 4.08), _metal(GUNMETAL), Vector3(0, angle, 0))
+				box(offset * 3.15 + Vector3.UP * y, Vector3(0.06, 0.09, 3.72), _light(neon), Vector3(0, angle, 0))
 		box(offset * 3.0 + Vector3.UP * (wing * 0.5 - 6), Vector3(0.08, wing + 12, 0.14), _light(neon), Vector3(0, angle, 0))
 		if not far:
 			for floor_id in (9 if detail else 5):
@@ -188,6 +203,14 @@ func _arcology(kind: int) -> void:
 				box(offset * 3.0 + Vector3.UP * y, Vector3(0.075, 0.16, 2.95), _light(ICE if i % 2 else neon), Vector3(0, angle, 0))
 	box(Vector3.UP * h, Vector3(5.25, 0.38, 5.25), _light(neon))
 	box(Vector3.UP * (h + 0.7), Vector3(3.1, 1.3, 3.1), _metal(STEEL))
+	if kind % 2:
+		box(Vector3.UP * (h + 1.38), Vector3(2.5, 0.18, 2.5), _light(AMBER))
+		box(Vector3.UP * (h + 2.0), Vector3(2.08, 1.12, 2.08), _metal(GUNMETAL))
+		if not far:
+			for side: int in [-1, 1]:
+				var aerial := Vector3(side * 0.76, h + 3.55, -0.5)
+				_drum(aerial, 0.055, 2.8, _metal(WHITE))
+				_drum(aerial + Vector3.UP * 1.4, 0.085, 0.14, _light(neon))
 	if not far:
 		_drum(Vector3.UP * (h + 2.3), 0.13, 3.2, _metal(CERAMIC))
 		_drum(Vector3.UP * (h + 3.86), 0.17, 0.32, _light(AMBER))

@@ -31,6 +31,9 @@ var _condition_ready := false
 var _wear_step := Vector2.ZERO
 var _repair_latched := false
 var _repair_pending := Vector2.ZERO
+var _road: Node3D
+var _distance := 0.0
+var _speed_mps := 0.0
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -77,6 +80,12 @@ var _track_links: Array[Node3D] = []
 var _rail_segments: Array[Node3D] = []
 var _propulsion_pods: Array[Node3D] = []
 var _glow_nodes: Array[Node3D] = []
+
+
+func set_road_motion(track: Node3D, distance: float, metres_per_second: float) -> void:
+	_road = track
+	_distance = distance
+	_speed_mps = metres_per_second
 
 
 func set_module_inputs(throttle: float, heat: float, drift: bool, shield: float = 0.0, emp: float = 0.0) -> void:
@@ -152,6 +161,7 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 	reduced_motion = use_reduced_motion
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
+		impact_rig.sync_camera(first_person, true)
 		if exhaust != null:
 			exhaust.suspend()
 		_impact_offset = 0.0
@@ -212,6 +222,7 @@ func set_camera_mode(mode: String) -> void:
 	if first_person and exhaust != null:
 		exhaust.suspend()
 	_apply_camera_visibility(self)
+	impact_rig.sync_camera(first_person, reduced_motion)
 	_enforce_native_locomotion_hidden()
 
 
@@ -239,6 +250,7 @@ func _process(delta: float) -> void:
 		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus, _output, impact_rig.dent)
 	_animate_rotors(frame_delta)
 	_animate_glow()
+	impact_rig.advance_panels(self, frame_delta, _road, _distance, _speed_mps, first_person, reduced_motion, exhaust)
 	if exhaust != null and not first_person and not reduced_motion:
 		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking,
 			module_dynamics.drive_pair(), Vector4(_wear.x, _wear.y, _thermal.x, _thermal.y))

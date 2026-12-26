@@ -14,6 +14,7 @@ const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Season := preload("res://scripts/systems/league_season.gd")
 
 var config: Dictionary = {}
 var last_result: Dictionary = {}
@@ -154,6 +155,10 @@ func configure(request: Dictionary) -> Dictionary:
 		"seed": session_seed,
 	}
 	config["record_key"] = Echo.bracket(config, profile_data)
+	if mode == "grand_prix":
+		var dossier := Season.briefing(profile_data.get("season", {}), championship)
+		if not dossier.is_empty():
+			config["season"] = dossier
 	if not job_id.is_empty():
 		config["k17_id"] = job_id
 		config["items_enabled"] = false
@@ -240,6 +245,8 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 			result["championship_standings"] = championship_result.get("standings", [])
 			result["championship_complete"] = bool(championship_result.get("complete", false))
 			result["can_continue"] = bool(championship_result.get("can_continue", false))
+			if config.has("season"):
+				result["season"] = Season.score(_profile().season, championship_snapshot, result)
 
 	if not championship_applied:
 		championship = championship_snapshot
@@ -301,6 +308,7 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	failure["persisted"] = false
 	failure["save_failed"] = true
 	failure.erase("echo")
+	failure.erase("season")
 	failure["result_homologated"] = false
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."
@@ -332,6 +340,8 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 
 func _finalize_persisted_result(candidate: Dictionary) -> Dictionary:
 	var result := candidate.duplicate(true)
+	if result.has("season"):
+		result["reward"] += int(result.season.bonus)
 	if result.has("echo"):
 		var saved: Dictionary = _profile().get("echoes", {})
 		result["ghost_saved"] = saved.get(result.record_key) == result.echo
@@ -422,6 +432,7 @@ func _start_championship(request: Dictionary, difficulty: String, profile_data: 
 	var performance_class_id := String(definition.get("performance_class_id", "tuned"))
 	var roster_seed := int(request.get("seed", championship_id.hash()))
 	var entrants := _build_roster(profile_data, MAX_RACERS, division_id, grid_policy, roster_seed, performance_class_id, category_chassis_id)
+	Season.seed_rival(profile_data.get("season", {}), entrants, championship_id == "nexus_open")
 	for entrant_index in range(entrants.size()):
 		var entrant: Dictionary = entrants[entrant_index]
 		entrant["points"] = 0
@@ -462,6 +473,8 @@ func _apply_championship_result(result: Dictionary) -> bool:
 	var classification: Array = result.get("classification", [])
 	if classification.is_empty():
 		classification = _fallback_classification(int(result.get("position", MAX_RACERS)))
+		if config.has("season"):
+			result["classification"] = classification
 	var awarded: Dictionary = {}
 	var player_points := 0
 	result["championship_won"] = false

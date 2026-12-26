@@ -1,5 +1,14 @@
 # Provenance des assets
 
+## Édition Godot 2.14.0
+
+Deux originaux OpenAI de 1 254 × 1 254 px ont été produits pour les environnements de course. Ils portent le catalogue à 38 PNG. Le [manifeste](../godot/assets/textures/openai/manifest.json) donne la description source, l’identifiant de génération et l’empreinte SHA-256 de chaque image.
+
+- [Strata](../godot/assets/textures/openai/strata.png) réunit quatre surfaces de grès, glace, basalte et mousse. Le shader les projette dans les trois axes, avec des marges entre quadrants.
+- [Stratos](../godot/assets/textures/openai/stratos.png) fournit le verre, les éclairages et les montants des tours du circuit urbain. Les antennes et les rebords sont des géométries Godot.
+
+Le [volume de densité](../godot/assets/textures/cloud_density.res) est calculé par [ce générateur déterministe](../godot/tests/bake_cloud_density.gd) avec le moteur de rendu actif. Les autres phénomènes sont dessinés en temps réel dans les shaders. Les captures de l’[audit](audits/2.14.0.md) et la vignette du site proviennent du jeu.
+
 ## Édition Godot 2.9.0
 
 Les quatre nouveaux originaux OpenAI figurent parmi les 36 PNG du [manifeste](../godot/assets/textures/openai/manifest.json). Les sources y conservent leurs dimensions, leurs instructions de génération, leur identifiant et leur empreinte. Les matériaux de course chargent les images importées par Godot.

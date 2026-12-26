@@ -4,6 +4,7 @@ class_name ResultsScreen
 signal retry_requested
 signal persistence_retry_requested
 signal menu_requested
+signal career_requested
 signal next_requested
 signal contract_requested(config: Dictionary)
 const K17 := preload("res://scripts/race/k17_contract.gd")
@@ -52,7 +53,7 @@ func _ready() -> void:
 	resized.connect(_layout)
 	retry_button.pressed.connect(_on_retry_pressed)
 	next_button.pressed.connect(_on_next_pressed)
-	menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	menu_button.pressed.connect(_leave_results)
 	if _present_when_ready:
 		_apply_result()
 	else:
@@ -64,6 +65,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
+		_leave_results()
+
+
+func _leave_results() -> void:
+	if _result.has("season"):
+		career_requested.emit()
+	else:
 		menu_requested.emit()
 
 
@@ -211,6 +219,10 @@ func _apply_result() -> void:
 	else:
 		retry_button.text = "REJOUER LA SAISON" if championship_complete else "RECOMMENCER"
 		menu_button.text = "RETOUR AU PADDOCK" if championship_complete else "MENU PRINCIPAL"
+		if _result.has("season"):
+			menu_button.text = "BILAN DE CARRIÈRE"
+			if championship_complete:
+				retry_button.text = "REJOUER LA COUPE"
 	var focus_button: Button = next_button if can_continue else retry_button
 	if focus_button.disabled:
 		focus_button = menu_button
@@ -333,6 +345,19 @@ func _populate_championship(mode: String) -> void:
 		championship_name.to_upper() + "     •     MANCHE %d / %d" % [round_index, round_total],
 		grid_label,
 	])
+	if _result.has("season"):
+		var report: Dictionary = _result.season
+		var nameplate := String(GameDatabase.get_pilot(report.rival).callsign)
+		var duel := "DUEL GAGNÉ" if bool(report.won_duel) else "DUEL PERDU"
+		if _result.dnf:
+			duel = "ABANDON"
+		elif int(report.rival_position) == 0:
+			duel = "HORS CLASSEMENT"
+		lines[1] = "%s    /    %s      •      PRIME +%d CR" % [nameplate, duel, report.bonus]
+		if report.bonus > 0 and not _result.championship_complete:
+			result_summary.text = "Primes incluses dans les gains     /     " + "     •     ".join(report.claims)
+		elif report.bonus > 0 and championship_dictionary.get("championship_id", "") != "nexus_open":
+			result_summary.text = "Accès au Grand Open     •     " + "     •     ".join(report.claims)
 	if standings is Array:
 		var standings_array: Array = standings
 		for index in range(standings_array.size()):

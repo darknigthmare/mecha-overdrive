@@ -218,7 +218,7 @@ func _test_asset_manifest_contract() -> void:
 		"locomotion_antigrav.png", "intergalactic_crown_race.png", "garage_crew.png",
 		"mecha_detail_panels.png", "track_infrastructure_detail.png",
 		"shell.png", "optics.png", "servo.png", "thermal.png", "paddock.png", "gliders.png", "walkers.png", "worlds_inner.png", "worlds_outer.png", "rivals.png", "powerups.png",
-		"sky_meridian.png", "sky_frontier.png", "circuit_deck.png", "league_strip.png",
+		"sky_meridian.png", "sky_frontier.png", "circuit_deck.png", "league_strip.png", "strata.png", "stratos.png",
 	]
 	var assets: Array = manifest.get("assets", [])
 	var seen: Dictionary = {}

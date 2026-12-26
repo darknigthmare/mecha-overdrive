@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.13.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.14.0
 =====================================
 
 JOUER
@@ -18,6 +18,14 @@ PREMIÈRE COURSE
    Décalez-vous puis activez Maj pour le dépasser.
 4. Dans le hangar, essayez une pièce, consultez sa fiche et validez l’achat.
 5. Gagnez une coupe de catégorie pour entrer au Grand Open des huit mondes.
+
+FRONTS STELLAIRES
+Essayez le Pod en course rapide sur Couronne Tempête. Le bulletin annonce
+la baisse d’adhérence trois secondes à l’avance. Appuyez sur V sous la pluie.
+Sur un appareil lent, gardez la qualité 3D en Auto ou choisissez Éco.
+En Carrière, la signature fixe l’écurie et le sponsor de toute la saison 03.
+Le premier titre de chaque catégorie après signature offre 300 CR de maîtrise.
+Les pièces arrachées se remontent à l’atelier. Les débris restent visuels.
 
 LE RELAIS DE K-17
 Dans Jouer ou Carrière, ouvrez Contrats de K-17 et acceptez la première mission.
@@ -56,7 +64,7 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.13.0.md présente la revue des écrans et les limites observées.
-- docs/audits/2.13.0-grilles.md détaille les 80 courses simulées à huit pilotes.
+- docs/audits/2.14.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.14.0-grilles.md détaille les 100 courses simulées à huit pilotes.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

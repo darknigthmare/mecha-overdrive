@@ -68,7 +68,7 @@ footer{padding-bottom:42px}
 </style>
 </head>
 <body>
-<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-contracts.jpg">Voir les contrats</a></nav></header>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-fronts.jpg">Voir la tempête</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
@@ -86,7 +86,7 @@ footer{padding-bottom:42px}
 </div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
-<p class="note"><strong>2.13.0 · Le relais de K-17</strong> &nbsp; Trois contrats, réparations animées, départ Web par étapes et 80 grilles de huit pilotes IA. <button id="recent">Voir les nouveautés 2.13</button></p>
+<p class="note"><strong>2.14.0 · Fronts stellaires</strong> &nbsp; Trois écuries, dix maîtrises, météo évolutive, carénages détachables et qualité 3D adaptative. <button id="recent">Voir les nouveautés 2.14</button></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
@@ -103,10 +103,10 @@ footer{padding-bottom:42px}
 const sourceBase = location.protocol === 'https:' ? 'https://github.com/darknigthmare/mecha-overdrive/blob/main/docs/' : ''
 function evidence(path) { return sourceBase ? new URL(path,sourceBase).href : path }
 for (const link of document.querySelectorAll('nav a[href$=".md"]')) link.href=evidence(link.getAttribute('href'))
-const {versions,groups} = /* REVIEW_DATA */
+const {versions,groups,recent} = /* REVIEW_DATA */
 const $ = id => document.getElementById(id)
 const rows = groups.flatMap(({title,rows}) => rows.map(row=>({...row,title})))
-const recent = ["A03","B06","D04","D05","E03","E04","F02","G03","I04"]
+const latestFilter = 'Nouveautés ' + versions.at(-1)
 const states = ['Acquis','Partiel','Ouvert']
 const colors = ['gold','blue','open']
 const norm = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
@@ -167,16 +167,21 @@ function refresh() {
   })
   $('title').textContent=domain||'Tous les objectifs'
   $('filters').replaceChildren()
-  for (const type of ['Tous',...states,'Évolution','Nouveautés 2.13']) {
+  for (const type of ['Tous',...states,'Évolution',latestFilter]) {
     const button=node('button',$('filters'),type)
     button.dataset.state=type
     button.setAttribute('aria-pressed',String(mode===type))
-    button.onclick=()=>{mode=type;refresh();$('filters').querySelector('[data-state="'+type+'"]').focus()}
+    button.onclick=()=>{
+      if(type===latestFilter) selectLatest()
+      mode=type
+      refresh()
+      $('filters').querySelector('[data-state="'+type+'"]').focus()
+    }
   }
   $('list').replaceChildren()
   for (const row of rows) {
     if(domain && row.title!==domain) continue
-    if(mode==='Nouveautés 2.13' && !recent.includes(row.id)) continue
+    if(mode===latestFilter && !recent.includes(row.id)) continue
     if(mode==='Évolution' && row[key]===row[reference]) continue
     if(states.includes(mode) && mode!==row[key]) continue
     if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
@@ -197,13 +202,18 @@ function refresh() {
 }
 $('reset').onclick=()=>{domain='';mode='Tous';$('query').value='';refresh()}
 $('query').oninput=refresh
-$('version').onchange=refresh
-$('baseline').onchange=refresh
+function selectLatest() {
+  $('version').value=versions.at(-1)
+  $('baseline').value=versions.at(-2)
+}
+$('version').onchange=$('baseline').onchange=()=>{
+  if(mode===latestFilter) mode='Tous'
+  refresh()
+}
 $('recent').onclick=()=>{
-  $('version').value='2.13'
-  $('baseline').value='2.12'
+  selectLatest()
   domain=''
-  mode='Nouveautés 2.13'
+  mode=latestFilter
   $('query').value=''
   refresh()
   $('detail').scrollIntoView()

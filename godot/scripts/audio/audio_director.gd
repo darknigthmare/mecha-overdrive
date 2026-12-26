@@ -18,6 +18,12 @@ var music_gain := 0.46
 var sfx_gain := 0.8
 var engine_gain := 0.72
 var muted := false
+var weather_level := 0.0
+var thunder := 0.0
+var rain := false
+var _noise_seed := 1761
+var _wind := 0.0
+var _rumble := 0.0
 
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
@@ -178,5 +184,14 @@ func _sample_frame() -> Vector2:
 		var target := Vector2.ONE - (Vector2.ONE - drive_power) * flutter
 		_motor_gain = _motor_gain.move_toward(target, 45.0 / MIX_RATE)
 	var gain := 0.0 if muted else master_gain
+	# Non-tonal gusts, rain hiss and a low-pass pressure roll. This source
+	# never consumes the random sequence used for the grid or its hazards.
+	if weather_level > 0.001:
+		_noise_seed = (_noise_seed * 1664525 + 1013904223) & 0xffffffff
+		var white := float(_noise_seed >> 16) / 32768.0 - 1.0
+		_wind += (white - _wind) * 0.09
+		_rumble += (_wind - _rumble) * 0.018
+		var gust := _wind * 0.17 + (white * 0.026 if rain else 0.0)
+		event_mix += (gust * weather_level + _rumble * 1.25 * thunder) * sfx_gain
 	var stereo := (_motor_gain * motor + Vector2.ONE * (music + event_mix)) * gain
 	return stereo.clamp(Vector2.ONE * -0.92, Vector2.ONE * 0.92)

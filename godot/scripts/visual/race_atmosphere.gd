@@ -15,10 +15,14 @@ const WORLDS := {
 }
 
 var _material: ShaderMaterial
+var _canopy := false
+var _last_time := 0.0
+var _rain_duration := 0.0
 
 
 func configure(world: String, mobile: bool) -> void:
 	var profile: Array = WORLDS.get(world, WORLDS.foundry)
+	_canopy = world == "canopy"
 	name = "TrackAtmosphere"
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-32, -19, -48), Vector3(64, 38, 49))
@@ -43,8 +47,16 @@ func configure(world: String, mobile: bool) -> void:
 	visible = false
 
 
-func present(elapsed: float, state: Dictionary, cockpit: bool) -> void:
+func present(elapsed: float, state: Dictionary, cockpit: bool, front := 0.0, quality := 2) -> void:
 	visible = true
+	var budget := 0.42 if quality == 0 else 0.75 if quality == 1 else 1.0
+	multimesh.visible_instance_count = roundi(multimesh.instance_count * budget * (0.50 + front * 0.50))
+	_material.set_shader_parameter("squall", front)
+	if _canopy:
+		_rain_duration += clampf(elapsed - _last_time, 0.0, 0.1) * front
+		_last_time = elapsed
+		_material.set_shader_parameter("monsoon", front)
+		_material.set_shader_parameter("rain_duration", _rain_duration)
 	var rush := 1.0 if state.get("boosting", false) else (0.48 if state.get("drafting", false) else 0.0)
 	_material.set_shader_parameter("flight", Vector4(elapsed, float(state.distance), float(state.speed), rush))
 	_material.set_shader_parameter("exposure_scale", 0.56 if cockpit else 1.0)

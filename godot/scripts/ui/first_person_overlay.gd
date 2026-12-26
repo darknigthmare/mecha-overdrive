@@ -43,6 +43,7 @@ var _camera_mode := "tps"
 var _built := false
 
 var _cockpit_layer: Control
+var _rain: ColorRect
 var _cockpit_label: Label
 var _sensor_layer: Control
 var _sensor_header: Label
@@ -96,6 +97,13 @@ static func drive_faults(snapshot: Dictionary) -> Vector2i:
 func update_telemetry(snapshot: Dictionary) -> void:
 	if not _built or _camera_mode != "fps":
 		return
+	var precipitation := float(snapshot.get("visor_rain", 0.0))
+	_rain.visible = _cockpit_layer.visible and precipitation > 0.01
+	if _rain.visible:
+		var glass := _rain.material as ShaderMaterial
+		glass.set_shader_parameter("amount", precipitation)
+		glass.set_shader_parameter("seconds", float(snapshot.get("elapsed", 0.0)))
+		glass.set_shader_parameter("speed", clampf(float(snapshot.get("speed", 0.0)) / 250.0, 0.0, 1.0))
 	var channels: Variant = snapshot.get("modules")
 	_faults = drive_faults(snapshot if snapshot.has("drive_wear") or snapshot.has("drive_heat") or not channels is Dictionary else channels)
 	_read_modules(channels)
@@ -129,6 +137,15 @@ func _build() -> void:
 	_built = true
 
 	_cockpit_layer = Control.new()
+	_rain = ColorRect.new()
+	_rain.name = "VisorDrops"
+	_rain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://scripts/visual/visor_rain.gdshader")
+	_rain.material = glass
+	_rain.hide()
+	add_child(_rain)
 	_cockpit_layer.name = "CockpitInstrumentationOverlay"
 	_cockpit_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cockpit_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -295,6 +312,8 @@ func _apply_visibility() -> void:
 		queue_redraw()
 	var sensorium := String(_spec.get("mode", "cockpit")) == "sensorium"
 	visible = fps
+	if not fps or sensorium:
+		_rain.hide()
 	_cockpit_layer.visible = fps and not sensorium
 	_sensor_layer.visible = fps and sensorium
 

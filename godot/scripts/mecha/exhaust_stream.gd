@@ -13,6 +13,7 @@ uniform vec4 drive; // road speed, overdrive, lateral deflection, local clock
 uniform vec4 faults; // wear L/R, temperature L/R
 uniform float plume_phase;
 uniform vec3 hit; // age, strength, side
+uniform vec4 fracture; // optional local origin for a torn-off panel
 uniform vec3 tint : source_color;
 varying vec3 light;
 varying float shape;
@@ -77,12 +78,13 @@ void vertex() {
 		// Ballistic sparks on the struck side only. VERTEX stores a static
 		// launch vector, not a random number generated every frame.
 		float age = hit.x;
-		float t = max(0.0, age - (1.0 - k) * 0.045);
+		float t = max(0.0, age - (1.0 - k) * (0.045 + 0.030 * fracture.w));
 		vec3 direction = VERTEX * (0.72 + hit.y * 0.66);
 		direction.x *= side;
 		vec3 start = vec3(side * 0.10, 0.16, 0.0);
-		VERTEX = port.xyz + start + direction * t + vec3(0.0, -6.0*t*t, 0.0);
-		VERTEX.xy += normalize(vec2(-direction.y, direction.x)) * v * 0.024 * (0.18 + k);
+		vec3 origin = mix(port.xyz + start, fracture.xyz, fracture.w);
+		VERTEX = origin + direction * t + vec3(0.0, -6.0*t*t, 0.0);
+		VERTEX.xy += normalize(vec2(-direction.y, direction.x)) * v * (0.024 + fracture.w * 0.014) * (0.18 + k);
 		light = mix(vec3(1.,0.055,0.01), vec3(1.0,0.54,0.12), k*k);
 		light *= k * step(0.0,side * hit.z) * hit.y * 2.5 * (1.0-smoothstep(0.13,0.49,age));
 	}
@@ -181,7 +183,8 @@ func _send_port(node: Node3D, side: float, power: float) -> void:
 	_material.set_shader_parameter("left_axis" if side < 0 else "right_axis", Vector4(axis.x, axis.y, axis.z, power))
 
 
-func strike(strength: float, side: float) -> void:
+func strike(strength: float, side: float, fracture: Vector3 = Vector3.ZERO) -> void:
+	_material.set_shader_parameter("fracture", Vector4(fracture.x, fracture.y, fracture.z, float(fracture != Vector3.ZERO)))
 	_hit = Vector3(0, clampf(strength, 0.35, 1.0), side)
 
 

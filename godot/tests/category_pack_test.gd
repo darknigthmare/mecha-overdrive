@@ -88,6 +88,18 @@ func _passing(chassis: String) -> void:
 	if not unit.ai_controls({}).boost or unit.ai_controls({"racers": traffic}).boost:
 		push_error("Unsafe boost in traffic %s" % chassis)
 		failures += 1
+	# A single overlapping neighbour can pin a driver even with the other
+	# side open. Release the boost while rubbing and resume after separation.
+	for side: int in [-1, 1]:
+		var scale := unit.track_width * TrackSafety.LANE_SCALE
+		var rival := {"racer_id": "ahead", "distance": unit.distance + unit.vehicle_length * 0.5}
+		rival.lane = side * (unit.vehicle_width + 0.20) / scale
+		var tight := unit.ai_controls({"racers": [rival]})
+		rival.lane = side * (unit.vehicle_width + 0.30) / scale
+		var free := unit.ai_controls({"racers": [rival]})
+		if tight.boost or not free.boost:
+			push_error("Unsafe side clearance %s side %d" % [chassis, side])
+			failures += 1
 
 
 func _race(chassis: String, track: String, variant: int, quick: bool, laps: int, items: bool) -> void:

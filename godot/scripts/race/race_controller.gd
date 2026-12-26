@@ -18,6 +18,7 @@ const RacerStateType := preload("res://scripts/race/racer_state.gd")
 const AudioDirectorType := preload("res://scripts/audio/audio_director.gd")
 const RaceHUDType := preload("res://scripts/ui/race_hud.gd")
 const Atmosphere := preload("res://scripts/visual/race_atmosphere.gd")
+const Weather := preload("res://scripts/visual/weather_front.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const RepairStrip := preload("res://scripts/visual/repair_strip.gd")
@@ -55,6 +56,7 @@ var _snapshots: Array[Dictionary] = []
 var _player: RefCounted
 var _echo: Echo
 var _atmosphere: Atmosphere
+var _weather: Weather
 var _camera: Camera3D
 var _camera_mode := "tps"
 var _reduced_motion := false
@@ -146,6 +148,8 @@ func _prepare(request: Dictionary) -> void:
 	var profile := _profile()
 	var settings: Dictionary = profile.get("settings", {}) if profile.get("settings", {}) is Dictionary else {}
 	_reduced_motion = bool(settings.get("reduced_motion", false))
+	var weather_mode := "contract" if _config.has("k17_id") else String(_config.get("mode", "quick"))
+	_weather = Weather.new(_config.track_id, weather_mode, _reduced_motion)
 	_running = false
 	_finished = false
 	_briefing_remaining = GRID_BRIEFING_SECONDS
@@ -265,6 +269,8 @@ func _step_simulation(delta: float) -> void:
 	if _config.has("k17_id") and _contract == null:
 		_contract = K17.new(_config.k17_id)
 	_elapsed += delta
+	if _weather:
+		_weather.advance(_elapsed)
 	_update_marker_cooldowns(delta)
 	_update_ai_item_cooldowns(delta)
 	var base_context := _race_context()
@@ -907,6 +913,9 @@ func _finish_race(player_state: Dictionary) -> void:
 	_finished = true
 	if _atmosphere != null:
 		_atmosphere.hide()
+	if _audio:
+		_audio.weather_level = 0.0
+		_audio.thunder = 0.0
 	if _echo != null and _echo.visual != null:
 		_echo.visual.hide()
 	_running = false
@@ -960,7 +969,7 @@ func _race_context() -> Dictionary:
 	return {
 		"elapsed": _elapsed,
 		"race_active": _running,
-		"grip": _track_grip(),
+		"grip": _track_grip() * (_weather.grip if _weather else 1.0),
 		"curvature": 0.0,
 		"hazard": "",
 		"speed_multiplier": float(difficulty.get("speed", 1.0)),
@@ -1052,6 +1061,8 @@ func _build_track() -> void:
 
 func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
+	if _weather and is_inside_tree():
+		_weather.attach(_track, get_viewport())
 	if not (_track.get_node("KeyLight") as DirectionalLight3D).shadow_enabled:
 		_road_surface = (_track.get_node("Road") as MeshInstance3D).material_override as ShaderMaterial
 		_footprints.resize(GRID_SIZE)
@@ -1407,6 +1418,9 @@ func _build_feedback() -> void:
 
 func _on_hud_pause(paused: bool) -> void:
 	_paused = paused
+	if paused and _audio:
+		_audio.weather_level = 0.0
+		_audio.thunder = 0.0
 	# Visuals run on the display clock while the race uses fixed physics.
 	for visual: RacerVisual in _visuals.values():
 		visual.set_process(not paused)
@@ -1484,6 +1498,7 @@ func _update_racer_visuals(_delta: float) -> void:
 		var distance := float(state.get("distance", 0.0))
 		var lane := float(state.get("lane", 0.0))
 		visual.transform = TrackFactoryType.sample_pose(_track, distance, lane)
+		visual.set_road_motion(_track, distance, float(state.speed))
 		visual.visible = not bool(state.get("eliminated", false))
 		if _road_surface and visual.visible and shadows < GRID_SIZE:
 			# The road UVs are arc length and lateral position. Project the
@@ -1586,10 +1601,19 @@ func _update_feedback() -> void:
 	if _player == null:
 		return
 	var player_state: Dictionary = _player.call(&"snapshot")
+	if _weather and _running:
+		_weather.present(_elapsed)
+		_audio.weather_level = _weather.strength
+		_audio.thunder = _weather.burst
+		_audio.rain = _weather.id in ["tempest", "canopy"]
 	if _atmosphere != null and _running:
-		_atmosphere.present(_elapsed, player_state, _camera_mode == "fps")
+		_atmosphere.present(_elapsed, player_state, _camera_mode == "fps", _weather.strength, _weather.quality)
 	if _hud != null and _hud.has_method(&"update_race"):
 		var hud_snapshot := player_state.duplicate(true)
+		if _weather and _running:
+			hud_snapshot["weather"] = _weather.notice()
+			if _audio.rain and _weather.quality > 0 and not _reduced_motion:
+				hud_snapshot["visor_rain"] = _weather.strength
 		if _contract != null:
 			hud_snapshot["k17_goal"] = _contract.guide(_player as RacerState, _workshops)
 			hud_snapshot["k17_score"] = _contract.score()

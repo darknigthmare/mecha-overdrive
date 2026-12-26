@@ -226,6 +226,9 @@ func update_race(snapshot: Dictionary) -> void:
 	var position := int(snapshot.get("position", snapshot.get("rank", 1)))
 	var racers := int(snapshot.get("racers", snapshot.get("racer_count", 8)))
 	_position_label.text = "%02d / %02d" % [maxi(position, 1), maxi(racers, 1)]
+	if not snapshot.has("k17_goal"):
+		var bulletin := String(snapshot.get("weather", ""))
+		_mode_label.text = _mode_name(String(_config.get("mode", "quick"))) if bulletin.is_empty() else bulletin
 	if snapshot.has("sector_label"):
 		_position_label.text = String(snapshot.sector_label)
 		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)

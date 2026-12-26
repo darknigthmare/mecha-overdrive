@@ -8,7 +8,18 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.13.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.14.0.md)
+
+### 2.14.0 · Fronts stellaires
+
+![Un Pod sous l’orage à Couronne Tempête](media/preview-fronts.jpg)
+
+- **Jouer → Course rapide → Pod vectoriel → Couronne Tempête**. Surveillez la prévision puis le bulletin en haut de l’écran. L’orage arrive après quatre secondes. Les flaques restent visibles après l’averse. V permet de passer derrière la verrière.
+- **Carrière**. Choisissez une écurie parmi trois, lisez les offres de sponsor puis signez pour la saison 03. Affrontez votre rival et visez les dix premières victoires en Coupe de catégorie. Chacune donne 300 CR de maîtrise.
+- **Hangar → Essais → Pannes**. Endommagez un flanc jusqu’à la rupture du panneau puis déclenchez la réparation. En piste, un atelier vert peut remettre la pièce en place.
+- **Options → Qualité 3D**. Auto ajuste les nuages, les précipitations et la résolution de la scène en course. Les trois modes fixes gardent le rendu choisi et l’interface reste nette.
+
+[Huit événements et leurs effets](docs/audits/2.14.0.md) · [100 courses de contrôle](docs/audits/2.14.0-grilles.md) · [Suivi de la saison](docs/progression.html)
 
 ### 2.13.0 · Le relais de K-17
 
@@ -55,7 +66,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.13.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.14.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

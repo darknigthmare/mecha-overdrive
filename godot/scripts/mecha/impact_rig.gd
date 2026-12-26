@@ -3,6 +3,9 @@ extends RefCounted
 ## Chassis-local exterior damage. Every part is still owned by its original
 ## animation channel. The visual pass runs after suspension and before the jets.
 const SkinShader := preload("res://scripts/mecha/impact_skin.gdshader")
+const Breakaway := preload("res://scripts/mecha/breakaway_panel.gd")
+const Exhaust := preload("res://scripts/mecha/exhaust_stream.gd")
+const SHELLS := ["Carapace", "Petal", "Fin", "Tank", "HubShield"]
 const SERVICE_SECONDS := 0.96
 const HINGES := ["Gauntlet", "Intercooler", "Carapace", "Petal", "Crest", "Fin", "Chine", "RacingFlash", "Tank", "CycleInlay", "HubShield", "OrbitScale"]
 const EXCHANGERS := ["Exchanger", "Diffuser", "CycleExhaust", "CoolingPort", "Axle"]
@@ -20,6 +23,10 @@ class FlankState:
 	var initial := 0.0
 	var active := false
 	var previous := Vector3(-1, -1, -1)
+	var cover: Plate
+	var trim: Plate
+	var panel: Breakaway
+	var critical := false
 
 var sides: Array[FlankState] = [FlankState.new(), FlankState.new()]
 var dent := Vector2.ZERO
@@ -66,7 +73,18 @@ func _add(part: MeshInstance3D, flank: float, hinged: bool) -> void:
 	piece.part = part
 	piece.original = coat
 	piece.hinged = hinged
-	sides[0 if flank < 0.0 else 1].plates.append(piece)
+	var side := sides[0 if flank < 0.0 else 1]
+	side.plates.append(piece)
+	var label := String(part.name).get_slice("_", 0)
+	if hinged and label in SHELLS and (side.cover == null or part.position.z > side.cover.part.position.z):
+		side.cover = piece
+		side.trim = null
+	elif label in ["Crest", "CycleInlay"] and side.cover != null and part.position.distance_squared_to(side.cover.part.position) < 0.25:
+		side.trim = piece
+	elif not hinged and part.mesh.resource_name.begins_with("fairing"):
+		# The twin-engine cover is carried by the moving nacelle.
+		side.cover = piece
+		side.trim = null
 
 
 func _skin(piece: Plate, side: FlankState, sign_x: float) -> ShaderMaterial:
@@ -139,3 +157,44 @@ func advance(root: Node3D, pods: Array[Node3D], dt: float, wear: Vector2, heat: 
 				pose.basis = (pose.basis.orthonormalized() * turn).scaled_local(pose.basis.get_scale())
 				pose.origin = pivot + pose.basis.z * 0.39
 				plate.part.transform = pose
+
+
+func sync_camera(hidden: bool, reduced: bool) -> void:
+	for side in sides:
+		if side.panel != null:
+			if reduced:
+				side.panel.stow(hidden)
+			else:
+				side.panel.sync_camera(hidden)
+
+
+func advance_panels(root: Node3D, dt: float, road: Node3D, distance: float, speed: float,
+		hidden: bool, reduced: bool, exhaust: Exhaust) -> void:
+	if not _bound or not root.is_inside_tree():
+		return
+	for i in 2:
+		var side := sides[i]
+		if side.cover == null:
+			continue
+		var broken := dent[i] >= Breakaway.THRESHOLD and side.remaining <= 0.0
+		if broken and not side.critical and not reduced:
+			var compact := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available() or int(root.get_tree().root.get_meta(&"weather_quality", 1)) == 0
+			var other := sides[1 - i].panel
+			# One panel per side replaces its mounted original. On compact
+			# displays reserve flight simulation for one player panel only.
+			if not compact or (_hero and (other == null or not other.detached)):
+				if side.panel == null:
+					side.panel = Breakaway.new()
+					if side.trim != null:
+						side.panel.trim = side.trim.part
+						side.panel.trim_paint = side.trim.surface
+				if not side.panel.detached:
+					var sign_x := float(2 * i - 1)
+					var part := side.cover.part
+					side.panel.release(root, part, side.cover.surface, sign_x, road, distance, speed, hidden)
+					if not hidden and exhaust != null:
+						exhaust.strike(1.0, sign_x, root.to_local(part.global_position))
+		side.critical = broken
+		if side.panel != null:
+			var sweep := 1.0 - side.remaining / SERVICE_SECONDS if side.remaining > 0 else -1.0
+			side.panel.advance(dt, dent[i], sweep, hidden, reduced)

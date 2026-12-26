@@ -407,13 +407,17 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		var traffic_width := float(traffic.get("vehicle_width", vehicle_width))
 		var lane_gap := traffic_lane - lane
 		var required_pass_delta := ((vehicle_width + traffic_width) * 0.5 + TrackSafetyType.PASSING_GAP_METERS) / (track_width * TrackSafetyType.LANE_SCALE)
+		# When side by side, a trailing driver squeezed against a rival
+		# should lift until the two bodies have separated laterally.
+		var lateral_clearance := absf(lane_gap) * track_width * TrackSafetyType.LANE_SCALE - (vehicle_width + traffic_width) * 0.5
+		blocked = traffic_gap < vehicle_length and lateral_clearance < 0.25
 		if ai_trait == "rammer" and traffic_gap < 12.0 and ai_aggression > 0.62:
 			target_lane = lerpf(target_lane, traffic_lane, 0.30)
 		elif traffic_gap < 34.0 and absf(lane_gap) < required_pass_delta:
 			target_lane = _passing_target_lane(traffic_lane, required_pass_delta, ai_lane_limit, position_value)
 			if traffic.left <= traffic.right and traffic_gap < vehicle_length + 7.0:
 				var room := absf(clampf(target_lane, traffic.left, traffic.right) - traffic_lane)
-				blocked = room < required_pass_delta * 0.88
+				blocked = blocked or room < required_pass_delta * 0.88
 
 	if drive_enabled and context.has("service_lane") and hazard_now < 0.45:
 		var service_lane := clampf(float(context.service_lane), -ai_lane_limit, ai_lane_limit)

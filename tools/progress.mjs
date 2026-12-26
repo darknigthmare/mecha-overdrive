@@ -48,6 +48,16 @@ for (const line of report.split('\n')) {
   all.push(row)
 }
 assert(all.length, 'Aucun critère trouvé')
+// The dashboard's latest-release filter also includes improvements to
+// already acquired goals. The review table lists all of those IDs.
+const review = report.split('| Évolution de la ' + latest + '.0 |')[1]?.split('\n\n')[0]
+assert(review, 'Revue manquante pour ' + latest)
+const recent = [...new Set(review.split('\n').slice(2).flatMap(line =>
+  line.split('|')[2]?.match(/\b[A-Z]\d\d\b/g) ?? []))]
+assert(recent.length && recent.every(id => ids.has(id)), 'Critères de la revue inconnus')
+for (const row of all) {
+  if (row[latest] !== row[versions.at(-2)]) assert(recent.includes(row.id), 'Changement sans revue ' + row.id)
+}
 for (const file of [documentPath, 'docs/BIBLE_DU_JEU.md']) {
   for (const [, path] of read(file).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
     if (path.startsWith('https://') || path === 'progression.html') continue
@@ -110,13 +120,25 @@ const drives = series('data/locomotion_catalog', 'DRIVE_OPTIONS')
 const mounts = series('data/locomotion_catalog', 'MOUNT_OPTIONS')
 const perFrame = drives.length * mounts.length
 const pngFolder = 'godot/assets/textures/openai/'
-const { assets } = JSON.parse(read(pngFolder + 'manifest.json'))
+const { assets, release } = JSON.parse(read(pngFolder + 'manifest.json'))
+assert.equal(release, latest + '.0', 'Version du manifeste OpenAI')
 const files = readdirSync(new URL(pngFolder, root)).filter(s => s.endsWith('.png'))
 assert.deepEqual(files.sort(), assets.map(a => a.file).sort(), 'Fichiers du manifeste')
 for (const name of ['sky_meridian', 'sky_frontier', 'circuit_deck', 'league_strip']) {
   assert(files.includes(name + '.png') && sky.includes(name + '.png'), name)
 }
 assert.equal(new Set(assets.map(a => a.sha256)).size, files.length, 'PNG dupliqué')
+const catalogue = report.split('## Contenu mesurable\n')[1].trimStart().split('\n\n')[0].split('\n')
+  .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
+assert.deepEqual(catalogue[0].slice(1, -1), versions.map(v => v + '.0'), 'Versions du catalogue')
+for (const row of catalogue.slice(2)) assert.equal(row.length, versions.length + 2, row[0])
+for (const [label, expected] of [
+  ['Catégories et cadres', chassis.length], ['Configurations locomotrices', chassis.length * perFrame],
+  ['Modules', modules.length], ['Circuits', worlds.length], ['Championnats', database('CHAMPIONSHIPS').length],
+  ['PNG du manifeste OpenAI', files.length], ['Découpes d’interface', slices], ['Panoramas en course', worlds.length]
+]) {
+  assert.equal(catalogue.find(row => row[0] === label)?.at(-2), String(expected), label)
+}
 for (const asset of assets) {
   const content = readFileSync(new URL(pngFolder + asset.file, root))
   assert.equal(content.toString('hex', 0, 8), '89504e470d0a1a0a', asset.file)
@@ -130,7 +152,7 @@ console.log(chassis.length, 'cadres ×', perFrame, '=', chassis.length * perFram
   files.length, 'PNG vérifiés,', slices, 'découpes d’interface,', worlds.length, 'panoramas référencés.')
 const dashboard = 'docs/progression.html'
 const html = read('tools/progress-view.html')
-  .replace('/* REVIEW_DATA */', () => JSON.stringify({ versions, groups: [...sections.values()] }).replaceAll('<', '\\u003c'))
+  .replace('/* REVIEW_DATA */', () => JSON.stringify({ versions, recent, groups: [...sections.values()] }).replaceAll('<', '\\u003c'))
 // The dashboard is also served without the audit tree on Vercel.
 for (const [, path] of html.matchAll(/(?:url\('|href=")([^'"]+\.jpg)['"]/g)) {
   assert(path.startsWith('../media/') && statSync(new URL(path, new URL(dashboard, root))).isFile(),

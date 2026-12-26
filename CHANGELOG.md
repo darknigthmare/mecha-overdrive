@@ -3,6 +3,16 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.14.0] — 2026-12-26 · Fronts stellaires
+
+- Huit fronts climatiques commandent les particules, la lumière, le brouillard, les sons d’ambiance et la chaussée. Six modifient l’adhérence en compétition. Les records concernés changent de série. Les chronos solo et les missions de K-17 gardent leurs références.
+- Les nuages évoluent dans un champ 3D. Des sillages de météores et des faisceaux sous-marins distinguent les deux mondes sans ciel atmosphérique. La visière des cockpits reçoit la pluie en Équilibré et Ultra.
+- Deux nouveaux originaux OpenAI habillent les falaises et les façades. Ajout de corniches, de balises et d’antennes sur Couronne Tempête.
+- Les panneaux des dix châssis peuvent se décrocher, projeter des étincelles, rebondir et se remettre en place une fois réparés. Les débris restent visuels.
+- La carrière facultative permet de signer avec une écurie et un sponsor, défier un rival, suivre les primes et collectionner les dix maîtrises. Des séquences de stands 3D encadrent chaque manche signée.
+- Les pilotes sous pression relâchent l’accélérateur en cas de faible dégagement latéral. [Comparaison de cent courses](docs/audits/2.14.0-grilles.md).
+- Nouveau réglage de qualité 3D à quatre modes et contrôle des transitions en course, avec conservation du HUD à sa résolution d’origine. [Revue illustrée](docs/audits/2.14.0.md).
+
 ## [2.13.0] — 2026-12-26 · Le relais de K-17
 
 - Trois contrats solo accessibles depuis Jouer et Carrière. La première réussite de chaque contrat rapporte une prime, pour un total de 2 700 CR. Le dernier débloque la teinte Givre. La progression reste enregistrée entre les sessions.

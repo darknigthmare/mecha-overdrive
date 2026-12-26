@@ -9,7 +9,9 @@ const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const CODEX_SCENE := preload("res://scenes/codex.tscn")
 const RESULTS_SCENE := preload("res://scenes/results.tscn")
+const SeasonReel := preload("res://scripts/ui/season_cinematic.gd")
 const RaceControllerType := preload("res://scripts/race/race_controller.gd")
+const RenderQuality := preload("res://scripts/visual/render_quality.gd")
 const SEASON_INTRO_SETTING := "season_intro_arc_2_seen"
 
 var _active_screen: Node
@@ -17,11 +19,22 @@ var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
 var _preparing_grid := false
+var _render_quality: RenderQuality
 
 
 func _ready() -> void:
 	_register_input_defaults()
+	_render_quality = RenderQuality.new(get_viewport())
+	var save := get_node("/root/SaveSystem") as SaveSystemService
+	_render_quality.configure(save.profile)
+	save.profile_changed.connect(_render_quality.configure)
+	save.profile_loaded.connect(_render_quality.configure)
 	_show_opening()
+
+
+func _process(delta: float) -> void:
+	var racing := is_instance_valid(_race) and not _preparing_grid and not _race._paused and _race.start_phase() == "racing"
+	_render_quality.advance(delta, racing)
 
 
 func _show_opening() -> void:
@@ -100,15 +113,26 @@ func _show_secondary_screen(screen_id: StringName) -> void:
 		_: return
 
 
+func _season_reel(result: Dictionary = {}) -> void:
+	var reel := SeasonReel.new()
+	_replace_screen(reel)
+	var save := get_node("/root/SaveSystem") as SaveSystemService
+	reel.play(_last_config, result, save.profile.settings)
+	await reel.completed
+	reel.hide()
+
+
 func _start_race(config: Dictionary) -> void:
 	if _preparing_grid:
 		return
 	_preparing_grid = true
 	_last_config = config.duplicate(true)
+	_end_race_node()
+	if config.has("season"):
+		await _season_reel()
 	if is_instance_valid(_active_screen):
 		_active_screen.queue_free()
 		_active_screen = null
-	_end_race_node()
 	var race := RaceControllerType.new() as RaceController
 	if race == null:
 		_preparing_grid = false
@@ -193,6 +217,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 func _show_results(result: Dictionary) -> void:
 	_end_race_node()
+	if result.has("season") and _last_config.has("season"):
+		await _season_reel(result)
 	var results := RESULTS_SCENE.instantiate() as ResultsScreen
 	if results == null:
 		push_error("Results scene root must use ResultsScreen.")
@@ -201,10 +227,16 @@ func _show_results(result: Dictionary) -> void:
 	results.retry_requested.connect(_retry_last_race)
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
 	results.menu_requested.connect(_show_main_menu)
+	results.career_requested.connect(_return_to_career)
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
 	_replace_screen(results)
 	results.call_deferred(&"present", result)
+
+
+func _return_to_career() -> void:
+	_show_main_menu()
+	(_active_screen as MainMenuScreen)._show("career")
 
 
 func _retry_result_persistence(results: ResultsScreen) -> void:
@@ -215,6 +247,9 @@ func _retry_result_persistence(results: ResultsScreen) -> void:
 		return
 	var retried: Variant = session.call(&"retry_result_persistence")
 	if retried is Dictionary:
+		if Dictionary(retried).has("season"):
+			_show_results(retried)
+			return
 		results.present(Dictionary(retried))
 
 

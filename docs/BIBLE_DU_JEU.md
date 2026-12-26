@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.13.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.14.0 · Fronts stellaires** · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -50,10 +50,22 @@ La Ligue réunit le joueur et neuf rivaux. Une grille comporte huit places. Les 
 
 1. **La dernière licence.** L’introduction donne le nom de la rivalité et le droit qui se joue sur la piste. Le Codex conserve l’explication longue. Les huit fiches de l’univers sont consultables hors course.
 2. **La preuve.** Les dix Coupes spécialisées sont des voies d’accès parallèles. Une seule victoire de championnat qualifie le pilote. Un podium isolé, un chrono ou une victoire de manche ne suffisent pas.
-3. **La traversée.** Le Grand Open parcourt les huit mondes dans l’ordre du `6. Les annonces mettent en avant le danger local, la classe et l’enjeu du classement.
+3. **La traversée.** Le Grand Open parcourt les huit mondes dans l’ordre du §6. Les annonces mettent en avant le danger local, la classe et l’enjeu du classement.
 4. **La Couronne.** Le total de points décide du titre après Circuit Zero. Si le Hangar 08 l’emporte, il protège la Charte et obtient un siège au Conseil. Si Vex l’emporte, la clause est activée. Si un autre rival gagne, la grille demeure ouverte pour le moment. Une fin de saison doit permettre de rejouer avec le profil acquis.
 
 Sources du canon · [Codex](../godot/scripts/data/lore_database.gd) · [Intro](../godot/scripts/ui/season_intro.gd) · [Annonces et conclusions](../godot/scripts/data/race_broadcast.gd) · [Résultats](../godot/scripts/ui/results_screen.gd)
+
+### Le prix de la Charte · 2.14.0
+
+Le Hangar 08 conserve sa licence ouverte. Dans **Carrière**, le pilote peut décider qui défendra cette licence avec lui. La première décision choisit une écurie alliée, une voix à la radio et un rival à battre sur la piste. La seconde fixe le sponsor. L’écran de signature récapitule l’engagement pour toute la saison 03. Les championnats restent accessibles sans contrat.
+
+| Écurie et interlocuteur | Ce que l’écurie défend | Duel |
+|---|---|---|
+| Free Relay · K-17 Sol | Garder les balises de Khepri accessibles aux convois civils | Mara Vex |
+| Argon Vector · Iris Quell | Ouvrir un passage aux moteurs propres d’Elysia | Nyx Amani |
+| Umbra Lab · Nyx Amani | Publier les plans des moteurs de phase avant leur rachat par Meridian | Brakk Orlov |
+
+Une nouvelle Coupe réserve une place au rival. Mara Vex prend aussi le départ du Grand Open. Lorsque le pilote signe au milieu d’une Coupe, la grille et ses points restent intacts. Si le rival prévu manque à l’appel, le dossier indique un autre pilote présent sur cette grille. Pour gagner le duel, il faut terminer la manche devant ce concurrent. Le classement général de la Coupe reste indépendant du duel.
 
 ## 3. Le parcours du joueur
 
@@ -73,6 +85,8 @@ Le format ordinaire comprend trois tours. La simulation possède des paramètres
 
 ### Du briefing au podium
 
+Après signature, chaque manche de Grand Prix comporte deux [cinématiques 3D](../godot/scripts/ui/season_cinematic.gd) de **6,4 s** chacune. Avant le départ, la caméra suit la machine du rival, puis rejoint celle du joueur. Les deux reprennent les pièces et peintures de la grille. À l’arrivée, leurs positions relatives et les répliques tiennent compte du duel, de l’abandon éventuel et du verdict final. Les dialogues sont sous-titrés. **Passer** ou **Échap** mène directement à l’étape suivante. La séquence d’arrivée attend que la sauvegarde ait réussi.
+
 Sur le Web et sur mobile, la [préparation de la grille](../godot/scripts/race/race_controller.gd) avance par étapes. Le joueur voit le circuit se préparer, le nombre de concurrents installés puis la vérification des instruments. Le chronomètre et le décompte attendent que la grille complète ait été affichée. La durée de préparation dépend de l’appareil et du chargement des ressources.
 
 | Moment | Contrat actuel | Information prioritaire |
@@ -81,7 +95,7 @@ Sur le Web et sur mobile, la [préparation de la grille](../godot/scripts/race/r
 | Décompte · 3 s | Caméra extérieure y compris en pause avant le départ. Un faux départ coûte 0,85 s | Chiffres et signal de départ |
 | Course | Calcul à 120 pas par seconde, affichage indépendant. Limite de session par défaut de quinze minutes | Tracé, position, tour, état thermique, réserve d’énergie et blindage |
 | Derniers mètres | Enregistrement du temps ou du motif d’abandon | Verdict sportif |
-| Arrivée · 1,65 s puis résultats | Présentation d’arrivée, podium et bilan selon le mode | Gain, record, points et poursuite de la Coupe |
+| Arrivée · 1,65 s | Présentation d’arrivée, séquence de carrière si le pilote a signé, puis podium et bilan selon le mode | Gain, record, points et poursuite de la Coupe |
 
 En course avec adversaires, le [podium 3D](../godot/scripts/ui/podium_stage.gd) présente les machines des trois premiers concurrents classés, ou moins si le classement en compte moins. La scène reprend la peinture et les pièces de la grille lorsqu’elles sont disponibles. La première place occupe le centre, la deuxième la gauche et la troisième la droite. L’option de mouvement réduit supprime l’entrée animée. En contre-la-montre, le [bilan individuel](../godot/scripts/ui/results_screen.gd) donne le temps de référence, l’écart et les trois secteurs du dernier tour.
 
@@ -260,6 +274,25 @@ Chaque piste associe un [décor de proximité](../godot/scripts/visual/scenery_f
 
 Le [contrôleur de course](../godot/scripts/race/race_controller.gd) écarte ces particules en mouvement réduit. Le tactile utilise environ 55 % du nombre de particules standard. La vue interne en atténue l’intensité pour préserver la lecture de la route. **Cible** — comparer une même portion de piste avec et sans l’effet. Le portique, la prochaine alerte et l’éventuel fantôme doivent rester reconnaissables.
 
+### Fronts stellaires · 2.14.0
+
+Le ciel annonce un changement d’appui. À trois secondes du front, l’alerte affiche son nom et un compte à rebours. La perte d’adhérence monte ensuite progressivement, atteint son maximum entre la huitième et la dixième seconde du cycle et disparaît à la seizième. Selon le circuit, un cycle dure de 22 à 28 secondes. Le pilote et les sept adversaires suivent la même horloge de simulation.
+
+| Circuit | Événement | Perte maximale d’adhérence |
+|---|---|---:|
+| Fonderie Néon | Pluie de scories | 3,8 % |
+| Faille Écarlate | Mur de sable | 6,5 % |
+| Arc Polaire | Blizzard | 8,2 % |
+| Cimetière Orbital | Essaim météorique | 0 % |
+| Canopée d’Azura | Mousson | 7,1 % |
+| Couronne Tempête | Orage électrique | 9,2 % |
+| Tranchée Hadale | Marée lumineuse | 0 % |
+| Circuit Zero | Nuée de cendres | 4,9 % |
+
+Ces variations concernent la course rapide, l’élimination et le Grand Prix. En contre-la-montre et pendant les contrats de K-17, l’adhérence garde sa valeur de référence. Sur Morrigan et Néréide, le phénomène reste visuel dans tous les modes. Les huit panoramas accueillent des nuages volumétriques sur les six mondes atmosphériques, un essaim en orbite et une marée sous la surface. Le mouvement réduit coupe les décharges lumineuses et le défilement des nuages.
+
+[Profils et horloge](../godot/scripts/visual/weather_front.gd) · [Volume nuageux](../godot/scripts/visual/cloud_volume.gdshader) · [Essais des huit fronts](../godot/tests/weather_front_test.gd)
+
 ## 7. Progression sportive et crédits
 
 ### Les calendriers
@@ -289,7 +322,7 @@ Un premier titre au Grand Open demande au minimum douze manches de championnat, 
 | Crédits de base | 950 | 720 | 560 | 430 | 340 | 270 | 210 | 160 |
 
 - Une arrivée de Grand Prix ajoute 180 CR au barème avant le multiplicateur de difficulté. Recrue applique ×0,8, Pilote ×1 et As ×1,3. L’abandon ou l’élimination ne rapporte aucun point ni crédit.
-- Un résultat de deuxième, premier, troisième et premier en Coupe vaut **52 points** sur 60 et **3 900 CR** en Pilote. Il faut encore battre le total des sept rivaux. Un Grand Open parfait vaut 120 points.
+- Un résultat de deuxième, premier, troisième et premier en Coupe vaut **52 points** sur 60 et **3 900 CR** en Pilote, hors primes de saison. Il faut encore battre le total des sept rivaux. Un Grand Open parfait vaut 120 points.
 - L’ordre des concurrents encore actifs peut être figé au verdict du joueur. À égalité de points, le tri actuel départage les identifiants. **Cible** — préférer le nombre de victoires, puis les deuxièmes places et enfin le résultat de la finale. Le règlement doit annoncer ce choix avant la première manche.
 - Le chrono rapporte 700 CR, plus 250 si le temps total respecte la référence par tour multipliée par les tours. Il compte comme course et peut donner un record. Il ne crée ni victoire ni podium et la difficulté IA ne change plus le paiement. Les statistiques agrégées historiques sont conservées.
 - Le meilleur temps général par piste et mode reste consultable en carrière. La sélection du circuit et le briefing comparent des conditions de course compatibles. Un ancien temps global plus rapide peut donc coexister avec un nouveau record dans une classe donnée.
@@ -323,6 +356,22 @@ Il faut finir les deux tours. Une condition remplie avant un abandon ne rapporte
 
 Le profil enregistre ensemble la progression et les crédits. En cas d’échec d’écriture, le bilan propose de réessayer la sauvegarde. Rejouer un contrat validé ne verse aucune nouvelle prime. Ces missions laissent les records de course, les fantômes personnels et les podiums intacts. Le [scénario jouable](../godot/scripts/race/k17_contract.gd) et le [test des trois contrats](../godot/tests/k17_contract_test.gd) fixent les conditions de réussite.
 
+### Primes et maîtrises · 2.14.0
+
+Les primes s’ajoutent au barème de course. Le sponsor choisi à la signature ne compte que les manches de Grand Prix terminées depuis cette signature. Son objectif peut s’étendre sur plusieurs Coupes.
+
+| Sponsor | Objectif de saison | Prime unique |
+|---|---|---:|
+| Poste orbitale | Terminer trois manches | 600 CR |
+| Forges IX | Obtenir deux podiums | 900 CR |
+| Aurore Transits | Remporter une manche | 1 200 CR |
+
+Le dossier affiche quatre objectifs. Au sponsor s’ajoutent **450 CR** pour le premier duel gagné, **1 200 CR** pour le premier titre de catégorie et **2 400 CR** pour la première Couronne du Grand Open. Chaque objectif paie une fois. **Carrière → Maîtrises** suit séparément les dix catégories. La première Coupe remportée dans chacune rapporte **300 CR** et marque sa carte en or. Sélectionner la carte ouvre la Coupe correspondante.
+
+Avec Forges IX, deux podiums, un duel, un titre de Bipède lourd et la Couronne rapportent **5 250 CR** de primes, dont la première maîtrise. Les neuf maîtrises restantes représentent **2 700 CR**. Rejouer une Coupe déjà maîtrisée conserve le barème normal des manches. Les contrats solo de K-17 ont leur propre progression.
+
+[Règles de saison](../godot/scripts/systems/league_season.gd) · [Test des signatures, des primes et des dix maîtrises](../godot/tests/career_season_test.gd)
+
 ### Ce que finance une saison
 
 Le profil commence avec 1 800 CR, les dix cadres, leurs montages d’origine, les neuf modules de départ et huit couleurs. Les améliorations sont propres au châssis. Le premier niveau de moteur coûte 650 CR, les servomoteurs 600 CR, le refroidissement 700 CR et le blindage 600 CR. Un achat moteur et direction laisse 550 CR. Une première arrivée classée fournit de quoi financer le premier refroidissement en Pilote, même à la huitième place.
@@ -332,6 +381,8 @@ Les quatre séries complètes de niveaux coûtent **27 150 CR** par cadre hors m
 ### Continuité du profil
 
 Profil local version 6, championnat de schéma 4. Le fichier principal, le temporaire et la copie de secours vivent dans `user://`. Le profil garde notamment achats, réglages, statistiques, records et Coupe active. La reprise porte sur la dernière manche validée et le prochain départ. Les paramètres évoluent avec l’homologation, les migrations doivent conserver la qualification acquise et la finale prévue. Aucun compte n’est requis.
+
+En 2.14, le profil v6 accueille un dossier de saison de version 1. Les anciens profils arrivent sans engagement et gardent leurs titres. La signature, puis chaque résultat de manche avec ses primes, utilisent l’écriture transactionnelle du profil. En cas d’échec, le bilan reste provisoire. Réessayer la sauvegarde permet de valider la manche et son gain une seule fois.
 
 Sources carrière · [Session](../godot/scripts/systems/game_session.gd) · [Sauvegarde et migrations](../godot/scripts/systems/save_system.gd) · [Scénarios d’intégrité](../godot/tests/career_integrity_test.gd)
 
@@ -355,8 +406,12 @@ La mise en scène mobilise deux mécaniciens humanoïdes, un robot-outilleur et 
 | `sky_frontier.png` | Horizons d’Elysia, Stratos, Néréide et Caldeira IX | Vérifier les silhouettes et l’absence de bande voisine à l’horizon |
 | `circuit_deck.png` | Couche de roulement des huit circuits | Vérifier les joints au départ, les reflets et la lisibilité à haute vitesse |
 | `league_strip.png` | Parois et chevrons de la Ligue | Repérer le côté extérieur de la courbe au freinage |
+| `strata.png` | Grès, glace, basalte et mousse sur les reliefs | Vérifier le sens des strates et leur continuité sur les surplombs |
+| `stratos.png` | Façades de la cité de Stratos | Vérifier la lisibilité des tours dans l’orage |
 
 La 2.7 comptait 21 PNG. La 2.8 en a ajouté onze, dont les six planches qui fournissent **35 découpes d’interface**. Les deux planches de ciel et les deux textures de piste de la 2.9 portent le total à **36 fichiers PNG**. Les [huit panoramas](../godot/scripts/visual/circuit_sky.gdshader) proviennent de quatre bandes horizontales par planche. Les illustrations du sélecteur de circuit restent distinctes des ciels affichés en course. Ces surfaces partagées ne constituent pas une série complète de cartes de normales, rugosité et métal par pièce.
+
+La 2.14 porte le catalogue à **38 textures OpenAI**. Les deux nouvelles planches enrichissent les surfaces de proximité des huit circuits existants.
 
 ### Réactions de la machine
 
@@ -366,7 +421,20 @@ En 2.10, la [réponse du châssis](../godot/scripts/mecha/racer_visual.gd) tient
 
 En 2.13, les [déformations localisées](../godot/scripts/mecha/impact_rig.gd) suivent l’état de chaque côté. Le capot touché pivote sur sa fixation. Sur le Pod, les nacelles, les tuyères et les câbles portent aussi les marques du choc. À l’atelier, la puissance revient immédiatement. La remise en place visuelle dure **0,96 s** et laisse le pilote accélérer pendant la manœuvre. L’option de mouvement réduit évite le mouvement des panneaux.
 
+En 2.14, à **60 % d’usure d’un flanc**, un [carénage](../godot/scripts/mecha/breakaway_panel.gd) peut quitter sa fixation. Il conserve son élan, tourne et rebondit sur la piste ou la glissière pendant au plus **1,65 s**. L’effet est visuel, sans collision avec les pilotes. Le cockpit masque le fragment. Le mouvement réduit supprime l’éjection. Sur mobile, en tactile ou en qualité Éco, un seul panneau du joueur peut voler à la fois. La réparation repose le carénage.
+
+### Qualité de rendu
+
 Dans **Options → Ombres en piste**, le joueur choisit entre ombres de contact et ombres dynamiques. La [piste](../godot/scripts/world/track_factory.gd) utilise par défaut les ombres de contact sur le Web et les ombres dynamiques en natif. Le [ciel](../godot/scripts/visual/circuit_presentation.gd) conserve des réflexions allégées sur le Web et sur mobile. Le podium réutilise la dernière image après l’animation. Les mesures de fluidité sur appareils physiques relèvent toujours du §10.
+
+| Réglage | Échelle de résolution 3D | Maximum d’échantillons du volume nuageux |
+|---|---:|---:|
+| Auto | Adaptative entre les trois paliers | 3, 7 ou 14 |
+| Éco | 70 % | 3 |
+| Équilibré | 85 % | 7 |
+| Ultra | 100 % | 14 |
+
+Le [mode Auto](../godot/scripts/visual/render_quality.gd) démarre en Équilibré sur le Web et les appareils mobiles, en Ultra sur ordinateur natif. Il observe des périodes d’une demi-seconde en course. Quatre périodes consécutives sous 36 images/s abaissent le palier. Douze au-dessus de 52 images/s le remontent. Les pauses et chargements sont exclus. L’interface, les zones tactiles et le choix des ombres restent indépendants du palier.
 
 [Manifeste, dimensions et provenance](../godot/assets/textures/openai/manifest.json) · [Découpes par identifiant](../godot/scripts/ui/league_art.gd) · [Matériaux](../godot/scripts/visual/material_library.gd) · [Profils des volumes](../godot/scripts/visual/aero_mesh.gd) · [Équipe](../godot/scripts/visual/garage_pit_crew.gd)
 
@@ -379,6 +447,8 @@ La TPS garde la silhouette et la trajectoire dans le champ. La vue interne suit 
 Les contrôles tactiles doivent accepter simultanément direction, accélération et objet, puis relâcher les actions à la perte de contact. Vérifier les paysages étroits, les encoches, une rotation, une interruption de l’application et le retour. Contraste, grands textes et réduction des animations doivent pouvoir se combiner sans cacher le bouton de reprise.
 
 ### Bande-son
+
+En 2.14, le souffle du vent suit l’intensité du front. Sur Elysia et Stratos, le bruit de pluie s’y ajoute. Sur Stratos, le tonnerre accompagne les décharges électriques. Ces sons suivent le volume des effets. Le canal radio des cinématiques présente le texte et le portrait de l’interlocuteur, sans doublage.
 
 Le moteur audio local synthétise notamment propulsion, accélération et signaux de course. Sur le Web, vérifier l’activation lors d’une interaction du joueur, puis la pause et la reprise. **Cible** — hiérarchiser l’alerte de danger et le décompte au-dessus des impacts, puis des moteurs et de la musique. Différencier les dix cadres avec un rythme de pas, de roue ou de poussée que l’on reconnaît les yeux fermés. Doubler les indices essentiels par des formes ou des textes. Prévoir des ambiances propres aux huit mondes et une musique originale évolutive, avec mixage testé en haut-parleur de téléphone et au casque.
 
@@ -434,7 +504,7 @@ Proposer des Coupes personnalisées à partir des pistes validées, avec ordre c
 
 ## 10. Quand envisager la sortie commerciale
 
-En 2.13.0, le [tableau de progression](PROGRESSION.md) compte **39 objectifs acquis sur 54** (72,2 %), 11 partiels et 4 ouverts. Les critères de décision proposés ci-dessous précisent ce qu’il reste à vérifier avant la sortie commerciale.
+En 2.13.0, le bilan comptait 39 acquis, 11 partiels et 4 ouverts. En **2.14.0 · Fronts stellaires**, le [tableau de progression](PROGRESSION.md) compte **40 objectifs acquis sur 54** (74,1 %), 10 partiels et 4 ouverts. Les rivalités persistantes et les dix maîtrises valident B06. Les critères de décision proposés ci-dessous précisent ce qu’il reste à vérifier avant la sortie commerciale.
 
 1. **Intégrité.** Sur un profil isolé, terminer une Coupe, fermer le jeu après chaque manche, recharger puis finir le Grand Open. Simuler disque indisponible, profil tronqué et copie de secours. Contrôler le reçu, les points et le solde après chaque reprise.
 2. **Équité.** Mesurer au moins dix graines par combinaison piste et catégorie en conditions comparables. Comparer médianes de temps, abandons, contacts, fréquence d’utilisation des objets et gains par minute. Classer à part l’Open et le chrono.

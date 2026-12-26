@@ -12,7 +12,9 @@ signal save_failed(message: String)
 
 const SAVE_VERSION := 6
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
+const RenderQuality := preload("res://scripts/visual/render_quality.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Season := preload("res://scripts/systems/league_season.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
 const LEGACY_DIVISION_CHAMPIONSHIP_IDS: Array[String] = [
@@ -363,6 +365,8 @@ func get_upgrade_cost(upgrade_id: String, chassis_id: String = "") -> int:
 
 
 func update_settings(changes: Dictionary) -> bool:
+	if changes.has("render_quality") and not RenderQuality.valid(changes.render_quality):
+		return false
 	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = profile.get("settings", {})
 	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows"]:
@@ -373,6 +377,8 @@ func update_settings(changes: Dictionary) -> bool:
 			settings[key] = clampf(float(changes[key]), 0.0, 1.0)
 	if changes.has("camera_view"):
 		settings["camera_view"] = _sanitize_camera_view(String(changes["camera_view"]))
+	if changes.has("render_quality"):
+		settings["render_quality"] = changes.render_quality
 	profile["settings"] = settings
 	return _commit_profile(snapshot)
 
@@ -409,6 +415,19 @@ func clear_championship() -> bool:
 	return _commit_profile(snapshot)
 
 
+func sign_season(team: String, sponsor: String) -> bool:
+	if not Season.TEAMS.has(team) or not Season.SPONSORS.has(sponsor):
+		return false
+	var contract := Season.read(profile.get("season"))
+	if contract.team != "":
+		return false
+	var snapshot := profile.duplicate(true)
+	contract.team = team
+	contract.sponsor = sponsor
+	profile.season = contract
+	return _commit_profile(snapshot)
+
+
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
 	if result.has("k17_id"):
@@ -427,6 +446,18 @@ func record_race_result(result: Dictionary) -> bool:
 		profile["credits"] += int(job.credits)
 		profile.stats.credits_earned += int(job.credits)
 		return _commit_profile(snapshot)
+	var bonus := 0
+	if result.has("season"):
+		var before := get_championship()
+		if before.is_empty() or result.get("mode") != "grand_prix" or result.get("round") != int(before.round_index) + 1:
+			return false
+		if result.get("track_id") != before.tracks[before.round_index] or Dictionary(result.get("championship", {})).get("championship_id") != before.championship_id:
+			return false
+		var report := Season.score(profile.season, before, result)
+		if report.is_empty() or report != result.season:
+			return false
+		profile.season = report.after
+		bonus = int(report.bonus)
 	var championship_data: Dictionary = {}
 	if result.has("championship") and result["championship"] is Dictionary:
 		championship_data = Dictionary(result["championship"]).duplicate(true)
@@ -457,7 +488,7 @@ func record_race_result(result: Dictionary) -> bool:
 	if not finished:
 		return _commit_profile(snapshot)
 
-	var reward := maxi(0, int(result.get("reward", 0)))
+	var reward := maxi(0, int(result.get("reward", 0))) + bonus
 	profile["credits"] = maxi(0, int(profile.get("credits", 0))) + reward
 	stats["credits_earned"] = maxi(0, int(stats.get("credits_earned", 0))) + reward
 	profile["stats"] = stats
@@ -528,6 +559,7 @@ func _default_profile() -> Dictionary:
 		"paints": paints,
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
 		"k17_completed": 0,
+		"season": Season.read(null),
 		"upgrades": upgrades,
 		"loadouts": loadouts,
 		"locomotions": locomotions,
@@ -541,6 +573,7 @@ func _default_profile() -> Dictionary:
 		"settings": {
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
 			"dynamic_shadows": not OS.has_feature("web"),
+			"render_quality": "auto",
 			"camera_shake": true, "metric_units": true,
 			"season_intro_arc_2_seen": false,
 			"master_volume": 0.85, "music_volume": 0.65, "effects_volume": 0.85,
@@ -551,6 +584,7 @@ func _default_profile() -> Dictionary:
 
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
+	clean["season"] = Season.read(source.get("season"))
 	var saved_jobs: Variant = source.get("k17_completed", 0)
 	if (saved_jobs is int or saved_jobs is float) and saved_jobs >= 0 and saved_jobs <= K17.IDS.size() and int(saved_jobs) == saved_jobs:
 		clean["k17_completed"] = int(saved_jobs)
@@ -657,6 +691,8 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 			new_settings[key] = clampf(float(old_settings[key]), 0.0, 1.0)
 		elif key == "camera_view":
 			new_settings[key] = _sanitize_camera_view(String(old_settings[key]))
+		elif key == "render_quality" and RenderQuality.valid(old_settings[key]):
+			new_settings[key] = old_settings[key]
 	clean["settings"] = new_settings
 
 	var old_stats: Dictionary = source.get("stats", {}) if source.get("stats", {}) is Dictionary else {}

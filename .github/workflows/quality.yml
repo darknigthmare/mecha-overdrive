@@ -101,3 +101,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/impact_rig_test.gd
       - name: Drive all K-17 contracts and verify one-time rewards
         run: .godot-bin/godot --headless --path godot --script res://tests/k17_contract_test.gd
+      - name: Check biome fronts, traction, weather volume and timing
+        run: .godot-bin/godot --headless --path godot --script res://tests/weather_front_test.gd
+      - name: Verify render scale hysteresis and persistence
+        run: .godot-bin/godot --headless --path godot --script res://tests/render_quality_test.gd
+      - name: Verify panel release, rebound, cockpit safety and repair
+        run: .godot-bin/godot --headless --path godot --script res://tests/breakaway_panel_test.gd
+      - name: Verify race cinematics, sponsor rewards, rivalries and all titles
+        run: .godot-bin/godot --headless --path godot --script res://tests/career_season_test.gd

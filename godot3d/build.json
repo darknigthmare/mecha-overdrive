@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "gameVersion": "2.13.0",
+  "gameVersion": "2.14.0",
   "godotVersion": "4.7.2",
   "preset": "Web",
   "threads": false,
-  "sourceSha256": "bbde984bf1712db72b31f8c1f99b683e7864f43aacbd3fdba8af41b13c6665b3",
+  "sourceSha256": "8068c8e849f06fa1da2fb773029e6e561e81598e7343ed1f2187d9333bae0797",
   "artifacts": {
     "mecha-overdrive.html": {
       "bytes": 5650,
-      "sha256": "ef6fec3339e0f78195b97147398dd0463d625c84369bc79b30d1795fa744b435"
+      "sha256": "f2f091c64e2bbd96db24fb67767a23425909a92249ddeed87d231268d9e565f1"
     },
     "mecha-overdrive.js": {
       "bytes": 279815,
@@ -19,8 +19,8 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     },
     "mecha-overdrive.pck": {
-      "bytes": 19402636,
-      "sha256": "7589e9cd9de780b0cfebd1d4020bacadaed1fb5fadf318743c0994cdc9e4451a"
+      "bytes": 21259192,
+      "sha256": "e8d9f794ab431999544c0598735566c1d980b9f46d724c1a9dd62f4bd741a222"
     },
     "mecha-overdrive.audio.worklet.js": {
       "bytes": 7298,

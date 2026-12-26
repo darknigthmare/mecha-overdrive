@@ -29,6 +29,11 @@ var _drive_damage := true
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Season := preload("res://scripts/systems/league_season.gd")
+var _team := ""
+var _sponsor := ""
+var _from_season := false
+var _from_masteries := false
 var _contract_from := "modes"
 var _job := ""
 var _cup := ""
@@ -83,16 +88,24 @@ func _back() -> void:
 		"contracts": _show(_contract_from, "Contracts")
 		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
-		"categories": _show("modes", "Mode_" + _mode)
+		"categories":
+			if _from_season: _show("career", "SeasonRace")
+			else: _show("modes", "Mode_" + _mode)
 		"tracks": _show("categories", "Open" if _mixed else "Craft_" + _craft)
 		"brief":
-			if _resume_home: _show("home", "GrandPrixButton")
+			if _from_masteries: _show("masteries", "Master_" + _craft)
+			elif _resume_home and _from_season: _show("career", "SeasonRace")
+			elif _resume_home: _show("home", "GrandPrixButton")
 			elif _mode == "grand_prix": _show("categories", "Open" if _mixed else "Craft_" + _craft)
 			else: _show("tracks", "Track_" + _track)
 		"replace": _show("brief")
 		"options": _show("home", "Options")
 		"controls": _show("options", "Controls")
 		"career": _show("home", "Career")
+		"history": _show("career", "History")
+		"masteries": _show("career", "Masteries")
+		"sponsors": _show("career", "Team_" + _team)
+		"sign": _show("sponsors", "Sponsor_" + _sponsor)
 		"quit": _show("home", "Quit")
 		_: restore_focus()
 
@@ -130,6 +143,10 @@ func _show(page: String, preferred: String = "") -> void:
 		"brief": _brief()
 		"replace", "quit": _confirm()
 		"career": _career()
+		"history": _history()
+		"masteries": _masteries()
+		"sponsors": _sponsors()
+		"sign": _signature()
 		"options": _options()
 		"controls": _controls()
 	if preferred != "" and _surface.find_child(preferred, true, false):
@@ -209,6 +226,8 @@ func _title(words: String, step: String) -> void:
 	_label(" " + words, Rect2(66, 156, 1790, 114), 69, WHITE, true)
 
 func _home() -> void:
+	_from_season = false
+	_from_masteries = false
 	var active := _active()
 	var pilot := String(_profile().get("pilot_name", "PILOTE 01"))
 	_label("L I G U E    I N T E R G A L A C T I Q U E     /     0 3", Rect2(104, 63, 850, 50), 24, ICE)
@@ -407,7 +426,7 @@ func _resume_saved(from_home: bool = true) -> void:
 
 func _record(id: String, mode: String) -> String:
 	var seconds := Echo.best(_profile(), _key_for(id, mode))
-	if _page == "career":
+	if _page == "history":
 		seconds = float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(mode, 0.0))
 	if seconds <= 0.0:
 		return "—"
@@ -459,6 +478,10 @@ func _brief() -> void:
 	_image(Art.picture(&"tracks", _track), Rect2(80, 300, 922, 516))
 	_label(track.name, Rect2(80, 838, 944, 74), 48, WHITE, true)
 	_label("    •    ".join(track.tags), Rect2(80, 925, 922, 66), 28, ICE)
+	var forecast := preload("res://scripts/visual/weather_front.gd").new(_track, _mode, false)
+	forecast.advance(8.5)
+	var report := forecast.traction_label() if _mode != "time_trial" else forecast.label + "   /   CHRONO STABLE"
+	_label("PRÉVISION    •    " + report, Rect2(80, 986, 955, 55), 24, GOLD)
 	var machine := GameDatabase.get_chassis(_craft)
 	_label("%s     /     %d TOURS" % [String(machine.name).to_upper(), track.default_laps], Rect2(1060, 289, 785, 66), 30, GOLD)
 	var copy := String(track.description)
@@ -541,8 +564,143 @@ func _launch() -> void:
 	race_requested.emit(config)
 
 func _career() -> void:
-	_title("CARRIÈRE", "SAISON 03     /     " + String(_profile().get("pilot_name", "PILOTE 01")))
-	_contract_link(Rect2(1030, 168, 800, 96))
+	var state := Season.read(_profile().get("season"))
+	_action("History", "PALMARÈS ET RECORDS", Rect2(80, 935, 785, 96), _show.bind("history"), false, false, 27)
+	_contract_link(Rect2(885, 935, 955, 96))
+	if state.team != "":
+		_season_hub(state)
+		return
+	_title("CHOISISSEZ VOTRE ÉCURIE", "SAISON 03     /     LE PRIX DE LA CHARTE")
+	_initial = "Team_relay"
+	var x := 80
+	for key: String in Season.TEAMS:
+		var line: Dictionary = Season.TEAMS[key]
+		var pilot := GameDatabase.get_pilot(line.lead)
+		var other := GameDatabase.get_pilot(line.rival)
+		var intro := "%s    /    Face à %s\n%s" % [pilot.name, other.name, line.cause]
+		var card := _action("Team_" + key, "", Rect2(x, 309, 568, 568), _choose_partner.bind(key), false, true)
+		card.accessibility_name = pilot.team
+		card.accessibility_description = intro
+		_image(Art.picture(&"pilots", line.lead), Rect2(126, 16, 316, 316), card)
+		_label(String(pilot.team).to_upper(), Rect2(24, 330, 520, 64), 38, Color(pilot.paint), true, HORIZONTAL_ALIGNMENT_CENTER, card)
+		var pitch := _label(intro, Rect2(22, 400, 524, 152), 25, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, card)
+		pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		x += 596
+
+func _choose_partner(key: String) -> void:
+	_team = key
+	_show("sponsors")
+
+func _sponsors() -> void:
+	var pilot := GameDatabase.get_pilot(Season.TEAMS[_team].lead)
+	_title("CHOISISSEZ VOTRE SPONSOR", "SAISON 03     /     " + String(pilot.team).to_upper())
+	_initial = "Sponsor_courier"
+	var x := 80
+	for key: String in Season.SPONSORS:
+		var offer: Dictionary = Season.SPONSORS[key]
+		var pitch := "%s\nPrime unique de %d CR" % [offer.goal, offer.credits]
+		_card("Sponsor_" + key, String(offer.name).to_upper(), Art.picture(&"tracks", offer.art), Rect2(x, 327, 568, 558), _choose_sponsor.bind(key), pitch, 317, pitch)
+		x += 596
+	_label("Seuls les championnats comptent. Votre prochaine étape sera la signature.", Rect2(80, 910, 1760, 96), 28, ICE, false, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _choose_sponsor(key: String) -> void:
+	_sponsor = key
+	_show("sign")
+
+func _signature() -> void:
+	var pilot := GameDatabase.get_pilot(Season.TEAMS[_team].lead)
+	var offer: Dictionary = Season.SPONSORS[_sponsor]
+	_title("ENGAGEMENT DE SAISON", "HANGAR 08     /     SAISON 03")
+	_image(Art.picture(&"tracks", offer.art), Rect2(80, 312, 894, 512))
+	_label(String(pilot.team).to_upper(), Rect2(1035, 310, 800, 83), 47, WHITE, true)
+	_label("%s      /      %d CR" % [offer.name, offer.credits], Rect2(1035, 403, 800, 72), 36, GOLD)
+	var info := _label("%s.\n\nCe choix vous engage pour toute la saison 03. Vos Coupes déjà disputées restent au palmarès. Chaque prime ne sera versée qu’une fois." % offer.goal, Rect2(1035, 480, 800, 328), 30)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note = _label("", Rect2(85, 865, 896, 110), 28, GOLD)
+	_initial = "Sign"
+	_action(_initial, "SIGNER    /    SAISON 03", Rect2(1035, 859, 800, 111), _sign, true)
+
+func _sign() -> void:
+	if _save and _save.sign_season(_team, _sponsor):
+		_show("career")
+	else:
+		_hint("Échec de la sauvegarde. Réessayez la signature.")
+
+func _season_hub(state: Dictionary) -> void:
+	var line: Dictionary = Season.TEAMS[state.team]
+	var pilot := GameDatabase.get_pilot(line.lead)
+	var rival_id := Season.rival(state, _active().get("entrants", []))
+	var rival := GameDatabase.get_pilot(Season.rival(state) if rival_id.is_empty() else rival_id)
+	var deals := Season.goals(state)
+	var sponsor: Dictionary = Season.SPONSORS[state.sponsor]
+	var y := 346
+	var completed := 0
+	for stat: String in deals:
+		var goal: Dictionary = deals[stat]
+		var count := mini(int(state[stat]), int(goal.target))
+		var done := count == int(goal.target)
+		completed += int(done)
+		_label(goal.goal, Rect2(902, y, 602, 88), 27)
+		_label("%d / %d" % [count, goal.target], Rect2(1510, y, 100, 88), 26, ICE)
+		_label("VERSÉE" if done else "%d CR" % goal.credits, Rect2(1620, y, 205, 88), 27, ICE if done else GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 89
+	_title("CHARTE LIBRE" if state.open else "LE PRIX DE LA CHARTE", "SAISON 03     /     %s     /     %s" % [String(pilot.team).to_upper(), sponsor.name])
+	_action("Masteries", "MAÎTRISES    /    %d SUR 10" % Array(state.masteries).size(), Rect2(1260, 164, 580, 92), _show.bind("masteries"), false, false, 27)
+	_label("PRIMES DE SAISON      /      %d SUR 4" % completed, Rect2(902, 277, 904, 70), 28, ICE)
+	_image(Art.picture(&"pilots", rival.id), Rect2(80, 284, 360, 360))
+	_label("RIVAL    /    " + rival.callsign, Rect2(476, 300, 385, 60), 26, Color(rival.paint))
+	_label(rival.name, Rect2(476, 369, 400, 84), 44, WHITE, true)
+	_label(rival.team, Rect2(476, 450, 395, 62), 30, ICE)
+	_label("1 duel gagné" if state.duels == 1 else "%d duels gagnés" % state.duels, Rect2(476, 545, 398, 69), 27, GOLD)
+	var bio := _label(rival.bio, Rect2(80, 675, 762, 194), 27)
+	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var caption := "CHOISIR UNE COUPE     ›"
+	var hint := "Gagnez une coupe pour accéder au Grand Open."
+	if _access("nexus_open").unlocked:
+		hint = "Grand Open accessible dans le choix des Coupes."
+	if state.open:
+		hint = "La Charte est protégée. La grille vous reste ouverte."
+	if not _active().is_empty():
+		caption = "REPRENDRE    /    MANCHE %d SUR %d" % [int(_active().round_index) + 1, Array(_active().tracks).size()]
+		hint = String(_active().name)
+	_label(hint, Rect2(902, 712, 936, 67), 26, ICE)
+	_initial = "SeasonRace"
+	_action(_initial, caption, Rect2(895, 790, 945, 111), _season_race, true)
+
+func _season_race() -> void:
+	_from_season = true
+	_from_masteries = false
+	if _active().is_empty():
+		_choose_mode("grand_prix")
+	else:
+		_resume_saved()
+
+func _masteries() -> void:
+	var earned: Array = _profile().season.masteries
+	_title("MAÎTRISES DE CATÉGORIE", "SAISON 03     /     %d SUR 10" % earned.size())
+	_initial = "Master_" + String(_profile().selected_chassis)
+	for i in GameDatabase.RACE_CATEGORIES.size():
+		var category: Dictionary = GameDatabase.RACE_CATEGORIES[i]
+		var id := String(category.chassis_id)
+		var won := earned.has(id)
+		var caption := "%s    /    %s" % [category.name, "OR" if won else "%d CR" % Season.MASTERY_BONUS]
+		var x := 80 + i % 5 * 356
+		var y := 304 + floori(i / 5.0) * 280
+		var nameplate := _action("Master_" + id, "", Rect2(x, y, 336, 258), _mastery_cup.bind(id), false, true)
+		nameplate.accessibility_name = caption
+		_image(Art.picture(&"chassis", id), Rect2(8, 8, 320, 175), nameplate).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_label(caption, Rect2(5, 177, 326, 77), 23, GOLD if won else WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, nameplate)
+	var hint := "Chaque premier titre de catégorie rapporte %d CR. Sélectionnez une machine pour disputer sa Coupe." % Season.MASTERY_BONUS
+	_label(hint, Rect2(80, 884, 1760, 112), 26, ICE, false, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _mastery_cup(id: String) -> void:
+	_from_season = true
+	_from_masteries = true
+	_mode = "grand_prix"
+	_choose_craft(id)
+
+func _history() -> void:
+	_title("PALMARÈS", "SAISON 03     /     " + String(_profile().get("pilot_name", "PILOTE 01")))
 	var stats: Dictionary = _profile().get("stats", {})
 	var metrics := {"races": "Départs", "wins": "Victoires", "podiums": "Podiums", "championships": "Titres"}
 	var index := 0
@@ -565,33 +723,66 @@ func _career() -> void:
 	_initial = "Back"
 
 func _options() -> void:
-	_title("OPTIONS", "PILOTAGE    /    AFFICHAGE ET SON")
+	_label(" OPTIONS", Rect2(360, 43, 970, 96), 49, WHITE, true)
+	_label("QUALITÉ 3D", Rect2(80, 175, 320, 115), 38, ICE, true)
+	var modes := {"auto": "Auto", "eco": "Éco", "balanced": "Équilibré", "ultra": "Ultra"}
+	var descriptions := {
+		"auto": "La résolution 3D s’adapte en course. Les instruments restent nets.",
+		"eco": "3D fixe à 70 % pour alléger le rendu. Instruments à pleine résolution.",
+		"balanced": "3D fixe à 85 % pour préserver les détails. Instruments à pleine résolution.",
+		"ultra": "3D fixe à 100 % pour le maximum de détails. Plus exigeant sur mobile.",
+	}
+	var selected := String(_settings.get("render_quality", "auto"))
+	var column := 0
+	for mode: String in modes:
+		var id := "Quality_" + mode
+		var active := selected == mode
+		var action := _action(id, modes[mode], Rect2(410 + column * 363, 170, 341, 124), _set_quality.bind(mode), active, true, 35)
+		if active:
+			# The bundled Web font lacks a checkmark. Draw it independently
+			# so the label stays centred even with the accessible type size.
+			var check := Line2D.new()
+			check.name = "Selected"
+			check.points = PackedVector2Array([Vector2(24,62), Vector2(32,70), Vector2(48,52)])
+			check.width = 5.0
+			check.default_color = INK
+			action.add_child(check)
+		action.accessibility_name = "Qualité 3D, " + modes[mode] + (", sélectionné" if active else "")
+		action.accessibility_description = descriptions[mode]
+		column += 1
+	_label(descriptions[selected], Rect2(80, 298, 1760, 83), 31, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var switches := {"camera_view": "Caméra au départ", "high_contrast": "Contraste renforcé", "large_text": "Texte agrandi", "reduced_motion": "Animations réduites"}
 	var index := 0
 	for key: String in switches:
 		var status := "Oui" if _settings.get(key, false) else "Non"
 		if key == "camera_view": status = "Interne" if _settings.get(key) == "fps" else "Externe"
-		_action(key, "%s    /    %s" % [switches[key], status], Rect2(80, 320 + index * 138, 792, 110), _toggle.bind(key), false, false, 29)
+		_action(key, "%s    /    %s" % [switches[key], status], Rect2(80, 390 + index * 130, 815, 110), _toggle.bind(key), false, false, 32)
 		index += 1
 	var volumes := {"master_volume": "Général", "effects_volume": "Effets", "music_volume": "Musique"}
 	index = 0
 	for key: String in volumes:
-		var y := 320 + index * 138
+		var y := 390 + index * 130
 		_action(key + "_down", "−", Rect2(1010, y, 118, 110), _volume.bind(key, -0.1))
 		_label("%s     %d %%" % [volumes[key], roundi(float(_settings.get(key, 0.8)) * 100)], Rect2(1140, y, 565, 110), 34, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
 		_action(key + "_up", "+", Rect2(1722, y, 118, 110), _volume.bind(key, 0.1))
 		index += 1
-	_action("Controls", "COMMANDES     ›", Rect2(1010, 734, 830, 110), _show.bind("controls"), true)
+	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 830, 110), _show.bind("controls"), true)
 	var lighting := "Dynamiques" if _settings.get("dynamic_shadows", not OS.has_feature("web")) else "De contact"
-	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 872, 792, 110), _toggle.bind("dynamic_shadows"), false, false, 29)
-	_label("Ombres de contact pour un départ plus rapide.", Rect2(1010, 872, 840, 110), 25, ICE)
-	_note = _label("", Rect2(80, 990, 1760, 74), 28, UI.RED)
-	_initial = "camera_view"
+	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 910, 815, 110), _toggle.bind("dynamic_shadows"), false, false, 32)
+	_label("Ombres de contact pour un départ plus rapide.", Rect2(1010, 910, 830, 110), 28, ICE)
+	_note = _label("", Rect2(80, 1024, 1760, 54), 28, UI.RED)
+	_initial = "Quality_" + selected
+
+func _set_quality(mode: String) -> void:
+	if mode != _settings.get("render_quality", "auto"):
+		_update_setting("render_quality", mode, "Quality_" + mode)
 
 func _toggle(key: String) -> void:
 	var value: Variant
 	if key == "camera_view":
 		value = "tps" if _settings.get(key) == "fps" else "fps"
+	elif key == "dynamic_shadows":
+		value = not bool(_settings.get(key, not OS.has_feature("web")))
 	else:
 		value = not bool(_settings.get(key, false))
 	_update_setting(key, value, key)

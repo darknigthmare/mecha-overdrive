@@ -8,6 +8,19 @@ uniform vec3 asphalt : source_color;
 uniform float repeats;
 uniform float width;
 uniform float wetness;
+uniform bool rain;
+uniform vec3 sky_tint : source_color;
+uniform sampler2D horizon : source_color, filter_linear, repeat_disable;
+uniform float row = 0.0;
+uniform vec3 dust_color : source_color;
+uniform float deposit = 0.0;
+uniform float seconds = 0.0;
+uniform float front = 0.0;
+uniform int detail = 1;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 uniform vec4 footprints[8];
 uniform int racers = 0;
 uniform float lap_meters;
@@ -38,9 +51,41 @@ void fragment() {
 		vec2 local = vec2((UV.x - 0.5) * width - body.x, min(z, lap_meters - z)) * body.zw;
 		shade = max(shade, 1.0 - smoothstep(0.05, 1.0, dot(local, local)));
 	}
+	// Sparse patches fill in the low grain first. Tyre paths clear falling
+	// ash/sand while the hard markings and the launch grid remain readable.
+	float mask = (1.0-curb)*(1.0-line);
+	float spots = smoothstep(0.21,0.76,dirt*1.35+0.14*plate.r);
+	float powder = deposit*mask*(1.0-rubber*0.84)*(0.12+0.36*spots+0.14*exp(-edge*0.23));
+	road = mix(road,dust_color,powder);
+	float pools = wetness*mask*(0.14+0.72*spots);
+	road *= 1.0 - pools*0.47;
+	float fresnel = pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),3.0);
+	float glint = 0.0;
+	vec3 reflected = vec3(0.0);
+	if (rain && detail > 0) {
+		vec3 view = (INV_VIEW_MATRIX * vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
+		float u = fract(atan(view.x,-view.z)/TAU+0.25)*0.94;
+		float d = (dirt-0.3)*0.17;
+		float v = clamp(0.74 - max(0.0,view.y)*0.96 + d, 0.04, 0.91);
+		vec2 sample_uv = vec2(clamp(u+d*0.026,0.002,0.996),(row+v)*0.25);
+		reflected = texture(horizon,sample_uv).rgb;
+		if (u < 0.06) {
+			reflected = mix(texture(horizon,vec2(min(0.999,sample_uv.x+0.94),sample_uv.y)).rgb,reflected,smoothstep(0.0,0.06,u));
+		}
+		reflected *= pools * (0.28 + 0.75*fresnel);
+	}
+	if (rain && detail > 0 && front > 0.01) {
+		vec2 grid = world.xz * 1.68;
+		float seed = fract(sin(dot(floor(grid),vec2(23.4,17.8)))*514.7);
+		float age = fract(seconds*1.87 + seed*4.0);
+		float ring = length(fract(grid)-0.35-0.30*vec2(seed,fract(seed*17.0)));
+		float aa_rain = max(0.019, length(fwidth(grid)));
+		glint = (1.0-smoothstep(0.0,aa_rain,abs(ring-age*0.29))) * (1.0-age)
+			* (1.0-smoothstep(0.025,0.11,aa_rain)) * front * step(0.68,seed);
+	}
 	ALBEDO = mix(road, vec3(0.74), line) * (1.0 - 0.76 * shade);
-	EMISSION = (paint * curb * 0.16 + line * 0.08) * (1.0 - shade);
+	EMISSION = (paint * curb * 0.16 + line * 0.08 + reflected + sky_tint * pools * (0.35*fresnel+glint*0.76)) * (1.0 - shade);
 	METALLIC = mix(0.16, 0.05, max(curb, line));
-	ROUGHNESS = clamp(0.70 - wetness * 0.17 + 0.14 * dirt - 0.045 * rubber, 0.48, 0.82);
-	SPECULAR = 0.25 + 0.10 * wetness;
+	ROUGHNESS = clamp(0.69 - wetness * 0.19 - pools*0.42 + 0.14 * dirt - 0.045 * rubber + powder*0.35, 0.14, 0.87);
+	SPECULAR = rain ? 0.23 + 0.41*pools : 0.13 + 0.08*pools;
 }

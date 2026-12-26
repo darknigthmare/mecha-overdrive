@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.13.0** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.14.0 · Fronts stellaires** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -34,6 +34,39 @@ godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
 
+## 2.14.0 · Fronts stellaires
+
+Le [suivi des objectifs](../docs/PROGRESSION.md) compte **40 acquis sur 54** (74,1 %), 10 partiels et 4 ouverts.
+
+### Prendre sa licence de saison
+
+1. Depuis **Carrière**, choisissez Free Relay, Argon Vector ou Umbra Lab pour affronter respectivement Mara Vex, Nyx Amani ou Brakk Orlov. Vous pouvez aussi disputer les championnats sans signature via **Jouer**.
+2. Choisissez un sponsor. Poste orbitale verse 600 CR pour trois arrivées, Forges IX 900 CR pour deux podiums et Aurore Transits 1 200 CR pour une victoire de manche. Confirmez à l’écran de signature. Le choix reste fixé pour la saison 03.
+3. Lancez une Coupe ou reprenez la grille déjà enregistrée. Chaque manche de carrière comporte une cinématique 3D avant le départ et une autre après la validation du résultat. Chacune dure 6,4 s. **Passer** ou **Échap** permet de poursuivre immédiatement.
+4. Ouvrez **Bilan de carrière** pour suivre le duel, le titre de catégorie, le Grand Open et le sponsor. **Maîtrises** ouvre les dix Coupes dédiées et marque en or chaque premier titre obtenu depuis la signature. Chacun rapporte 300 CR en plus des primes de saison.
+
+### Lire la piste et régler le rendu
+
+Les [huit fronts](scripts/visual/weather_front.gd) apparaissent dans les huit ciels. La pluie de scories, le mur de sable, le blizzard, la mousson, l’orage électrique et la nuée de cendres réduisent temporairement l’adhérence en course rapide, élimination et Grand Prix. Le HUD prévient trois secondes à l’avance. L’essaim météorique et la marée lumineuse restent visuels. Le chrono et les contrats de K-17 gardent leur adhérence habituelle.
+
+Dans **Options**, les paliers **Éco**, **Équilibré** et **Ultra** règlent l’échelle de rendu 3D à 70 %, 85 % et 100 %, avec un plafond respectif de 3, 7 et 14 échantillons pour les nuages volumétriques. [Auto](scripts/visual/render_quality.gd) adapte ces paliers en course. L’interface et les zones tactiles gardent leur taille. Le réglage des ombres reste indépendant.
+
+Dans **Hangar → Essais → Pannes**, provoquez des chocs sur le même flanc. À 60 % d’usure, le [carénage](scripts/mecha/breakaway_panel.gd) peut se détacher, tourner puis rebondir pendant 1,65 s au maximum. Ce fragment visuel ne gêne aucun pilote. La réparation repose le panneau. Le mouvement réduit désactive l’éjection.
+
+### Reproduire les essais
+
+Depuis la racine du dépôt, utilisez un profil de test séparé. Le scénario de carrière simule deux erreurs d’écriture pour vérifier le rétablissement du solde et du classement. Les deux avertissements correspondants sont attendus.
+
+```bash
+godot --headless --path godot --script res://tests/career_season_test.gd
+godot --headless --path godot --script res://tests/weather_front_test.gd
+godot --headless --path godot --script res://tests/render_quality_test.gd
+godot --headless --path godot --script res://tests/breakaway_panel_test.gd
+godot --path godot --resolution 1280x720 --script res://tests/career_season_test.gd -- --capture
+```
+
+Le dernier essai produit les captures du parcours dans `.tmp/career14/`. La carrière vérifie les dix maîtrises avec des classements imposés et joue une manche complète à huit par les commandes tactiles simulées.
+
 ## 2.13.0 · Le relais de K-17
 
 - **Jouer ou Carrière → Contrats de K-17** ouvre trois missions solo de deux tours. Le profil v6 conserve leur progression. Les primes uniques totalisent 2 700 CR et la dernière mission débloque la teinte Givre.
@@ -62,7 +95,7 @@ Retirez `-- --quick` pour reproduire les [80 grilles de huit pilotes](../docs/au
 - **8 objets** de combat/mobilité ;
 - grilles limitées au châssis/catégorie actif par défaut, mélange des dix catégories uniquement en Open explicite ;
 - garage, peintures, améliorations, codex, HUD, résultats et progression ;
-- **36 images OpenAI** sur méchas, cockpits, pistes, décors, introduction et équipe mécano ;
+- **38 textures OpenAI** pour les méchas, cockpits, pistes, décors, introduction et équipe mécano. Les nouvelles planches `strata.png` et `stratos.png` couvrent quatre matériaux de relief et les façades de Stratos.
 - Grand Tour intergalactique, Mara Vex, onglet des dix pilotes, briefing, compte à rebours, arrivée, podium et épilogue ;
 - commandes tactiles multitouch à dix actions et IA profilée avec anticipation, danger, trafic et objets contextuels ;
 - grille de départ 2 × 4, contacts et dépassements IA tenant compte des gabarits ;
@@ -85,6 +118,8 @@ Les classes **Série**, **Préparé** et **Prototype** imposent leurs politiques
 | Pause | `Échap`, `P` | `Start` |
 
 ## Sauvegarde v6
+
+La 2.14 ajoute au profil v6 un dossier de saison de version 1. Les anciens profils gardent leur qualification et leur Coupe active. La signature conserve les points et les pilotes déjà engagés. Le résultat, les primes uniques et les maîtrises sont enregistrés ensemble. En cas d’échec, utilisez **Réessayer la sauvegarde** pour valider la manche. Les contrats solo de K-17 restent indépendants.
 
 `SaveSystem` enregistre le profil dans :
 

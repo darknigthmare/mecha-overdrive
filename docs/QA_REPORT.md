@@ -1,6 +1,28 @@
-# Rapport QA — MECHA OVERDRIVE 2.13.0
+# Rapport QA — MECHA OVERDRIVE 2.14.0
 
 ## Qualification locale du 26 décembre 2026
+
+[Revue de Fronts stellaires](audits/2.14.0.md) · [Grilles](audits/2.14.0-grilles.md) · [Tableau](progression.html) · [Manifeste](../godot3d/build.json)
+
+**Version vérifiée**. Branche Godot 4.7.2, export de production WebGL 2 monothread, empreinte source `8068c8e849f06fa1da2fb773029e6e561e81598e7343ed1f2187d9333bae0797`. PCK de 21 259 192 octets, moteur WASM de 39 514 754 octets. Le PCK précédent pesait 19 402 636 octets.
+
+| Contrôle | Constat |
+|---|---|
+| 32 suites Godot | Réussies sous Windows avec sauvegarde isolée. Aucun message d’erreur de script ou du moteur. Les tests de sauvegarde de la carrière, de K-17 et de la progression narrative déclenchent volontairement des avertissements d’écriture. |
+| Web et catalogue | `npm run qa` réussi, 115 contrôles, 12 tests moteur et 21 contrôles d’intégration de l’édition Canvas historique, validation statique Godot. `npm run progress` vérifie 38 originaux, 35 découpes et huit panoramas. Chrome affiche 54 critères, 14 nouveautés et le passage de B06 à acquis. Vérification du tableau à 320, 390, 844 et 1 280 px. |
+| [Météo](../godot/tests/weather_front_test.gd) | Huit mondes, retour au calme, adhérence, synchronisation des huit concurrents par une horloge commune, pause, mixage, écran des capteurs et verrière, niveaux de détail et conservation des règles solo. Captures natives sur Radeon RX 6800 XT, OpenGL Compatibility. Les comparaisons à cadrage constant pilotent l’horloge de la séquence. |
+| [Carrière](../godot/tests/career_season_test.gd) | Trois sponsors et écuries, classement, rivalités, reprise, abandon, refus d’écriture et rejeu. Une manche pilotée via les entrées tactiles simulées, 1er sur 8 en 52,492 s. Les autres classements de la campagne sont injectés pour vérifier les versements. 5 250 CR avec Forges IX et première maîtrise, puis 2 700 CR pour les neuf autres maîtrises. |
+| [Pièces détachables](../godot/tests/breakaway_panel_test.gd) | Dix châssis, deux niveaux de détail, étincelles, lancement, trajectoire, rebond, expiration, réparation, banc, course et protections en cockpit et Éco. |
+| [Qualité de rendu](../godot/tests/render_quality_test.gd) | Quatre modes persistants. Transitions automatiques vérifiées avec des séries de durées simulées. Les images du HUD isolé sont identiques octet pour octet aux trois paliers sous Godot en 844 × 390 et 1 280 × 720. |
+| IA | 100 grilles dédiées, 800/800 arrivées. 72 tours solo témoins sans front dynamique, moyennes Recrue 19,652 s, Pilote 17,220 s, As 15,632 s. Zéro sortie sur ces tours. L’Octopode en orbite et les impacts en endurance avec objets restent à surveiller. |
+| Paysage 844 × 390 | Chrome avec commandes tactiles simulées. [Gaz et direction](audits/assets/2.14.0-after/touch214b-duo.jpg), [cockpit](audits/assets/2.14.0-after/touch214b-cockpit.jpg), [pause](audits/assets/2.14.0-after/touch214b-pause.jpg). |
+| Parcours Chrome | Profil tactile isolé, 1 280 × 720. [Ultra après rechargement](audits/assets/2.14.0-after/final214-saved.jpg), Pod sur Couronne Tempête, orage, cockpit, pause, Umbra Lab et Forges IX, rechargement, dix maîtrises affichées, cinématique passable, reprise en piste. Aucun échec de requête ou de script relevé. |
+| Chargement Chrome | Même script instrumenté que la 2.13.0 sur la Faille Écarlate, huit Pods, Chrome avec SwiftShader. Sur l’export final, 3 448 ms de circuit, 1 987 ms de grille et 262 ms d’instruments, soit 5 697 ms à froid puis 763 ms en relance. La plus longue coupure de préparation atteint 1 789 ms contre 1 556 sur la version précédente. Une mesure par export hors téléchargement. |
+| Film local | 1 103 images VP9 à 1 280 × 720, 30 images/s et 36,77 s sans audio. Quatre passages en course enregistrés avec entrées simulées, quatre écrans de carrière et démonstration de rupture. Décodage complet vérifié. Chrome a sauté des images à la lecture sous charge. |
+
+Les tests locaux ne qualifient ni un téléphone physique, ni les pilotes graphiques Safari iOS, ni la sortie sonore sur haut-parleurs. Le suivi porte sur la couverture de 54 critères. L’atteinte du niveau visuel d’un titre AAA reste à apprécier en mouvement sur les appareils visés.
+
+## 2.13.0 · Qualification locale du 26 décembre 2026
 
 [Revue illustrée](audits/2.13.0.md) · [Résultats des grilles](audits/2.13.0-grilles.md) · [Progression](progression.html) · [Export](../godot3d/build.json)
 

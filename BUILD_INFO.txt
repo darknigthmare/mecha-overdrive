@@ -1,5 +1,15 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
-Version 2.13.0 · Godot 4.7.2 · 26 décembre 2026
+Version 2.14.0 · Godot 4.7.2 · 26 décembre 2026
+Source 8068c8e849f06fa1da2fb773029e6e561e81598e7343ed1f2187d9333bae0797
+Export WebGL 2 monothread · godot3d/build.json
+Données 21 259 192 octets · moteur WASM 39 514 754 octets
+Fronts stellaires · 8 phénomènes, 38 PNG OpenAI, nuages volumétriques,
+panneaux détachables, 3 équipes, 3 sponsors, 10 maîtrises de Coupe.
+Qualité 3D Auto, Éco, Équilibré ou Ultra et interface à pleine résolution.
+Revue dans docs/audits/2.14.0.md et mesures dans docs/audits/2.14.0-grilles.md.
+32 suites, 100 grilles et 800 arrivées. Voir docs/QA_REPORT.md.
+
+ARCHIVE 2.13.0 · Godot 4.7.2 · 26 décembre 2026
 Source bbde984bf1712db72b31f8c1f99b683e7864f43aacbd3fdba8af41b13c6665b3
 Export WebGL 2 mono-thread · godot3d/build.json
 Données 19 402 636 octets · moteur WASM 39 514 754 octets
