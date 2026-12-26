@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.9.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail 2.10.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -64,7 +64,7 @@ L’accueil sert de point de retour. La préparation distingue l’épreuve, le 
 | Épreuve | Partants et règle de victoire | Pourquoi la choisir |
 |---|---|---|
 | Course rapide | Huit. Arriver premier au terme des tours prévus. | Essayer un montage ou demander une grille Open. |
-| Contre-la-montre | Une seule machine. Réduire le temps total. | Mesurer son propre progrès. La difficulté IA est neutralisée. |
+| Contre-la-montre | Une seule machine. Réduire le temps total. | Comparer chaque tiers du tour à son meilleur essai local. La difficulté IA est neutralisée. |
 | Élimination | Huit. La dernière machine active est menacée à 42 s, puis toutes les 32 s. L’arrivée peut écourter la séquence. | Remonter vite sans sacrifier son blindage. |
 | Grand Prix | Huit. Cumuler les points de quatre manches dédiées ou des huit manches du Grand Open. | Vivre la saison et décrocher la Couronne. |
 
@@ -79,6 +79,8 @@ Le format ordinaire comprend trois tours. La simulation possède des paramètres
 | Course | Calcul à 120 pas par seconde, affichage indépendant. Limite de session par défaut de quinze minutes | Tracé, position, tour, état thermique, réserve d’énergie et blindage |
 | Derniers mètres | Enregistrement du temps ou du motif d’abandon | Verdict sportif |
 | Arrivée · 1,65 s puis résultats | Présentation d’arrivée, podium et bilan selon le mode | Gain, record, points et poursuite de la Coupe |
+
+En course avec adversaires, le [podium 3D](../godot/scripts/ui/podium_stage.gd) présente les machines des trois premiers concurrents classés, ou moins si le classement en compte moins. La scène reprend la peinture et les pièces de la grille lorsqu’elles sont disponibles. La première place occupe le centre, la deuxième la gauche et la troisième la droite. L’option de mouvement réduit supprime l’entrée animée. En contre-la-montre, le [bilan individuel](../godot/scripts/ui/results_screen.gd) donne le temps de référence, l’écart et les trois secteurs du dernier tour.
 
 **Cible de prise en main.** Sur profil vierge, demander à cinq personnes de lancer un Bipède, changer une pièce, trouver son prix et reprendre une Coupe. Observer les détours et les validations accidentelles sans donner d’explications. Le premier lancement direct doit rester possible sans acheter de pièce ni lire le Codex.
 
@@ -200,6 +202,25 @@ Les panneaux latéraux reprennent les sommets du volume de collision, y compris 
 
 **Cible de contrôle.** En TPS puis en vue interne, suivre la paroi à faible vitesse avant de croiser une machine large en sortie d’épingle. Vérifier la concordance entre contact et limite visible, l’orientation des chevrons et la continuité de la piste au passage de la ligne. Refaire le contrôle sur les trois revêtements humides.
 
+### Décors et météo de la 2.10
+
+Le [pilotage en courbe](../godot/scripts/race/racer_state.gd) applique à tous les pilotes une poussée vers l’extérieur qui augmente avec le carré de la vitesse relative. Le freinage réduit la poussée en diminuant la vitesse. La dérive réduit de moitié la poussée plafonnée. Le frottement augmente près de la glissière et le pilote reçoit une indication pour revenir en piste. Le [test de trajectoire](../godot/tests/cornering_test.gd) isole le gain du braquage sur les huit circuits.
+
+Chaque piste associe un [décor de proximité](../godot/scripts/visual/scenery_fabrication.gd) et une [atmosphère en mouvement](../godot/scripts/visual/race_atmosphere.gd). Le premier donne un repère de freinage stable. La seconde traduit le déplacement et la vitesse. Les zones de danger du tableau restent la référence pour les effets physiques.
+
+| Monde | Repère de piste | Mouvement dans le champ de vision |
+|---|---|---|
+| Meridian | Fours et portiques métalliques | Braises ambrées ascendantes |
+| Vermillon | Rochers de grès en strates | Sable emporté de côté |
+| Khepri | Aiguilles de glace inclinées | Neige en travers de la piste |
+| Morrigan | Satellites et structures orbitales | Poussières bleues en suspension |
+| Elysia | Étages de canopée | Spores claires poussées par la brise |
+| Stratos | Tours de la cité | Pluie oblique rapide |
+| Néréide | Reliefs de récif | Bulles montant vers la surface |
+| Caldeira IX | Roches sombres et veines incandescentes | Projections chaudes dans les courants ascendants |
+
+Le [contrôleur de course](../godot/scripts/race/race_controller.gd) écarte ces particules en mouvement réduit. Le tactile utilise environ 55 % du nombre de particules standard. La vue interne en atténue l’intensité pour préserver la lecture de la route. **Cible** — comparer une même portion de piste avec et sans l’effet. Le portique, la prochaine alerte et l’éventuel fantôme doivent rester reconnaissables.
+
 ## 7. Progression sportive et crédits
 
 ### Les calendriers
@@ -232,7 +253,20 @@ Un premier titre au Grand Open demande au minimum douze manches de championnat, 
 - Un résultat de deuxième, premier, troisième et premier en Coupe vaut **52 points** sur 60 et **3 900 CR** en Pilote. Il faut encore battre le total des sept rivaux. Un Grand Open parfait vaut 120 points.
 - L’ordre des concurrents encore actifs peut être figé au verdict du joueur. À égalité de points, le tri actuel départage les identifiants. **Cible** — préférer le nombre de victoires, puis les deuxièmes places et enfin le résultat de la finale. Le règlement doit annoncer ce choix avant la première manche.
 - Le chrono rapporte 700 CR, plus 250 si le temps total respecte la référence par tour multipliée par les tours. Il compte comme course et peut donner un record. Il ne crée ni victoire ni podium et la difficulté IA ne change plus le paiement. Les statistiques agrégées historiques sont conservées.
-- Les records actuels séparent pistes et modes. Une comparaison compétitive exigera également la classe, le nombre de tours, le châssis, les aides et la version de physique.
+- Le meilleur temps général par piste et mode reste consultable en carrière. La sélection du circuit et le briefing comparent des conditions de course compatibles. Un ancien temps global plus rapide peut donc coexister avec un nouveau record dans une classe donnée.
+
+### Contre-la-montre et fantôme personnel
+
+1. **Établir la référence.** Choisir un cadre et une piste puis terminer l’épreuve sans objet ni adversaire. Le jeu prend trois temps par tour, au tiers, aux deux tiers et à la ligne. Le format standard donne neuf passages. Le meilleur temps porte sur la totalité des tours.
+2. **Rejouer.** Quand une trajectoire compatible existe, le briefing propose de montrer ou de masquer le fantôme. Cet hologramme suit le meilleur essai personnel. Il reste sans collision et s’efface à proximité du joueur pour dégager la vue.
+3. **Lire les écarts.** Sans référence affichée, le HUD indique la durée du dernier secteur franchi. Avec le fantôme, il donne la différence cumulée depuis le départ. Un signe moins indique une avance. Passer de +0,350 s à −0,100 s signifie que le joueur vient de reprendre 0,450 s.
+4. **Préserver le record.** Un essai plus lent ne remplace jamais le meilleur. Le temps et sa trace sont sauvegardés ensemble. En cas d’échec d’écriture, le jeu conserve l’état précédent et autorise une nouvelle tentative. Une trace incomplète ou incompatible laisse le joueur partir seul.
+
+Les [conditions de comparaison](../godot/scripts/race/time_trial_echo.gd) réunissent la version de physique, le circuit, le mode, la classe, le châssis, le nombre de tours, l’option de mouvement réduit et le règlement. Changer de caméra, de peinture ou de module à l’intérieur de la même classe ne crée pas une nouvelle référence. L’hologramme utilise le cadre et la locomotion de la tentative en cours pour restituer la trajectoire.
+
+Le chronomètre travaille à 120 pas par seconde. La trajectoire conserve un échantillon tous les douze pas et à l’arrivée. Chaque échantillon encode distance, écart latéral, direction et boost. Le profil garde **jusqu’à seize traces** dans une enveloppe totale de 1 048 576 caractères de données encodées. La limite porte sur les enregistrements animés. Le temps reste disponible après retrait de la trace.
+
+Le [test du fantôme](../godot/tests/time_trial_echo_test.gd) simule une manche à un tour de la Faille Écarlate à trois cadences de mise à jour. Il contrôle l’interpolation, la désactivation du fantôme, l’écart final, la conservation de l’ancien temps, le rechargement du profil et les écritures refusées. **Cible** — vérifier sur l’export Web les neuf passages d’un contre-la-montre standard après fermeture et rechargement, puis le comportement de la dix-septième référence.
 
 ### Ce que finance une saison
 
@@ -273,6 +307,10 @@ La 2.7 comptait 21 PNG. La 2.8 en a ajouté onze, dont les six planches qui four
 
 Dans le hangar, le cadre doit rester lisible dans l’espace dégagé par les tiroirs. Sur la piste, les [feux arrière et les tuyères](../godot/tests/mecha_animation_test.gd) rendent la décélération et le boost visibles sur les dix châssis. Comparer à cadrage constant trois états successifs, allure stable, poussée maximale puis décélération. Les reflets de la chaussée ne doivent pas masquer cette transition.
 
+En 2.10, la [réponse du châssis](../godot/scripts/mecha/racer_visual.gd) tient compte de la commande de frein. Les [jets de plasma et les étincelles](../godot/scripts/mecha/exhaust_stream.gd) rendent visibles la poussée et le côté du choc. Les jets raccourcissent au freinage. Une forte perte de blindage doit rester perceptible au compteur même lorsque ces effets sont coupés en caméra interne ou en mouvement réduit.
+
+La [piste](../godot/scripts/world/track_factory.gd) et le [ciel](../godot/scripts/visual/circuit_presentation.gd) utilisent des réglages allégés sur Web et mobile, notamment deux cascades d’ombres et une résolution de 32 pour les réflexions du ciel. Le podium réutilise la dernière image après l’animation. Les mesures de fluidité sur appareils physiques relèvent toujours du §10.
+
 [Manifeste, dimensions et provenance](../godot/assets/textures/openai/manifest.json) · [Découpes par identifiant](../godot/scripts/ui/league_art.gd) · [Matériaux](../godot/scripts/visual/material_library.gd) · [Profils des volumes](../godot/scripts/visual/aero_mesh.gd) · [Équipe](../godot/scripts/visual/garage_pit_crew.gd)
 
 ### Caméras et commandes
@@ -295,12 +333,17 @@ Ces idées prolongent les choix existants. Elles restent à prototyper et ne fig
 
 ### Premier prototype — Le tour de K-17
 
-Une invitation de Free Relay apparaît après le premier chrono valide à l’Arc Polaire. K-17 envoie un enregistrement de sa trajectoire et explique où anticiper le verglas. Le joueur choisit entre le fantôme de démonstration et son meilleur essai local. Trois temps intermédiaires indiquent l’endroit où le tour s’est joué.
+Le fantôme personnel est jouable depuis la 2.10. **La démonstration de K-17 reste à créer.** Après un premier chrono valide à l’Arc Polaire, Free Relay pourrait proposer une leçon de trois secteurs. La piste serait d’abord présentée en Bipède lourd de série avec une trajectoire enregistrée sur ce montage exact.
 
-- Conserver les échantillons de progression, écart latéral et orientation, plus la version de physique, le circuit, le nombre de tours, le cadre, la classe et les aides. Le fantôme ne peut toucher ni objet ni rival.
-- Classer séparément les anciens chronos sans ces informations. En cas d’enregistrement tronqué ou de version incompatible, proposer un départ normal et conserver le record historique.
-- Comparer une séquence de référence à 30, 60 et 120 images/s. Le dernier écart doit correspondre à la différence des temps à un pas de simulation près.
-- Premier déblocage proposé, une livrée translucide « Givre de Khepri ». Réussir de nouveau améliore le temps et ne débite rien.
+| Secteur proposé | Conseil de K-17 | Objectif vérifiable |
+|---|---|---|
+| S1 · Les balises de glace | « Tu vois la plaque bleue ? Relâche avant de l’atteindre. » | Franchir le premier tiers sans toucher le mur |
+| S2 · L’épingle | « Pose le pied à la corde. Le second appui te ramènera dans l’axe. » | Améliorer son temps local de secteur après la démonstration |
+| S3 · La Porte | « La sortie est libre. Donne tout au réacteur. » | Activer le boost sans déclencher la pénalité de surchauffe |
+
+Le briefing offrirait trois options distinctes, courir seul, suivre son record ou suivre K-17. La démonstration serait stockée à part et ne pourrait ni remplacer un record personnel, ni prendre l’une des seize places du profil. Une démonstration incompatible resterait indisponible après un changement de physique. Le joueur retrouverait ses options habituelles.
+
+La première réussite pourrait débloquer la livrée « Givre de Khepri ». Rejouer la leçon permettrait d’améliorer son temps sans dupliquer la récompense. Avant de décliner la leçon sur d’autres mondes, vérifier que les essais interrompus ne valident aucun objectif et que la livrée reste acquise après fermeture du jeu.
 
 ### Deuxième prototype — Le carnet du Hangar 08
 

@@ -62,6 +62,8 @@ var heat_generation := 1.0
 var boost_energy := 0.55
 var boosting := false
 var drafting := false
+var brake_input := 0.0
+var drift_active := false
 var throttle_response := 1.0
 var steer_response := 6.8
 var high_speed_steer := 1.0
@@ -170,6 +172,8 @@ func configure(spec: Dictionary) -> RacerState:
 	lap = 1
 	laps_completed = 0
 	finish_time = 0.0
+	brake_input = 0.0
+	drift_active = false
 	drafting = false
 	boosting = false
 	finished = false
@@ -205,6 +209,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	_last_impact_thrust = move_toward(_last_impact_thrust, 0.0, dt * acceleration * 2.0)
 	boosting = false
 	drafting = false
+	brake_input = 0.0
+	drift_active = false
 
 	if finished or dnf or eliminated:
 		speed = move_toward(speed, 0.0, acceleration * 0.45 * dt)
@@ -215,6 +221,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var brake := clampf(float(controls.get("brake", 0.0)), 0.0, 1.0)
 	var steer := clampf(float(controls.get("steer", 0.0)), -1.0, 1.0)
 	var drifting := bool(controls.get("drift", false)) and speed > top_speed * 0.25
+	brake_input = brake
+	drift_active = drifting
 	var grip := clampf(float(context.get("grip", 1.0)), 0.35, 1.35)
 	var hazard_value: Variant = context.get("hazard", "")
 	var hazard_intensity := clampf(float(context.get("hazard_intensity", 1.0 if not String(hazard_value).is_empty() else 0.0)), 0.0, 1.0)
@@ -262,6 +270,13 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	if chassis_id == "hexapod" and current_speed_ratio < 0.45:
 		steering_power *= 1.30
 	var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
+	# Left turns are positive around UP, positive lanes point right. Above
+	# walking speed the vehicle runs wide unless the pilot steers into the bend.
+	# Scale with lateral load, keeping enough steering authority on wet roads.
+	var lateral_load := curvature * current_speed_ratio * current_speed_ratio
+	var push := lateral_load * 0.91 / maxf(grip * handling, 0.70)
+	var steering_limit := steering_power * (1.2 + current_speed_ratio) * 0.64 * minf(1.0, current_speed_ratio * current_speed_ratio)
+	desired_lane_velocity += clampf(push, -steering_limit, steering_limit) * (0.50 if drifting else 1.0)
 	lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt)
 	lane_velocity += _impact_velocity * dt
 	_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
@@ -275,6 +290,9 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var brake_force := acceleration * (1.5 + 0.25 / mass) * brake * brake_factor
 	var aerodynamic_drag := (0.012 + 0.010 * hazard_drag) * speed * speed / maxf(1.0, top_speed)
 	var rolling_drag := 1.2 + offroad_amount * (13.0 / offroad_efficiency) * offroad_drag_factor()
+	# Friction rises progressively near the barrier. A slow chassis can
+	# always drive back out. The same rule applies to players and rivals.
+	rolling_drag += smoothstep(0.0, 1.0, offroad_amount) * speed * 0.51
 	var corner_drag := absf(curvature) * speed * (0.055 if drifting else 0.085) / maxf(0.65, handling)
 	speed += (drive_force - brake_force - aerodynamic_drag - rolling_drag - corner_drag) * dt
 
@@ -330,8 +348,8 @@ func ai_controls(context: Dictionary) -> Dictionary:
 	# Outside/inside/outside racing line: prepare on the opposite side of the
 	# upcoming bend, then converge smoothly toward its apex.
 	var entry_weight := clampf((absf(planned_curvature) - absf(curvature)) * 2.2 + 0.45, 0.16, 0.86)
-	var target_lane := -planned_curvature * entry_weight * (0.64 + ai_precision * 0.20)
-	target_lane += curvature * (1.0 - entry_weight) * 0.28
+	var target_lane := planned_curvature * entry_weight * (0.64 + ai_precision * 0.20)
+	target_lane -= curvature * (1.0 - entry_weight) * 0.46
 	var wave_amplitude := maxf(0.018, (0.17 - skill * 0.10) * float(personality.get("line_noise", 1.0)))
 	target_lane += sin(distance * 0.0105 + seed * 0.731) * wave_amplitude
 
@@ -360,7 +378,8 @@ func ai_controls(context: Dictionary) -> Dictionary:
 			target_lane = _passing_target_lane(traffic_lane, required_pass_delta, ai_lane_limit, position_value)
 
 	target_lane = clampf(target_lane, -ai_lane_limit, ai_lane_limit)
-	var raw_steer := clampf((target_lane - lane) * (1.70 + ai_precision * 1.20), -1.0, 1.0)
+	var compensation := curvature * pow(speed / top_speed, 2.0) * (0.22 + ai_precision * 0.13)
+	var raw_steer := clampf((target_lane - lane) * (1.70 + ai_precision * 1.20) - compensation, -1.0, 1.0)
 	_ai_steer_memory = move_toward(_ai_steer_memory, raw_steer, 0.085 + ai_precision * 0.11)
 	var steer := clampf(_ai_steer_memory, -1.0, 1.0)
 	var corner_load := maxf(absf(curvature), maxf(absf(curvature_ahead) * 0.92, absf(curvature_far) * 0.70))
@@ -711,6 +730,7 @@ func snapshot() -> Dictionary:
 		"vehicle_width": vehicle_width,
 		"vehicle_length": vehicle_length,
 		"lane_limit": lane_limit,
+		"offroad_lane": offroad_lane,
 		"vehicle_height": vehicle_height,
 		"speed": speed,
 		"speed_ratio": clampf(speed / maxf(1.0, top_speed), 0.0, 1.23),
@@ -727,6 +747,8 @@ func snapshot() -> Dictionary:
 		"item": item,
 		"boosting": boosting,
 		"drafting": drafting,
+		"brake": brake_input,
+		"drifting": drift_active,
 		"shielded": _shield_time > 0.0,
 		"ability": ability_profile_snapshot(),
 		"finished": finished,

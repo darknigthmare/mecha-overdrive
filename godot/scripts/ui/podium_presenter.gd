@@ -30,6 +30,8 @@ func present(entries_value: Variant, player_position: int, player_dnf: bool, mod
 		if entries[index] is Dictionary:
 			var entry: Dictionary = Dictionary(entries[index]).duplicate(true)
 			entry["position"] = int(entry.get("position", entry.get("rank", index + 1)))
+			if player_dnf and (entry.get("racer_id") == "player" or bool(entry.get("player", entry.get("is_player", false)))):
+				continue
 			if not _is_valid_podium_entry(entry):
 				continue
 			normalized.append(entry)
@@ -46,8 +48,10 @@ func present(entries_value: Variant, player_position: int, player_dnf: bool, mod
 		var chassis := GameDatabase.get_chassis(chassis_id)
 		var chassis_name := String(chassis.get("name", chassis_id if not chassis_id.is_empty() else "MÉCHA HOMOLOGUÉ")).to_upper()
 		var is_player := not player_dnf and (bool(entry.get("player", entry.get("is_player", false))) or String(entry.get("racer_id", "")) == "player" or rank == player_position)
-		_rank_labels[card_index].text = "CHAMPION // 1RE" if rank == 1 else ("ARGENT // 2E" if rank == 2 else "BRONZE // 3E")
-		_pilot_labels[card_index].text = ("VOUS • " if is_player else "") + pilot
+		var driver := GameDatabase.get_pilot(String(entry.get("racer_id", "")))
+		var team := "HANGAR 08" if is_player else String(driver.get("team", "INDÉPENDANT")).to_upper()
+		_rank_labels[card_index].text = "0%d    /    %s" % [rank, team]
+		_pilot_labels[card_index].text = "VOUS" if is_player else pilot
 		_detail_labels[card_index].text = chassis_name
 		_cards[card_index].modulate = Color("9ff5ff") if is_player else Color.WHITE
 		var card_stack := _cards[card_index].get_parent() as Control
@@ -103,13 +107,15 @@ func _build() -> void:
 		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stack.alignment = BoxContainer.ALIGNMENT_END
 		add_child(stack)
-		if visual_rank != 1:
-			var lift := Control.new()
-			lift.custom_minimum_size.y = 18.0 if visual_rank == 2 else 30.0
-			stack.add_child(lift)
 		var panel := PanelContainer.new()
-		panel.theme_type_variation = &"CardPanel"
-		panel.custom_minimum_size = Vector2(118.0, 126.0 if visual_rank == 1 else 108.0)
+		var medal: Color = [Color("#ffd570"), Color("#caf2ff"), Color("#ff9467")][visual_rank - 1]
+		var skin := StyleBoxFlat.new()
+		skin.bg_color = Color(0.015, 0.036, 0.072, 0.91)
+		skin.border_width_top = 5
+		skin.border_color = medal
+		skin.content_margin_top = 10
+		skin.content_margin_bottom = 10
+		panel.add_theme_stylebox_override(&"panel", skin)
 		stack.add_child(panel)
 		var content := VBoxContainer.new()
 		content.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -118,8 +124,13 @@ func _build() -> void:
 		var rank_label := _label("CHAMPION // 1RE", &"EyebrowLabel")
 		var pilot_label := _label("PILOTE", &"SectionLabel")
 		var detail_label := _label("MÉCHA HOMOLOGUÉ", &"MutedLabel")
-		pilot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rank_label.add_theme_color_override(&"font_color", medal)
+		rank_label.add_theme_font_size_override(&"font_size", 15)
+		pilot_label.add_theme_font_size_override(&"font_size", 24)
+		detail_label.add_theme_font_size_override(&"font_size", 15)
+		for line: Label in [rank_label, pilot_label, detail_label]:
+			line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			line.clip_text = true
 		content.add_child(rank_label)
 		content.add_child(pilot_label)
 		content.add_child(detail_label)

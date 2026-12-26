@@ -78,6 +78,9 @@ static func install(
 		"ducted_fans": _ducted_fans(holder, anchors, dimensions, textured_surface, dark, joint, glow)
 		_: _mecha_legs(holder, anchors, dimensions, textured_surface, dark, joint, glow)
 	_mount_signature(holder, String(visual.get("mount_id", "balanced")), anchors, dimensions, textured_surface, dark, glow)
+	# Count the complete active effects in peak budgets, even at idle.
+	root.exhaust = RacerVisual.ExhaustStream.new()
+	root.exhaust.install(root, bool(holder.get_meta("hero")), (primary as StandardMaterial3D).albedo_color)
 	var locomotion_triangles := _visible_triangle_count(holder)
 	var render_triangles := _visible_triangle_count(root)
 	var budget_status := "race" if render_triangles <= RACE_TRIANGLE_BUDGET else ("hero" if render_triangles <= HERO_TRIANGLE_BUDGET else "over_budget")
@@ -90,6 +93,7 @@ static func install(
 	root.set_meta("triangle_budget_status", budget_status)
 	var locomotion_meshes := _visible_mesh_count(holder)
 	var render_meshes := _visible_mesh_count(root)
+	root.exhaust.suspend()
 	var mesh_budget_status := "race" if render_meshes <= RACE_MESH_BUDGET else ("hero" if render_meshes <= HERO_MESH_BUDGET else "over_budget")
 	holder.set_meta("mesh_count", locomotion_meshes)
 	holder.set_meta("mesh_budget", RACE_MESH_BUDGET)

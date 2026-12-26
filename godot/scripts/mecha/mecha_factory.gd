@@ -19,6 +19,7 @@ const RADIAL_SEGMENTS := 20
 const SPHERE_RINGS := 10
 const TORUS_RINGS := 24
 const TORUS_SEGMENTS := 10
+static var _vents: Dictionary = {}
 
 
 static func build(chassis: Dictionary, paint: Color, is_player: bool = false, customization: Dictionary = {}) -> RacerVisual:
@@ -500,9 +501,22 @@ static func _detail_vent_bank(
 	count: int,
 	material: Material
 ) -> void:
-	var midpoint := float(count - 1) * 0.5
-	for index in range(count):
-		_detail_box(root, slat_size, center + spacing_axis * (float(index) - midpoint), material, Vector3(-0.12, 0, 0), "HeatVent")
+	if not _detail_slot_available(root):
+		return
+	# Static heat fins share one draw, preserving room for the exhaust pass.
+	var bank := _detail_box(root, Vector3.ONE, center, material, Vector3.ZERO, "HeatVent")
+	var hero := int(root.get_meta("detail_tier", 1)) == 2
+	var key := str(spacing_axis, slat_size, count, hero)
+	if not _vents.has(key):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var midpoint := float(count - 1) * 0.5
+		var rotation := Basis(Vector3.RIGHT, -0.12)
+		for index in range(count):
+			var pose := Transform3D(rotation, spacing_axis * (float(index) - midpoint))
+			surface.append_from(AeroMesh.build("plate", hero), 0, pose.scaled_local(slat_size))
+		_vents[key] = surface.commit()
+	bank.mesh = _vents[key]
 
 
 static func _detail_piston(root: Node3D, start: Vector3, finish: Vector3, radius: float, sleeve: Material, rod: Material) -> void:

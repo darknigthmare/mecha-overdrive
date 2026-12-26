@@ -9,6 +9,8 @@ const IDLE_SPEED_THRESHOLD := 0.16
 const MAX_FRAME_DELTA := 0.05
 const IMPACT_SPRING := 34.0
 const IMPACT_DAMPING := 8.5
+const ExhaustStream := preload("res://scripts/mecha/exhaust_stream.gd")
+var exhaust: ExhaustStream
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -21,7 +23,9 @@ var first_person := false
 var tail_lights := MaterialLibrary.light_array(Color("fa3225"))
 var engine_lights := MaterialLibrary.light_array(Color("56cadf"))
 var _braking := 0.0
+var _brake_input := -1.0
 var _previous_thrust := -1.0
+var _previous_warning := -1.0
 var _previous_brake := -1.0
 
 var _time := 0.0
@@ -35,6 +39,7 @@ var _boost_blend := 0.0
 var _impact_offset := 0.0
 var _impact_velocity := 0.0
 var _impact_roll := 0.0
+var _contact_pending := false
 var _last_received_speed := 0.0
 var _last_received_steering := 0.0
 var _last_damage_ratio := 0.0
@@ -52,10 +57,10 @@ var _track_links: Array[Node3D] = []
 var _rail_segments: Array[Node3D] = []
 var _propulsion_pods: Array[Node3D] = []
 var _glow_nodes: Array[Node3D] = []
-var _damage_nodes: Array[Node3D] = []
 
 
-func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool, next_damage_ratio: float) -> void:
+func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool, next_damage_ratio: float, brake_input: float = -1.0) -> void:
+	_brake_input = clampf(brake_input, -1.0, 1.0)
 	var clamped_speed := clampf(next_speed_ratio, 0.0, 1.6)
 	var clamped_steering := clampf(next_steering, -1.0, 1.0)
 	var clamped_damage := clampf(next_damage_ratio, 0.0, 1.0)
@@ -63,12 +68,17 @@ func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool
 		var speed_step := clamped_speed - _last_received_speed
 		var damage_step := clamped_damage - _last_damage_ratio
 		_pending_speed_delta = clampf(speed_step, -0.5, 0.5)
-		if speed_step < -0.16:
-			notify_impact(clampf(-speed_step * 1.65, 0.12, 0.8), signf(clamped_steering))
-		if damage_step > 0.025:
-			notify_impact(clampf(0.18 + damage_step * 2.4, 0.18, 1.0), _impact_side())
+		if speed_step < -0.16 and not _contact_pending:
+			_apply_impulse(clampf(-speed_step * 1.65, 0.12, 0.8), signf(clamped_steering))
+		if damage_step > 0.025 and not _contact_pending:
+			_apply_impulse(clampf(0.18 + damage_step * 2.4, 0.18, 1.0), _impact_side())
+			if exhaust != null and not reduced_motion and not first_person:
+				exhaust.strike(0.25 + damage_step * 3.0, _impact_side())
 		if is_boosting and not boosting:
 			_pending_speed_delta = minf(0.5, _pending_speed_delta + 0.14)
+	# Consume the signed contact once. The same simulation step reports the
+	# resulting armour loss here, which must not replace the real strike side.
+	_contact_pending = false
 	_last_received_speed = clamped_speed
 	_last_received_steering = clamped_steering
 	_last_damage_ratio = clamped_damage
@@ -84,14 +94,24 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 	reduced_motion = use_reduced_motion
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
+		if exhaust != null:
+			exhaust.suspend()
 		_impact_offset = 0.0
 		_impact_velocity = 0.0
 		_impact_roll = 0.0
 
 
 func notify_impact(strength: float, side: float = 0.0) -> void:
-	## Optional hook for future physical contacts. Current race code also derives
-	## impulses from sharp deceleration and armor loss through set_motion().
+	_apply_impulse(strength, side)
+	if reduced_motion or first_person or exhaust == null or strength <= 0.0 or is_zero_approx(side):
+		return
+	# RaceController reports the push along the lane's +X axis. A push to
+	# the right comes from contact on the left side of this chassis.
+	_contact_pending = true
+	exhaust.strike(strength, -signf(side))
+
+
+func _apply_impulse(strength: float, side: float) -> void:
 	if reduced_motion:
 		return
 	var impulse := clampf(strength, 0.0, 1.0)
@@ -100,7 +120,7 @@ func notify_impact(strength: float, side: float = 0.0) -> void:
 
 
 func notify_landing(vertical_speed: float) -> void:
-	notify_impact(clampf(absf(vertical_speed) / 12.0, 0.0, 1.0), 0.0)
+	_apply_impulse(clampf(absf(vertical_speed) / 12.0, 0.0, 1.0), 0.0)
 
 
 func animation_snapshot() -> Dictionary:
@@ -112,6 +132,7 @@ func animation_snapshot() -> Dictionary:
 		"longitudinal_load": _longitudinal_load,
 		"impact_offset": _impact_offset,
 		"boost_blend": _boost_blend,
+		"brake": _braking,
 		"reduced_motion": reduced_motion,
 		"motion_scale": _motion_scale(),
 		"cached_nodes": _cached_node_count(),
@@ -125,6 +146,8 @@ func camera_anchor(mode: String = "tps") -> Marker3D:
 
 func set_camera_mode(mode: String) -> void:
 	first_person = mode.to_lower() == "fps"
+	if first_person and exhaust != null:
+		exhaust.suspend()
 	_apply_camera_visibility(self)
 	_enforce_native_locomotion_hidden()
 
@@ -146,7 +169,8 @@ func _process(delta: float) -> void:
 	_animate_propulsion_pods()
 	_animate_rotors(frame_delta)
 	_animate_glow()
-	_update_damage_visibility()
+	if exhaust != null and not first_person and not reduced_motion:
+		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking)
 
 
 func _update_motion_response(delta: float) -> void:
@@ -162,7 +186,7 @@ func _update_motion_response(delta: float) -> void:
 		acceleration_target = maxf(acceleration_target, 0.28)
 	var load_response := 4.0 if acceleration_target > _longitudinal_load else 7.0
 	_longitudinal_load = lerpf(_longitudinal_load, acceleration_target, 1.0 - exp(-delta * load_response))
-	var deceleration := clampf(-acceleration_target * 7.0, 0.0, 1.0)
+	var deceleration := _brake_input if _brake_input >= 0.0 else clampf(-acceleration_target * 7.0, 0.0, 1.0)
 	_braking = lerpf(_braking, deceleration, 1.0 - exp(-delta * (25.0 if deceleration > _braking else 6.0)))
 	_pending_speed_delta = move_toward(_pending_speed_delta, 0.0, delta * 1.25)
 
@@ -187,7 +211,7 @@ func _animate_body_response() -> void:
 	var anticipated_steering := clampf(_smoothed_steering + _steering_velocity * 0.055, -1.0, 1.0)
 	var roll := (-anticipated_steering * _roll_response() + _impact_roll) * motion_scale
 	var yaw := -anticipated_steering * 0.032 * motion_scale
-	var pitch := (-_longitudinal_load * _pitch_response() - _boost_blend * 0.018) * motion_scale
+	var pitch := (-_longitudinal_load * _pitch_response() - _boost_blend * 0.018 - _braking * 0.075) * motion_scale
 	var vertical := (idle_servo + technology_bob + _impact_offset) * motion_scale
 	var lateral := -anticipated_steering * locomotion_speed * 0.028 * motion_scale
 	for node: Node3D in _body_nodes:
@@ -372,10 +396,13 @@ func _animate_rotors(delta: float) -> void:
 func _animate_glow() -> void:
 	# Quantise the two material updates to avoid resubmitting identical values
 	# for a whole grid at cruise. No flashing or procedural shake is required.
-	var thrust := snappedf(clampf(_smoothed_speed * 0.43 + _boost_blend * 0.57, 0, 1), 0.025)
-	if thrust != _previous_thrust:
-		engine_lights.albedo_color = Color("57a8ca").lerp(Color("faffff"), thrust)
+	var thrust := snappedf(clampf(_smoothed_speed * 0.43 + _boost_blend * 0.57, 0, 1) * (1.0 - _braking), 0.025)
+	# Critical damage leaves an amber thermal warning, never a strobing hull.
+	var warning := smoothstep(0.65, 0.94, damage_ratio)
+	if thrust != _previous_thrust or warning != _previous_warning:
+		engine_lights.albedo_color = Color("57a8ca").lerp(Color("faffff"), thrust).lerp(Color("ff8643"), warning)
 		_previous_thrust = thrust
+		_previous_warning = warning
 	var brake := snappedf(_braking, 0.05)
 	if brake != _previous_brake:
 		tail_lights.albedo_color = Color("ff3825").lerp(Color(1.7, 0.78, 0.45), brake)
@@ -389,26 +416,9 @@ func _animate_glow() -> void:
 		var boost_scale := 0.0 if reduced_motion else _boost_blend * 0.22
 		var pulse := 1.0 + sin(_time * 1.7 + phase) * pulse_amount + boost_scale
 		if glow.is_in_group("mecha_burner"):
-			glow.scale = base_scale * Vector3(1, 1, 1 + (thrust + 3.2 * _boost_blend) * _motion_scale())
+			glow.scale = base_scale * Vector3(1, 1, 1 + thrust * _motion_scale())
 		else:
 			glow.scale = base_scale * pulse
-
-
-func _update_damage_visibility() -> void:
-	for damaged: Node3D in _damage_nodes:
-		if not is_instance_valid(damaged):
-			continue
-		if _is_native_locomotion_node(damaged):
-			damaged.visible = false
-			continue
-		if damaged.is_in_group("mecha_cockpit_interior"):
-			damaged.visible = first_person
-		elif first_person and damaged.is_in_group("mecha_fps_occluder"):
-			damaged.visible = false
-		elif damage_ratio >= 0.88 and not reduced_motion:
-			damaged.visible = int(_time * 7.0 + float(damaged.get_instance_id() % 17)) % 4 != 0
-		else:
-			damaged.visible = true
 
 
 func _rebuild_animation_cache() -> void:
@@ -422,7 +432,6 @@ func _rebuild_animation_cache() -> void:
 	_rail_segments.clear()
 	_propulsion_pods.clear()
 	_glow_nodes.clear()
-	_damage_nodes.clear()
 	_drive_id = ""
 	var configuration_value: Variant = get_meta("locomotion_configuration", {})
 	if configuration_value is Dictionary:
@@ -431,7 +440,7 @@ func _rebuild_animation_cache() -> void:
 	if _drive_id.is_empty():
 		_drive_id = _find_drive_id(self)
 	for child: Node in get_children():
-		if child is Node3D and not (child is Marker3D) and not child.is_in_group("mecha_native_locomotion") and not child.is_in_group("mecha_locomotion_module"):
+		if child is Node3D and not (child is Marker3D) and child != exhaust and not child.is_in_group("mecha_native_locomotion") and not child.is_in_group("mecha_locomotion_module"):
 			var body_node := child as Node3D
 			_remember_transform(body_node)
 			_body_nodes.append(body_node)
@@ -476,8 +485,6 @@ func _scan_animation_nodes(node: Node) -> void:
 				spatial.set_meta("animation_glow_base_scale", spatial.scale)
 				spatial.set_meta("animation_glow_phase", float(spatial.get_instance_id() % 23) * 0.31)
 				_glow_nodes.append(spatial)
-			if child.is_in_group("mecha_damage_part"):
-				_damage_nodes.append(spatial)
 		_scan_animation_nodes(child)
 
 
@@ -590,4 +597,4 @@ func _impact_side() -> float:
 
 
 func _cached_node_count() -> int:
-	return _body_nodes.size() + _segments.size() + _contacts.size() + _joints.size() + _rotors.size() + _suspension_nodes.size() + _track_links.size() + _rail_segments.size() + _propulsion_pods.size() + _glow_nodes.size() + _damage_nodes.size()
+	return _body_nodes.size() + _segments.size() + _contacts.size() + _joints.size() + _rotors.size() + _suspension_nodes.size() + _track_links.size() + _rail_segments.size() + _propulsion_pods.size() + _glow_nodes.size()

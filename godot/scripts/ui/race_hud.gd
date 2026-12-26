@@ -109,12 +109,13 @@ func configure(config: Dictionary) -> void:
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
 	_objective_label.text = _objective(mode, config)
-	_position_label.text = "01 / %02d" % int(config.get("racer_count", 8))
+	_position_label.text = "S1  ·  DÉPART" if mode == "time_trial" else "01 / %02d" % int(config.get("racer_count", 8))
 	_time_label.text = "00:00.000"
 	_bottom_panel.heat = 0.0
 	_bottom_panel.armor = 100.0
 	_bottom_panel.update_motion({})
-	_item_label.text = "MODULE VIDE"
+	_item_label.text = "SOLO" if mode == "time_trial" else "MODULE VIDE"
+	_mobile_status_item_name = _item_label.text
 	_shown_item = ""
 	_item_sprite.hide()
 	_mobile_item.hide()
@@ -132,8 +133,9 @@ func configure(config: Dictionary) -> void:
 	if _first_person_overlay != null:
 		_first_person_overlay.set_camera_mode(_active_camera_view)
 	if _mobile_controls != null:
+		_mobile_controls.set_items_enabled(mode != "time_trial" and bool(config.get("items_enabled", true)))
 		_mobile_controls.configure(bool(config.get("force_touch_controls", false)))
-	_update_mobile_status("VIDE", _view_name(_active_camera_view))
+	_update_mobile_status("SOLO" if mode == "time_trial" else "VIDE", _view_name(_active_camera_view))
 
 
 func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
@@ -201,6 +203,9 @@ func update_race(snapshot: Dictionary) -> void:
 	var position := int(snapshot.get("position", snapshot.get("rank", 1)))
 	var racers := int(snapshot.get("racers", snapshot.get("racer_count", 8)))
 	_position_label.text = "%02d / %02d" % [maxi(position, 1), maxi(racers, 1)]
+	if snapshot.has("sector_label"):
+		_position_label.text = String(snapshot.sector_label)
+		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)
 	_time_label.text = _format_time(float(snapshot.get("time", snapshot.get("elapsed", 0.0))))
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
@@ -226,6 +231,8 @@ func update_race(snapshot: Dictionary) -> void:
 	if _first_person_overlay != null:
 		_first_person_overlay.set_camera_mode(_active_camera_view)
 		_first_person_overlay.update_telemetry(snapshot)
+	if snapshot.has("sector_label"):
+		item_name = "FANTÔME" if snapshot.get("ghost_active", false) else "SOLO"
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
 	_item_label.text = "%s%s\nVUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
@@ -699,6 +706,8 @@ func _layout_mobile_status() -> void:
 	var factor := clampf(viewport_size.x / 1440.0, 0.65, 1.0)
 	_time_label.add_theme_font_size_override(&"font_size", roundi(36 * factor))
 	_position_label.add_theme_font_size_override(&"font_size", roundi(42 * factor))
+	if _config.get("mode") == "time_trial":
+		_position_label.add_theme_font_size_override(&"font_size", roundi(29 * factor))
 	_track_label.add_theme_font_size_override(&"font_size", roundi(26 * factor))
 	_lap_label.add_theme_font_size_override(&"font_size", roundi(23 * factor))
 	_warning_label.add_theme_font_size_override(&"font_size", roundi(24 * factor))

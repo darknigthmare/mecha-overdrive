@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.9.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.10.0
 =====================================
 
 JOUER
@@ -19,11 +19,17 @@ PREMIÈRE COURSE
 4. Dans le hangar, essayez une pièce, consultez sa fiche et validez l’achat.
 5. Gagnez une coupe de catégorie pour entrer au Grand Open des huit mondes.
 
+CONTRE-LA-MONTRE
+Terminez les trois tours et rejouez avec la même catégorie et les mêmes
+réglages. Le fantôme de votre record apparaît automatiquement. Le signe
+moins indique votre avance au dernier secteur. Le fantôme peut être masqué
+sur l’écran de départ. Conservez le même profil de navigateur.
+
 DÉVELOPPEMENT ET SUIVI
 - Importer godot/project.godot dans Godot 4.7.2 puis lancer le projet avec F5.
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.9.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.10.0.md présente la revue des écrans et les limites observées.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

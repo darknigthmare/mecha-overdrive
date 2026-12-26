@@ -11,6 +11,7 @@ signal profile_changed(profile_data: Dictionary)
 signal save_failed(message: String)
 
 const SAVE_VERSION := 6
+const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
 const LEGACY_DIVISION_CHAMPIONSHIP_IDS: Array[String] = [
@@ -454,6 +455,20 @@ func record_race_result(result: Dictionary) -> bool:
 			track_records[mode] = elapsed
 			records[track_id] = track_records
 			profile["records"] = records
+		var key := String(result.get("record_key", ""))
+		if key.begins_with(Echo.PHYSICS + "/" + track_id + "/" + mode + "/") and is_finite(elapsed):
+			var class_records: Dictionary = profile.get("class_records", {})
+			if elapsed < float(class_records.get(key, INF)):
+				class_records[key] = elapsed
+				profile["class_records"] = class_records
+				# Keep the time and the replay in the same atomic profile write.
+				var echoes: Dictionary = profile.get("echoes", {})
+				echoes.erase(key)
+				if Echo._valid(result.get("echo"), key):
+					var newest := {key: result.echo}
+					newest.merge(echoes)
+					echoes = newest
+				profile["echoes"] = echoes
 	return _commit_profile(snapshot)
 
 
@@ -501,6 +516,8 @@ func _default_profile() -> Dictionary:
 		"owned_locomotions": owned_locomotions,
 		"owned_modules": HISTORIC_MODULE_IDS.duplicate(),
 		"records": {},
+		"class_records": {},
+		"echoes": {},
 		"championship": {},
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "championships": 0, "credits_earned": 0},
 		"settings": {
@@ -623,6 +640,13 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 		new_stats[key] = clampi(int(old_stats.get(key, 0)), 0, 99999999)
 	clean["stats"] = new_stats
 	clean["records"] = _sanitize_records(source.get("records", {}))
+	var times: Variant = source.get("class_records", {})
+	if times is Dictionary:
+		for key: Variant in times:
+			var seconds: Variant = times[key]
+			if key is String and String(key).length() <= 150 and typeof(seconds) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(seconds)) and float(seconds) > 0.0:
+				clean.class_records[key] = seconds
+	clean["echoes"] = Echo.clean_echoes(source.get("echoes"), clean.class_records)
 	clean["championship"] = _sanitize_championship(source.get("championship", {}), clean, int(source.get("version", 1)))
 	clean["version"] = SAVE_VERSION
 	return clean

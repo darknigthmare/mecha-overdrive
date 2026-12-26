@@ -24,6 +24,8 @@ var _mode := "quick"
 var _craft := "biped"
 var _track := "foundry"
 var _level := "pilot"
+var _show_ghost := true
+const Echo := preload("res://scripts/race/time_trial_echo.gd")
 var _cup := ""
 var _mixed := false
 var _resume := false
@@ -327,7 +329,9 @@ func _resume_saved(from_home: bool = true) -> void:
 	_show("brief")
 
 func _record(id: String, mode: String) -> String:
-	var seconds := float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(mode, 0.0))
+	var seconds := Echo.best(_profile(), _key_for(id, mode))
+	if _page == "career":
+		seconds = float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(mode, 0.0))
 	if seconds <= 0.0:
 		return "—"
 	var ms := roundi(seconds * 1000)
@@ -351,6 +355,18 @@ func _grid_name() -> String:
 func _choose_track(id: String) -> void:
 	_track = id
 	_show("brief")
+
+
+func _key_for(id: String, mode: String) -> String:
+	var track := GameDatabase.get_track(id)
+	var rules := "open_mixed" if _mixed else "division_locked"
+	return Echo.bracket({"track_id": id, "mode": mode, "category_chassis_id": _craft,
+		"ruleset_id": rules, "laps": track.get("default_laps", 3)}, _profile())
+
+
+func _toggle_ghost() -> void:
+	_show_ghost = not _show_ghost
+	_show("brief", "Ghost")
 
 func _brief() -> void:
 	var gp := _mode == "grand_prix"
@@ -383,7 +399,14 @@ func _brief() -> void:
 	elif _resume:
 		_label("Grille et points conservés   /   " + String(GameDatabase.get_difficulty(_active().difficulty).name), Rect2(1060, 730, 780, 80), 30, ICE)
 	else:
-		_label("Solo    /    Objets désactivés", Rect2(1060, 730, 780, 80), 30, ICE)
+		var echoes: Dictionary = _profile().get("echoes", {})
+		if echoes.has(_key_for(_track, _mode)):
+			_action("Ghost", "FANTÔME PERSONNEL    /    " + ("OUI" if _show_ghost else "NON"), Rect2(1060, 715, 780, 94), _toggle_ghost, false, false, 29)
+		else:
+			var hint := "Terminez pour enregistrer votre fantôme."
+			if Echo.best(_profile(), _key_for(_track, _mode)) > 0.0:
+				hint = "Battez votre record pour recréer le fantôme."
+			_label(hint, Rect2(1060, 729, 780, 80), 29, ICE)
 	_initial = "Start"
 	_action("Start", "REPRENDRE     ›" if _resume else "PRENDRE LE DÉPART     ›", Rect2(1060, 853, 780, 107), _request_start, true)
 	_note = _label("", Rect2(1060, 973, 782, 75), 24, UI.RED)
@@ -415,6 +438,7 @@ func _launch() -> void:
 	if not _session: return
 	var config := _session.configure({
 		"mode": _mode, "track_id": _track, "category_chassis_id": _craft,
+		"show_ghost": _show_ghost,
 		"division_id": GameDatabase.get_chassis(_craft).get("division_id", "command"),
 		"difficulty": _level, "grid_policy": "mixed" if _mixed else "division",
 		"championship_id": _cup, "new_championship": not _resume,
@@ -440,7 +464,7 @@ func _career() -> void:
 	_label("INVITATION ACQUISE" if unlocked else "PROCHAIN OBJECTIF", Rect2(90, 753, 800, 54), 31, GOLD)
 	var objective := _label("Disputez le Grand Open sur les huit mondes." if unlocked else "Remportez une coupe de catégorie pour entrer au Grand Open.", Rect2(90, 818, 763, 135), 32)
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label("RECORDS    /    CONTRE-LA-MONTRE", Rect2(952, 310, 895, 66), 31, ICE)
+	_label("CHRONO    /    HISTORIQUE TOUTES CLASSES", Rect2(952, 310, 895, 66), 29, ICE)
 	for i in GameDatabase.TRACKS.size():
 		var track: Dictionary = GameDatabase.TRACKS[i]
 		var y := 404 + i * 72

@@ -75,3 +75,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/circuit_presentation_test.gd
       - name: Run cockpit and sensorium presentation test
         run: .godot-bin/godot --headless --path godot --script res://tests/fps_presentation_test.gd
+      - name: Verify personal ghost playback, sector timing and save recovery
+        run: .godot-bin/godot --headless --path godot --script res://tests/time_trial_echo_test.gd
+      - name: Check weather profiles, motion preferences and a complete solo race
+        run: .godot-bin/godot --headless --path godot --script res://tests/race_atmosphere_test.gd
+      - name: Check 3D podium and time trial results
+        run: .godot-bin/godot --headless --path godot --script res://tests/podium_presentation_test.gd
+      - name: Compare throttle-only and steered laps on each circuit
+        run: .godot-bin/godot --headless --path godot --script res://tests/cornering_test.gd

@@ -27,6 +27,8 @@ func _run_tests() -> void:
 	_test_articulated_gait_and_body_inertia()
 	_test_reduced_motion_stability()
 	_test_rear_light_response()
+	_test_exhaust_and_braking()
+	_test_collision_sparks()
 	_test_wheel_suspension_and_rotation()
 	_test_tread_link_cycle()
 	_test_propulsion_variation()
@@ -99,6 +101,64 @@ func _test_rear_light_response() -> void:
 		_step_visual(visual, 8)
 		_expect(_count_transform_changes(burners, stabilized) == 0, "%s : les jets doivent rester stables en mouvement réduit" % id)
 		visual.free()
+
+
+func _test_exhaust_and_braking() -> void:
+	for chassis: Dictionary in DatabaseScript.CHASSIS:
+		for hero: bool in [true, false]:
+			var visual := FactoryScript.build(chassis, Color.WHITE, hero)
+			var id := String(chassis.id)
+			var jets := visual.exhaust
+			_expect(jets != null and not jets.visible, "%s : effet de propulsion visible au repos" % id)
+			_expect(jets.mesh.get_surface_count() == 1 and jets.mesh.get_faces().size() / 3 <= 200, "%s : budget de propulsion dépassé" % id)
+			visual.set_motion(1, 0.6, true, 0, 0)
+			_step_visual(visual, 35)
+			_expect(jets.visible, "%s : jet de boost manquant" % id)
+			_expect(LocomotionVisuals._visible_mesh_count(visual) == visual.get_meta("render_mesh_count"), "%s : effet absent du budget de pointe" % id)
+			var lamp := visual.tail_lights.albedo_color
+			visual.set_motion(1, 0.6, false, 0, 1)
+			_step_visual(visual, 14)
+			_expect(visual.tail_lights.albedo_color.g > lamp.g and not jets.visible, "%s : la commande de frein doit couper les jets à vitesse constante" % id)
+			visual.set_motion(1, 0, false, 0.94, 1)
+			_step_visual(visual, 1)
+			_expect(jets.visible, "%s : perte de blindage sans projection" % id)
+			_step_visual(visual, 32)
+			_expect(not jets.visible, "%s : projection persistante" % id)
+			visual.set_camera_mode("fps")
+			visual.set_motion(1, 0, true, 0, 0)
+			_step_visual(visual, 20)
+			_expect(not jets.visible, "%s : jet dans le cockpit" % id)
+			visual.set_camera_mode("tps")
+			_step_visual(visual, 2)
+			_expect(jets.visible, "%s : propulsion absente après retour à la vue externe" % id)
+			visual.set_accessibility(true)
+			visual.set_motion(1, 0, true, 0.35, 0)
+			_step_visual(visual, 2)
+			_expect(not jets.visible, "%s : projection ou boost en mode réduit" % id)
+			visual.free()
+
+
+func _test_collision_sparks() -> void:
+	var visual := _build_visual("biped__mecha_legs__balanced")
+	visual.set_motion(0, 0, false, 0)
+	var material := visual.exhaust.material_override as ShaderMaterial
+	var damage := 0.0
+	for shove: float in [-1, 1]:
+		visual.notify_impact(0.64, shove)
+		damage += 0.1
+		visual.set_motion(0, 0, false, damage)
+		_step_visual(visual, 1)
+		var hit: Vector3 = material.get_shader_parameter("hit")
+		_expect(visual.exhaust.visible and hit.z == -shove, "les étincelles doivent provenir du côté opposé à la poussée")
+		_expect(is_equal_approx(hit.y, 0.64), "la perte de blindage ne doit pas écraser le choc physique")
+	_step_visual(visual, 32)
+	visual.notify_landing(8.5)
+	_step_visual(visual, 1)
+	_expect(not visual.exhaust.visible, "une réception verticale ne doit pas générer d'étincelles latérales")
+	visual.set_motion(0, 0, false, damage + 0.1)
+	_step_visual(visual, 1)
+	_expect(visual.exhaust.visible, "les autres dégâts doivent conserver la projection de repli")
+	visual.free()
 
 
 func _test_reduced_motion_stability() -> void:

@@ -8,13 +8,17 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.9.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.10.0.md)
 
 Dans **Jouer**, choisissez une épreuve puis une architecture. Course rapide, Élimination et Contre-la-montre ouvrent ensuite la sélection du circuit. Pour une Coupe, le calendrier est imposé. **Reprendre** rappelle la grille et les points. **Hangar** permet de comparer un montage avant achat et **Carrière** affiche les records.
 
-Le suivi couvre 54 objectifs. Ouvrez [le tableau interactif](docs/progression.html) localement pour filtrer les statuts. Après une modification de la grille, exécutez `node tools/progress.mjs --write`, puis `npm run progress` pour contrôler les totaux, les images et les preuves.
+En **Contre-la-montre**, terminez une épreuve pour enregistrer un fantôme local. Relancez le même parcours avec le même châssis et les mêmes règles. Un écart négatif au passage d’un secteur indique votre avance. Le bouton de l’avant-course permet de masquer le fantôme.
 
-![Vue Godot du Pod en piste](docs/audits/assets/2.9.0-after/14-course.jpg)
+En virage, corrigez votre trajectoire avant de toucher la glissière. Plus vous roulez vite, plus le mécha part vers l’extérieur. Le freinage et la dérive réduisent cette poussée.
+
+Le [tableau en ligne](https://mecha-overdrive.vercel.app/docs/progression) suit 54 objectifs. Ouvrez [le tableau interactif](docs/progression.html) localement pour filtrer les statuts. Après une modification de la grille, exécutez `node tools/progress.mjs --write`, puis `npm run progress` pour contrôler les totaux, les images et les preuves.
+
+![Vue Godot du Pod en piste](docs/audits/assets/2.10.0-after/14-course.jpg)
 
 En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que le cadran affiche **ASPIRATION**, votre réserve augmente. Décalez-vous et utilisez Maj pour doubler. Le boost, la dérive et le freinage interrompent la recharge par aspiration.
 
@@ -25,7 +29,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-La version déclarée dans le projet Godot est `2.9.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
+La version déclarée dans le projet Godot est `2.10.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
 
 ## Jouer en ligne
 

@@ -55,6 +55,7 @@ func _run() -> void:
 		_assert_structure(scenery, track_id, report)
 		_assert_trackside_clearance(scenery, float(track.get_meta("width", 0.0)), float(report.get("minimum_clearance", 0.0)), track_id)
 		_assert_render_contract(scenery, track_id, report)
+		_assert_route_clearance(track, scenery, track_id)
 		_expect(not _contains_animation_player(scenery), "%s ne doit pas animer le décor sans réglage reduced_motion" % track_id)
 		var start_complex := track.get_meta("start_complex", null) as Node3D
 		_expect(start_complex != null and start_complex.is_in_group(&"track_production_detail"), "%s doit exposer le paddock de départ en production detail" % track_id)
@@ -135,6 +136,37 @@ func _assert_trackside_clearance(scenery: Node3D, width: float, clearance: float
 			if foundation != null:
 				_expect(absf(foundation.position.x) >= width * 0.5 + clearance, "%s place une infrastructure dans l’enveloppe de course" % track_id)
 			_assert_mesh_children_clearance(installation, width, clearance, track_id, ["HighClearanceBeam"])
+
+
+func _assert_route_clearance(track: Node3D, scenery: Node3D, track_id: String) -> void:
+	# A prop may respect a tangent's clearance yet touch a different section
+	# of a tight bend. Check its world footprint against the entire baked route.
+	var curve := track.get_meta("curve") as Curve3D
+	var route := curve.get_baked_points()
+	var half := float(track.get_meta("width")) * 0.5
+	for group: String in ["DistantSilhouettes", "MidfieldProps", "CornerLandmarks"]:
+		for child in scenery.get_node(group).get_children():
+			var batch := child as MultiMeshInstance3D
+			if batch:
+				for idx in batch.multimesh.instance_count:
+					var bounds := batch.multimesh.get_instance_transform(idx) * batch.multimesh.mesh.get_aabb()
+					_expect(_clear_of_route(bounds, route, half), "%s silhouette %s/%d empiète sur la route" % [track_id, child.name, idx])
+			else:
+				for part in child.get_children():
+					var mesh := part as MeshInstance3D
+					var bounds := (child as Node3D).transform * mesh.transform * mesh.mesh.get_aabb()
+					_expect(_clear_of_route(bounds, route, half), "%s décor %s/%s empiète sur la route" % [track_id, child.name, part.name])
+
+
+func _clear_of_route(bounds: AABB, route: PackedVector3Array, half: float) -> bool:
+	var center := bounds.get_center()
+	var radius := Vector2(bounds.size.x, bounds.size.z).length() * 0.5 + half
+	for point in route:
+		if point.y + 8.0 < bounds.position.y or point.y - 2.0 > bounds.end.y:
+			continue
+		if Vector2(center.x - point.x, center.z - point.z).length_squared() < radius * radius:
+			return false
+	return true
 
 
 func _assert_render_contract(scenery: Node3D, track_id: String, report: Dictionary) -> void:
@@ -232,13 +264,13 @@ func _test_determinism(expected_fingerprint: String) -> void:
 
 
 func _test_detail_tiers() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 117
-	var foreground := TrackProfilesScript.prop_mesh_for_tier(DatabaseScript.get_track("foundry"), 0, rng, "foreground")
-	rng.seed = 117
-	var background := TrackProfilesScript.prop_mesh_for_tier(DatabaseScript.get_track("foundry"), 0, rng, "background")
-	_expect(foreground is CylinderMesh and (foreground as CylinderMesh).radial_segments >= 18, "le premier plan doit utiliser un cylindre détaillé")
-	_expect(background is CylinderMesh and (background as CylinderMesh).radial_segments <= 8, "la silhouette distante doit utiliser le LOD bas")
+	for spec: Dictionary in DatabaseScript.get_all_tracks():
+		var front := TrackProfilesScript.prop_mesh_for_tier(spec, 0, "foreground")
+		var back := TrackProfilesScript.prop_mesh_for_tier(spec, 0, "background")
+		var id := String(spec.id)
+		_expect(front.get_surface_count() == 1 and back.get_surface_count() == 1, "%s doit regrouper les pièces du décor en une surface" % id)
+		_expect(front.surface_get_array_index_len(0) > back.surface_get_array_index_len(0), "%s doit réduire la complexité géométrique au loin" % id)
+		_expect(front.surface_get_array_index_len(0) < 12000 and back.surface_get_array_index_len(0) < 2400, "%s doit tenir dans les budgets des reliefs et installations" % id)
 
 
 func _test_budget_guardrails() -> void:

@@ -11,6 +11,7 @@ const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"
 # GameDatabase.CHAMPIONSHIPS[command_cup].track_ids.
 const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbital"]
 const MAX_RACERS := 8
+const Echo := preload("res://scripts/race/time_trial_echo.gd")
 
 var config: Dictionary = {}
 var last_result: Dictionary = {}
@@ -121,6 +122,7 @@ func configure(request: Dictionary) -> Dictionary:
 		"laps": laps,
 		"racer_count": racer_count,
 		"items_enabled": mode != "time_trial" and bool(ruleset.get("items_enabled", true)),
+		"show_ghost": mode == "time_trial" and bool(request.get("show_ghost", true)),
 		"division_id": division_id,
 		"race_category_id": race_category_id,
 		"category_chassis_id": category_chassis_id,
@@ -136,6 +138,7 @@ func configure(request: Dictionary) -> Dictionary:
 		"time_limit": clampf(float(request.get("time_limit", 900.0)), 60.0, 1800.0),
 		"seed": session_seed,
 	}
+	config["record_key"] = Echo.bracket(config, profile_data)
 	_result_committed = false
 	_clear_pending_persistence()
 	last_result = {}
@@ -184,6 +187,13 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
 	}
 	_apply_record_contract(result, save_system)
+	var echo: Variant = raw_result.get("echo")
+	if mode == "time_trial" and finished and Echo._valid(echo, String(config.record_key)):
+		var data: Dictionary = echo
+		if absf(float(data.ticks) / Echo.HZ - elapsed) < 0.0001:
+			result["sector_summary"] = Echo.summary(data)
+			if result.new_record:
+				result["echo"] = data
 
 	var championship_snapshot := championship.duplicate(true)
 	var championship_applied := true
@@ -258,6 +268,7 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	var failure := candidate.duplicate(true)
 	failure["persisted"] = false
 	failure["save_failed"] = true
+	failure.erase("echo")
 	failure["result_homologated"] = false
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."
@@ -287,6 +298,10 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 
 func _finalize_persisted_result(candidate: Dictionary) -> Dictionary:
 	var result := candidate.duplicate(true)
+	if result.has("echo"):
+		var saved: Dictionary = _profile().get("echoes", {})
+		result["ghost_saved"] = saved.get(result.record_key) == result.echo
+		result.erase("echo")
 	result["persisted"] = true
 	result["save_failed"] = false
 	result["result_homologated"] = true
@@ -459,20 +474,14 @@ func _apply_championship_result(result: Dictionary) -> bool:
 func _apply_record_contract(result: Dictionary, save_system: Node) -> void:
 	var record_valid := bool(result.get("record_valid", false))
 	var elapsed := float(result.get("elapsed", 0.0))
-	var track_id := String(result.get("track_id", ""))
-	var mode := String(result.get("mode", "quick"))
+	var key := String(config.get("record_key", ""))
+	result["record_key"] = key
 	var previous_record := 0.0
 	if save_system != null:
 		var profile_value: Variant = save_system.get("profile")
 		if profile_value is Dictionary:
 			var profile_data: Dictionary = profile_value
-			var records_value: Variant = profile_data.get("records", {})
-			if records_value is Dictionary:
-				var records: Dictionary = records_value
-				var track_records_value: Variant = records.get(track_id, {})
-				if track_records_value is Dictionary:
-					var track_records: Dictionary = track_records_value
-					previous_record = maxf(0.0, float(track_records.get(mode, 0.0)))
+			previous_record = Echo.best(profile_data, key)
 
 	var new_record := record_valid and elapsed > 0.0 and (previous_record <= 0.0 or elapsed < previous_record)
 	var best_time := elapsed if new_record else previous_record

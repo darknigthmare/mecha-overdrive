@@ -10,6 +10,10 @@ const read = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, 
 const documentPath = 'docs/PROGRESSION.md'
 const report = read(documentPath)
 const statuses = ['Acquis', 'Partiel', 'Ouvert']
+const versions = report.match(/^\| ID \| Critère \| (.+) \| Preuve et portée \|$/m)[1].split(' | ')
+assert(versions.length >= 2 && versions.every((v, i) => /^\d+\.\d+$/.test(v)
+  && (!i || v.localeCompare(versions[i - 1], 'fr', { numeric: true }) > 0)), 'Versions hors ordre')
+const latest = versions.at(-1)
 const all = []
 const ids = new Set()
 const sections = new Map()
@@ -23,17 +27,22 @@ for (const line of report.split('\n')) {
     sections.set(group, { title: title[2], rows: [] })
     continue
   }
-  if (!line.startsWith('| ') || line.startsWith('| ID') || line.startsWith('| Axe') || !group) continue
+  if (!line.startsWith('| ') || !group) continue
   const cells = line.slice(1, -1).split('|').map(s => s.trim())
-  assert.equal(cells.length, 6, line)
-  const [id, objective, previous, intermediate, current, proof] = cells
+  assert.equal(cells.length, versions.length + 3, line)
+  const [id, objective] = cells
+  const proof = cells.at(-1)
+  const history = cells.slice(2, -1)
+  if (id === 'ID') {
+    assert.deepEqual(history, versions, 'En-tête de versions incohérent')
+    continue
+  }
   assert(/^[A-Z]\d\d$/.test(id) && id[0] === group && !ids.has(id), 'ID invalide ou dupliqué ' + id)
-  const history = [previous, intermediate, current]
   assert(objective && proof && history.every(s => statuses.includes(s)), id)
   if (history.some(s => s !== 'Ouvert')) {
     assert(/\]\(\.\.\//.test(proof), 'Preuve absente pour ' + id)
   }
-  const row = { id, objective, previous, intermediate, current, proof }
+  const row = { id, objective, ...Object.fromEntries(versions.map((v, i) => [v, history[i]])), proof }
   ids.add(id)
   sections.get(group).rows.push(row)
   all.push(row)
@@ -50,16 +59,17 @@ for (const file of [documentPath, 'docs/BIBLE_DU_JEU.md']) {
 const percent = (part, total) => (100 * part / total).toFixed(1).replace('.', ',') + ' %'
 function summary(title, rows) {
   assert(rows.length, 'Axe vide ' + title)
-  const old = rows.filter(r => r.previous === 'Acquis').length
-  const middle = rows.filter(r => r.intermediate === 'Acquis').length
-  const [done, partial, remaining] = statuses.map(s => rows.filter(r => r.current === s).length)
-  const delta = done - old
-  return '| ' + [title, rows.length, old, middle, done, partial, remaining, percent(done, rows.length),
+  const counts = versions.map(v => rows.filter(r => r[v] === 'Acquis').length)
+  const [partial, remaining] = statuses.slice(1).map(s => rows.filter(r => r[latest] === s).length)
+  const done = counts.at(-1)
+  const delta = done - counts[0]
+  return '| ' + [title, rows.length, ...counts, partial, remaining, percent(done, rows.length),
     (delta > 0 ? '+' : '') + delta].join(' | ') + ' |'
 }
 const result = [
-  '| Axe | Objectifs | Acquis 2.7 | Acquis 2.8 | Acquis 2.9 | Partiels 2.9 | Ouverts 2.9 | Couverture 2.9 | Écart depuis 2.7 |',
-  '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+  '| Axe | Objectifs | ' + versions.map(v => 'Acquis ' + v).join(' | ') +
+    ` | Partiels ${latest} | Ouverts ${latest} | Couverture ${latest} | Écart depuis ${versions[0]} |`,
+  '|---|' + '---:|'.repeat(versions.length + 5),
   ...[...sections.values()].map(({ title, rows }) => summary(title, rows)),
   summary('**Ensemble**', all)
 ]
@@ -120,7 +130,7 @@ console.log(chassis.length, 'cadres ×', perFrame, '=', chassis.length * perFram
   files.length, 'PNG vérifiés,', slices, 'découpes d’interface,', worlds.length, 'panoramas référencés.')
 const dashboard = 'docs/progression.html'
 const html = read('tools/progress-view.html')
-  .replace('/* REVIEW_DATA */', () => JSON.stringify([...sections.values()]).replaceAll('<', '\\u003c'))
+  .replace('/* REVIEW_DATA */', () => JSON.stringify({ versions, groups: [...sections.values()] }).replaceAll('<', '\\u003c'))
 if (process.argv.includes('--write')) {
   writeFileSync(new URL(documentPath, root), next)
   writeFileSync(new URL(dashboard, root), html)

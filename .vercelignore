@@ -18,7 +18,16 @@ dist/
 godot/
 tests
 tools
-docs
+docs/*
+!docs/progression.html
+!docs/audits/
+docs/audits/*
+!docs/audits/assets/
+docs/audits/assets/*
+!docs/audits/assets/2.10.0-after/
+docs/audits/assets/2.10.0-after/*
+!docs/audits/assets/2.10.0-after/01-accueil.jpg
+!docs/audits/assets/2.10.0-after/07-hangar.jpg
 *.bat
 *.sh
 *.codex-new

@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.10.0] — 2026-12-26
+
+- Contre-la-montre avec trois secteurs par tour, référence personnelle locale et fantôme facultatif. Les anciens chronos restent consultables dans la carrière.
+- Poussée vers l’extérieur des virages, frottement progressif en bord de piste, alerte de trajectoire et correction de la ligne des rivaux.
+- Ambiances animées des huit mondes, nouveaux portiques et reliefs, jets de plasma, feux de freinage et étincelles du côté touché.
+- Présentation des trois machines sur le podium, classement de Coupe, écarts et bilan des secteurs en solo.
+- Éclairage Web allégé, commandes tactiles adaptées au chrono et tableau comparatif de quatre versions.
+- [Revue illustrée](docs/audits/2.10.0.md) et [résultats des essais](docs/QA_REPORT.md).
+
 ## [2.9.0] — 2026-12-26
 
 - Huit horizons illustrés, glissières visibles calées sur les collisions, marquage des virages et surfaces propres à chaque monde. Correction du sol qui coupait les descentes.

@@ -1,4 +1,17 @@
-# Rapport QA — MECHA OVERDRIVE 2.9.0
+# Rapport QA — MECHA OVERDRIVE 2.10.0
+
+## Qualification locale du 26 décembre 2026
+
+[Revue et 32 captures](audits/2.10.0.md) · [Progression par version](progression.html) · [Manifeste Web](../godot3d/build.json)
+
+- Godot 4.7.2, 19 suites réussies dont quatre nouvelles. Les contrôles portent sur les trajectoires, la météo, le fantôme et le podium. La suite narrative provoque quatre refus d’écriture pour contrôler le retour à l’état antérieur.
+- 500 montages côté joueur et 500 côté rival. Les maxima visibles sont de 137 maillages et 43 240 triangles pour le joueur, 117 et 25 580 pour un rival. Rendu natif GL Compatibility sur Radeon RX 6800 XT.
+- Contrôles de simulation à pas fixe de 1/120 s. Le test du fantôme regroupe les pas à 30, 60 et 120 Hz. Le test de virage compare des cadences simulées de 30 et 144 Hz sur les dix catégories et le temps du Pod sur huit pistes.
+- Chrome local, profil vierge, 1280 × 720 et 844 × 390, écran tactile simulé. Course rapide, pause, tiroir du hangar, rechargement et reprise de Coupe. Sur un autre profil, trois tours en 56,633 s, bilan des secteurs, rechargement, option du fantôme et deuxième essai avec un retard de 0,442 s. Aucune erreur de page ou de script relevée.
+- Premier départ dans Chrome sans fenêtre, interruption de la boucle d’affichage de 10,0 s en grille complète et de 9,7 s en solo. La revue précédente avait relevé 44,2 s sur le parcours local en grille complète. La compilation WebGL reste perceptible et dépend du navigateur, des pilotes et du cache. Ces relevés ponctuels ne mesurent ni la fréquence d’images ni le temps de téléchargement.
+- L’export utilise un éclairage par sommet et huit lumières au maximum sur le Web. Les réglages natifs restent distincts. La qualification des téléphones physiques et des sessions longues reste ouverte.
+
+## Historique de la version 2.9.0
 
 ## Qualification locale du 26 décembre 2026
 

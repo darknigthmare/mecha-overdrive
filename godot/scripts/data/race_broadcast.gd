@@ -48,7 +48,7 @@ static func briefing(config: Dictionary) -> Dictionary:
 		"eyebrow": "NEXUS GRAND LEAGUE // GRILLE OFFICIELLE",
 		"track_name": String(track.get("name", track_id)).to_upper(),
 		"region": String(track.get("region", "SECTEUR INTERGALACTIQUE")).to_upper(),
-		"session": "%s  //  %d TOURS  //  %02d PARTANTS" % [_mode_name(mode), laps, entrants],
+		"session": "%s  //  %d TOUR%s  //  %s" % [_mode_name(mode), laps, "S" if laps > 1 else "", "SOLO" if entrants == 1 else "%02d PARTANTS" % entrants],
 		"rules": "%s  //  CLASSE %s" % [String(ruleset.get("name", ruleset_id)).to_upper(), String(performance.get("name", "TUNED")).to_upper()],
 		"rules_detail": String(ruleset.get("description", "Règlement standard de la Ligue.")),
 		"objective": _objective(mode),
@@ -65,6 +65,12 @@ static func finish_call(result: Dictionary) -> Dictionary:
 	var new_record := bool(result.get("new_record", result.get("record", false)))
 	var track_id := String(result.get("track_id", "foundry"))
 	var track := GameDatabase.get_track(track_id)
+	if result.get("save_failed", false):
+		return {
+			"title": "SAUVEGARDE EN ATTENTE", "position": "EN ATTENTE",
+			"callout": "Réessayez la sauvegarde depuis le bilan de course.",
+			"venue": String(track.get("name", track_id)).to_upper(),
+		}
 	var title := "COURSE INTERROMPUE"
 	var callout := "La direction de course conserve la télémétrie pour expertise."
 	if not dnf:

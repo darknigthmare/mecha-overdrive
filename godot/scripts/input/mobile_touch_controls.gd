@@ -92,6 +92,14 @@ func controls_snapshot() -> Dictionary:
 	}
 
 
+func set_items_enabled(enabled: bool) -> void:
+	if not _built:
+		return
+	_buttons[&"race_item"].visible = enabled
+	_action_cluster.columns = 3 if enabled else 2
+	_layout_controls()
+
+
 func update_context(snapshot: Dictionary) -> void:
 	if not _built:
 		return

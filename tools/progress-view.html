@@ -17,7 +17,7 @@ header,footer{padding:21px 0}
 header strong{letter-spacing:-.04em;font:italic 900 22px/1 "Arial Black","Segoe UI",sans-serif}
 strong span,.highlight{color:var(--gold)}
 nav{display:flex;gap:22px;font-size:14px}
-.hero{background:linear-gradient(90deg,#0d1d2e 40%,#0d1d2ef5 43%,#0d1d2e00 73%),url('audits/assets/2.8.0-after/01-accueil.jpg') right 47%/103% auto no-repeat;min-height:290px;position:relative;overflow:hidden;padding:32px 3.2%;display:flex;flex-direction:column;justify-content:center;isolation:isolate;border-left:5px solid var(--gold)}
+.hero{background:linear-gradient(90deg,#0d1d2e 40%,#0d1d2ef5 43%,#0d1d2e00 73%),url('audits/assets/2.10.0-after/01-accueil.jpg') right 47%/103% auto no-repeat;min-height:290px;position:relative;overflow:hidden;padding:32px 3.2%;display:flex;flex-direction:column;justify-content:center;isolation:isolate;border-left:5px solid var(--gold)}
 .hero h1{font-size:clamp(23px,3vw,34px);line-height:1.08;letter-spacing:-.045em;margin-top:8px}
 .eyebrow,.tag,.counter,.code{font:bold 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--blue)}
 .hero .score{font-weight:800;font-size:clamp(54px,7vw,87px);letter-spacing:-.07em;line-height:1.1;margin:7px 0;font-variant-numeric:tabular-nums}
@@ -49,6 +49,8 @@ h2{font-size:23px;letter-spacing:-.035em}
 input{width:min(100%,290px)}
 .counter{font-size:13px;letter-spacing:.05em}
 .controls{margin-bottom:20px}
+.selector{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.selector select{color:var(--white)}
 .table{border-top:1px solid var(--border)}
 .row{display:grid;grid-template-columns:44px minmax(0,2fr) 168px minmax(0,1.3fr);gap:18px;padding:15px 4px;align-items:center;border-bottom:1px solid var(--border);font-size:15px}
 .row:hover{background:#102033}
@@ -61,12 +63,12 @@ input{width:min(100%,290px)}
 .Ouvert{color:#dbe5ed}
 footer{padding-bottom:42px}
 @media(max-width:890px){#axes{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{background-size:cover,auto 140%;background-position:center,right 47%}.hero p{max-width:61%}.row{grid-template-columns:40px 1fr 130px}.proof{grid-column:2 / -1}.row{row-gap:5px}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0d1d2edb 17%,#0d1d2e00)}}
-@media(max-width:570px){#axes{grid-template-columns:1fr}.axis{padding:12px 14px;gap:6px}.row{grid-template-columns:33px 1fr;gap:7px}.status,.proof{grid-column:2}.status small{display:inline;margin-right:10px}.hero{padding:22px 16px;justify-content:flex-end;min-height:324px;background:linear-gradient(0deg,#0d1d2e 12%,#0d1d2ebf 47%,#0d1d2e00 100%),url('audits/assets/2.8.0-after/01-accueil.jpg') right top/173% auto no-repeat}.hero:after{display:none}.hero p{max-width:100%}.filters button{padding:10px 11px}.eyebrow{letter-spacing:.08em}nav{gap:15px}input{width:100%}.hero h1{text-shadow:0 2px 6px #000}}
+@media(max-width:570px){#axes{grid-template-columns:1fr}.axis{padding:12px 14px;gap:6px}.row{grid-template-columns:33px 1fr;gap:7px}.status,.proof{grid-column:2}.status small{display:inline;margin-right:10px}.hero{padding:22px 16px;justify-content:flex-end;min-height:324px;background:linear-gradient(0deg,#0d1d2e 12%,#0d1d2ebf 47%,#0d1d2e00 100%),url('audits/assets/2.10.0-after/01-accueil.jpg') right top/173% auto no-repeat}.hero:after{display:none}.hero p{max-width:100%}.filters button{padding:10px 11px}.eyebrow{letter-spacing:.08em}nav{gap:15px}input{width:100%}.hero h1{text-shadow:0 2px 6px #000}}
 @media print{body{background:white;color:black}header,footer,.filters,input,select{display:none}.hero{background:none}.hero p,.meta,.counter,.note,.proof,.status,.row small,.axis .fraction,.row a{color:black}.axis{background:transparent}.row,.axis{break-inside:avoid}.row{font-size:12px}}
 </style>
 </head>
 <body>
-<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="audits/assets/2.8.0-after/08-montage.jpg">Voir le hangar</a></nav></header>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="audits/assets/2.10.0-after/07-hangar.jpg">Voir le hangar</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
@@ -74,16 +76,22 @@ footer{padding-bottom:42px}
 <div id="score" class="score"></div>
 <p id="context"></p>
 </section>
-<div class="head"><h2>Couverture de la bible</h2><div class="legend" id="legend"></div></div>
+<div class="head">
+<h2>Couverture de la bible</h2>
+<div class="selector">
+<label for="version">Version</label><select id="version"></select>
+<label for="baseline">Comparée à</label><select id="baseline"></select>
+</div>
+<div class="legend" id="legend"></div>
+</div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
-<p class="note"><strong>2.9.0 · Lecture de course</strong> &nbsp; Huit panoramas, deux textures de piste, une caméra qui anticipe les virages et de nouveaux instruments. Ces évolutions renforcent des objectifs déjà couverts en 2.8.0. <a href="PROGRESSION.md">Voir les preuves</a></p>
+<p class="note"><strong>2.10.0 · Contre-la-montre</strong> &nbsp; Fantôme personnel, trois secteurs par tour et records par règlement. <button id="recent">Voir les changements depuis la 2.9</button></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
 <div class="filters" id="filters"></div>
 <input type="search" id="query" placeholder="Chercher un objectif…" aria-label="Chercher un objectif">
-<select id="version" aria-label="Version examinée"><option value="current">Version 2.9.0</option><option value="intermediate">Version 2.8.0</option><option value="previous">Version 2.7.0</option></select>
 </div>
 <p id="count" class="counter" role="status"></p>
 <div id="list" class="table"></div>
@@ -91,7 +99,11 @@ footer{padding-bottom:42px}
 </main>
 <footer><span>Godot 3D · Évaluation du périmètre solo</span><a href="#">Retour en haut ↑</a></footer>
 <script>
-const groups = /* REVIEW_DATA */
+// Keep offline links local. On Vercel, the source files live on GitHub.
+const sourceBase = location.protocol === 'https:' ? 'https://github.com/darknigthmare/mecha-overdrive/blob/main/docs/' : ''
+function evidence(path) { return sourceBase ? new URL(path,sourceBase).href : path }
+for (const link of document.querySelectorAll('nav a[href$=".md"]')) link.href=evidence(link.getAttribute('href'))
+const {versions,groups} = /* REVIEW_DATA */
 const $ = id => document.getElementById(id)
 const rows = groups.flatMap(({title,rows}) => rows.map(row=>({...row,title})))
 const states = ['Acquis','Partiel','Ouvert']
@@ -100,8 +112,11 @@ const norm = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/
 const format = fraction => (100*fraction).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'
 const count = (rows,status,key) => rows.filter(row=>row[key]===status).length
 const total = (list,key) => count(list,'Acquis',key)
-const old = total(rows,'previous')
-const versions = {previous:'2.7',intermediate:'2.8',current:'2.9'}
+for(const v of versions.slice().reverse()) {
+  $('version').add(new Option(v+'.0',v))
+  $('baseline').add(new Option(v+'.0',v))
+}
+$('baseline').value=versions[0]
 let domain = '', mode = 'Tous'
 function node(tag,parent,words='',css='') {
   const part=document.createElement(tag)
@@ -112,13 +127,17 @@ function node(tag,parent,words='',css='') {
 }
 function refresh() {
   const key=$('version').value
-  const compare=key!=='previous'
-  const reference=compare?'previous':'current'
+  if($('baseline').value===key) $('baseline').value=key===versions[0]?versions.at(-1):versions[0]
+  for(const option of $('baseline').options) option.disabled=option.value===key
+  const reference=$('baseline').value
+  const old=total(rows,reference)
+  const diff=total(rows,key)-old
   $('score').textContent=format(total(rows,key)/rows.length)
   $('context').replaceChildren()
-  node('span',$('context'),versions[key]+'.0','tag')
+  node('span',$('context'),key+'.0','tag')
   node('b',$('context'),total(rows,key)+' objectifs acquis sur '+rows.length+'.')
-  node('div',$('context'),compare?(total(rows,key)-old)+' de plus qu’en 2.7.0 ('+format(old/rows.length)+').':'Version de référence pour la comparaison.')
+  const change=diff===0?'Autant':Math.abs(diff)+(diff>0?' de plus':' de moins')
+  node('div',$('context'),change+' qu’en '+reference+'.0 ('+format(old/rows.length)+').')
   $('legend').replaceChildren()
   states.forEach((state,i)=>{
     const chip=node('span',$('legend'),count(rows,state,key)+' '+['acquis','partiels','ouverts'][i])
@@ -136,8 +155,8 @@ function refresh() {
     for(let i=0;i<rows.length;i++)node('i',bar,'',i<n?'done':i<n+p?'partial':'')
     const caption=node('div',button,'','line meta')
     node('span',caption,p+' partiel'+(p<2?'':'s')+' · '+(rows.length-p-n)+' ouvert'+(rows.length-p-n<2?'':'s'))
-    const diff=n-total(rows,'previous')
-    node('span',caption,compare&&diff?(diff>0?'+':'')+diff+' acquis':format(n/rows.length),'highlight')
+    const diff=n-total(rows,reference)
+    node('span',caption,diff?(diff>0?'+':'')+diff+' acquis':format(n/rows.length),'highlight')
     button.onclick=()=>{
       domain=domain===title?'':title
       refresh()
@@ -164,10 +183,10 @@ function refresh() {
     node('small',description,row.title)
     node('span',description,row.objective)
     const state=node('div',line,'','status')
-    node('small',state,versions[reference]+' · '+row[reference])
-    node('span',state,versions[key]+' · '+row[key],row[key])
+    node('small',state,reference+' · '+row[reference])
+    node('span',state,key+' · '+row[key],row[key])
     const proof=node('div',line,'','proof'),ref=row.proof.match(/^\[(.+)\]\((.+)\)$/)
-    if(ref)node('a',proof,ref[1]+' ↗').href=ref[2]
+    if(ref)node('a',proof,ref[1]+' ↗').href=evidence(ref[2])
     else proof.textContent=row.proof
   }
   const visible=$('list').childElementCount
@@ -176,6 +195,17 @@ function refresh() {
 $('reset').onclick=()=>{domain='';mode='Tous';$('query').value='';refresh()}
 $('query').oninput=refresh
 $('version').onchange=refresh
+$('baseline').onchange=refresh
+$('recent').onclick=()=>{
+  $('version').value='2.10'
+  $('baseline').value='2.9'
+  domain=''
+  mode='Évolution'
+  $('query').value=''
+  refresh()
+  $('detail').scrollIntoView()
+  $('reset').focus({preventScroll:true})
+}
 refresh()
 </script>
 </body>

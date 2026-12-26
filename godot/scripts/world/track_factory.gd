@@ -11,6 +11,7 @@ const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.
 
 const Presentation := preload("res://scripts/visual/circuit_presentation.gd")
 
+const Fabrication := preload("res://scripts/visual/scenery_fabrication.gd")
 const DEFAULT_WIDTH := 35.0
 const SAMPLE_STEP := 4.0
 const POINT_COUNT := 48
@@ -161,7 +162,7 @@ static func _build_horizon(root: Node3D, spec: Dictionary, tint: Color, biome: S
 	var glacial := biome == "ice"
 	var base_color := Color("#da7242") if sandstone else Color("#bcdeec") if glacial else tint
 	for layer in 2:
-		var segments := 112
+		var segments := 168
 		var rings: Array[PackedVector3Array] = []
 		var steps := [0.0, 0.27, 0.34, 0.59, 0.66, 0.9, 1.0]
 		for level in steps.size():
@@ -169,9 +170,9 @@ static func _build_horizon(root: Node3D, spec: Dictionary, tint: Color, biome: S
 		for i in segments:
 			var angle := TAU * i / segments
 			var ridge := 0.5 + 0.28 * sin(angle * 7.0 + layer) + 0.19 * cos(angle * 13.0 + layer * 4.0)
-			var summit := 16.0 + layer * 8.0 + 27.0 * ridge + rng.randf_range(-6.0, 7.0)
+			var summit := 14.0 + layer * 7.0 + 20.0 * ridge + rng.randf_range(-2.0, 3.0)
 			if sandstone:
-				summit = snappedf(summit, 7.0) + rng.randf_range(-1.6, 1.6)
+				summit = snappedf(summit, 4.0) + rng.randf_range(-0.75, 0.75)
 			elif glacial:
 				summit += rng.randf_range(0.0, 12.0)
 			var distance := radius + 74.0 + 103.0 * layer + rng.randf_range(0.0, 21.0)
@@ -183,25 +184,25 @@ static func _build_horizon(root: Node3D, spec: Dictionary, tint: Color, biome: S
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for level in steps.size() - 1:
-			var color := base_color.darkened(0.2 * layer + (0.25 if level % 2 == 0 else 0.04))
+			var color := base_color.darkened(0.13 * layer + (0.24 if level % 2 == 0 else 0.04)).srgb_to_linear()
 			for i in segments:
 				var j := (i + 1) % segments
 				var a := rings[level][i]
 				var b := rings[level][j]
 				var c := rings[level + 1][j]
 				var d := rings[level + 1][i]
-				_add_triangle(surface, a, b, c, color, Vector2.ZERO, Vector2.RIGHT, Vector2.ONE)
-				_add_triangle(surface, a, c, d, color, Vector2.ZERO, Vector2.ONE, Vector2.DOWN)
+				var shade := color.darkened(rng.randf_range(0.0, 0.09))
+				var uva := Vector2(a.x + 0.54 * a.z, a.y * 1.5 + 0.25 * a.z) * 0.055
+				var uvb := Vector2(b.x + 0.54 * b.z, b.y * 1.5 + 0.25 * b.z) * 0.055
+				var uvc := Vector2(c.x + 0.54 * c.z, c.y * 1.5 + 0.25 * c.z) * 0.055
+				var uvd := Vector2(d.x + 0.54 * d.z, d.y * 1.5 + 0.25 * d.z) * 0.055
+				_add_triangle(surface, a, b, c, shade, uva, uvb, uvc)
+				_add_triangle(surface, a, c, d, shade, uva, uvc, uvd)
 		surface.generate_normals()
 		var ridge_mesh := MeshInstance3D.new()
 		ridge_mesh.name = "Horizon%d" % layer
 		ridge_mesh.mesh = surface.commit()
-		var rock := MaterialLibrary.prop_for(spec, Color.WHITE, 1.0).duplicate() as StandardMaterial3D
-		rock.cull_mode = BaseMaterial3D.CULL_DISABLED
-		rock.vertex_color_use_as_albedo = true
-		rock.metallic = 0.0
-		rock.roughness = 0.98
-		ridge_mesh.material_override = rock
+		ridge_mesh.material_override = Fabrication.coating_for(spec)
 		ridge_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ridge_mesh)
 
@@ -457,7 +458,7 @@ static func _build_scenery(root: Node3D, curve: Curve3D, length: float, width: f
 	_build_midfield_props(holder, curve, length, width, spec, profile, seed, accent, glow)
 	_build_corner_landmarks(holder, curve, length, width, spec, profile, seed, accent, glow)
 	_build_track_infrastructure(holder, curve, length, width, spec, profile, seed, accent, glow)
-	_build_background_silhouettes(holder, curve, length, width, spec, profile, seed, accent)
+	_build_background_silhouettes(holder, curve, length, width, spec, profile, seed)
 	_build_scenery_lights(holder, curve, length, width, profile, seed, accent, glow)
 	var trackside_count := int(report["trackside_props"])
 	var hero_count := int(report["hero_props"])
@@ -498,6 +499,10 @@ static func _build_midfield_props(
 	var count := int(profile.get("trackside_props", 30))
 	var clearance := float(profile.get("clearance", 8.5))
 	var lod_end := float(profile.get("midfield_lod", 390.0))
+	var coating := Fabrication.coating_for(spec)
+	var variants: Array[Mesh] = []
+	for kind in 3:
+		variants.append(TrackVisualProfiles.prop_mesh_for_tier(spec, kind, "midfield"))
 	for index in range(count):
 		var normalized := fposmod(0.085 + (float(index) + 0.5) * GOLDEN_DISTRIBUTION + float(seed % 101) * 0.0037, 1.0)
 		if normalized < 0.055 or normalized > 0.95:
@@ -511,14 +516,17 @@ static func _build_midfield_props(
 		var lateral := side * (width * 0.5 + clearance + rng.randf_range(0.5, 18.0))
 		var prop := MeshInstance3D.new()
 		prop.name = "Prop_%02d" % index
-		prop.mesh = TrackVisualProfiles.prop_mesh_for_tier(spec, posmod(index * 5 + seed, 13), rng, "midfield")
-		var tint := Color.WHITE.lerp(accent, rng.randf_range(0.10, 0.32)).darkened(rng.randf_range(0.0, 0.14))
-		prop.material_override = MaterialLibrary.prop_for(spec, tint, rng.randf_range(1.8, 3.4))
+		prop.mesh = variants[posmod(index * 5 + seed, variants.size())]
+		prop.material_override = coating
 		prop.position = Vector3(lateral, 0.0, rng.randf_range(-5.0, 5.0))
 		prop.rotation.y = rng.randf_range(-PI, PI)
 		var scale_value := rng.randf_range(0.72, 1.16)
 		prop.scale = Vector3(scale_value, scale_value * float(profile.get("vertical_scale", 1.0)), scale_value)
-		_align_mesh_to_surface(prop)
+		if profile.id == "orbital":
+			prop.rotation.z = rng.randf_range(-1.0, 1.0)
+			prop.position.y = rng.randf_range(2.0, 12.0)
+		elif profile.id not in ["urban", "ice", "desert", "volcanic"]:
+			_align_mesh_to_surface(prop)
 		prop.visibility_range_end = lod_end
 		anchor.add_child(prop)
 		var cluster: Array[MeshInstance3D] = [prop]
@@ -538,7 +546,7 @@ static func _build_midfield_props(
 			marker.visibility_range_end = lod_end
 			anchor.add_child(marker)
 			cluster.append(marker)
-		_enforce_trackside_clearance(cluster, width, clearance, side)
+		_enforce_trackside_clearance(cluster, width, clearance + 2.5, side)
 
 
 static func _build_corner_landmarks(
@@ -553,6 +561,10 @@ static func _build_corner_landmarks(
 	var distances := _corner_feature_distances(curve, length, int(profile.get("hero_props", 6)), seed)
 	var clearance := float(profile.get("clearance", 8.5)) + 2.0
 	var lod_end := float(profile.get("foreground_lod", 230.0))
+	var coating := Fabrication.coating_for(spec)
+	var variants: Array[Mesh] = []
+	for kind in 3:
+		variants.append(TrackVisualProfiles.prop_mesh_for_tier(spec, kind, "foreground"))
 	for index in range(distances.size()):
 		var distance: float = distances[index]
 		var pose := curve.sample_baked_with_rotation(distance, true, true)
@@ -577,43 +589,44 @@ static func _build_corner_landmarks(
 
 		var main := MeshInstance3D.new()
 		main.name = "SignatureBody"
-		main.mesh = TrackVisualProfiles.prop_mesh_for_tier(spec, posmod(index * 7 + seed, 17), rng, "foreground")
-		main.material_override = MaterialLibrary.prop_for(spec, Color.WHITE.lerp(accent, 0.25), 3.4)
+		main.mesh = variants[posmod(index + seed, variants.size())]
+		main.material_override = coating
 		main.position = Vector3(lateral, 0.5, 0.0)
 		main.rotation.y = rng.randf_range(-0.5, 0.5)
 		var hero_scale := float(profile.get("hero_scale", 1.2)) * rng.randf_range(0.92, 1.12)
 		main.scale = Vector3(hero_scale, hero_scale * float(profile.get("vertical_scale", 1.0)), hero_scale)
-		_align_mesh_to_surface(main, 0.5)
+		if profile.id == "orbital":
+			main.position.y = 6.0
+			main.rotation.z = rng.randf_range(-0.62, 0.62)
+		elif profile.id not in ["urban", "ice", "desert", "volcanic"]:
+			_align_mesh_to_surface(main, 0.5)
 		main.visibility_range_end = lod_end
 		anchor.add_child(main)
 
 		var collar := MeshInstance3D.new()
 		collar.name = "EnergyCollar"
-		var collar_mesh := CylinderMesh.new()
-		collar_mesh.top_radius = 1.25 * hero_scale
-		collar_mesh.bottom_radius = collar_mesh.top_radius
-		collar_mesh.height = 0.18
-		collar_mesh.radial_segments = 20
+		var collar_mesh := TorusMesh.new()
+		collar_mesh.inner_radius = 1.68 * hero_scale
+		collar_mesh.outer_radius = 1.82 * hero_scale
+		collar_mesh.rings = 24
+		collar_mesh.ring_segments = 5
 		collar.mesh = collar_mesh
-		collar.material_override = _emissive_material(glow if index % 2 == 0 else accent, 3.0)
-		collar.position = Vector3(lateral, main.position.y + maxf(1.6, main.mesh.get_aabb().size.y * main.scale.y * 0.48), 0.0)
-		collar.rotation.x = PI * 0.5
+		collar.material_override = _emissive_material(glow if index % 2 == 0 else accent, 1.35)
+		collar.position = Vector3(lateral, 0.65, 0.0)
 		collar.visibility_range_end = lod_end
 		anchor.add_child(collar)
 
 		var fin := MeshInstance3D.new()
 		fin.name = "RecognitionFin"
-		var fin_mesh := PrismMesh.new()
-		fin_mesh.size = Vector3(0.3, rng.randf_range(2.2, 3.8), rng.randf_range(2.8, 4.6))
-		fin.mesh = fin_mesh
-		fin.material_override = MaterialLibrary.infrastructure(Color.WHITE.lerp(accent, 0.32), 2.0)
-		fin.position = Vector3(lateral + side * 1.5, 2.0, -0.8)
-		fin.rotation.z = deg_to_rad(10.0 * side)
+		fin.mesh = Fabrication.new().support(3.2, glow)
+		fin.material_override = Fabrication.coating_for(spec, true)
+		fin.position = Vector3(lateral - side * 2.0, 2.0, 0.0)
+		fin.scale = Vector3(0.4, 1.0, 0.40)
 		fin.visibility_range_end = lod_end
 		anchor.add_child(fin)
 
 		var landmark_parts: Array[MeshInstance3D] = [plinth, main, collar, fin]
-		_enforce_trackside_clearance(landmark_parts, width, float(profile.get("clearance", 8.5)), side)
+		_enforce_trackside_clearance(landmark_parts, width, clearance + 4.0, side)
 
 static func _build_track_infrastructure(
 	holder: Node3D, curve: Curve3D, length: float, width: float, spec: Dictionary,
@@ -697,23 +710,21 @@ static func _build_track_infrastructure(
 static func _build_clearance_gantry(
 	parent: Node3D, width: float, clearance: float, height: float, index: int, accent: Color, lod_end: float
 ) -> void:
-	var safe_x := width * 0.5 + clearance + 0.3
+	var safe_x := width * 0.5 + clearance + 1.4
+	var coating := Fabrication.coating_for({}, true)
+	var column := Fabrication.new().support(height, accent)
 	for side: float in [-1.0, 1.0]:
 		var support := MeshInstance3D.new()
 		support.name = "GantrySupport_%s_%02d" % ["L" if side < 0.0 else "R", index]
-		var support_mesh := BoxMesh.new()
-		support_mesh.size = Vector3(0.55, height, 0.75)
-		support.mesh = support_mesh
-		support.material_override = MaterialLibrary.infrastructure(Color.WHITE.lerp(accent, 0.18), 3.0)
+		support.mesh = column
+		support.material_override = coating
 		support.position = Vector3(safe_x * side, height * 0.5, 0.0)
 		support.visibility_range_end = lod_end
 		parent.add_child(support)
 	var beam := MeshInstance3D.new()
 	beam.name = "HighClearanceBeam_%02d" % index
-	var beam_mesh := BoxMesh.new()
-	beam_mesh.size = Vector3(safe_x * 2.0, 0.52, 0.84)
-	beam.mesh = beam_mesh
-	beam.material_override = MaterialLibrary.infrastructure(Color.WHITE.lerp(accent, 0.22), 3.6)
+	beam.mesh = Fabrication.new().bridge(safe_x * 2.0, accent)
+	beam.material_override = coating
 	beam.position = Vector3(0.0, height, 0.0)
 	beam.visibility_range_end = lod_end
 	parent.add_child(beam)
@@ -721,7 +732,7 @@ static func _build_clearance_gantry(
 
 static func _build_background_silhouettes(
 	holder: Node3D, curve: Curve3D, length: float, width: float, spec: Dictionary,
-	profile: Dictionary, seed: int, accent: Color
+	profile: Dictionary, seed: int
 ) -> void:
 	var skyline := Node3D.new()
 	skyline.name = "DistantSilhouettes"
@@ -734,9 +745,10 @@ static func _build_background_silhouettes(
 	var far_max := float(profile.get("far_max", 120.0))
 	var lod_end := float(profile.get("background_lod", 920.0))
 	var profile_id := String(profile.get("id", "industrial"))
+	var coating := Fabrication.coating_for(spec)
 	for group_index in range(group_count):
 		var instance_count := int(total_count / group_count) + (1 if group_index < total_count % group_count else 0)
-		var primitive := TrackVisualProfiles.prop_mesh_for_tier(spec, seed + group_index * 7, rng, "background")
+		var primitive := TrackVisualProfiles.prop_mesh_for_tier(spec, seed + group_index * 7, "background")
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = primitive
@@ -752,20 +764,24 @@ static func _build_background_silhouettes(
 			var horizontal_scale := rng.randf_range(1.8, 4.2)
 			var vertical_scale := horizontal_scale * rng.randf_range(1.1, 2.1) * float(profile.get("vertical_scale", 1.0))
 			var scale := Vector3(horizontal_scale, vertical_scale, horizontal_scale * rng.randf_range(0.8, 1.3))
+			var basis := Basis(Vector3.UP, rng.randf_range(-PI, PI))
 			if profile_id == "orbital":
-				origin.y = pose.origin.y + rng.randf_range(-18.0, 22.0)
+				origin.y = pose.origin.y + rng.randf_range(-22.0, 26.0)
+				basis = basis.rotated(Vector3.FORWARD, rng.randf_range(-1.2, 1.2))
+				scale = Vector3.ONE * rng.randf_range(0.7, 1.8)
+			elif profile_id in ["desert", "volcanic", "ice"]:
+				origin.y = SCENERY_GROUND_Y + rng.randf_range(3.0, 9.0)
+				scale.y *= 0.84
+			elif profile_id == "urban":
+				origin.y = SCENERY_GROUND_Y
 			else:
 				origin.y = SCENERY_GROUND_Y - mesh_aabb.position.y * scale.y
-			var basis := Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(scale)
+			basis = basis.scaled_local(scale)
 			multimesh.set_instance_transform(local_index, Transform3D(basis, origin))
 		var skyline_group := MultiMeshInstance3D.new()
 		skyline_group.name = "Skyline_%02d" % group_index
 		skyline_group.multimesh = multimesh
-		var tint := Color.WHITE.lerp(accent, 0.12 + float(group_index) * 0.07).darkened(0.18 + float(group_index) * 0.05)
-		if profile_id in ["industrial", "urban", "orbital"]:
-			skyline_group.material_override = MaterialLibrary.infrastructure(tint, 1.8 + float(group_index))
-		else:
-			skyline_group.material_override = MaterialLibrary.prop_for(spec, tint, 1.8 + float(group_index))
+		skyline_group.material_override = coating
 		skyline_group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		skyline_group.visibility_range_end = lod_end
 		skyline_group.extra_cull_margin = 96.0
@@ -922,11 +938,9 @@ static func _build_start_finish_complex(root: Node3D, curve: Curve3D, length: fl
 	for side: float in [-1.0, 1.0]:
 		var pillar := MeshInstance3D.new()
 		pillar.name = "GantryPillar_%s" % ("L" if side < 0.0 else "R")
-		var pillar_mesh := BoxMesh.new()
-		pillar_mesh.size = Vector3(0.9, 8.4, 1.2)
-		pillar.mesh = pillar_mesh
-		pillar.material_override = structure_material
-		pillar.position = Vector3((safe_edge + 0.5) * side, 4.2, 0.0)
+		pillar.mesh = Fabrication.new().support(8.4, glow)
+		pillar.material_override = Fabrication.coating_for(spec, true)
+		pillar.position = Vector3((safe_edge + 1.4) * side, 4.2, 0.0)
 		pillar.visibility_range_end = foreground_lod
 		complex.add_child(pillar)
 
@@ -1006,11 +1020,9 @@ static func _build_start_finish_complex(root: Node3D, curve: Curve3D, length: fl
 
 	var beam := MeshInstance3D.new()
 	beam.name = "StartFinishBeam"
-	var beam_mesh := BoxMesh.new()
-	beam_mesh.size = Vector3(width * 1.42, 0.85, 1.35)
-	beam.mesh = beam_mesh
-	beam.material_override = structure_material
-	beam.position = Vector3(0.0, 8.15, 0.0)
+	beam.mesh = Fabrication.new().bridge((safe_edge + 1.4) * 2.0, glow)
+	beam.material_override = Fabrication.coating_for(spec, true)
+	beam.position = Vector3(0.0, 8.55, 0.0)
 	complex.add_child(beam)
 	beam.visibility_range_end = foreground_lod
 
@@ -1060,7 +1072,7 @@ static func _build_start_finish_complex(root: Node3D, curve: Curve3D, length: fl
 		signal_mesh.height = 0.68
 		signal_light.mesh = signal_mesh
 		signal_light.material_override = _emissive_material(glow if light_index >= 3 else accent, 3.4)
-		signal_light.position = Vector3((float(light_index) - 2.0) * 1.15, 7.95, -0.75)
+		signal_light.position = Vector3((float(light_index) - 2.0) * 1.45, 8.55, 1.36)
 		complex.add_child(signal_light)
 
 		signal_light.visibility_range_end = foreground_lod

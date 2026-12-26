@@ -31,10 +31,11 @@ func _shoot() -> void:
 			racer.set("distance", race._track_length * 0.22 + 15.0 * j)
 			racer.set("speed", 54.0)
 		race._player.set("lane", -0.08)
+		race._player.set("boosting", track_id in ["dunes", "orbital", "caldera"])
 		race._update_racer_visuals(0.1)
 		race._update_camera(2.0)
 		race._update_feedback()
-		for frame in 6:
+		for frame in 18:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var filename := "res://../.tmp/view-%s.jpg" % track_id
