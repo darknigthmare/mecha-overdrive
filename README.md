@@ -8,9 +8,15 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.11.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.12.0.md)
 
 Dans **Jouer**, choisissez une épreuve puis une architecture. Course rapide, Élimination et Contre-la-montre ouvrent ensuite la sélection du circuit. Pour une Coupe, le calendrier est imposé. **Reprendre** rappelle la grille et les points. **Hangar** permet de comparer un montage avant achat et **Carrière** affiche les records.
+
+En **Course rapide** ou en **Élimination**, les avaries moteur sont actives par défaut. Le réglage se trouve sur la fiche avant le départ. Une touchette appuyée peut faire tirer la machine vers la gauche ou la droite. Contre-braquez et coupez les gaz, utilisez le drone ou visez la clé verte de l’atelier. Deux passages par tour permettent de réparer les moteurs sans consommer d’objet.
+
+![Aether Lance P2 rejoint l’atelier sur la Faille Écarlate](docs/audits/assets/2.12.0-after/05-atelier.jpg)
+
+Dans **Hangar → Essais → Pannes**, déclenchez **Choc gauche**, puis **Plein gaz**, **Relâcher** et **Réparer**. Observez la différence entre les deux moteurs.
 
 Dans **Hangar → Essais**, sélectionnez le Pod vectoriel et comparez **Dérive G** puis **Choc D**. Les deux moteurs travaillent séparément. Choisissez une pièce dans la liste pour l’observer en gros plan. **Cycle auto** déroule dix essais sans dépenser de crédits. En course, **V** ouvre la vue interne et ses cinq indicateurs.
 
@@ -33,7 +39,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-La version déclarée dans le projet Godot est `2.11.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
+La version déclarée dans le projet Godot est `2.12.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
 
 ## Jouer en ligne
 

@@ -32,6 +32,7 @@ var _drift := 0.0
 var _jam := 0.0
 var _hit := Vector2.ZERO
 var _drive := Vector2.ZERO
+var _spool := Vector2.ZERO
 var _rpm := 0.0
 var _aim := 0.0
 
@@ -84,7 +85,8 @@ func telemetry() -> Dictionary:
 
 
 func advance(dt: float, speed: float, steer: float, throttle: float, brake: float, boost: float,
-		heat: float, drift: bool, shield: float, emp: float, thrust: Vector2, reduced: bool, focus: String) -> void:
+		heat: float, drift: bool, shield: float, emp: float, thrust: Vector2, reduced: bool, focus: String,
+		output: Vector2 = Vector2.ONE) -> void:
 	_clock += dt
 	_steer = steer
 	_heat = lerpf(_heat, heat, 1.0 - exp(-dt * (6.0 if heat > _heat else 2.8)))
@@ -100,7 +102,8 @@ func advance(dt: float, speed: float, steer: float, throttle: float, brake: floa
 	else:
 		var drive := (throttle * 0.55 + speed * 0.16 + boost * 0.45) * (1.0 - brake) * (1.0 - _jam * 0.74)
 		var pair := Vector2(1.0 + steer * 0.35, 1.0 - steer * 0.35) * (Vector2.ONE - _hit * 0.72)
-		_drive = _drive.lerp((pair * drive).clamp(Vector2.ZERO, Vector2.ONE), 1.0 - exp(-dt * 13.0))
+		_spool = _spool.lerp((pair * drive).clamp(Vector2.ZERO, Vector2.ONE), 1.0 - exp(-dt * 13.0))
+		_drive = _spool * output
 
 	var peak := maxf(_hit.x, _hit.y)
 	for rack in _racks:

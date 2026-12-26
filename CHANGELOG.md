@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.12.0] — 2026-12-26
+
+- Avaries moteur en course rapide et en élimination, désactivables avant le départ. Chaque côté a sa puissance et sa température. Le pilote peut compenser la déviation ou soulager le moteur touché.
+- Deux ateliers de réparation par tour sur les huit mondes. Les rivaux choisissent une trajectoire d’assistance selon la circulation et l’état de leurs moteurs. Le drone restaure la propulsion et le blindage.
+- Le banc du hangar accueille un volet Pannes pour reproduire une avarie à gauche ou à droite, pousser, relâcher et réparer.
+- Alertes dans les vues internes et externes, fumée et étincelles localisées, réaction du moteur dans le canal stéréo correspondant, bilan des pertes à l’arrivée.
+- Les records par règlement distinguent les courses avec et sans avaries. Les chronos, les fantômes existants et les Coupes gardent leur fonctionnement.
+- Le menu d’élimination précise le premier couperet à 42 s, puis le rythme de 32 s. Le HUD affiche le décompte.
+
 ## [2.11.0] — 2026-12-26
 
 - Animation indépendante des 18 pièces de préparation sur les trois emplacements. Les chocs, la chaleur, le braquage, le freinage, le boost, le bouclier et les IEM modulent leurs mouvements.

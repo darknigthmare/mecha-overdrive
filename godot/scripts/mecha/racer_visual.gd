@@ -9,6 +9,7 @@ const IDLE_SPEED_THRESHOLD := 0.16
 const MAX_FRAME_DELTA := 0.05
 const IMPACT_SPRING := 34.0
 const IMPACT_DAMPING := 8.5
+const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const ExhaustStream := preload("res://scripts/mecha/exhaust_stream.gd")
 var exhaust: ExhaustStream
 const PodDynamics := preload("res://scripts/mecha/pod_dynamics.gd")
@@ -21,6 +22,11 @@ var _drift := false
 var _shield := 0.0
 var _emp := 0.0
 var _module_focus := ""
+var _output := Vector2.ONE
+var _wear := Vector2.ZERO
+var _thermal := Vector2.ZERO
+var _condition_ready := false
+var _wear_step := Vector2.ZERO
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -77,6 +83,21 @@ func set_module_inputs(throttle: float, heat: float, drift: bool, shield: float 
 	_emp = clampf(emp * 5.0, 0.0, 1.0)
 
 
+## Condition is persistent. Physical contact separately supplies the impulse
+## and takes precedence over sparks inferred from a step in wear on the bench.
+func set_drive_condition(wear: Vector2, thermal: Vector2) -> void:
+	var next := wear.clamp(Vector2.ZERO, Vector2.ONE)
+	_wear_step = next - _wear if _condition_ready else Vector2.ZERO
+	if not _contact_pending and exhaust != null and not reduced_motion and not first_person:
+		var peak := maxf(_wear_step.x, _wear_step.y)
+		if peak > 0.025:
+			exhaust.strike(0.25 + 3.0 * peak, _impact_side())
+	_wear = next
+	_thermal = thermal.clamp(Vector2.ZERO, Vector2.ONE)
+	_output = DriveCondition.output(_wear, _thermal)
+	_condition_ready = true
+
+
 func set_module_focus(slot: String) -> void:
 	_module_focus = slot
 
@@ -108,6 +129,7 @@ func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool
 	# Consume the signed contact once. The same simulation step reports the
 	# resulting armour loss here, which must not replace the real strike side.
 	_contact_pending = false
+	_wear_step = Vector2.ZERO
 	_last_received_speed = clamped_speed
 	_last_received_steering = clamped_steering
 	_last_damage_ratio = clamped_damage
@@ -201,14 +223,16 @@ func _process(delta: float) -> void:
 	_animate_track_links()
 	_animate_rail_segments()
 	var throttle := _throttle if _throttle >= 0.0 else minf(1.0, _smoothed_speed)
-	pod_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend, _heat, reduced_motion, _emp)
+	pod_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
+		_heat, reduced_motion, _emp, _output, _thermal)
 	var drive := pod_dynamics.thrust if not _propulsion_pods.is_empty() else Vector2(-1, -1)
 	module_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
-		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus)
+		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus, _output)
 	_animate_rotors(frame_delta)
 	_animate_glow()
 	if exhaust != null and not first_person and not reduced_motion:
-		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking, module_dynamics.drive_pair())
+		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking,
+			module_dynamics.drive_pair(), Vector4(_wear.x, _wear.y, _thermal.x, _thermal.y))
 
 
 func _update_motion_response(delta: float) -> void:
@@ -616,6 +640,9 @@ func _technology_bob(locomotion_speed: float) -> float:
 
 
 func _impact_side() -> float:
+	# A simultaneous armour update must preserve a known fault side.
+	if maxf(_wear_step.x, _wear_step.y) > 0.025:
+		return signf(_wear_step.y - _wear_step.x)
 	return -1.0 if get_instance_id() % 2 == 0 else 1.0
 
 

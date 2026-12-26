@@ -114,6 +114,12 @@ func _apply_result() -> void:
 		result_title.text = "ARRIVÉE HOMOLOGUÉE"
 		position_value.text = "%s / %d" % [_ordinal(position), total]
 		result_summary.text = "Course validée. Analysez les écarts puis ajustez votre architecture au garage."
+	if _result.has("drive_peak_loss") and not dnf:
+		var loss: Vector2 = _result.drive_peak_loss
+		var count := int(_result.get("drive_repairs", 0))
+		result_summary.text = "Moteurs intacts. Aucune perte de poussée."
+		if maxf(loss.x, loss.y) > 0.005:
+			result_summary.text = "Perte maximale de poussée    G %d %%   /   D %d %%     •     Réparations %d" % [roundi(loss.x * 100.0), roundi(loss.y * 100.0), count]
 	if save_failed:
 		result_eyebrow.text = "SAUVEGARDE // ACTION REQUISE"
 		result_title.text = "PROGRESSION NON ENREGISTRÉE"

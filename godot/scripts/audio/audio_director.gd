@@ -10,6 +10,8 @@ const MAX_EVENTS := 16
 var speed_ratio := 0.0
 var boost_amount := 0.0
 var damage_ratio := 0.0
+var drive_power := Vector2.ONE
+var _motor_gain := Vector2.ONE
 var chassis_tone := 1.0
 var master_gain := 0.72
 var music_gain := 0.46
@@ -67,6 +69,7 @@ func play_event(event_name: String) -> void:
 		"boost": frequency = 135.0; duration = 0.38; gain = 0.5
 		"impact": frequency = 72.0; duration = 0.22; gain = 0.7
 		"shield": frequency = 520.0; duration = 0.5; gain = 0.32
+		"repair": frequency = 640.0; duration = 0.35; gain = 0.28
 		"emp": frequency = 94.0; duration = 0.46; gain = 0.55
 		"finish": frequency = 660.0; duration = 0.95; gain = 0.42
 		"count": frequency = 330.0; duration = 0.16; gain = 0.25
@@ -168,5 +171,12 @@ func _sample_frame() -> Vector2:
 			_events[event_index] = event
 		event_index -= 1
 
-	var sample := clampf((motor + music + event_mix) * master_gain * (0.0 if muted else 1.0), -0.92, 0.92)
-	return Vector2(sample, sample)
+	# Smooth the channel gains independently. A failing drive stutters only
+	# on its side, leaving feedback events in the centre of the stereo mix.
+	if drive_power != Vector2.ONE or _motor_gain != Vector2.ONE:
+		var flutter := 0.85 + 0.15 * sin(_sample_clock * 79.0)
+		var target := Vector2.ONE - (Vector2.ONE - drive_power) * flutter
+		_motor_gain = _motor_gain.move_toward(target, 45.0 / MIX_RATE)
+	var gain := 0.0 if muted else master_gain
+	var stereo := (_motor_gain * motor + Vector2.ONE * (music + event_mix)) * gain
+	return stereo.clamp(Vector2.ONE * -0.92, Vector2.ONE * 0.92)

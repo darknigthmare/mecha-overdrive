@@ -32,9 +32,7 @@ func _test() -> void:
 			total += 1
 	_check(total == 18, "all catalogued motors")
 	_compare_responses()
-	await _race()
-	await process_frame
-	await process_frame
+	_race()
 	if errors.is_empty():
 		print("MODULE DYNAMICS PASS - 18 independent assemblies, 2 detail tiers, thermal, shield, EMP, impacts, pause and FPS")
 	for failure in errors:
@@ -126,19 +124,22 @@ func _compare_responses() -> void:
 func _race() -> void:
 	var race := RaceController.new()
 	root.add_child(race)
-	race.start({"track_id":"dunes", "mode":"time_trial", "category_chassis_id":"tracked", "racer_count":1})
 	race.set_process(false)
+	# Exercise the race-to-rig path without opening an unrelated audio stream.
+	race._config = {"track_id":"dunes", "mode":"quick", "category_chassis_id":"tracked", "racer_count":1, "drive_damage":true}
+	race._build_track()
+	race._build_racers()
 	var driver := race._player as RacerState
 	var model := race._visuals["player"]
 	driver.step(1.0 / 30.0, {"throttle":1.0}, {})
 	driver.heat = 0.87
 	driver.apply_emp(1.1)
+	driver.drive.strike(0.65, -1.0)
 	race._update_racer_visuals(0.05)
+	_check(model._wear == driver.drive.wear and model._thermal == driver.drive.thermal, "live drive condition")
 	_check(model._heat == driver.heat and model._throttle > 0 and model._emp > 0.0, "live race inputs")
 	race._on_hud_pause(true)
 	_check(not model.is_processing(), "freeze on pause")
 	race._on_hud_pause(false)
 	_check(model.is_processing(), "resume")
-	# Flush the first frame and its deferred audio start before teardown.
-	await process_frame
-	race.queue_free()
+	race.free()

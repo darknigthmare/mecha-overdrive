@@ -12,7 +12,7 @@ const MODES := {
 	"quick": ["Course rapide", "Choisissez votre circuit et affrontez sept rivaux.", "foundry"],
 	"grand_prix": ["Championnat", "Gagnez une coupe pour accéder au Grand Open des huit mondes.", "orbital"],
 	"time_trial": ["Contre-la-montre", "Battez votre record en solo, sans armes ni adversaires.", "glacier"],
-	"elimination": ["Élimination", "Toutes les 32 secondes, le dernier pilote quitte la course.", "caldera"],
+	"elimination": ["Élimination", "Le dernier est éliminé après 42 secondes, puis toutes les 32 secondes.", "caldera"],
 }
 const INK := Color("#07101b")
 const WHITE := Color("#f6fbff")
@@ -25,6 +25,8 @@ var _craft := "biped"
 var _track := "foundry"
 var _level := "pilot"
 var _show_ghost := true
+var _drive_damage := true
+const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 var _cup := ""
 var _mixed := false
@@ -361,12 +363,18 @@ func _key_for(id: String, mode: String) -> String:
 	var track := GameDatabase.get_track(id)
 	var rules := "open_mixed" if _mixed else "division_locked"
 	return Echo.bracket({"track_id": id, "mode": mode, "category_chassis_id": _craft,
-		"ruleset_id": rules, "laps": track.get("default_laps", 3)}, _profile())
+		"ruleset_id": rules, "drive_damage": _drive_damage and DriveCondition.allowed(mode),
+		"laps": track.get("default_laps", 3)}, _profile())
 
 
 func _toggle_ghost() -> void:
 	_show_ghost = not _show_ghost
 	_show("brief", "Ghost")
+
+
+func _toggle_damage() -> void:
+	_drive_damage = not _drive_damage
+	_show("brief", "DriveDamage")
 
 func _brief() -> void:
 	var gp := _mode == "grand_prix"
@@ -387,10 +395,17 @@ func _brief() -> void:
 			names.append(GameDatabase.get_track(circuit).name)
 		copy = "MANCHE %d/%d\n%s" % [stage + 1, calendar.size(), "   ›   ".join(names)]
 	else:
-		copy += "\n\nRecord personnel    " + _record(_track, _mode)
+		copy += ("\n" if DriveCondition.allowed(_mode) else "\n\n") + "Record personnel    " + _record(_track, _mode)
 	var info := _label(copy, Rect2(1060, 378, 768, 284), 28)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	if DriveCondition.allowed(_mode):
+		var status := "OUI" if _drive_damage else "NON"
+		var tip := "Levez le pied ou visez les ateliers verts." if _drive_damage else "Aucune perte de poussée après un choc."
+		_action("DriveDamage", "AVARIES MOTEUR    /    " + status, Rect2(1060, 543, 780, 78), _toggle_damage, false, false, 28)
+		_label(tip, Rect2(1060, 624, 780, 40), 24, ICE)
+		info.add_theme_font_size_override(&"font_size", _font_size(25))
+		info.size.y = 160.0
 	if _mode != "time_trial" and not _resume:
 		_label("NIVEAU DES RIVAUX", Rect2(1060, 667, 744, 52), 25, ICE)
 		for i in GameDatabase.DIFFICULTIES.size():
@@ -439,6 +454,7 @@ func _launch() -> void:
 	var config := _session.configure({
 		"mode": _mode, "track_id": _track, "category_chassis_id": _craft,
 		"show_ghost": _show_ghost,
+		"drive_damage": _drive_damage,
 		"division_id": GameDatabase.get_chassis(_craft).get("division_id", "command"),
 		"difficulty": _level, "grid_policy": "mixed" if _mixed else "division",
 		"championship_id": _cup, "new_championship": not _resume,

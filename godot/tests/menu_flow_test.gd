@@ -50,8 +50,14 @@ func _exercise() -> void:
 	for track: Dictionary in GameDatabase.TRACKS:
 		_check(_button("Track_" + track.id) != null, "Circuit " + track.id)
 	_press("Track_dunes")
+	_check(_button("DriveDamage") != null and menu._drive_damage, "Avaries actives par défaut")
+	var with_damage := menu._key_for("dunes", "quick")
+	_press("DriveDamage")
+	_check(with_damage != menu._key_for("dunes", "quick"), "Records séparés")
+	_press("DriveDamage")
 	_press("Level_ace")
 	_press("Start")
+	_check(launched.get("drive_damage", false) and launched.record_key == with_damage, "Avaries transmises à la course")
 	_check(launched.get("track_id") == "dunes" and launched.get("difficulty") == "ace", "Circuit et niveau appliqués")
 	for racer: Dictionary in launched.get("roster", []):
 		_check(racer.chassis_id == "tracked", "Grille Pod dédiée")

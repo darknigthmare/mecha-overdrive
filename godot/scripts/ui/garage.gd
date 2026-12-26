@@ -104,6 +104,7 @@ var _spin_enabled := true
 
 
 func _setup_sheet() -> void:
+	bench.layout_changed.connect(_configure_focus)
 	for key: String in DRAWERS:
 		var tab := actions.get_node(key.capitalize() + "Tab") as Button
 		tab.pressed.connect(_toggle_drawer.bind(key))

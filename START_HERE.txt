@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.11.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.12.0
 =====================================
 
 JOUER
@@ -30,12 +30,19 @@ Dans Hangar, ouvrez Essais et choisissez une pièce ou la vue d’ensemble.
 Lancez le cycle ou simulez une dérive, un choc, une impulsion ou une chauffe.
 Les jauges affichent la réponse des mécanismes. Arrêt interrompt l’essai.
 En piste, la touche V permet de les surveiller depuis l’habitacle.
+Dans Essais, ouvrez Pannes puis essayez Choc gauche, Plein gaz, Relâcher et Réparer.
+
+AVARIES MOTEUR
+En course rapide ou élimination, choisissez Avaries moteur avant le départ.
+Pour récupérer après un choc, coupez le boost et relâchez les gaz.
+Une clé verte indique un atelier, à gauche puis à droite à chaque tour.
+Le drone répare aussi le blindage. Les Coupes et le chrono restent inchangés.
 
 DÉVELOPPEMENT ET SUIVI
 - Importer godot/project.godot dans Godot 4.7.2 puis lancer le projet avec F5.
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.11.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.12.0.md présente la revue des écrans et les limites observées.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

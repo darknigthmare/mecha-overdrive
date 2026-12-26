@@ -34,7 +34,7 @@ func _run_tests() -> void:
 	_test_chassis_and_factory_contract()
 	await _test_hud_contract()
 	if _failures.is_empty():
-		print("MECHA FPS PRESENTATION: PASS (10 profiles, 7 pilot cockpits, 3 autonomous sensoriums, exclusive geometry, anchors, Web budgets, independent module gauges, desktop/mobile HUD)")
+		print("MECHA FPS PRESENTATION: PASS (10 profiles, 7 pilot cockpits, 3 autonomous sensoriums, exclusive geometry, anchors, Web budgets, independent module gauges, drive warnings, desktop/mobile HUD)")
 		quit(0)
 		return
 	for failure: String in _failures:
@@ -220,6 +220,23 @@ func _test_hud_contract() -> void:
 	item_label = hud.get("_item_label") as Label
 	_expect(item_label != null and item_label.text.contains("VUE TPS"), "la télémétrie doit annoncer le retour TPS")
 
+	var alert := hud.get("_drive_label") as Label
+	var worn := packet.merged({"drive_wear": Vector2(0.06, 0), "drive_output": Vector2(0.96, 1), "throttle": 1.0, "camera_view": "tps"}, true)
+	hud.call(&"update_race", worn)
+	_expect(alert.visible and alert.text.contains("G −4%") and alert.text.contains("RELÂCHEZ LES GAZ"), "TPS left wear threshold and loss")
+	hud.call(&"update_race", worn.merged({"brake": 1.0}))
+	_expect(alert.text.contains("RÉCUPÉRATION"), "braking cools the drive")
+	hud.call(&"update_race", worn.merged({"service_lane": -0.5, "service_distance": 65.2, "item": "repair"}))
+	_expect(alert.text.contains("ATELIER GAUCHE") and alert.text.contains("65 m"), "nearby service before using repair")
+	hud.call(&"update_race", worn.merged({"warning": "DANGER"}))
+	_expect(not alert.visible and (hud.get("_warning_label") as Label).text == "DANGER", "danger before mechanical advice")
+	hud.call(&"update_race", base_snapshot.merged({"drive_repaired": true}))
+	_expect(alert.visible and alert.text == "MOTEURS RÉPARÉS", "service confirmed without residual wear")
+	hud.call(&"update_race", packet.merged({"drive_heat": Vector2(0, 0.8), "emp_time": 1.0, "drive_output": Vector2(0.2, 1)}))
+	_expect(not alert.visible and overlay._faults == Vector2i.ZERO, "EMP and exact heat threshold are not mechanical faults")
+	hud.call(&"update_race", packet.merged({"drive_heat": Vector2(0, 0.81), "boosting": true}))
+	_expect(alert.visible and alert.text.contains("SURCHAUFFE  D") and alert.text.contains("COUPEZ LE BOOST") and overlay._faults == Vector2i(0, FirstPersonOverlay.Fault.HOT), "cockpit hot right drive")
+
 	viewport.size = Vector2i(844, 390)
 	hud.call(&"force_mobile_controls", true)
 	hud.call(&"update_race", base_snapshot.merged({"chassis_id": "orb", "camera_view": "fps"}, true))
@@ -250,6 +267,18 @@ func _test_hud_contract() -> void:
 	var mobile := hud.get("_mobile_controls") as MobileTouchControls
 	for bounds: Rect2 in mobile.control_regions().values():
 		_expect(not strip.intersects(bounds), "instrument strip overlaps touch controls")
+
+	hud.call(&"update_race", packet.merged({"item": "repair", "drive_heat": Vector2.ONE, "drive_output": Vector2(0.3, 0.6)}))
+	await process_frame
+	await process_frame
+	var bounds := alert.get_global_rect()
+	_expect(alert.visible and alert.text.contains("OBJET") and alert.text.contains("G −70%") and alert.text.contains("D −40%"), "mobile repair and independent output")
+	_expect(Rect2(Vector2.ZERO, Vector2(viewport.size)).encloses(bounds), "mobile advice must remain in the viewport")
+	_expect(not bounds.intersects(strip) and not bounds.intersects((hud.get("_mobile_status_panel") as Control).get_global_rect()), "mechanical advice must clear the instruments")
+	for region: Rect2 in mobile.control_regions().values():
+		_expect(not bounds.intersects(region), "mechanical advice blocks touch controls")
+	hud.call(&"update_race", packet)
+	_expect(not alert.visible and overlay._faults == Vector2i.ZERO, "missing channels clear stale warnings")
 
 	viewport.queue_free()
 	await process_frame

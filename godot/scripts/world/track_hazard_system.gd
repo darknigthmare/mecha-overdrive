@@ -42,9 +42,13 @@ static func zones(spec: Dictionary, track_length: float) -> Array[Dictionary]:
 
 
 static func sample(spec: Dictionary, track_length: float, distance: float, lane: float) -> Dictionary:
+	return sample_zones(zones(spec, track_length), track_length, distance, lane)
+
+
+static func sample_zones(authored: Array[Dictionary], track_length: float, distance: float, lane: float) -> Dictionary:
 	var length := maxf(1.0, track_length)
 	var lap_distance := fposmod(distance, length)
-	for zone: Dictionary in zones(spec, length):
+	for zone: Dictionary in authored:
 		var start_distance := float(zone.get("start_distance", 0.0))
 		var end_distance := float(zone.get("end_distance", 0.0))
 		if lap_distance < start_distance or lap_distance >= end_distance:

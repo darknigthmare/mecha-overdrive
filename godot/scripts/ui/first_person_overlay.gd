@@ -26,6 +26,10 @@ const COMPACT_SOCKET_NAMES := ["NOYAU", "MOB.", "UTIL."]
 const SOCKET_COLORS := [Color("ffda50"), Color("60e3ff"), Color("86ffb5")]
 const HIT_COLOR := Color("ff713a")
 
+enum Fault { CLEAR, WORN, HOT }
+# Compare like-for-like Vector2 components at the two inclusive/exclusive boundaries.
+const DRIVE_LIMITS := Vector2(0.06, 0.80)
+var _faults := Vector2i.ZERO
 var _levels := PackedFloat32Array()
 var _names := PackedStringArray()
 var _compact := false
@@ -77,10 +81,24 @@ func set_camera_mode(mode: String) -> void:
 	_apply_visibility()
 
 
+static func drive_faults(snapshot: Dictionary) -> Vector2i:
+	var wear: Vector2 = snapshot.get("drive_wear", Vector2.ZERO)
+	var heat: Vector2 = snapshot.get("drive_heat", Vector2.ZERO)
+	var faults := Vector2i.ZERO
+	for i in 2:
+		if heat[i] > DRIVE_LIMITS.y:
+			faults[i] = Fault.HOT
+		elif wear[i] >= DRIVE_LIMITS.x:
+			faults[i] = Fault.WORN
+	return faults
+
+
 func update_telemetry(snapshot: Dictionary) -> void:
 	if not _built or _camera_mode != "fps":
 		return
-	_read_modules(snapshot.get("modules"))
+	var channels: Variant = snapshot.get("modules")
+	_faults = drive_faults(snapshot if snapshot.has("drive_wear") or snapshot.has("drive_heat") or not channels is Dictionary else channels)
+	_read_modules(channels)
 	if not _sensor_layer.visible:
 		return
 	var speed := maxf(float(snapshot.get("speed", snapshot.get("speed_kmh", 0.0))), 0.0)
@@ -271,6 +289,7 @@ func _apply_visibility() -> void:
 		return
 	var fps := _camera_mode == "fps"
 	if not fps and not _levels.is_empty():
+		_faults = Vector2i.ZERO
 		_levels.clear()
 		_refresh_labels()
 		queue_redraw()
@@ -364,9 +383,13 @@ func _draw() -> void:
 		if lateral:
 			var side := "G" if i == 0 else "D"
 			var hit := _levels[5 if i == 0 else 6] > 0.04
-			if hit:
-				tint = HIT_COLOR
+			var fault := _faults[0 if i == 0 else 1]
+			if hit or fault:
+				tint = HIT_COLOR if hit or fault == Fault.WORN else Color("ffd455")
 			label = "CHOC " + side if hit else "%s  %d %%" % [side, roundi(_levels[i] * 100.0)]
+			if fault:
+				draw_rect(Rect2(x, 0, cell, 0.90 * h), Color(tint, 0.12))
+				draw_line(Vector2(x, 0), Vector2(x + cell, 0), tint, 4)
 		else:
 			label = _names[i - 1] if not _compact else COMPACT_SOCKET_NAMES[i - 1]
 		draw_string(font, Vector2(x, h * 0.48), label, HORIZONTAL_ALIGNMENT_CENTER, cell, text_size, tint)

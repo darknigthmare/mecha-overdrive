@@ -1,6 +1,18 @@
-# Rapport QA — MECHA OVERDRIVE 2.11.0
+# Rapport QA — MECHA OVERDRIVE 2.12.0
 
 ## Qualification locale du 26 décembre 2026
+
+[Revue illustrée](audits/2.12.0.md) · [Progression](progression.html) · [Export](../godot3d/build.json)
+
+- Godot 4.7.2, 24 suites réussies dont trois nouvelles sur les avaries, les effets et la conduite des rivaux. Quatre refus d’écriture sont provoqués par la suite narrative pour vérifier le retour à l’état antérieur. Le test des modules crée uniquement la piste et les machines nécessaires. Le lecteur audio différé ne reste plus actif à la sortie du test.
+- Toutes les options de locomotion contrôlées en vue détaillée et en course, 500 montages par niveau. Maxima visibles de 138 maillages et 43 132 triangles pour le joueur et de 118 et 25 472 pour un rival. Ce comptage géométrique ne mesure pas la cadence sur téléphone.
+- 72 tours au pas de 1/120 s et neuf réactions aux avaries. Même ordre des niveaux et mêmes moyennes au millième avant et après la réutilisation des zones de danger. Le test des ateliers vérifie aussi que chaque mesure peut être modifiée sans altérer la suivante.
+- Export WebGL 2, paquet de 19 369 356 octets. `npm run qa` réussi, avec 12 tests moteur et 21 contrôles d’intégration de l’édition Canvas historique, ainsi que la validation du projet 3D. `npm run progress` réussi. Vérification du tableau à 320, 390, 844 et 1 280 px, de l’image du banc, des huit critères concernés et du changement de statut A05.
+- Chrome local à 1 280 × 720 et 844 × 390 en mode tactile simulé. Activation et désactivation des avaries, départ, pilotage extérieur et interne, pause, rechargement, simulation d’une panne à gauche, refroidissement, réparation puis Coupe du Pod avec reprise après rechargement. Aucune erreur de page, de script ou requête en échec relevée. Un intervalle de 10,13 s entre trames a été observé au premier départ sur le navigateur de test avec WebGL logiciel autorisé.
+- Séquence dirigée du Pod sur Faille Écarlate. Perte de capacité maximale à gauche de 67,1 %, passage sur la première bande, récupération des deux moteurs à pleine capacité. Le montage vidéo local réunit 430 images de jeu à 25 images par seconde. La vidéo est muette. La sortie audio physique et les téléphones restent à vérifier.
+- Ces résultats portent sur le paquet local. Le manifeste public doit être comparé à celui de la version cible avant d’annoncer un déploiement.
+
+## 2.11.0 · Qualification locale du 26 décembre 2026
 
 [Revue et 13 captures](audits/2.11.0.md) · [Tableau par version](progression.html) · [Manifeste Web](../godot3d/build.json)
 

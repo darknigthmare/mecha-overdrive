@@ -35,6 +35,8 @@ var _shown_item := ""
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
 var _warning_label: Label
 var _warning_gap: Control
+var _drive_label: Label
+var _drive_style := StyleBoxFlat.new()
 var _race_layout: Control
 var _briefing_overlay: Control
 var _briefing_eyebrow: Label
@@ -121,6 +123,7 @@ func configure(config: Dictionary) -> void:
 	_mobile_item.hide()
 	_mobile_status_label.offset_left = 0
 	_warning_label.visible = false
+	_drive_label.hide()
 	_countdown_notice_label.visible = false
 	_layout_mobile_status()
 	_race_layout.visible = true
@@ -207,6 +210,11 @@ func update_race(snapshot: Dictionary) -> void:
 		_position_label.text = String(snapshot.sector_label)
 		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)
 	_time_label.text = _format_time(float(snapshot.get("time", snapshot.get("elapsed", 0.0))))
+	if snapshot.get("mode") == "elimination" and snapshot.has("next_elimination"):
+		var remaining := ceili(float(snapshot.next_elimination))
+		_objective_label.text = "ÉLIMINATION   ·   %d S" % remaining
+		if not _objective_label.visible and remaining <= 10:
+			_lap_label.text = "ÉLIM.  %d S" % remaining
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
 	_bottom_panel.update_motion(snapshot)
@@ -241,6 +249,15 @@ func update_race(snapshot: Dictionary) -> void:
 	var warning := String(snapshot.get("warning", ""))
 	if bool(snapshot.get("eliminated", false)):
 		warning = "ÉLIMINÉ // COURSE INTERROMPUE"
+	# One warning slot. A route instruction or a grid penalty takes precedence.
+	var faults := FirstPersonOverlayType.drive_faults(snapshot) if warning.is_empty() else Vector2i.ZERO
+	var repaired := warning.is_empty() and faults == Vector2i.ZERO and bool(snapshot.get("drive_repaired", false))
+	_drive_label.visible = repaired or faults != Vector2i.ZERO
+	if repaired:
+		_drive_label.text = "MOTEURS RÉPARÉS"
+		_style_drive_warning(Vector2i.ONE, ThemeFactory.GREEN)
+	elif _drive_label.visible:
+		_show_drive_warning(snapshot, faults, item_id == "repair" and charges > 0)
 	elif _bottom_panel.heat >= 92.0 and warning.is_empty():
 		warning = "SURCHAUFFE RÉACTEUR"
 	elif _bottom_panel.armor <= 25.0 and warning.is_empty():
@@ -253,6 +270,39 @@ func update_race(snapshot: Dictionary) -> void:
 		show_countdown(snapshot.countdown)
 	if _mobile_controls != null:
 		_mobile_controls.update_context(snapshot)
+
+
+func _show_drive_warning(snapshot: Dictionary, faults: Vector2i, can_repair: bool) -> void:
+	if snapshot.has("service_distance") and snapshot.has("service_lane"):
+		var left := float(snapshot.service_lane) < 0.0
+		_drive_label.text = "ATELIER %s   ·   %d m" % ["GAUCHE" if left else "DROITE", roundi(float(snapshot.service_distance))]
+		_style_drive_warning(Vector2i(1, 0) if left else Vector2i(0, 1), ThemeFactory.GREEN)
+		return
+	var label := "SURCHAUFFE" if maxi(faults.x, faults.y) == FirstPersonOverlayType.Fault.HOT else "AVARIE"
+	var output: Vector2 = snapshot.get("drive_output", Vector2.ONE)
+	for i in 2:
+		if faults[i]:
+			label += "  G" if i == 0 else "  D"
+			var loss := roundi(100.0 * (1.0 - clampf(output[i], 0.0, 1.0)))
+			if loss > 0:
+				label += " −%d%%" % loss
+	var hint := "RÉCUPÉRATION"
+	if can_repair:
+		hint = "OBJET POUR RÉPARER" if _touch_layout_enabled else "RÉPARER  [E]"
+	elif bool(snapshot.get("boosting", false)):
+		hint = "COUPEZ LE BOOST"
+	elif float(snapshot.get("throttle", 0.0)) * (1.0 - float(snapshot.get("brake", 0.0))) > 0.30:
+		hint = "RELÂCHEZ LES GAZ"
+	_drive_label.text = "%s   ·   %s" % [label, hint]
+	_style_drive_warning(faults, Color("ffbe6c"))
+
+
+func _style_drive_warning(sides: Vector2i, tint: Color) -> void:
+	if _drive_style.border_color != tint:
+		_drive_label.add_theme_color_override(&"font_color", tint)
+		_drive_style.border_color = tint
+	_drive_style.border_width_left = 6 if sides.x else 0
+	_drive_style.border_width_right = 6 if sides.y else 0
 
 
 func show_countdown(value: Variant) -> void:
@@ -287,6 +337,7 @@ func show_false_start(penalty_seconds: float) -> void:
 		return
 	_countdown_notice_label.text = "FAUX DÉPART // PROPULSEURS VERROUILLÉS %.1f S" % penalty_seconds
 	_countdown_notice_label.visible = true
+	_drive_label.hide()
 	_warning_label.text = "FAUX DÉPART DÉTECTÉ // PÉNALITÉ DE GRILLE"
 	_warning_label.visible = true
 
@@ -431,6 +482,19 @@ func _build_interface() -> void:
 	_warning_label.custom_minimum_size.y = 46.0
 	_warning_label.visible = false
 	layout.add_child(_warning_label)
+	_drive_label = _metric("", 24, HORIZONTAL_ALIGNMENT_CENTER, Color("ffdb88"))
+	_drive_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_drive_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_drive_label.add_theme_constant_override(&"outline_size", 0)
+	_drive_style.bg_color = Color("101321ed")
+	_drive_style.border_color = ThemeFactory.ORANGE
+	_drive_style.content_margin_left = 18
+	_drive_style.content_margin_right = 18
+	_drive_style.content_margin_top = 5
+	_drive_style.content_margin_bottom = 5
+	_drive_label.add_theme_stylebox_override(&"normal", _drive_style)
+	_drive_label.hide()
+	layout.add_child(_drive_label)
 	_warning_gap = Control.new()
 	_warning_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_warning_gap)
@@ -700,9 +764,15 @@ func _layout_mobile_status() -> void:
 		return
 	var landscape := viewport_size.x >= viewport_size.y
 	_objective_label.visible = landscape and viewport_size.x >= 1000.0
-	_warning_gap.custom_minimum_size.y = 126
+	_warning_gap.custom_minimum_size.y = 84
 	if _touch_layout_enabled:
-		_warning_gap.custom_minimum_size.y = 200 if landscape else viewport_size.y * 0.34
+		_warning_gap.custom_minimum_size.y = viewport_size.y * 0.34
+		if landscape:
+			# Compact controls occupy both sides of the lower half. Keep the
+			# warning under the upper gauges, above the touch clusters.
+			var compact := viewport_size.y < MobileTouchControlsType.COMPACT_LANDSCAPE_MAX_HEIGHT or viewport_size.x < MobileTouchControlsType.COMPACT_LANDSCAPE_MAX_WIDTH
+			_warning_gap.custom_minimum_size.y = viewport_size.y * 0.55 if compact else 112
+	_drive_label.add_theme_font_size_override(&"font_size", clampi(roundi(viewport_size.x * 0.015), 13, 29))
 	var factor := clampf(viewport_size.x / 1440.0, 0.65, 1.0)
 	_time_label.add_theme_font_size_override(&"font_size", roundi(36 * factor))
 	_position_label.add_theme_font_size_override(&"font_size", roundi(42 * factor))

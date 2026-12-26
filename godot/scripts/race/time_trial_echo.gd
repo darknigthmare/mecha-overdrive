@@ -29,11 +29,14 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 	# There is no auto-steering. Presentation aids (contrast, text and camera)
 	# do not change physics. Reduced motion is the selectable driving aid.
 	var settings: Dictionary = profile.get("settings", {})
+	var rules := String(config.get("ruleset_id", "division_locked"))
+	if config.get("drive_damage", false) and config.get("mode") in ["quick", "elimination"]:
+		rules += "+drive1"
 	return "%s/%s/%s/%s/%s/%d/%s/%s" % [
 		PHYSICS, config.get("track_id", ""), config.get("mode", "quick"),
 		config.get("performance_class_id", "tuned"), config.get("category_chassis_id", "biped"),
 		int(config.get("laps", 3)), "steady" if settings.get("reduced_motion", false) else "standard",
-		config.get("ruleset_id", "division_locked"),
+		rules,
 	]
 
 

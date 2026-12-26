@@ -87,3 +87,9 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/module_dynamics_test.gd
       - name: Check articulated thrust, linkage, brakes and impacts
         run: .godot-bin/godot --headless --path godot --script res://tests/pod_dynamics_test.gd
+      - name: Check drive failures, repair, steering and race rules
+        run: .godot-bin/godot --headless --path godot --script res://tests/drive_condition_test.gd
+      - name: Check localized exhaust feedback and reduced motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/drive_fx_test.gd
+      - name: Compare three AI difficulty levels on eight tracks
+        run: .godot-bin/godot --headless --path godot --script res://tests/ai_pace_test.gd

@@ -72,7 +72,8 @@ func impact(strength: float, hit_side: float) -> void:
 		pod.velocity = pod.velocity.limit_length(9.0)
 
 
-func advance(delta: float, speed: float, steer: float, throttle: float, brake: float, boost: float, heat: float, reduced: bool, emp: float = 0.0) -> void:
+func advance(delta: float, speed: float, steer: float, throttle: float, brake: float, boost: float,
+		heat: float, reduced: bool, emp: float = 0.0, output: Vector2 = Vector2.ONE, thermal: Vector2 = Vector2.ZERO) -> void:
 	if _pods.is_empty():
 		return
 	_clock += delta * (2.1 + speed * 1.6)
@@ -88,7 +89,8 @@ func advance(delta: float, speed: float, steer: float, throttle: float, brake: f
 		var target := clampf(drive * (1.0 - turn * 0.40) * (1.0 - hot * 0.08), 0.0, 1.0)
 		var response := 24.0 if brake > 0.1 else (9.5 + side * 0.8)
 		pod.spool = lerpf(pod.spool, target, 1.0 - exp(-response * delta))
-		var power := pod.spool * (1.0 - 0.72 * pod.shock)
+		var power := pod.spool * (1.0 - 0.72 * pod.shock) * output[index]
+		var local_heat := maxf(hot, smoothstep(0.68, 0.98, thermal[index]))
 		if reduced:
 			pod.offset = Vector3.ZERO
 			pod.velocity = Vector3.ZERO
@@ -116,9 +118,9 @@ func advance(delta: float, speed: float, steer: float, throttle: float, brake: f
 			thrust[index] = power
 			pod.nozzle.rotation = Vector3.ZERO if reduced else Vector3(0.06 * power - 0.14 * brake, -steer * 0.12 - side * 0.028 * power, 0)
 			pod.port.set_meta("pod_power", power)
-			_tint(pod, power, hot)
+			_tint(pod, power, local_heat)
 		if pod.flap != null:
-			pod.flap.rotation.x = 0.0 if reduced else -(brake * 0.82 + hot * 0.32 + maxf(turn, 0.0) * 0.21)
+			pod.flap.rotation.x = 0.0 if reduced else -(brake * 0.82 + local_heat * 0.32 + maxf(turn, 0.0) * 0.21)
 		for link in pod.links:
 			var anchor: Vector3 = link.get_meta("body_anchor")
 			var socket: Vector3 = link.get_meta("pod_anchor")

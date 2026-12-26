@@ -1,19 +1,22 @@
 extends MeshInstance3D
 
-## Both engines, wakes and the short spray of hot metal share one additive
+## Both engines, wakes, smoke and the short spray of hot metal share one
 ## surface per racer. No texture reads, lights, particles or per-frame mesh edits.
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 left_port;
 uniform vec4 right_port;
 uniform vec4 left_axis;  // exhaust direction in local space and delivered thrust
 uniform vec4 right_axis;
-uniform vec4 drive; // throttle, overdrive, lateral deflection, local clock
+uniform vec4 drive; // road speed, overdrive, lateral deflection, local clock
+uniform vec4 faults; // wear L/R, temperature L/R
+uniform float plume_phase;
 uniform vec3 hit; // age, strength, side
 uniform vec3 tint : source_color;
 varying vec3 light;
 varying float shape;
+varying float density;
 
 void vertex() {
 	float side = UV2.y;
@@ -22,6 +25,8 @@ void vertex() {
 	float v = UV.y;
 	vec4 port = side < 0.0 ? left_port : right_port;
 	vec4 jet = side < 0.0 ? left_axis : right_axis;
+	float wear = side < 0.0 ? faults.x : faults.y;
+	float heat = smoothstep(0.72, 0.99, side < 0.0 ? faults.z : faults.w);
 	float power = jet.w;
 	float burn = drive.y * clamp(power * 1.16, 0.0, 1.0);
 	float phase = drive.w * 13.0 + side * 0.7;
@@ -31,6 +36,7 @@ void vertex() {
 	vec3 blue = mix(vec3(0.055, 0.35, 1.0), tint, 0.23);
 	vec3 hot = vec3(0.81, 1.0, 1.0);
 	shape = kind;
+	density = 0.0;
 	if (kind < 1.5) {
 		// Crossed ribbons form a white-hot taper and a broader ion sheath.
 		float radius = port.w * (0.44 + 0.10 * burn) * (1.0 - 0.87 * k);
@@ -44,13 +50,29 @@ void vertex() {
 		vec3 strand = vec3(0.42 * side + 0.08 * sin(k*11.0-phase), 0.18 * cos(k * 8.0 - phase), 0.0);
 		VERTEX = port.xyz + axis * 1.42 + strand * port.w + vec3(narrow * v, 0., 0.);
 		light = mix(blue, hot, 0.14) * burn * power * (1.0 - k) * 0.68;
-	} else if (kind < 3.5) {
+	} else if (kind < 3.5 || kind >= 30.0) {
 		vec3 right = INV_VIEW_MATRIX[0].xyz;
 		vec3 up = INV_VIEW_MATRIX[1].xyz;
 		vec2 offset = vec2(k * 2.0 - 1.0, v);
 		vec3 billboard = transpose(mat3(MODEL_MATRIX)) * (right * offset.x + up * offset.y);
-		VERTEX = port.xyz + jet.xyz * (port.w * 0.12) + port.w * billboard * (0.84 + 0.54 * burn);
-		light = mix(blue, hot, 0.18) * power * flare * 0.74;
+		vec3 ember = vec3(1.,0.19,0.015);
+		if (kind < 3.5) {
+			VERTEX = port.xyz + jet.xyz * (port.w * (0.12 + 0.21 * heat)) + port.w * billboard * (0.84 + 0.54 * burn + 0.48 * heat);
+			light = mix(blue, hot, 0.18) * power * flare * 0.74 + ember * heat * 1.65;
+		} else {
+			// A string of puffs in 3D space. Rise at rest, trail aft at speed.
+			float amount = min(1.,smoothstep(0.15,0.85,wear) + heat * 0.4);
+			float seed = kind - 30.0;
+			float life = fract(plume_phase + seed * 0.618 + side * 0.17);
+			float wobble = sin(seed * 3.92 + life * 4.3);
+			float radius = (0.17 + life * (0.53 + 0.14 * wobble)) * smoothstep(0.,0.34,amount);
+			vec3 drift = vec3(side * (0.09 + life * (0.34 + 0.23 * wobble)),
+				0.15 + life * (1.65 - drive.x * 0.82), life * (0.52 + drive.x * 3.25));
+			VERTEX = port.xyz + drift + billboard * radius;
+			density = amount * smoothstep(0.,0.12,life) * (1. - smoothstep(0.28,1.,life));
+			light = mix(vec3(0.055,0.05,0.08), vec3(0.51,0.57,0.67),life * 0.8);
+			light += ember * (1. - smoothstep(0.,0.39,life)) * heat;
+		}
 	} else {
 		// Ballistic sparks on the struck side only. VERTEX stores a static
 		// launch vector, not a random number generated every frame.
@@ -74,8 +96,18 @@ void fragment() {
 		float fade = max(0.0, 1.0 - dot(p,p));
 		envelope = fade * fade * fade;
 	}
-	ALBEDO = light * envelope;
-	ALPHA = 1.0;
+	// Premultiplied blending allows additive jets and depth-tested smoke
+	// in the same draw. Inactive clouds have zero area.
+	if (shape >= 30.0) {
+		vec2 p = vec2(UV.x * 2.0 - 1.0, UV.y);
+		p += 0.12 * sin(p.yx * 5.4 + shape);
+		float opacity = density * 0.71 * (1. - smoothstep(0.025,0.93,dot(p,p)));
+		ALBEDO = light * opacity;
+		ALPHA = opacity;
+	} else {
+		ALBEDO = light * envelope;
+		ALPHA = 0.0;
+	}
 }
 """
 
@@ -88,6 +120,7 @@ var _vectored := false
 var _hit := Vector3.ZERO
 var _hero := false
 var _clock := 0.0
+var _plume_phase := 0.0
 var _bend := 0.0
 
 
@@ -103,7 +136,7 @@ func install(holder: Node3D, hero: bool, paint: Color) -> void:
 	_material.shader = _compiled
 	_material.set_shader_parameter("tint", paint)
 	material_override = _material
-	mesh = _geometry(hero)
+	mesh = _geometry(hero and not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()))
 	custom_aabb = AABB(Vector3(-7,-3,-1), Vector3(14,11,11))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(self)
@@ -158,7 +191,8 @@ func suspend() -> void:
 	_bend = 0.0
 
 
-func advance(delta: float, speed: float, boost: float, steer: float, brake: float, pair: Vector2 = Vector2.ONE) -> void:
+func advance(delta: float, speed: float, boost: float, steer: float, brake: float,
+		pair: Vector2 = Vector2.ONE, faults: Vector4 = Vector4.ZERO) -> void:
 	_clock = fmod(_clock + delta, 200.0)
 	if _hit.y > 0:
 		_hit.x += delta
@@ -172,11 +206,15 @@ func advance(delta: float, speed: float, boost: float, steer: float, brake: floa
 		var intensity := (1.0 - brake) * lerpf(0.48 if _hero else 0.21, 1.24, boost)
 		left = float(_left.get_meta("pod_power")) * intensity
 		right = float(_right.get_meta("pod_power")) * intensity
-	visible = maxf(left, right) > 0.055 or _hit.y > 0
+	visible = maxf(left, right) > 0.055 or _hit.y > 0 or maxf(faults.x, faults.y) > 0.15 or maxf(faults.z, faults.w) > 0.72
 	if not visible:
 		return
 	_bend = lerpf(_bend, steer * drive, 1.0 - exp(-delta * 9.0))
-	_material.set_shader_parameter("drive", Vector4(power, drive, _bend, _clock))
+	# Integrate the emission rate so slowing down never rewinds the plume.
+	_plume_phase = fmod(_plume_phase + delta * (0.62 + minf(1.0, speed) * 0.91), 1.0)
+	_material.set_shader_parameter("plume_phase", _plume_phase)
+	_material.set_shader_parameter("drive", Vector4(minf(1.0, speed), drive, _bend, _clock))
+	_material.set_shader_parameter("faults", faults)
 	_material.set_shader_parameter("hit", _hit)
 	_send_port(_left, -1.0, left)
 	_send_port(_right, 1.0, right)
@@ -189,12 +227,15 @@ static func _geometry(hero: bool) -> ArrayMesh:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var first := 0
 	for side: float in [-1, 1]:
-		for kind in range(4 + (18 if hero else 7)):
+		var sparks := 10 if hero else 4
+		var clouds := 8 if hero else 3
+		for item in range(4 + sparks + clouds):
+			var kind := item if item < 4 + sparks else 30 + item - 4 - sparks
 			if kind == 2 and not hero:
 				continue
 			var segments := (10 if hero else 5) if kind < 3 else 1
 			var velocity := Vector3.ZERO
-			if kind >= 4:
+			if kind >= 4 and kind < 30:
 				var phase := float(kind) * 2.39996
 				velocity = Vector3(3.0 + 3.7 * cos(phase), 1.9 + 4.5 * sin(phase), 3.5 + 2.7 * sin(phase * 2.7))
 			for i in range(segments + 1):

@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.11.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail 2.12.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -107,6 +107,26 @@ Le boost puise dans l’énergie et génère de la chaleur. Il demande plus de 1
 
 **L’aspiration** récompense une décision de dépassement. Deux concurrents roulent à au moins 22 m/s, soit environ 80 km/h. Le poursuivant s’aligne dans une fenêtre latérale proportionnelle à la largeur du véhicule de tête, à 30 mètres maximum entre les centres. Les deux carrosseries gardent au moins un mètre d’intervalle. Dans ce sillage, la réserve remonte de 7,5 points de pourcentage par seconde. La dérive, le freinage, le boost, une impulsion électromagnétique ou une sortie de voie interrompent cette recharge. Le cadran indique *Aspiration* et le format tactile affiche *ASPI +*. Les rivaux suivent la même règle. En contre-la-montre, aucune recharge par sillage. [Cas de test](../godot/tests/circuit_presentation_test.gd)
 
+### Avaries moteur et choix de trajectoire
+
+Sur Vermillon, les équipes du Hangar 08 ont obtenu deux passages d’assistance par tour. La Ligue a étendu l’essai aux huit mondes. Le principe est le même pour la propulsion du Pod, les groupes d’appuis du Tripode ou les actionneurs de l’Orbe. Une machine doit pouvoir finir sa course avec un côté affaibli.
+
+**Avant le départ.** Les avaries sont actives par défaut sur l’écran de course rapide et d’élimination. Le bouton **Avaries moteur** les désactive pour la grille entière. Les deux règlements séparent leurs records de classe. Les Coupes et le contre-la-montre conservent leurs réglages. Aucune avarie ne suit le pilote au départ suivant.
+
+**Au contact.** Une frappe mécanique, une collision franche avec un rival ou un impact contre la glissière au-dessus de 54 km/h entame la capacité du côté touché. Une frappe centrée partage sa charge entre les deux côtés. Le bouclier protège la propulsion et l’IEM perturbe les commandes sans provoquer d’usure. Les frottements légers et le contact continu avec le même rail ne cumulent pas les impacts à chaque image.
+
+**Au volant.** Le moteur sain fait dévier la machine vers le moteur affaibli. Le pilote peut contre-braquer, réduire les gaz ou freiner. Le boost conserve son avantage immédiat et augmente la demande thermique. À plus de 80 % de chaleur locale, la perte de poussée s’accentue. Une unité conserve au moins 20 % de capacité hors freinage et perturbations. Les charges des moteurs sont distinctes de la température du réacteur et des points de blindage.
+
+| Décision | Conséquence |
+|---|---|
+| Lever le pied en coupant le boost | La température décroît et la puissance revient progressivement sans objet. |
+| Viser la clé verte à gauche, puis à droite | Deux ateliers par tour, vers 30 % puis 72 % du tour, remettent les deux moteurs en état. Ils préservent l’objet tenu et le blindage reste inchangé. |
+| Utiliser le drone réparateur | Les deux moteurs retrouvent leur capacité et le blindage récupère jusqu’à 34 % de son maximum. |
+
+Les rivaux peuvent lever le pied, éviter le boost, utiliser le drone plus tôt et se décaler vers un atelier accessible. Chaque pilote dispose de son propre délai de réactivation de 2,4 s pour chaque plaque. Le HUD signale le côté et la perte en pourcentage, puis l’atelier à moins de 95 m et la réparation. Un danger immédiat de piste garde la priorité. Les étincelles, la fumée et le son du moteur affecté donnent un repère spatial. Le mode de mouvement réduit conserve les informations sans les particules. À l’arrivée, le bilan indique la perte maximale de chaque côté et les réparations effectuées.
+
+**Protocole au banc.** Ouvrir **Hangar → Essais → Pannes**, déclencher **Choc gauche**, tenir **Plein gaz**, puis **Relâcher** et **Réparer**. Répéter à droite. Les jauges de puissance montrent la capacité disponible. Revenir aux essais ordinaires pour mesurer la poussée instantanée. Le banc partage le [modèle de la course](../godot/scripts/race/drive_condition.gd) et ne débite aucun crédit.
+
 ### Huit systèmes de course
 
 Un seul objet est conservé à la fois. Les portées sont longitudinales sur le tracé. Les dégâts indiqués sont bruts, avant les effets défensifs. La tactique doit être compréhensible à partir du pictogramme, du nom et de la position des adversaires.
@@ -120,7 +140,7 @@ Un seul objet est conservé à la fois. Les portées sont longitudinales sur le 
 | Charge gravitique | Premier poursuivant dans les 18 m, 18 dégâts. Les patins magnétiques et les nacelles Aether l’évitent | Identifier le montage qui revient derrière soi |
 | Bouclier phase | Quatre secondes. Les dégâts d’impact et l’impulsion passent à 15 % de leur valeur | Anticiper le contact |
 | Cellule Overdrive | Remplit l’énergie et retire 38 points de chaleur | Déclencher après une première poussée |
-| Drone réparateur | Restaure jusqu’à 34 % du blindage maximal | Préserver un classement sans gaspiller le soin |
+| Drone réparateur | Restaure jusqu’à 34 % du blindage maximal et les deux moteurs | Préserver un classement sans gaspiller le soin |
 
 Les profils IA modulent agressivité, précision, risque de surchauffe et réactions face aux objets. Trois difficultés changent la pression de course. Un ajustement de rythme borné à ±3,5 % décroît au fil de l’épreuve. **Cible** — vérifier avec les mêmes graines que les difficultés changent les temps et le comportement, que l’IA laisse de la place aux machines larges et que les écarts gagnés restent perceptibles au dernier tour.
 
@@ -181,9 +201,7 @@ Le banc propose **Gaz, Boost, Freinage, Dérive G, Dérive D, Chaleur, Bouclier,
 | Mobilité | Les Servos Vectoriels braquent les tuyères, les Articulations Sprint font coulisser les injecteurs et les Appuis Adaptatifs absorbent les chocs. Le Rail Gyrovectoriel compense le dérapage. Les vérins du Train Multi-appuis alternent leur course et les Patins de Phase prennent de l’angle. |
 | Utilitaire | La Boucle Cryo écarte ses ailettes sous la chaleur. Les Plaques Aegis se déploient au bouclier. Le Scanner Apex balaie la trajectoire, la Liaison Stratège oriente ses antennes et l’Éperon Inertiel recule au choc. L’iris du Dissipateur de Phase s’ouvre à chaud. |
 
-Les montages à double nacelle, turbines carénées ou patins de sustentation ajoutent une suspension et un régime par côté. Le cockpit ou le sensorium reprend les cinq mesures et indique le côté touché. Chaque machine anime ses propres pièces. Le réglage de mouvement réduit conserve les indicateurs. Ces mesures décrivent l’animation et sa réponse aux événements de course. Les collisions, le chronométrage et les statistiques d’équipement restent régis par la simulation de course.
-
-**Piste de conception à essayer en épreuve spéciale.** Après un choc, laisser au pilote le choix entre soulager les gaz pour refroidir le moteur touché ou dépenser du boost pour compenser une perte de poussée. Mesurer le temps de reprise à gauche et à droite et la possibilité de remonter avant de modifier les Coupes homologuées.
+Les montages à double nacelle, turbines carénées ou patins de sustentation ajoutent une suspension et un régime par côté. Le cockpit ou le sensorium reprend les cinq mesures et indique le côté touché. Chaque machine anime ses propres pièces. Le réglage de mouvement réduit conserve les indicateurs. Les réglages d’équipement restent homologués. La perte de capacité des moteurs est appliquée à la simulation lorsque les avaries sont actives.
 
 **Deux essais à comparer.** À Fonderie Néon, essayer d’abord le Raptor d’usine, puis les chenilles et un Cœur Bastion. Comparer les contacts traversés et le temps de relance. À Couronne Tempête, comparer le Cycle gyroscopique et les roues en gardant les mêmes modules. Relever le pic de chaleur après deux dérives. Ces protocoles visent à vérifier que les différences perçues correspondent aux statistiques.
 

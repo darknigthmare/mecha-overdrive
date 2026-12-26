@@ -12,6 +12,7 @@ const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"
 const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbital"]
 const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
+const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 
 var config: Dictionary = {}
 var last_result: Dictionary = {}
@@ -123,6 +124,7 @@ func configure(request: Dictionary) -> Dictionary:
 		"racer_count": racer_count,
 		"items_enabled": mode != "time_trial" and bool(ruleset.get("items_enabled", true)),
 		"show_ghost": mode == "time_trial" and bool(request.get("show_ghost", true)),
+		"drive_damage": DriveCondition.allowed(mode) and bool(request.get("drive_damage", false)),
 		"division_id": division_id,
 		"race_category_id": race_category_id,
 		"category_chassis_id": category_chassis_id,
@@ -186,6 +188,10 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"record_valid": finished and elapsed > 0.0,
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
 	}
+	if config.get("drive_damage", false):
+		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
+		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)
+		result["drive_repairs"] = maxi(0, int(raw_result.get("drive_repairs", 0)))
 	_apply_record_contract(result, save_system)
 	var echo: Variant = raw_result.get("echo")
 	if mode == "time_trial" and finished and Echo._valid(echo, String(config.record_key)):

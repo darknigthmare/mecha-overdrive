@@ -8,6 +8,7 @@ extends RefCounted
 
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
+const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 
 const BASE_TOP_SPEED := 56.0
 const BASE_ACCELERATION := 25.0
@@ -25,6 +26,7 @@ var racer_id := "racer"
 var display_name := "RACER"
 var chassis_id := "biped"
 var race_category_id := "biped"
+var _division_id := "command"
 var locomotion_id := "biped__mecha_legs__balanced"
 var drive_id := "mecha_legs"
 var mount_id := "balanced"
@@ -91,9 +93,17 @@ var _drift_exit_thrust_time := 0.0
 var _last_impact_thrust := 0.0
 var _ai_steer_memory := 0.0
 var _throttle_memory := 0.0
+var drive := DriveCondition.new()
+var drive_enabled := false
+var _rail_cooldown := 0.0
+var _contact_cooldown := 0.0
 
 
 func configure(spec: Dictionary) -> RacerState:
+	drive = DriveCondition.new()
+	drive_enabled = bool(spec.get("drive_damage", false))
+	_rail_cooldown = 0.0
+	_contact_cooldown = 0.0
 	racer_id = String(spec.get("racer_id", "racer"))
 	display_name = String(spec.get("display_name", racer_id)).to_upper()
 	chassis_id = String(spec.get("chassis_id", "biped"))
@@ -118,6 +128,7 @@ func configure(spec: Dictionary) -> RacerState:
 	grid_index = maxi(0, int(spec.get("grid_index", 0)))
 
 	var chassis := GameDatabase.get_chassis(chassis_id)
+	_division_id = String(chassis.get("division_id", "command"))
 	var race_category := GameDatabase.get_race_category_for_chassis(chassis_id)
 	race_category_id = String(race_category.get("id", chassis_id))
 	var motion: Dictionary = race_category.get("motion", {}) if race_category.get("motion", {}) is Dictionary else {}
@@ -266,10 +277,21 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 
 	var steering_power := handling * grip * (1.25 * drift_grip if drifting else 0.92)
 	var current_speed_ratio := speed / maxf(1.0, top_speed)
+	var pair := Vector2.ONE
+	var boost_requested := bool(controls.get("boost", false)) and race_active and boost_energy > 0.015 and heat < 0.96
+	if drive_enabled and race_active:
+		_rail_cooldown = maxf(0.0, _rail_cooldown - dt)
+		_contact_cooldown = maxf(0.0, _contact_cooldown - dt)
+		drive.advance(dt, throttle, brake, steer, boost_requested, current_speed_ratio)
+		pair = drive.power
+	var power := (pair.x + pair.y) * 0.5
 	steering_power *= lerpf(1.0, high_speed_steer, clampf(current_speed_ratio, 0.0, 1.0))
 	if chassis_id == "hexapod" and current_speed_ratio < 0.45:
 		steering_power *= 1.30
 	var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
+	# The stronger side yaws the craft toward the weaker drive. The pilot
+	# can always countersteer, including on a low-grip circuit.
+	desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)
 	# Left turns are positive around UP, positive lanes point right. Above
 	# walking speed the vehicle runs wide unless the pilot steers into the bend.
 	# Scale with lateral load, keeping enough steering authority on wet roads.
@@ -280,12 +302,18 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt)
 	lane_velocity += _impact_velocity * dt
 	_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
+	var was_at_rail := absf(lane) >= lane_limit - 0.001
 	lane = clampf(lane + lane_velocity * dt, -lane_limit, lane_limit)
+	if drive_enabled and race_active and _rail_cooldown <= 0.0 and not was_at_rail and absf(lane) >= lane_limit - 0.001 and speed > 15.0:
+		var severity := clampf(0.08 + absf(lane_velocity) * 0.23 + 0.12 * current_speed_ratio, 0.10, 0.68)
+		if _shield_time <= 0.0:
+			drive.strike(severity, signf(lane))
+		_rail_cooldown = 0.85
 
 	var offroad_amount := clampf((absf(lane) - offroad_lane) / maxf(0.04, lane_limit - offroad_lane), 0.0, 1.0)
 	if chassis_id == "quadruped" and brake > 0.45 and speed > top_speed * 0.15:
 		_recovery_time = maxf(_recovery_time, QUADRUPED_RECOVERY_DURATION)
-	var drive_force := acceleration * throttle
+	var drive_force := acceleration * throttle * power
 	drive_force *= 1.22 if chassis_id == "quadruped" and _recovery_time > 0.0 else 1.0
 	var brake_force := acceleration * (1.5 + 0.25 / mass) * brake * brake_factor
 	var aerodynamic_drag := (0.012 + 0.010 * hazard_drag) * speed * speed / maxf(1.0, top_speed)
@@ -294,13 +322,14 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	# always drive back out. The same rule applies to players and rivals.
 	rolling_drag += smoothstep(0.0, 1.0, offroad_amount) * speed * 0.51
 	var corner_drag := absf(curvature) * speed * (0.055 if drifting else 0.085) / maxf(0.65, handling)
+	var previous_speed := speed
 	speed += (drive_force - brake_force - aerodynamic_drag - rolling_drag - corner_drag) * dt
 
-	if bool(controls.get("boost", false)) and race_active and boost_energy > 0.015 and heat < 0.96:
+	if boost_requested:
 		boosting = true
 		boost_energy = maxf(0.0, boost_energy - dt * 0.22 * heat_generation)
 		heat = minf(1.0, heat + dt * 0.19 * heat_generation)
-		speed += acceleration * 1.38 * dt
+		speed += acceleration * 1.38 * dt * power
 	elif drifting and absf(steer) > 0.25:
 		boost_energy = minf(1.0, boost_energy + dt * 0.028)
 		heat = maxf(0.0, heat - dt * (0.145 if drive_id == "mono_gyro" else 0.075) / heat_generation)
@@ -318,6 +347,11 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		speed = minf(speed, top_speed * 0.72)
 	var ability_speed_factor := 1.06 if drive_id == "mono_gyro" and _drift_exit_thrust_time > 0.0 else 1.0
 	var allowed_speed := top_speed * maxf(1.23 if boosting else 1.0, ability_speed_factor)
+	if power < 1.0:
+		# Ease down to the damaged limit. A hit never teleports speed to a
+		# lower cap and a repair never supplies free acceleration.
+		var damaged_limit := allowed_speed * lerpf(0.44, 1.0, power)
+		allowed_speed = minf(allowed_speed, maxf(damaged_limit, previous_speed - dt * 7.0))
 	speed = clampf(speed, 0.0, allowed_speed)
 	distance += speed * speed_multiplier * dt
 	_update_lap_and_finish()
@@ -378,7 +412,20 @@ func ai_controls(context: Dictionary) -> Dictionary:
 			target_lane = _passing_target_lane(traffic_lane, required_pass_delta, ai_lane_limit, position_value)
 
 	target_lane = clampf(target_lane, -ai_lane_limit, ai_lane_limit)
+	if drive_enabled and context.has("service_lane") and hazard_now < 0.45:
+		var service_lane := clampf(float(context.service_lane), -ai_lane_limit, ai_lane_limit)
+		var distance_to_pad := float(context.service_distance)
+		var reachable := absf(service_lane - lane) * 0.64 * speed <= distance_to_pad + 18.0
+		if reachable and not (traffic.get("found", false) and absf(float(traffic.lane) - service_lane) < 0.21):
+			target_lane = lerpf(target_lane, service_lane, smoothstep(0.0, 42.0, 95.0 - distance_to_pad))
 	var compensation := curvature * pow(speed / top_speed, 2.0) * (0.22 + ai_precision * 0.13)
+	var compromised := false
+	var ease_off := false
+	if drive_enabled:
+		var pair := drive.power
+		compensation += (pair.x - pair.y) * (0.08 + ai_precision * 0.06)
+		compromised = minf(pair.x, pair.y) < 0.83
+		ease_off = minf(pair.x, pair.y) < 0.60 or maxf(drive.thermal.x, drive.thermal.y) > 0.80
 	var raw_steer := clampf((target_lane - lane) * (1.70 + ai_precision * 1.20) - compensation, -1.0, 1.0)
 	_ai_steer_memory = move_toward(_ai_steer_memory, raw_steer, 0.085 + ai_precision * 0.11)
 	var steer := clampf(_ai_steer_memory, -1.0, 1.0)
@@ -397,12 +444,14 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		throttle *= 0.78 + skill * 0.15
 	var drift_threshold := 0.50 + (1.0 - skill) * 0.12 - (0.10 if ai_trait == "drifter" else 0.0)
 	var boost_heat_limit := 0.70 + ai_risk * 0.16
+	if ease_off and speed_ratio > 0.45:
+		throttle = minf(throttle, 0.23 + 0.12 * ai_risk)
 	return {
 		"throttle": throttle,
 		"brake": brake,
 		"steer": steer,
 		"drift": corner_load > drift_threshold and speed_ratio > 0.42 and hazard_now < 0.48,
-		"boost": corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
+		"boost": not compromised and corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
 	}
 
 
@@ -488,7 +537,7 @@ func _ai_personality(trait_id: String) -> Dictionary:
 		_: return {"aggression": 0.0, "risk": 0.0, "precision": 0.02, "anticipation": 0.05, "line_noise": 0.72}
 
 
-func apply_hit(damage: float, lateral_impulse: float = 0.0) -> void:
+func apply_hit(damage: float, lateral_impulse: float = 0.0, contact: bool = false, mechanical: bool = true) -> void:
 	if finished or dnf or eliminated:
 		return
 	var shield_factor := 0.15 if _shield_time > 0.0 else 1.0
@@ -507,6 +556,15 @@ func apply_hit(damage: float, lateral_impulse: float = 0.0) -> void:
 		"orb":
 			control_factor = 0.36
 	armor = maxf(0.0, armor - applied_damage * shield_factor)
+	if drive_enabled and mechanical and _shield_time <= 0.0 and applied_damage > 0.0:
+		# A physical shove points away from the contact. Ignore light rubbing
+		# and debounce sustained contacts separately from weapons and rails.
+		var side := -signf(lateral_impulse)
+		if not contact:
+			drive.strike(applied_damage / 35.0, side)
+		elif applied_damage > 0.52 and _contact_cooldown <= 0.0:
+			drive.strike(clampf((applied_damage - 0.32) * 0.37, 0.0, 0.48), side)
+			_contact_cooldown = 0.65
 	_impact_velocity += lateral_impulse / maxf(0.5, mass) * shield_factor * control_factor
 	speed *= clampf(1.0 - applied_damage * 0.003 / mass * momentum_loss_factor, 0.68, 1.0)
 	if chassis_id == "quadruped":
@@ -535,6 +593,13 @@ func apply_ground_mine(damage: float = 18.0, lateral_impulse: float = 0.48) -> b
 	if drive_id in ["hover_skids", "twin_antigrav"] or finished or dnf or eliminated:
 		return false
 	apply_hit(damage, lateral_impulse)
+	return true
+
+
+func service_drive() -> bool:
+	if not drive_enabled or finished or dnf or eliminated or drive.power == Vector2.ONE:
+		return false
+	drive.repair()
 	return true
 
 
@@ -652,6 +717,8 @@ func use_item() -> String:
 			_shield_time = maxf(_shield_time, 4.0)
 		"repair":
 			armor = minf(armor_max, armor + armor_max * 0.34)
+			if drive_enabled:
+				drive.repair()
 		"overdrive":
 			boost_energy = 1.0
 			heat = maxf(0.0, heat - 0.38)
@@ -717,7 +784,7 @@ func snapshot() -> Dictionary:
 		"locomotion_id": locomotion_id,
 		"drive_id": drive_id,
 		"mount_id": mount_id,
-		"division_id": String(GameDatabase.get_chassis(chassis_id).get("division_id", "command")),
+		"division_id": _division_id,
 		"pilot_id": pilot_id,
 		"ai_trait": ai_trait,
 		"ai_aggression": ai_aggression,
@@ -743,6 +810,10 @@ func snapshot() -> Dictionary:
 		"armor_ratio": clampf(armor / maxf(1.0, armor_max), 0.0, 1.0),
 		"heat": heat,
 		"heat_ratio": heat,
+		"drive_wear": drive.wear,
+		"drive_heat": drive.thermal,
+		"drive_output": drive.power,
+		"drive_repaired": drive.confirmation > 0.0,
 		"boost_energy": boost_energy,
 		"item": item,
 		"boosting": boosting,

@@ -68,7 +68,7 @@ footer{padding-bottom:42px}
 </style>
 </head>
 <body>
-<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-bench.jpg">Voir le banc</a></nav></header>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-fault.jpg">Voir le banc</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
@@ -86,7 +86,7 @@ footer{padding-bottom:42px}
 </div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
-<p class="note"><strong>2.11.0 · Pièces articulées</strong> &nbsp; 18 modules, dix essais et cinq mesures en direct. Les cinq objectifs concernés étaient déjà acquis. <button id="recent">Voir les pièces et les essais</button></p>
+<p class="note"><strong>2.12.0 · Avaries moteur</strong> &nbsp; Deux ateliers par circuit, simulation de panne au banc et 72 tours de comparaison des rivaux. <button id="recent">Voir les avaries et les essais IA</button></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
@@ -166,7 +166,7 @@ function refresh() {
   })
   $('title').textContent=domain||'Tous les objectifs'
   $('filters').replaceChildren()
-  for (const type of ['Tous',...states,'Évolution','Modules']) {
+  for (const type of ['Tous',...states,'Évolution','Avaries et IA']) {
     const button=node('button',$('filters'),type)
     button.dataset.state=type
     button.setAttribute('aria-pressed',String(mode===type))
@@ -175,7 +175,7 @@ function refresh() {
   $('list').replaceChildren()
   for (const row of rows) {
     if(domain && row.title!==domain) continue
-    if(mode==='Modules' && !['C03','C05','E04','F02','F03'].includes(row.id)) continue
+    if(mode==='Avaries et IA' && !['A04','A05','D04','E04','F02','F03','G05','H05'].includes(row.id)) continue
     if(mode==='Évolution' && row[key]===row[reference]) continue
     if(states.includes(mode) && mode!==row[key]) continue
     if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
@@ -199,10 +199,10 @@ $('query').oninput=refresh
 $('version').onchange=refresh
 $('baseline').onchange=refresh
 $('recent').onclick=()=>{
-  $('version').value='2.11'
-  $('baseline').value='2.10'
+  $('version').value='2.12'
+  $('baseline').value='2.11'
   domain=''
-  mode='Modules'
+  mode='Avaries et IA'
   $('query').value=''
   refresh()
   $('detail').scrollIntoView()

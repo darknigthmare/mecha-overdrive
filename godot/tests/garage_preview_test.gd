@@ -138,7 +138,7 @@ func _run_tests() -> void:
 	await process_frame
 	await _test_drawers()
 	if _failures.is_empty():
-		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, exclusive drawers, purchase guard, draft restore, live modules, test bench, 4 animated textured pit crew actors)")
+		print("MECHA GARAGE PREVIEW: PASS (fullscreen, reactive viewport, focus/touch, preserved frame, exclusive drawers, purchase guard, draft restore, live modules, test bench, drive failure and recovery, 4 animated textured pit crew actors)")
 		quit(0)
 		return
 	for failure: String in _failures:
@@ -247,8 +247,36 @@ func _test_bench(garage: GarageScreen) -> void:
 	bench._select(0)
 	(bench.get_node("Controls/Stop") as Button).pressed.emit()
 	_expect(not visual.boosting and is_zero_approx(visual.steering), "arrêt du banc")
-	bench._select(0)
+	bench._fault_toggle.pressed.emit()
+	var faults := bench._fault_controls
+	_expect(faults.is_visible_in_tree() and not (bench.get_node("Controls") as GridContainer).visible, "volet pannes exclusif")
+	_expect(bench._fault_toggle.get_node(bench._fault_toggle.focus_next) == faults.get_child(0), "navigation vers les chocs")
+	(faults.get_child(bench.Fault.LEFT) as Button).pressed.emit()
+	_expect(visual._wear.x > 0.9 and visual._wear.y == 0.0, "avarie moteur gauche seule")
+	bench._fault_action(bench.Fault.PUSH)
+	for step in 24:
+		visual._process(0.04)
+		bench._process(0.04)
+	_expect(visual._thermal.x > 0.8 and visual._thermal.y < 0.8, "surchauffe côté touché")
+	var hot_power := bench._gauges[3].value
+	_expect(hot_power < bench._gauges[4].value and bench._gauges[4].value == 100, "perte de puissance mesurable à gauche")
+	var hot := visual._thermal
+	var worn := visual._wear
+	bench._fault_action(bench.Fault.COAST)
+	bench._process(0.5)
+	_expect(not visual.boosting and visual._thermal.x < hot.x and visual._wear.x < worn.x, "relâcher refroidit et réduit l’usure")
+	_expect(bench._gauges[3].value > hot_power, "la puissance disponible remonte même sans accélérer")
+	bench._fault_action(bench.Fault.REPAIR)
+	_expect(visual._wear == Vector2.ZERO and visual._thermal == Vector2.ZERO, "réparation complète")
+	bench._fault_action(bench.Fault.RIGHT)
+	_expect(visual._wear.y > 0.9 and visual._wear.x == 0.0, "avarie moteur droit seule")
+	bench._fault_toggle.pressed.emit()
+	_expect(not faults.visible and visual._output == Vector2.ONE, "retour aux essais sans avarie")
+	bench._fault_toggle.pressed.emit()
+	bench._fault_action(bench.Fault.RIGHT)
+	bench._fault_action(bench.Fault.PUSH)
 	garage.close_drawer()
+	_expect(visual._output == Vector2.ONE and bench._condition.wear == Vector2.ZERO, "fermeture sans avarie")
 	_expect(not visual.boosting and not bench.is_processing() and preview.pit_crew().visible, "fermeture du banc")
 	_expect(is_equal_approx(preview._turntable.rotation.y, yaw) and is_equal_approx(preview._zoom_factor, zoom), "retour au cadrage précédent")
 	_expect(preview.current_visual() == visual and garage._drafts == draft and garage._draft_loadout == loadout, "une seule machine et brouillon inchangé")
