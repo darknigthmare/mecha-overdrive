@@ -100,6 +100,7 @@ var _before_details: Control
 var _toast_timer: Timer
 var _pending_action: Callable
 var _swatches: Array[Button] = []
+var _palette: Array = []
 var _spin_enabled := true
 
 
@@ -137,9 +138,9 @@ func _setup_sheet() -> void:
 		drive_mount.set_item_metadata(drive_mount.item_count - 1, mount.id)
 	drive_family.item_selected.connect(_drive_changed)
 	drive_mount.item_selected.connect(_drive_changed)
-	for index in range(GameDatabase.DEFAULT_PAINTS.size()):
+	for index in _palette.size():
 		var tile := Button.new()
-		var color := Color(GameDatabase.DEFAULT_PAINTS[index])
+		var color := Color(String(_palette[index]))
 		tile.size_flags_horizontal = SIZE_EXPAND_FILL
 		tile.tooltip_text = paint_option.get_item_text(index)
 		tile.accessibility_name = tile.tooltip_text
@@ -538,10 +539,11 @@ func _populate_divisions() -> void:
 
 func _populate_paints() -> void:
 	paint_option.clear()
-	var names := ["CYAN ION", "CORAIL", "VERT NEXUS", "JAUNE SOLAIRE", "VIOLET PHASE", "MAGENTA", "BLANC CÉRAMIQUE", "GRAPHITE"]
-	for index in range(GameDatabase.DEFAULT_PAINTS.size()):
+	_palette = _read_profile().get("unlocked_paints", GameDatabase.DEFAULT_PAINTS)
+	var names := ["CYAN ION", "CORAIL", "VERT NEXUS", "JAUNE SOLAIRE", "VIOLET PHASE", "MAGENTA", "BLANC CÉRAMIQUE", "GRAPHITE", "GIVRE  /  K-17"]
+	for index in _palette.size():
 		paint_option.add_item(names[index] if index < names.size() else "PEINTURE %02d" % (index + 1))
-		paint_option.set_item_metadata(index, GameDatabase.DEFAULT_PAINTS[index])
+		paint_option.set_item_metadata(index, _palette[index])
 
 
 func _on_division_filter_selected(_index: int) -> void:
@@ -646,12 +648,12 @@ func _store_current_draft() -> void:
 
 func _sync_paint() -> void:
 	var closest := 0
-	for index in range(GameDatabase.DEFAULT_PAINTS.size()):
+	for index in _palette.size():
 		if Color(String(paint_option.get_item_metadata(index))) == Color(_draft_paint):
 			closest = index
 			break
-	if paint_option.item_count > GameDatabase.DEFAULT_PAINTS.size():
-		paint_option.remove_item(GameDatabase.DEFAULT_PAINTS.size())
+	if paint_option.item_count > _palette.size():
+		paint_option.remove_item(_palette.size())
 	if Color(String(paint_option.get_item_metadata(closest))) != Color(_draft_paint):
 		closest = paint_option.item_count
 		paint_option.add_item("Teinte d’origine")
@@ -796,8 +798,9 @@ func _refresh_configuration() -> void:
 	_refresh_apply_state()
 	for index in range(_swatches.size()):
 		var tile := _swatches[index]
-		tile.text = "Actif" if Color(GameDatabase.DEFAULT_PAINTS[index]) == Color(_draft_paint) else ""
-		tile.add_theme_color_override("font_color", Color.BLACK if Color(GameDatabase.DEFAULT_PAINTS[index]).get_luminance() > 0.3 else Color.WHITE)
+		var color := Color(String(_palette[index]))
+		tile.text = "Actif" if color == Color(_draft_paint) else ""
+		tile.add_theme_color_override("font_color", Color.BLACK if color.get_luminance() > 0.3 else Color.WHITE)
 	var configuration := LocomotionCatalog.get_configuration(_draft_locomotion_id)
 	_select_module_value(drive_family, String(configuration.get("drive_id", "")))
 	_select_module_value(drive_mount, String(configuration.get("mount_id", "")))

@@ -16,6 +16,8 @@ const PodDynamics := preload("res://scripts/mecha/pod_dynamics.gd")
 var pod_dynamics := PodDynamics.new()
 const ModuleDynamics := preload("res://scripts/mecha/module_dynamics.gd")
 var module_dynamics := ModuleDynamics.new()
+const ImpactRig := preload("res://scripts/mecha/impact_rig.gd")
+var impact_rig := ImpactRig.new()
 var _throttle := -1.0
 var _heat := 0.0
 var _drift := false
@@ -27,6 +29,8 @@ var _wear := Vector2.ZERO
 var _thermal := Vector2.ZERO
 var _condition_ready := false
 var _wear_step := Vector2.ZERO
+var _repair_latched := false
+var _repair_pending := Vector2.ZERO
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -85,8 +89,11 @@ func set_module_inputs(throttle: float, heat: float, drift: bool, shield: float 
 
 ## Condition is persistent. Physical contact separately supplies the impulse
 ## and takes precedence over sparks inferred from a step in wear on the bench.
-func set_drive_condition(wear: Vector2, thermal: Vector2) -> void:
+func set_drive_condition(wear: Vector2, thermal: Vector2, repaired: bool = false) -> void:
 	var next := wear.clamp(Vector2.ZERO, Vector2.ONE)
+	if repaired and not _repair_latched and _condition_ready:
+		_repair_pending = _wear.max((_thermal - Vector2.ONE * 0.80) * 5.0)
+	_repair_latched = repaired
 	_wear_step = next - _wear if _condition_ready else Vector2.ZERO
 	if not _contact_pending and exhaust != null and not reduced_motion and not first_person:
 		var peak := maxf(_wear_step.x, _wear_step.y)
@@ -223,11 +230,13 @@ func _process(delta: float) -> void:
 	_animate_track_links()
 	_animate_rail_segments()
 	var throttle := _throttle if _throttle >= 0.0 else minf(1.0, _smoothed_speed)
+	impact_rig.advance(self, _propulsion_pods, frame_delta, _wear, _thermal, _repair_pending, reduced_motion)
+	_repair_pending = Vector2.ZERO
 	pod_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
-		_heat, reduced_motion, _emp, _output, _thermal)
+		_heat, reduced_motion, _emp, _output, _thermal, impact_rig.dent)
 	var drive := pod_dynamics.thrust if not _propulsion_pods.is_empty() else Vector2(-1, -1)
 	module_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
-		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus, _output)
+		_heat, _drift, _shield, _emp, drive, reduced_motion, _module_focus, _output, impact_rig.dent)
 	_animate_rotors(frame_delta)
 	_animate_glow()
 	if exhaust != null and not first_person and not reduced_motion:

@@ -86,7 +86,7 @@ func telemetry() -> Dictionary:
 
 func advance(dt: float, speed: float, steer: float, throttle: float, brake: float, boost: float,
 		heat: float, drift: bool, shield: float, emp: float, thrust: Vector2, reduced: bool, focus: String,
-		output: Vector2 = Vector2.ONE) -> void:
+		output: Vector2 = Vector2.ONE, dent: Vector2 = Vector2.ZERO) -> void:
 	_clock += dt
 	_steer = steer
 	_heat = lerpf(_heat, heat, 1.0 - exp(-dt * (6.0 if heat > _heat else 2.8)))
@@ -147,7 +147,7 @@ func advance(dt: float, speed: float, steer: float, throttle: float, brake: floa
 			if reduced:
 				joint.node.transform = joint.rest
 			else:
-				_pose(joint, rack)
+				_pose(joint, rack, dent)
 	_hit *= exp(-dt * 5.6)
 
 
@@ -165,7 +165,7 @@ func _tint(rack: Rack) -> void:
 		rack.material.emission = tint
 
 
-func _pose(joint: Joint, rack: Rack) -> void:
+func _pose(joint: Joint, rack: Rack, dent: Vector2) -> void:
 	var origin := joint.rest.origin
 	var turn := Vector3.ZERO
 	var side := joint.side
@@ -234,4 +234,8 @@ func _pose(joint: Joint, rack: Rack) -> void:
 			var radial := (origin - Vector3(0, 3.18, 0.48)).normalized()
 			origin += radial * force * 0.16
 			turn = Vector3(radial.z, 0.0, -radial.x) * force * 0.84
+	if side != 0.0 and rack.slot != "utility":
+		var fault := dent.x if side < 0 else dent.y
+		turn += Vector3(0.13, -side * 0.18, side * 0.07) * fault
+		origin.y -= 0.10 * fault
 	joint.node.transform = Transform3D(Basis.from_euler(turn), origin)

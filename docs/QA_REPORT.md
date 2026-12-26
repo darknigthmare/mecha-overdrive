@@ -1,6 +1,22 @@
-# Rapport QA — MECHA OVERDRIVE 2.12.0
+# Rapport QA — MECHA OVERDRIVE 2.13.0
 
 ## Qualification locale du 26 décembre 2026
+
+[Revue illustrée](audits/2.13.0.md) · [Résultats des grilles](audits/2.13.0-grilles.md) · [Progression](progression.html) · [Export](../godot3d/build.json)
+
+- Godot 4.7.2, WebGL 2 monothread. PCK de 19 402 636 octets, WASM de 39 514 754 octets. L’empreinte des sources commence par `bbde984b`. Pour distinguer un déploiement antérieur, comparer le manifeste local et les neuf fichiers de l’export avec ceux servis.
+- `npm run qa` réussi. 115 vérifications Web, 12 tests moteur et 21 contrôles d’intégration de l’édition Canvas, validation statique du projet Godot. `npm run progress` réussi. Tableau vérifié dans Chrome à 320, 390, 844 et 1 280 px, avec 54 critères, neuf nouveautés, deux changements de statut et une image des contrats accessible.
+- [Chargement par étapes](../godot/tests/staged_start_test.gd) réussi en grille complète et en solo. Contrôle du compteur, des entrées, des ombres, des ateliers et du fantôme. Les deux départs du [relevé WebGL](audits/2.13.0.md#départ-web-et-mobile) prennent 6,051 et 0,909 s. Un second essai du [script de mesure](../tools/measure-grid.py) donne 5,579 et 0,717 s. La plus longue coupure de préparation à froid du second essai dure 1,579 s.
+- Chrome Windows en tactile simulé à 1 280 × 720 et 844 × 390. Avaries activées et désactivées, course rapide, rail et contre-braquage, passage TPS/FPS, pause, rechargement, banc du hangar, Coupe Pod, rechargement, reprise sur la Faille Écarlate. Sur un autre profil, changement des ombres, première mission de K-17 en 1 min 05,908 s, 600 CR au bilan puis deuxième mission disponible après rechargement. Aucune erreur de script, de page ou de requête durant ces parcours.
+- [Contrats de K-17](../godot/tests/k17_contract_test.gd) sous Godot. Trois courses complètes par commandes simulées, reprises, échec d’écriture provoqué, réessai, prime unique et Givre disponible. Les deux dernières missions n’ont pas été pilotées jusqu’au bilan sur navigateur.
+- [Grilles dédiées](../godot/tests/category_pack_test.gd). 80 courses de huit machines sur un tour avec objets et avaries, 640 arrivées. Sur trois tours, 80 arrivées avec objets et 80 sans objets. La CI utilise la variante courte sur les dix catégories. Le relevé complet reste reproductible séparément.
+- [Carrosserie](../godot/tests/impact_rig_test.gd). Chocs asymétriques, température, intervention, nouvel impact pendant la réparation, retour au matériau original et mouvements réduits. Inspection des 500 montages aux deux niveaux de détail. Plafond observé de 138 maillages et 43 132 triangles pour le joueur, 118 et 25 472 pour un rival. Aucun maillage ajouté par la déformation. Le film de démonstration local est muet, 830 images VP9 à 30 images/s. Décodage complet réussi. Chrome a sauté des images à la lecture sous charge.
+
+Un contrôle des ateliers a révélé une consultation du profil depuis un contrôleur de test hors de l’arbre Godot. Le contrôleur isolé utilise désormais les paramètres par défaut. Le test des huit circuits a été rejoué sans erreur puis le paquet Web régénéré. Les deux relevés de performance ci-dessus précèdent cette dernière correction hors course. Sur l’export final, la même grille a demandé 5,710 s à froid et 0,952 s à la relance, avec une interruption maximale de 1,556 s à froid. Les 28 suites Godot du workflow sont passées localement après réexécution des tests concernés.
+
+Les mesures locales ne certifient ni Android, ni iOS, ni la sortie stéréo physique. Le tableau reste à 39 critères acquis, 11 partiels et 4 ouverts. La validation des paquets locaux et la disponibilité du site sont suivies séparément.
+
+## 2.12.0 · Qualification locale du 26 décembre 2026
 
 [Revue illustrée](audits/2.12.0.md) · [Progression](progression.html) · [Export](../godot3d/build.json)
 

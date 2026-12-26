@@ -3,7 +3,7 @@ extends SceneTree
 ## Reusable native renderer capture for the commercial UX audit. This captures
 ## the exact Godot UI even when browser automation is unavailable.
 
-const DEFAULT_OUTPUT := "res://../docs/audits/assets/2.12.0-after"
+const DEFAULT_OUTPUT := "res://../docs/audits/assets/2.13.0-after"
 const CAPTURES := [
 	["01-accueil", "main_menu", []],
 	["02-epreuves", "main_menu", ["Play"]],

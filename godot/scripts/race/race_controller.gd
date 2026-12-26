@@ -83,6 +83,8 @@ var _contact_cooldowns: Dictionary[String, float] = {}
 var _camera_collision_adjusted := false
 var _ai_item_cooldowns: Dictionary[String, float] = {}
 var _finish_order: Array[String] = []
+var _road_surface: ShaderMaterial
+var _footprints := PackedVector4Array()
 
 
 func _ready() -> void:
@@ -92,7 +94,54 @@ func _ready() -> void:
 
 
 func start(request: Dictionary) -> void:
+	_prepare(request)
+	_build_track()
+	_build_racers()
+	_build_camera()
+	_finish_grid()
+
+
+## On a single-threaded WebGL canvas shader linking and buffer uploads block
+## the browser. Draw each completed stage under the cover before adding more.
+## Simulation and the start lights remain disabled until the first full frame.
+func start_staged(request: Dictionary, progress: Callable) -> void:
+	set_process(false)
+	set_process_unhandled_input(false)
+	_prepare(request)
+	var stages := TrackFactoryType.STAGES.size()
+	var count := _grid_size()
+	var total := stages + count + 2
+	var origin := Time.get_ticks_msec()
+	_track = TrackFactoryType.begin_track(_track_spec())
+	add_child(_track)
+	_build_camera()
+	_update_grid_camera(2.0)
+	for i in stages:
+		progress.call(TrackFactoryType.STAGES[i], i + 1, total)
+		TrackFactoryType.build_stage(_track, i)
+		await get_tree().process_frame
+	_finish_track()
+	var track_done := Time.get_ticks_msec()
+	for i in count:
+		progress.call("Grille de départ    %02d / %02d" % [i + 1, count], stages + i + 1, total)
+		_build_racers(i)
+		await get_tree().process_frame
+	var grid_done := Time.get_ticks_msec()
+	progress.call("Instruments et communications", total - 1, total)
+	_finish_grid()
+	await get_tree().process_frame
+	progress.call("Grille prête", total, total)
+	await get_tree().process_frame
+	if OS.has_feature("web") or OS.is_debug_build():
+		print("GRIDLOAD track_ms=%d grid_ms=%d cockpit_ms=%d total_ms=%d" % [
+			track_done - origin, grid_done - track_done, Time.get_ticks_msec() - grid_done, Time.get_ticks_msec() - origin])
+	set_process_unhandled_input(true)
+	set_process(true)
+
+
+func _prepare(request: Dictionary) -> void:
 	_config = request.duplicate(true)
+	_config["track_id"] = request.get("track_id", "foundry")
 	_config["drive_damage"] = DriveCondition.allowed(String(_config.get("mode", "quick"))) and bool(request.get("drive_damage", false))
 	var profile := _profile()
 	var settings: Dictionary = profile.get("settings", {}) if profile.get("settings", {}) is Dictionary else {}
@@ -110,19 +159,19 @@ func start(request: Dictionary) -> void:
 	_camera_mode = String(_config.get("camera_view", "tps"))
 	if _camera_mode not in ["tps", "fps"]:
 		_camera_mode = "tps"
-	_build_track()
-	_build_racers()
+
+
+func _finish_grid() -> void:
 	if _player != null:
 		var player_state: Dictionary = _player.call(&"snapshot")
 		_config["chassis_id"] = String(player_state.get("chassis_id", "biped"))
 		if _config.get("mode") == "time_trial":
 			_echo = Echo.new()
-			_echo.begin(_config, profile, _track_length, player_state)
+			_echo.begin(_config, _profile(), _track_length, player_state)
 			_echo.attach(self, player_state, _reduced_motion)
 			(_track.get_node("GameplayMarkers") as Node3D).visible = false
 	# Grid and countdown cameras are external even when FPS is the saved choice.
 	_config["camera_active_view"] = "tps"
-	_build_camera()
 	_update_grid_camera(2.0)
 	_build_feedback()
 	_update_racer_visuals(0.0)
@@ -213,6 +262,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _step_simulation(delta: float) -> void:
+	if _config.has("k17_id") and _contract == null:
+		_contract = K17.new(_config.k17_id)
 	_elapsed += delta
 	_update_marker_cooldowns(delta)
 	_update_ai_item_cooldowns(delta)
@@ -259,6 +310,8 @@ func _step_simulation(delta: float) -> void:
 		if racer == _player and _echo != null:
 			_echo.advance(after)
 		_process_marker_contact(racer, after)
+		if _contract != null and racer == _player:
+			_contract.advance(racer as RacerState, delta, _elapsed, racer_distance, controls)
 		if bool(after.get("finished", false)):
 			var racer_id := String(after.get("racer_id", ""))
 			if not racer_id in _finish_order:
@@ -590,6 +643,8 @@ func _process_marker_contact(racer: RefCounted, snapshot: Dictionary) -> void:
 			continue
 		_marker_cooldowns[key] = 2.4
 		if service:
+			if _contract != null and racer == _player:
+				_contract.scan(marker.lane)
 			if bool(racer.call(&"service_drive")) and racer == _player:
 				_audio.play_event("repair")
 		elif String(marker.get("kind", "pickup")) == "pickup":
@@ -614,44 +669,45 @@ func _resolve_close_contacts() -> void:
 	_update_contact_cooldowns(FIXED_STEP)
 	var contact_applied := false
 	for first_index in range(_racers.size()):
-		var first: RefCounted = _racers[first_index]
-		var a: Dictionary = first.call(&"snapshot")
-		if not _is_active_racer_state(a):
+		var first := _racers[first_index] as RacerState
+		if first.finished or first.dnf or first.eliminated:
 			continue
+		var first_visual: RacerVisual = _visuals.get(first.racer_id)
+		if first_visual == null:
+			continue
+		# All hits on this body use the same incoming speed. Avoid building
+		# full telemetry dictionaries for all 28 pair checks at 120 Hz.
+		var incoming_speed := first.speed
 		for second_index in range(first_index + 1, _racers.size()):
-			var second: RefCounted = _racers[second_index]
-			var b: Dictionary = second.call(&"snapshot")
-			if not _is_active_racer_state(b):
+			var second := _racers[second_index] as RacerState
+			if second.finished or second.dnf or second.eliminated:
 				continue
-			var first_id := String(a.get("racer_id", ""))
-			var second_id := String(b.get("racer_id", ""))
-			var pair_key := _contact_pair_key(first_id, second_id)
+			var pair_key := _contact_pair_key(first.racer_id, second.racer_id)
 			if float(_contact_cooldowns.get(pair_key, 0.0)) > 0.0:
 				continue
-			var first_visual: RacerVisual = _visuals.get(first_id)
-			var second_visual: RacerVisual = _visuals.get(second_id)
-			if first_visual == null or second_visual == null:
+			var second_visual: RacerVisual = _visuals.get(second.racer_id)
+			if second_visual == null:
 				continue
 			var contact := RaceCollisionSystemType.contact_between(first_visual, second_visual)
 			if not bool(contact.get("colliding", false)):
 				continue
 
-			var middle_distance := (float(a.get("distance", 0.0)) + float(b.get("distance", 0.0))) * 0.5
+			var middle_distance := (first.distance + second.distance) * 0.5
 			var track_pose := TrackFactoryType.sample_pose(_track, middle_distance)
 			var side_axis := track_pose.basis.x.normalized()
 			var normal: Vector3 = contact.get("normal", side_axis)
 			var side_projection := normal.dot(side_axis)
 			var first_direction := -signf(side_projection)
 			if is_zero_approx(first_direction):
-				first_direction = -1.0 if float(a.get("lane", 0.0)) <= float(b.get("lane", 0.0)) else 1.0
+				first_direction = -1.0 if first.lane <= second.lane else 1.0
 			var penetration := clampf(float(contact.get("penetration", 0.0)), 0.0, 4.0)
-			var relative_speed := absf(float(a.get("speed", 0.0)) - float(b.get("speed", 0.0)))
+			var relative_speed := absf(incoming_speed - second.speed)
 			var base_damage := clampf(0.22 + relative_speed * 0.025 + penetration * 0.14, 0.22, 2.2)
 			var shove := clampf(0.16 + penetration * 0.08, 0.16, 0.48)
-			var first_strength := float(first.call(&"contact_damage_multiplier"))
-			var second_strength := float(second.call(&"contact_damage_multiplier"))
-			first.call(&"apply_hit", base_damage * second_strength, first_direction * shove * second_strength, true)
-			second.call(&"apply_hit", base_damage * first_strength, -first_direction * shove * first_strength, true)
+			var first_strength := first.contact_damage_multiplier()
+			var second_strength := second.contact_damage_multiplier()
+			first.apply_hit(base_damage * second_strength, first_direction * shove * second_strength, true)
+			second.apply_hit(base_damage * first_strength, -first_direction * shove * first_strength, true)
 			first_visual.notify_impact(clampf(base_damage / 2.2, 0.18, 1.0), first_direction)
 			second_visual.notify_impact(clampf(base_damage / 2.2, 0.18, 1.0), -first_direction)
 			_contact_cooldowns[pair_key] = 0.10
@@ -663,16 +719,11 @@ func _resolve_close_contacts() -> void:
 func _sync_collision_transforms() -> void:
 	if _track == null:
 		return
-	for racer: RefCounted in _racers:
-		var state: Dictionary = racer.call(&"snapshot")
-		var visual: RacerVisual = _visuals.get(String(state.get("racer_id", "")))
+	for racer: RacerState in _racers:
+		var visual: RacerVisual = _visuals.get(racer.racer_id)
 		if visual == null:
 			continue
-		visual.transform = TrackFactoryType.sample_pose(
-			_track,
-			float(state.get("distance", 0.0)),
-			float(state.get("lane", 0.0))
-		)
+		visual.transform = TrackFactoryType.sample_pose(_track, racer.distance, racer.lane)
 		visual.force_update_transform()
 
 
@@ -864,6 +915,8 @@ func _finish_race(player_state: Dictionary) -> void:
 	_release_mobile_controls()
 	_prepare_official_classification(player_state)
 	var result := player_state.duplicate(true)
+	if _contract != null:
+		result["k17_report"] = _contract.report()
 	if _config.get("drive_damage", false):
 		var driver := _player as RacerState
 		result["drive_peak_loss"] = driver.drive.peak_loss
@@ -984,13 +1037,32 @@ func _hazard_at(distance: float, lane: float = INF) -> String:
 	return String(sample_data.get("active_hazard", ""))
 
 
+func _track_spec() -> Dictionary:
+	var spec := GameDatabase.get_track(String(_config.get("track_id", "foundry")))
+	var options: Dictionary = _profile().get("settings", {})
+	spec["dynamic_shadows"] = options.get("dynamic_shadows", not OS.has_feature("web"))
+	return spec
+
+
 func _build_track() -> void:
-	var track_spec := GameDatabase.get_track(String(_config.get("track_id", "foundry")))
-	_track = TrackFactoryType.build(track_spec)
+	_track = TrackFactoryType.build(_track_spec())
 	add_child(_track)
+	_finish_track()
+
+
+func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
+	if not (_track.get_node("KeyLight") as DirectionalLight3D).shadow_enabled:
+		_road_surface = (_track.get_node("Road") as MeshInstance3D).material_override as ShaderMaterial
+		_footprints.resize(GRID_SIZE)
+		_road_surface.set_shader_parameter("lap_meters", _track_length)
 	_workshops.clear()
 	if _config.get("drive_damage", false):
+		if _config.has("k17_id"):
+			# Free Relay only commissions the workshops. Hide inactive items
+			# before installing the two live strips in the same holder.
+			for marker: Node in _track.get_node("GameplayMarkers").get_children():
+				(marker as Node3D).hide()
 		RepairStrip.install(_track)
 		for marker: Dictionary in TrackFactoryType.gameplay_markers(_track):
 			if marker.kind == "repair":
@@ -998,7 +1070,11 @@ func _build_track() -> void:
 	_track_width = maxf(TrackSafetyType.minimum_road_width(), float(_track.get_meta("width", TrackSafetyType.MIN_ROAD_WIDTH)))
 
 
-func _build_racers() -> void:
+func _grid_size() -> int:
+	return 1 if _config.get("mode") == "time_trial" else clampi(int(_config.get("racer_count", GRID_SIZE)), 1, GRID_SIZE)
+
+
+func _build_racers(only_index: int = -1) -> void:
 	var profile := _profile()
 	var selected_id := String(profile.get("selected_chassis", "biped"))
 	var selected_chassis := GameDatabase.get_chassis(selected_id)
@@ -1025,8 +1101,7 @@ func _build_racers() -> void:
 	if performance_class.is_empty():
 		performance_class_id = "tuned"
 		performance_class = GameDatabase.get_performance_class("tuned")
-	var racer_count := 1 if _config.get("mode") == "time_trial" else clampi(int(_config.get("racer_count", GRID_SIZE)), 1, GRID_SIZE)
-	for index in range(racer_count):
+	for index in range(maxi(0, only_index), only_index + 1 if only_index >= 0 else _grid_size()):
 		var entrant: Dictionary = roster[index] if index < roster.size() and roster[index] is Dictionary else {}
 		var is_player := bool(entrant.get("is_player", entrant.get("player", index == 0))) or String(entrant.get("racer_id", entrant.get("id", ""))) == "player"
 		# A dedicated grid is authoritative even when the roster is incomplete or
@@ -1098,6 +1173,8 @@ func _build_racers() -> void:
 		add_child(visual)
 		_visuals[racer_id] = visual
 		var state: Dictionary = racer.call(&"snapshot")
+		if _track:
+			visual.transform = TrackFactoryType.sample_pose(_track, float(state.distance), float(state.lane))
 		var collision_size := Vector3(
 			float(state.get("vehicle_width", 3.5)),
 			float(state.get("vehicle_height", 3.5)),
@@ -1397,6 +1474,7 @@ func _request_menu() -> void:
 
 
 func _update_racer_visuals(_delta: float) -> void:
+	var shadows := 0
 	for racer in _racers:
 		var state: Dictionary = racer.call(&"snapshot")
 		var id := String(state.get("racer_id", ""))
@@ -1407,9 +1485,19 @@ func _update_racer_visuals(_delta: float) -> void:
 		var lane := float(state.get("lane", 0.0))
 		visual.transform = TrackFactoryType.sample_pose(_track, distance, lane)
 		visual.visible = not bool(state.get("eliminated", false))
-		visual.set_drive_condition(state.drive_wear, state.drive_heat)
+		if _road_surface and visual.visible and shadows < GRID_SIZE:
+			# The road UVs are arc length and lateral position. Project the
+			# footprint directly there, including banked turns and lap seams.
+			_footprints[shadows] = Vector4(lane * _track_width * TrackSafetyType.LANE_SCALE, fposmod(distance, _track_length), 1.45 / float(state.vehicle_width), 1.37 / float(state.vehicle_length))
+			shadows += 1
+		visual.set_drive_condition(state.drive_wear, state.drive_heat, bool(state.get("drive_repaired", false)))
 		visual.set_module_inputs(float(state.throttle), float(state.heat), bool(state.drifting), float(state.shield_time), float(state.emp_time))
 		visual.set_motion(float(state.get("speed_ratio", 0.0)), float(state.get("steer", 0.0)), bool(state.get("boosting", false)), 1.0 - float(state.get("armor_ratio", 1.0)), float(state.get("brake", 0.0)))
+
+
+	if _road_surface:
+		_road_surface.set_shader_parameter("footprints", _footprints)
+		_road_surface.set_shader_parameter("racers", shadows)
 
 
 func _update_camera(delta: float) -> void:
@@ -1502,6 +1590,10 @@ func _update_feedback() -> void:
 		_atmosphere.present(_elapsed, player_state, _camera_mode == "fps")
 	if _hud != null and _hud.has_method(&"update_race"):
 		var hud_snapshot := player_state.duplicate(true)
+		if _contract != null:
+			hud_snapshot["k17_goal"] = _contract.guide(_player as RacerState, _workshops)
+			hud_snapshot["k17_score"] = _contract.score()
+			hud_snapshot["k17_radio"] = _contract.callout if _contract.call_time > 0 else ""
 		_service_approach(player_state, hud_snapshot)
 		hud_snapshot["elapsed"] = _elapsed
 		hud_snapshot["speed"] = float(player_state.get("speed", 0.0)) * 3.6
@@ -1572,8 +1664,15 @@ func _chassis_tone(chassis_id: String) -> float:
 
 
 func _profile() -> Dictionary:
+	# Track inspections can build an isolated controller without a SceneTree.
+	if not is_inside_tree():
+		return {}
 	var save := get_node_or_null("/root/SaveSystem")
 	if save == null:
 		return {}
 	var value: Variant = save.get("profile")
 	return value if value is Dictionary else {}
+
+
+const K17 := preload("res://scripts/race/k17_contract.gd")
+var _contract: K17

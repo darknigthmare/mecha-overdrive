@@ -1,4 +1,4 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.12.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.13.0
 =====================================
 
 JOUER
@@ -19,6 +19,18 @@ PREMIÈRE COURSE
 4. Dans le hangar, essayez une pièce, consultez sa fiche et validez l’achat.
 5. Gagnez une coupe de catégorie pour entrer au Grand Open des huit mondes.
 
+LE RELAIS DE K-17
+Dans Jouer ou Carrière, ouvrez Contrats de K-17 et acceptez la première mission.
+Après la surchauffe, lâchez les gaz et le boost pendant au moins 0,8 s ou
+traversez un atelier vert. Terminez les deux tours pour valider le contrat.
+Les trois missions rapportent au total 2 700 CR et la teinte Givre.
+La progression est sauvegardée. Rejouer ne verse pas la prime une seconde fois.
+
+AFFICHAGE
+La course se prépare par étapes. Dans Options, ouvrez Ombres en piste.
+Les ombres de contact accélèrent le départ sur le Web. Les ombres dynamiques
+sont activées par défaut dans la version native.
+
 CONTRE-LA-MONTRE
 Terminez les trois tours et rejouez avec la même catégorie et les mêmes
 réglages. Le fantôme de votre record apparaît automatiquement. Le signe
@@ -31,6 +43,7 @@ Lancez le cycle ou simulez une dérive, un choc, une impulsion ou une chauffe.
 Les jauges affichent la réponse des mécanismes. Arrêt interrompt l’essai.
 En piste, la touche V permet de les surveiller depuis l’habitacle.
 Dans Essais, ouvrez Pannes puis essayez Choc gauche, Plein gaz, Relâcher et Réparer.
+Regardez les pièces du côté touché se déformer puis revenir en place en 0,96 s.
 
 AVARIES MOTEUR
 En course rapide ou élimination, choisissez Avaries moteur avant le départ.
@@ -43,6 +56,7 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.12.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.13.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.13.0-grilles.md détaille les 80 courses simulées à huit pilotes.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

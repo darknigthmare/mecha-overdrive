@@ -21,6 +21,16 @@ const SCENERY_SIDE_PATTERN := [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 
 
 
 static func build(spec: Dictionary) -> Node3D:
+	var root := begin_track(spec)
+	for step in STAGES.size():
+		build_stage(root, step)
+	return root
+
+
+const STAGES := ["Horizon", "Revêtement et rails", "Zones de danger", "Décors", "Tribunes et signalisation", "Balises de piste"]
+
+
+static func begin_track(spec: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Track_%s" % String(spec.get("id", "unknown"))
 
@@ -35,13 +45,21 @@ static func build(spec: Dictionary) -> Node3D:
 	root.set_meta("width", width)
 	root.set_meta("safety_report", TrackSafetyType.track_report(effective_spec))
 
-	_build_environment(root, effective_spec)
-	_build_road(root, curve, length, width, effective_spec)
-	_build_hazard_zones(root, curve, length, width, effective_spec)
-	_build_scenery(root, curve, length, width, effective_spec)
-	_build_start_finish_complex(root, curve, length, width, effective_spec)
-	_build_gameplay_markers(root, curve, length, width, effective_spec)
 	return root
+
+
+static func build_stage(root: Node3D, step: int) -> void:
+	var spec: Dictionary = root.get_meta("spec")
+	var curve: Curve3D = root.get_meta("curve")
+	var length := track_length(root)
+	var width := float(root.get_meta("width"))
+	match step:
+		0: _build_environment(root, spec)
+		1: _build_road(root, curve, length, width, spec)
+		2: _build_hazard_zones(root, curve, length, width, spec)
+		3: _build_scenery(root, curve, length, width, spec)
+		4: _build_start_finish_complex(root, curve, length, width, spec)
+		5: _build_gameplay_markers(root, curve, length, width, spec)
 
 
 static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, reverse: bool = false) -> Transform3D:
@@ -120,7 +138,7 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		key_light.directional_shadow_blend_splits = false
-	key_light.shadow_enabled = true
+	key_light.shadow_enabled = bool(spec.get("dynamic_shadows", not OS.has_feature("web")))
 	key_light.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 	root.add_child(key_light)
 	var rim := DirectionalLight3D.new()
@@ -214,13 +232,14 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 	var glow_color := _color(palette.get("glow", "#38ddff"), Color("38ddff"))
 	var tuning := TrackVisualProfiles.texture_tuning(spec)
 
-	var road_mesh := _strip_mesh(curve, length, width, road_color, 0.0)
+	var faces := PackedVector3Array()
+	var road_mesh := _strip_mesh(curve, length, width, road_color, 0.0, faces)
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = road_mesh
 	road.material_override = Presentation.road_for(spec, width, length, road_color, glow_color)
 	root.add_child(road)
-	_build_road_surface_collision(root, road_mesh)
+	_build_road_surface_collision(root, faces)
 
 	# Slightly wider shoulder is rendered first and lowered to avoid z-fighting.
 	var shoulder := MeshInstance3D.new()
@@ -230,7 +249,9 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 	shoulder_material.metallic = 0.34
 	shoulder_material.roughness = 0.56
 	shoulder_material.uv1_scale.y = float(tuning.get("road_repeat", 0.055)) * 0.72
-	shoulder_material.vertex_color_use_as_albedo = true
+	shoulder_material.vertex_color_use_as_albedo = not OS.has_feature("web")
+	if OS.has_feature("web"):
+		shoulder_material.albedo_color = shoulder_color
 	shoulder.material_override = shoulder_material
 	root.add_child(shoulder)
 	root.move_child(shoulder, road.get_index())
@@ -266,7 +287,7 @@ static func _build_road(root: Node3D, curve: Curve3D, length: float, width: floa
 	_build_barrier_collision(root, curve, length, width)
 
 
-static func _build_road_surface_collision(root: Node3D, road_mesh: ArrayMesh) -> void:
+static func _build_road_surface_collision(root: Node3D, faces: PackedVector3Array) -> void:
 	var body := StaticBody3D.new()
 	body.name = "RoadCollisionBody"
 	body.collision_layer = RaceCollisionSystemType.TRACK_SURFACE_LAYER
@@ -275,11 +296,11 @@ static func _build_road_surface_collision(root: Node3D, road_mesh: ArrayMesh) ->
 	collision.name = "RoadCollisionShape"
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
-	shape.set_faces(road_mesh.get_faces())
+	shape.set_faces(faces)
 	collision.shape = shape
 	body.add_child(collision)
 	body.set_meta("collision_kind", "static_road_trimesh")
-	body.set_meta("triangle_count", int(shape.get_faces().size() / 3.0))
+	body.set_meta("triangle_count", int(faces.size() / 3.0))
 	root.add_child(body)
 
 
@@ -378,7 +399,7 @@ static func _hazard_zone_material(color: Color) -> ShaderMaterial:
 	return material
 
 
-static func _strip_mesh(curve: Curve3D, length: float, width: float, color: Color, y_offset: float) -> ArrayMesh:
+static func _strip_mesh(curve: Curve3D, length: float, width: float, color: Color, y_offset: float, collision: PackedVector3Array = []) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := maxi(24, int(ceil(length / SAMPLE_STEP)))
@@ -393,6 +414,8 @@ static func _strip_mesh(curve: Curve3D, length: float, width: float, color: Colo
 		var right1 := p1.origin + p1.basis.x.normalized() * width * 0.5 + Vector3.UP * y_offset
 		var stripe := color.lightened(0.055) if posmod(int(index / 4.0), 2) == 0 else color
 		# Counter-clockwise from the driving side so road normals face the racers/camera.
+		if is_zero_approx(y_offset):
+			collision.append_array(PackedVector3Array([left0, right1, right0, left0, left1, right1]))
 		_add_triangle(surface, left0, right1, right0, stripe, Vector2(0, d0), Vector2(1, d1), Vector2(1, d0))
 		_add_triangle(surface, left0, left1, right1, stripe, Vector2(0, d0), Vector2(0, d1), Vector2(1, d1))
 	surface.index()
@@ -459,7 +482,7 @@ static func _build_scenery(root: Node3D, curve: Curve3D, length: float, width: f
 	_build_corner_landmarks(holder, curve, length, width, spec, profile, seed, accent, glow)
 	_build_track_infrastructure(holder, curve, length, width, spec, profile, seed, accent, glow)
 	_build_background_silhouettes(holder, curve, length, width, spec, profile, seed)
-	_build_scenery_lights(holder, curve, length, width, profile, seed, accent, glow)
+	_build_scenery_lights(holder, curve, length, width, profile, seed, accent, glow, bool(spec.get("dynamic_shadows", not OS.has_feature("web"))))
 	var trackside_count := int(report["trackside_props"])
 	var hero_count := int(report["hero_props"])
 	var infrastructure_count := int(report["infrastructure"])
@@ -790,7 +813,7 @@ static func _build_background_silhouettes(
 
 static func _build_scenery_lights(
 	holder: Node3D, curve: Curve3D, length: float, width: float, profile: Dictionary,
-	seed: int, accent: Color, glow: Color
+	seed: int, accent: Color, glow: Color, dynamic: bool
 ) -> void:
 	var lights := Node3D.new()
 	lights.name = "SceneryLights"
@@ -802,6 +825,7 @@ static func _build_scenery_lights(
 		var side := _scenery_side(index * 4, seed)
 		var beacon := OmniLight3D.new()
 		beacon.name = "TrackBounce_%02d" % index
+		beacon.visible = dynamic
 		beacon.light_color = glow if index % 2 == 0 else accent
 		beacon.light_energy = 1.65
 		beacon.omni_range = 15.0
@@ -1143,6 +1167,10 @@ static func _material(color: Color, metallic: float, roughness: float, vertex_co
 
 static func _emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 	var material := _material(color, 0.58, 0.24)
+	if OS.has_feature("web"):
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = color * minf(1.55, energy + 0.52)
+		return material
 	material.emission_enabled = true
 	material.emission = color
 	material.emission_energy_multiplier = energy

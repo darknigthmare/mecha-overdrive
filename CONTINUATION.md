@@ -1,20 +1,21 @@
-# Reprendre MECHA OVERDRIVE · Circuit Zero
+# Reprise de MECHA OVERDRIVE 2.13.0
 
 ## État de la branche Godot 3D
 
-La version 2.12.0 simule les avaries latérales des dix châssis. La course rapide et l’élimination les activent par défaut. Les Coupes et le contre-la-montre gardent leurs références. Conserver la séparation des records avec le suffixe `+drive1`. Le banc du hangar utilise la même simulation sans modifier la carrière.
+Les quatre chantiers de la 2.12.0 sont intégrés. [Revue et captures](docs/audits/2.13.0.md) · [Validation](docs/QA_REPORT.md) · [Bible](docs/BIBLE_DU_JEU.md) · [Suivi](docs/progression.html). Le tableau compte 39 acquis, 11 partiels et 4 ouverts. Le [manifeste](godot3d/build.json) identifie l’export par `bbde984b`. Avant tout test public, comparer avec [la version servie](https://mecha-overdrive.vercel.app/godot3d/build.json). Une limitation de déploiement a déjà retardé une mise en ligne.
 
-- [Bible du jeu](docs/BIBLE_DU_JEU.md) et [suivi des 54 objectifs](docs/PROGRESSION.md). 39 acquis, 9 partiels, 6 ouverts.
-- [Revue illustrée](docs/audits/2.12.0.md) et [rapport de qualification](docs/QA_REPORT.md).
-- [Simulation](godot/scripts/race/drive_condition.gd), [pilotage](godot/scripts/race/racer_state.gd), [course et stratégies](godot/scripts/race/race_controller.gd), [banc](godot/scripts/ui/garage_bench.gd).
-- [Manifeste Web](godot3d/build.json) de Godot 4.7.2. Empreinte des sources `b45ecc7b1d7f3c2fd826087fe4cd1e8787f6dc82c44f33dcb092920893f56cdd`, paquet de 19 369 484 octets. Vérifier la version réellement servie sur [Vercel](https://mecha-overdrive.vercel.app/godot3d/build.json) avant de comparer deux builds.
+| Travail intégré | Sources principales | Vérification à conserver |
+|---|---|---|
+| Départ Web et mobile, ombres de contact ou dynamiques | `app.gd`, `race/race_controller.gd`, `world/track_factory.gd`, `visual/circuit_surface.gdshader`, `visual/material_library.gd` | `staged_start_test.gd`, 16 étapes en grille complète, 9 en solo. Pendant le chargement, compteur bloqué et commandes coupées. |
+| Dépassement et entrée aux ateliers | `race/racer_state.gd`, `race/race_collision_system.gd` | [Protocole des 80 grilles](docs/audits/2.13.0-grilles.md). 1 456 impacts et 640 arrivées en un tour. |
+| Contrats et teinte Givre | `race/k17_contract.gd`, `systems/game_session.gd`, `systems/save_system.gd`, `ui/main_menu.gd`, `ui/race_hud.gd`, `ui/results_screen.gd`, `ui/garage.gd` | `k17_contract_test.gd`. Conserver l’ordre thaw, relay, beacon, la prime unique de 2 700 CR au total et le réessai si l’écriture échoue. |
+| Réparation indépendante en 0,96 s | `mecha/impact_rig.gd`, `mecha/impact_skin.gdshader`, `mecha/pod_dynamics.gd`, `ui/garage_bench.gd` | `impact_rig_test.gd` et `impact_rig_capture.gd`. Vérifier les deux flancs et le mode mouvements réduits. Garder les records avec avaries séparés par `+drive1`. |
 
-## Prochaine passe
+Les sources sont dans [godot/scripts](godot/scripts) et les contrôles dans [godot/tests](godot/tests). La série est accessible dans Jouer → Contrats de K-17. La troisième prime débloque la peinture Givre. Le banc d’essai du hangar laisse la carrière intacte.
 
-1. Chronométrer le premier départ et le second sur la même piste avec la même grille, cache froid puis chaud. Mesurer séparément la construction du circuit, des huit véhicules et le premier rendu WebGL. Un intervalle de 10,13 s entre images a été observé dans Chrome automatisé en local. Reproduire sur GPU et téléphone avant de conclure. Contrôler aussi le son stéréo et les commandes en paysage.
-2. Étendre le [test à huit Pods](godot/tests/pod_pack_test.gd) au-delà de la Faille Écarlate. Sur trois grilles avec objets, le réglage des armes et des frottements améliore le nombre d’arrivées en un tour de 14 à 24 sur 24. Sur trois tours, 23 des 24 Pods terminent. Comparer les contacts, les abandons, les temps par tour et les trajectoires aux deux ateliers avec et sans objets. Conserver le [test solo](godot/tests/ai_pace_test.gd) comme témoin. Il couvre trois profils, trois niveaux et huit pistes sur un Pod avec la graine 733.
-3. Prototyper le contrat de K-17 sur l’Arc Polaire. Apprendre à refroidir un propulseur ou rejoindre l’atelier. Vérifier que la récompense persiste après fermeture et ne se cumule pas en rejouant.
+## Prochaine action
 
-## Contrôles de reprise
-
-Suivre les commandes de [la branche Godot](godot/README.md) et les suites du [workflow](.github/workflows/quality.yml) dans un profil de test. Vérifier le banc Pannes, le cockpit, l’atelier, le bilan et le retour à une Coupe après rechargement. Lancer `npm run qa` et `npm run progress`. Après tout changement des sources exportées, régénérer le Web et son manifeste avant publication. Contrôler ensuite les empreintes des fichiers servis et l’ouverture du tableau depuis le site.
+1. Démarrer `node tools/server.mjs 8134` depuis la racine. Dans un second terminal avec Chrome et Playwright Python, lancer `py tools/measure-grid.py --trace --out .tmp/grid-01`. Contrôler les images de configuration et de pause. Répéter avec des dossiers distincts. Rechercher la pointe de 1,668 s observée après la grille, en isolant les premières apparitions de matériaux d’impact et d’effets de course avant toute modification. La préparation à froid prend encore 5,58 à 6,05 s sur Chrome logiciel.
+2. Sur un Android et un iPhone en paysage, comparer les deux réglages d’ombres, le son et les appuis simultanés. Aller jusqu’au bilan du deuxième et du troisième contrat Web puis vérifier Givre après fermeture. Les trois parcours sont testés sous Godot, le premier est aussi validé sur Web avec rechargement.
+3. Étendre [les grilles](docs/audits/2.13.0-grilles.md) aux montages extrêmes et à la catégorie mixte. Examiner en priorité les 80 impacts de la grille Hexapode sur l’Arc Polaire et la perte moyenne de 0,728 s du Rouleur.
+4. Avant toute livraison, exécuter `npm run qa`, `npm run progress` et les suites du [workflow](.github/workflows/quality.yml) sur un profil isolé. Si les sources exportées changent, suivre [la procédure Godot](godot/README.md) et contrôler les neuf fichiers publiés.

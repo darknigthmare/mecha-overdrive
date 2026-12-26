@@ -3,6 +3,14 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.13.0] — 2026-12-26 · Le relais de K-17
+
+- Trois contrats solo accessibles depuis Jouer et Carrière. La première réussite de chaque contrat rapporte une prime, pour un total de 2 700 CR. Le dernier débloque la teinte Givre. La progression reste enregistrée entre les sessions.
+- Le côté touché se déforme sous le choc. La réparation remet les pièces en place en 0,96 s. Le volet Pannes du hangar permet de reproduire la séquence.
+- Les rivaux tiennent compte de la largeur et de la longueur des machines avant de se rabattre. Sur [80 grilles simulées](docs/audits/2.13.0-grilles.md), les impacts entre machines passent de 13 628 à 1 456 et les arrivées de 639 à 640 sur 640.
+- La préparation WebGL se déroule par étapes. Les ombres de contact sont sélectionnées par défaut sur le Web et les ombres dynamiques en natif. Le choix reste modifiable dans Options.
+- [Mesure locale sous Chrome avec SwiftShader](docs/audits/2.13.0.md) en 1 280 × 720, Pod sur la Faille Écarlate à froid. La plus longue interruption pendant la préparation passe de 9 736 à 1 509 ms. La préparation complète prend 6 051 ms, puis 909 ms à la relance.
+
 ## [2.12.0] — 2026-12-26
 
 - Avaries moteur en course rapide et en élimination, désactivables avant le départ. Chaque côté a sa puissance et sa température. Le pilote peut compenser la déviation ou soulager le moteur touché.

@@ -264,7 +264,7 @@ func _advance_fault(delta: float) -> void:
 	var speed := 1.0 if boosting else (0.12 if _regime == Fault.COAST else 0.65)
 	_condition.advance(delta, throttle, 0.0, 0.0, boosting, speed)
 	var thermal := _condition.thermal
-	_visual.set_drive_condition(_condition.wear, thermal)
+	_visual.set_drive_condition(_condition.wear, thermal, _condition.confirmation > 0.0)
 	_visual.set_module_inputs(throttle, maxf(thermal.x, thermal.y), false)
 	_visual.set_motion(speed, 0.0, boosting, 0.0, 0.0)
 	if _regime == Fault.COAST:

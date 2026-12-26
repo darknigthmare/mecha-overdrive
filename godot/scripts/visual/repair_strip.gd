@@ -59,16 +59,20 @@ void fragment() {
 """
 
 
+static var _compiled: Shader
+
+
 static func install(track: Node3D) -> void:
 	var holder := track.get_node("GameplayMarkers")
 	if holder.has_node("Repair_00"):
 		return
 	var markers := TrackFactory.gameplay_markers(track)
 	var length := TrackFactory.track_length(track)
-	var shader := Shader.new()
-	shader.code = SHADER
+	if _compiled == null:
+		_compiled = Shader.new()
+		_compiled.code = SHADER
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = _compiled
 	for index in 2:
 		var target := length * (0.30 if index == 0 else 0.73)
 		var before := 0.0

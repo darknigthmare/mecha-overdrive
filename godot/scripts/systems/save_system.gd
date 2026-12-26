@@ -12,6 +12,7 @@ signal save_failed(message: String)
 
 const SAVE_VERSION := 6
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
+const K17 := preload("res://scripts/race/k17_contract.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
 const LEGACY_DIVISION_CHAMPIONSHIP_IDS: Array[String] = [
@@ -364,7 +365,7 @@ func get_upgrade_cost(upgrade_id: String, chassis_id: String = "") -> int:
 func update_settings(changes: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = profile.get("settings", {})
-	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen"]:
+	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows"]:
 		if changes.has(key) and changes[key] is bool:
 			settings[key] = changes[key]
 	for key: String in ["master_volume", "music_volume", "effects_volume"]:
@@ -410,6 +411,22 @@ func clear_championship() -> bool:
 
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
+	if result.has("k17_id"):
+		# Training cannot create podiums, records, or repeat payouts. Commit
+		# progress and credits together, including on a failed-write retry.
+		var job_id := String(result.k17_id)
+		var completed := int(profile.get("k17_completed", 0))
+		if not K17.unlocked(job_id, profile):
+			return false
+		if not result.get("k17_success", false) or K17.IDS.find(job_id) < completed:
+			return true
+		var job: Dictionary = K17.JOBS[job_id]
+		if not result.get("finished", false) or result.get("dnf", false) or result.get("track_id") != job.track or result.get("laps_completed") != 2:
+			return false
+		profile["k17_completed"] = completed + 1
+		profile["credits"] += int(job.credits)
+		profile.stats.credits_earned += int(job.credits)
+		return _commit_profile(snapshot)
 	var championship_data: Dictionary = {}
 	if result.has("championship") and result["championship"] is Dictionary:
 		championship_data = Dictionary(result["championship"]).duplicate(true)
@@ -510,6 +527,7 @@ func _default_profile() -> Dictionary:
 		"owned_chassis": chassis_ids,
 		"paints": paints,
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
+		"k17_completed": 0,
 		"upgrades": upgrades,
 		"loadouts": loadouts,
 		"locomotions": locomotions,
@@ -522,6 +540,7 @@ func _default_profile() -> Dictionary:
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "championships": 0, "credits_earned": 0},
 		"settings": {
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
+			"dynamic_shadows": not OS.has_feature("web"),
 			"camera_shake": true, "metric_units": true,
 			"season_intro_arc_2_seen": false,
 			"master_volume": 0.85, "music_volume": 0.65, "effects_volume": 0.85,
@@ -532,6 +551,12 @@ func _default_profile() -> Dictionary:
 
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
+	var saved_jobs: Variant = source.get("k17_completed", 0)
+	if (saved_jobs is int or saved_jobs is float) and saved_jobs >= 0 and saved_jobs <= K17.IDS.size() and int(saved_jobs) == saved_jobs:
+		clean["k17_completed"] = int(saved_jobs)
+		if int(saved_jobs) == K17.IDS.size():
+			var palette: Array = clean.unlocked_paints
+			palette.append(K17.FROST)
 	clean["pilot_name"] = String(source.get("pilot_name", source.get("pilotName", clean["pilot_name"]))).strip_edges().substr(0, 18)
 	if String(clean["pilot_name"]).is_empty():
 		clean["pilot_name"] = "PILOTE 01"

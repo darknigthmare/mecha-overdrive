@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.12.0** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.13.0** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,22 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.13.0 · Le relais de K-17
+
+- **Jouer ou Carrière → Contrats de K-17** ouvre trois missions solo de deux tours. Le profil v6 conserve leur progression. Les primes uniques totalisent 2 700 CR et la dernière mission débloque la teinte Givre.
+- **Hangar → Essais → Pannes** permet de comparer les deux côtés après un choc puis de suivre la remise en place des pièces en 0,96 s.
+- **Options → Ombres en piste** permet de changer le réglage par défaut. Le Web utilise les ombres de contact et le natif les ombres dynamiques. La [revue 2.13.0](../docs/audits/2.13.0.md) détaille les mesures de préparation par étapes.
+
+Depuis la racine du dépôt, ces trois commandes vérifient les contrats, les animations des avaries et les deux premières secondes d’une grille par catégorie.
+
+```bash
+godot --headless --path godot --script res://tests/k17_contract_test.gd
+godot --headless --path godot --script res://tests/impact_rig_test.gd
+godot --headless --path godot --script res://tests/category_pack_test.gd -- --quick
+```
+
+Retirez `-- --quick` pour reproduire les [80 grilles de huit pilotes](../docs/audits/2.13.0-grilles.md), soit un tour par catégorie et par circuit. Remplacez-le par `-- --endurance` pour trois tours sur dix grilles ou par `-- --endurance --control` pour répéter ce dernier essai sans objets.
 
 ## Contenu
 

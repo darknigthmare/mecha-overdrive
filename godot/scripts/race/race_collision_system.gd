@@ -83,6 +83,14 @@ static func _box_contact(
 ) -> Dictionary:
 	var first_scale := first_transform.basis.get_scale().abs()
 	var second_scale := second_transform.basis.get_scale().abs()
+	var first_half := first_size * first_scale * 0.5
+	var second_half := second_size * second_scale * 0.5
+	# Non-overlapping circumspheres cannot contain touching oriented boxes.
+	# Keep this test in world space so elevated and crossing lanes still work.
+	var center_delta := second_transform.origin - first_transform.origin
+	var reach := first_half.length() + second_half.length() + 0.001
+	if center_delta.length_squared() > reach * reach:
+		return {"colliding": false}
 	var first_axes: Array[Vector3] = [
 		first_transform.basis.x.normalized(),
 		first_transform.basis.y.normalized(),
@@ -93,16 +101,6 @@ static func _box_contact(
 		second_transform.basis.y.normalized(),
 		second_transform.basis.z.normalized(),
 	]
-	var first_half := Vector3(
-		first_size.x * first_scale.x,
-		first_size.y * first_scale.y,
-		first_size.z * first_scale.z
-	) * 0.5
-	var second_half := Vector3(
-		second_size.x * second_scale.x,
-		second_size.y * second_scale.y,
-		second_size.z * second_scale.z
-	) * 0.5
 	var axes: Array[Vector3] = []
 	axes.append_array(first_axes)
 	axes.append_array(second_axes)
@@ -112,7 +110,6 @@ static func _box_contact(
 			if cross_axis.length_squared() > MIN_AXIS_LENGTH_SQUARED:
 				axes.append(cross_axis.normalized())
 
-	var center_delta := second_transform.origin - first_transform.origin
 	var minimum_overlap := INF
 	var collision_normal := Vector3.RIGHT
 	for candidate: Vector3 in axes:

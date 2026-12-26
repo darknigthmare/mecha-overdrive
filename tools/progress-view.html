@@ -16,7 +16,7 @@ header,footer,.head,.controls,.filters,.line,.legend{display:flex;align-items:ce
 header,footer{padding:21px 0}
 header strong{letter-spacing:-.04em;font:italic 900 22px/1 "Arial Black","Segoe UI",sans-serif}
 strong span,.highlight{color:var(--gold)}
-nav{display:flex;gap:22px;font-size:14px}
+nav{display:flex;gap:22px;font-size:14px;flex-wrap:wrap}
 .hero{background:linear-gradient(90deg,#0d1d2e 40%,#0d1d2ef5 43%,#0d1d2e00 73%),url('../media/preview-league.jpg') right 47%/103% auto no-repeat;min-height:290px;position:relative;overflow:hidden;padding:32px 3.2%;display:flex;flex-direction:column;justify-content:center;isolation:isolate;border-left:5px solid var(--gold)}
 .hero h1{font-size:clamp(23px,3vw,34px);line-height:1.08;letter-spacing:-.045em;margin-top:8px}
 .eyebrow,.tag,.counter,.code{font:bold 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--blue)}
@@ -68,7 +68,7 @@ footer{padding-bottom:42px}
 </style>
 </head>
 <body>
-<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-fault.jpg">Voir le banc</a></nav></header>
+<header><strong>MECHA <span>OVERDRIVE</span></strong><nav><a href="BIBLE_DU_JEU.md">Bible du jeu</a><a href="PROGRESSION.md">Méthode</a><a href="../media/preview-contracts.jpg">Voir les contrats</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Nexus Grand League &nbsp; / &nbsp; Saison 03</div>
@@ -86,7 +86,7 @@ footer{padding-bottom:42px}
 </div>
 <div id="axes" aria-label="Filtrer par domaine"></div>
 <p class="note">Chaque segment représente un objectif. Seuls les critères acquis comptent dans le pourcentage. Les essais sur appareil et la qualification commerciale restent des décisions séparées.</p>
-<p class="note"><strong>2.12.0 · Avaries moteur</strong> &nbsp; Deux ateliers par circuit, simulation de panne au banc et 72 tours de comparaison des rivaux. <button id="recent">Voir les avaries et les essais IA</button></p>
+<p class="note"><strong>2.13.0 · Le relais de K-17</strong> &nbsp; Trois contrats, réparations animées, départ Web par étapes et 80 grilles de huit pilotes IA. <button id="recent">Voir les nouveautés 2.13</button></p>
 <section id="detail">
 <div class="head"><h2 id="title">Tous les objectifs</h2><button id="reset">Réinitialiser les filtres</button></div>
 <div class="controls">
@@ -106,6 +106,7 @@ for (const link of document.querySelectorAll('nav a[href$=".md"]')) link.href=ev
 const {versions,groups} = /* REVIEW_DATA */
 const $ = id => document.getElementById(id)
 const rows = groups.flatMap(({title,rows}) => rows.map(row=>({...row,title})))
+const recent = ["A03","B06","D04","D05","E03","E04","F02","G03","I04"]
 const states = ['Acquis','Partiel','Ouvert']
 const colors = ['gold','blue','open']
 const norm = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
@@ -166,7 +167,7 @@ function refresh() {
   })
   $('title').textContent=domain||'Tous les objectifs'
   $('filters').replaceChildren()
-  for (const type of ['Tous',...states,'Évolution','Avaries et IA']) {
+  for (const type of ['Tous',...states,'Évolution','Nouveautés 2.13']) {
     const button=node('button',$('filters'),type)
     button.dataset.state=type
     button.setAttribute('aria-pressed',String(mode===type))
@@ -175,7 +176,7 @@ function refresh() {
   $('list').replaceChildren()
   for (const row of rows) {
     if(domain && row.title!==domain) continue
-    if(mode==='Avaries et IA' && !['A04','A05','D04','E04','F02','F03','G05','H05'].includes(row.id)) continue
+    if(mode==='Nouveautés 2.13' && !recent.includes(row.id)) continue
     if(mode==='Évolution' && row[key]===row[reference]) continue
     if(states.includes(mode) && mode!==row[key]) continue
     if(!norm([row.id,row.title,row.objective,row.proof].join(' ')).includes(norm($('query').value.trim()))) continue
@@ -199,10 +200,10 @@ $('query').oninput=refresh
 $('version').onchange=refresh
 $('baseline').onchange=refresh
 $('recent').onclick=()=>{
-  $('version').value='2.12'
-  $('baseline').value='2.11'
+  $('version').value='2.13'
+  $('baseline').value='2.12'
   domain=''
-  mode='Avaries et IA'
+  mode='Nouveautés 2.13'
   $('query').value=''
   refresh()
   $('detail').scrollIntoView()

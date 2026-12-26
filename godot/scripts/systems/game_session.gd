@@ -13,6 +13,7 @@ const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbi
 const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const K17 := preload("res://scripts/race/k17_contract.gd")
 
 var config: Dictionary = {}
 var last_result: Dictionary = {}
@@ -53,6 +54,16 @@ func restore_championship() -> Dictionary:
 
 
 func configure(request: Dictionary) -> Dictionary:
+	var job_id := String(request.get("k17_id", ""))
+	if not job_id.is_empty():
+		if not K17.unlocked(job_id, _profile()) or request.get("mode", "quick") != "quick":
+			return {}
+		# Build the loan vehicle from the contract, never from a previous grid.
+		var job: Dictionary = K17.JOBS[job_id]
+		request = {
+			"track_id": job.track, "category_chassis_id": job.craft, "division_id": _chassis_division(job.craft),
+			"performance_class_id": "stock", "laps": 2, "drive_damage": true,
+		}
 	var mode := String(request.get("mode", "quick"))
 	if not mode in MODES:
 		mode = "quick"
@@ -113,7 +124,9 @@ func configure(request: Dictionary) -> Dictionary:
 	_session_counter += 1
 	var session_seed := int(request.get("seed", int(track.get("seed", 1)) + _session_counter * 97))
 	var roster: Array = Array(championship.get("entrants", [])).duplicate(true) if mode == "grand_prix" else _build_roster(profile_data, racer_count, division_id, grid_policy, session_seed, performance_class_id, category_chassis_id)
-	if mode == "time_trial" and roster.size() > 1:
+	if not job_id.is_empty():
+		racer_count = 1
+	if racer_count == 1 and roster.size() > 1:
 		roster.resize(1)
 	config = {
 		"session_id": _session_counter,
@@ -141,6 +154,10 @@ func configure(request: Dictionary) -> Dictionary:
 		"seed": session_seed,
 	}
 	config["record_key"] = Echo.bracket(config, profile_data)
+	if not job_id.is_empty():
+		config["k17_id"] = job_id
+		config["items_enabled"] = false
+		config["record_key"] = ""
 	_result_committed = false
 	_clear_pending_persistence()
 	last_result = {}
@@ -192,6 +209,15 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
 		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)
 		result["drive_repairs"] = maxi(0, int(raw_result.get("drive_repairs", 0)))
+	if config.has("k17_id"):
+		var job_id := String(config.k17_id)
+		var report: Dictionary = raw_result.get("k17_report", {})
+		var passed := finished and laps_completed == int(config.laps) and elapsed > 0.0 and bool(report.get("success", false))
+		result["k17_id"] = job_id
+		result["k17_report"] = report.duplicate(true)
+		result["k17_success"] = passed
+		result["reward"] = int(K17.JOBS[job_id].credits) if passed and int(_profile().get("k17_completed", 0)) == K17.IDS.find(job_id) else 0
+		result["record_valid"] = false
 	_apply_record_contract(result, save_system)
 	var echo: Variant = raw_result.get("echo")
 	if mode == "time_trial" and finished and Echo._valid(echo, String(config.record_key)):
@@ -279,6 +305,8 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."
 	failure["reward"] = 0
+	if failure.has("k17_id"):
+		failure["k17_success"] = false
 	failure["new_record"] = false
 	failure["record"] = false
 	failure["best_time"] = float(failure.get("previous_record", 0.0))

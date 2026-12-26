@@ -4,14 +4,16 @@ extends RefCounted
 
 var _tool := SurfaceTool.new()
 var _count := 0
+static var _unit_box: Array = []
+static var _drums: Dictionary = {}
 
 func _init() -> void:
 	_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 func box(pos: Vector3, size: Vector3, color: Color, angles := Vector3.ZERO) -> void:
-	var shape := BoxMesh.new()
-	shape.size = size
-	part(shape, pos, color, angles)
+	if _unit_box.is_empty():
+		_unit_box = BoxMesh.new().get_mesh_arrays()
+	_append(_unit_box, pos, color, angles, size)
 
 func piston(pos: Vector3, radius: float, height: float, color: Color, angles := Vector3.ZERO, taper := 1.0) -> void:
 	var shape := CylinderMesh.new()
@@ -31,7 +33,27 @@ func dome(pos: Vector3, size: Vector3, color: Color) -> void:
 	part(shape, pos, color, Vector3.ZERO, Vector3(1,1,size.z / size.x))
 
 func part(mesh: PrimitiveMesh, pos: Vector3, color: Color, angles := Vector3.ZERO, scale := Vector3.ONE) -> void:
-	var data := mesh.get_mesh_arrays()
+	# All dimensions are applied to the cached unit geometry on the CPU.
+	# Rebuilding the same solids caused hundreds of WebGL readbacks per race.
+	if mesh is CylinderMesh:
+		var tube := mesh as CylinderMesh
+		if tube.bottom_radius > 0.0 and tube.rings == 0 and tube.cap_top and tube.cap_bottom:
+			var radius := tube.bottom_radius
+			var key := Vector2(tube.radial_segments, snappedf(tube.top_radius / radius, 0.0001))
+			if not _drums.has(key):
+				var unit := CylinderMesh.new()
+				unit.rings = 0
+				unit.radial_segments = tube.radial_segments
+				unit.bottom_radius = 1.0
+				unit.top_radius = key.y
+				unit.height = 1.0
+				_drums[key] = unit.get_mesh_arrays()
+			_append(_drums[key], pos, color, angles, scale * Vector3(radius, tube.height, radius))
+			return
+	_append(mesh.get_mesh_arrays(), pos, color, angles, scale)
+
+
+func _append(data: Array, pos: Vector3, color: Color, angles: Vector3, scale: Vector3) -> void:
 	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
 	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]

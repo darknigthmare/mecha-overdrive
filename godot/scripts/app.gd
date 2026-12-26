@@ -109,16 +109,9 @@ func _start_race(config: Dictionary) -> void:
 		_active_screen.queue_free()
 		_active_screen = null
 	_end_race_node()
-	if OS.has_feature("web") or OS.has_feature("mobile"):
-		var loading := _loading_card(String(config.get("track_id", "foundry")))
-		add_child(loading)
-		# Present a full frame before WebGL links its first 3D shaders.
-		await get_tree().process_frame
-		await get_tree().process_frame
-		loading.queue_free()
-	_preparing_grid = false
 	var race := RaceControllerType.new() as RaceController
 	if race == null:
+		_preparing_grid = false
 		push_error("Race controller script must instantiate RaceController.")
 		_show_main_menu()
 		return
@@ -127,33 +120,74 @@ func _start_race(config: Dictionary) -> void:
 	race.menu_requested.connect(_show_main_menu)
 	race.retry_requested.connect(_start_race)
 	add_child(race)
-	race.start(config)
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		var cover := CanvasLayer.new()
+		cover.name = "PreparingGrid"
+		cover.layer = 100
+		add_child(cover)
+		var stage := Label.new()
+		var meter := ColorRect.new()
+		cover.add_child(_loading_card(config, stage, meter))
+		race.set_process(false)
+		race.set_process_unhandled_input(false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await race.start_staged(config, func(text: String, step: int, total: int) -> void:
+			stage.text = text.to_upper()
+			meter.size.x = meter.get_parent_control().size.x * step / total
+		)
+		cover.queue_free()
+	else:
+		race.start(config)
+	_preparing_grid = false
 
 
-func _loading_card(track_id: String) -> Control:
+func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Control:
+	var track_id := String(config.get("track_id", "foundry"))
 	var card := TextureRect.new()
-	card.name = "PreparingGrid"
 	card.texture = preload("res://scripts/ui/league_art.gd").picture(&"tracks", track_id)
 	card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color("050d1caa")
-	card.add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var layout := VBoxContainer.new()
-	layout.alignment = BoxContainer.ALIGNMENT_CENTER
-	shade.add_child(layout)
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title := String(GameDatabase.get_track(track_id).get("name", track_id)).to_upper()
-	var lines := ["LIGUE INTERGALACTIQUE    /    03", title, "Préparation de la grille de départ…"]
+	var shade := Gradient.new()
+	shade.colors = PackedColorArray([Color("05112322"), Color("040912f7"), Color("030914")])
+	shade.offsets = PackedFloat32Array([0.24, 0.79, 1.0])
+	var fade := TextureRect.new()
+	var ramp := GradientTexture2D.new()
+	ramp.gradient = shade
+	ramp.fill_to = Vector2.DOWN
+	fade.texture = ramp
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	card.add_child(fade)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var circuit := GameDatabase.get_track(track_id)
+	var title := String(circuit.get("name", track_id)).to_upper()
+	var label_font := FontVariation.new()
+	label_font.base_font = ThemeDB.fallback_font
+	label_font.variation_embolden = 1.15
+	var lines := [String(circuit.get("region", "")).to_upper(), title, "MISE EN GRILLE"]
 	for i in lines.size():
-		var caption := Label.new()
+		var caption := stage if i == 2 else Label.new()
 		caption.text = lines[i]
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.add_theme_font_size_override("font_size", 58 if i == 1 else 24)
-		caption.add_theme_color_override("font_color", Color("ffdb58") if i == 1 else Color.WHITE)
-		layout.add_child(caption)
+		caption.add_theme_font_override("font", label_font)
+		caption.add_theme_font_size_override("font_size", [28, 82, 28][i])
+		caption.add_theme_color_override("font_color", [Color("82ecff"), Color.WHITE, Color("ffdb58")][i])
+		card.add_child(caption)
+		caption.position = Vector2(108, [630, 678, 916][i])
+	var baseline := ColorRect.new()
+	baseline.color = Color("374653")
+	card.add_child(baseline)
+	baseline.position = Vector2(108, 885)
+	baseline.size = Vector2(1704, 9)
+	baseline.add_child(meter)
+	meter.color = Color("ffdb58")
+	meter.size = Vector2(0, 9)
+	var hint := Label.new()
+	hint.text = "Moteur touché ? Coupez le boost ou suivez la clé verte vers l’atelier." if config.get("drive_damage", false) else "Levez le pied avant le virage puis accélérez dès la sortie."
+	hint.add_theme_font_size_override("font_size", 32)
+	hint.add_theme_color_override("font_color", Color("e1ecf5"))
+	hint.position = Vector2(108, 802)
+	card.add_child(hint)
 	return card
 
 
@@ -168,6 +202,7 @@ func _show_results(result: Dictionary) -> void:
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
 	results.menu_requested.connect(_show_main_menu)
 	results.next_requested.connect(_start_next_round)
+	results.contract_requested.connect(_start_race)
 	_replace_screen(results)
 	results.call_deferred(&"present", result)
 

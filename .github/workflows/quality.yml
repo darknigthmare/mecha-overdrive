@@ -93,3 +93,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/drive_fx_test.gd
       - name: Compare three AI difficulty levels on eight tracks
         run: .godot-bin/godot --headless --path godot --script res://tests/ai_pace_test.gd
+      - name: Verify the staged grid and both track shadow modes
+        run: .godot-bin/godot --headless --path godot --script res://tests/staged_start_test.gd
+      - name: Check overtaking and race completion on dedicated grids
+        run: .godot-bin/godot --headless --path godot --script res://tests/category_pack_test.gd -- --quick
+      - name: Verify independent impacts, repair and reduced motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/impact_rig_test.gd
+      - name: Drive all K-17 contracts and verify one-time rewards
+        run: .godot-bin/godot --headless --path godot --script res://tests/k17_contract_test.gd

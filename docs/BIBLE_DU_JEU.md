@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail 2.12.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail 2.13.0 · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 
@@ -67,10 +67,13 @@ L’accueil sert de point de retour. La préparation distingue l’épreuve, le 
 | Contre-la-montre | Une seule machine. Réduire le temps total. | Comparer chaque tiers du tour à son meilleur essai local. La difficulté IA est neutralisée. |
 | Élimination | Huit. La dernière machine active est menacée à 42 s, puis toutes les 32 s. L’arrivée peut écourter la séquence. | Remonter vite sans sacrifier son blindage. |
 | Grand Prix | Huit. Cumuler les points de quatre manches dédiées ou des huit manches du Grand Open. | Vivre la saison et décrocher la Couronne. |
+| Contrats de K-17 | Une machine de série, deux tours par contrat. Réussir la consigne et franchir la ligne. | Secourir un convoi avec Free Relay, apprendre à piloter en avarie et débloquer la teinte Givre. |
 
 Le format ordinaire comprend trois tours. La simulation possède des paramètres utiles aux essais plus courts. Ils ne constituent pas une promesse de réglages disponibles dans les menus.
 
 ### Du briefing au podium
+
+Sur le Web et sur mobile, la [préparation de la grille](../godot/scripts/race/race_controller.gd) avance par étapes. Le joueur voit le circuit se préparer, le nombre de concurrents installés puis la vérification des instruments. Le chronomètre et le décompte attendent que la grille complète ait été affichée. La durée de préparation dépend de l’appareil et du chargement des ressources.
 
 | Moment | Contrat actuel | Information prioritaire |
 |---|---|---|
@@ -114,6 +117,8 @@ Sur Vermillon, les équipes du Hangar 08 ont obtenu deux passages d’assistance
 **Avant le départ.** Les avaries sont actives par défaut sur l’écran de course rapide et d’élimination. Le bouton **Avaries moteur** les désactive pour la grille entière. Les deux règlements séparent leurs records de classe. Les Coupes et le contre-la-montre conservent leurs réglages. Aucune avarie ne suit le pilote au départ suivant.
 
 **Au contact.** Une frappe mécanique, une collision franche avec un rival ou un impact contre la glissière au-dessus de 54 km/h entame la capacité du côté touché. Une frappe centrée partage sa charge entre les deux côtés. Le bouclier protège la propulsion et l’IEM perturbe les commandes sans provoquer d’usure. Les frottements légers et le contact continu avec le même rail ne cumulent pas les impacts à chaque image.
+
+**En dépassement.** Un rival garde son couloir tant que sa machine chevauche celle du voisin. Il attend que l’arrière soit dégagé avant de revenir à la corde ou de rejoindre un atelier. Si deux concurrents le prennent en tenaille, il tient sa ligne et lève le pied. La [décision de passage](../godot/scripts/race/racer_state.gd) tient compte de la largeur des deux véhicules et de la chaussée. Cette règle concerne les dix catégories.
 
 **Au volant.** Le moteur sain fait dévier la machine vers le moteur affaibli. Le pilote peut contre-braquer, réduire les gaz ou freiner. Le boost conserve son avantage immédiat et augmente la demande thermique. À plus de 80 % de chaleur locale, la perte de poussée s’accentue. Une unité conserve au moins 20 % de capacité hors freinage et perturbations. Les charges des moteurs sont distinctes de la température du réacteur et des points de blindage.
 
@@ -302,6 +307,22 @@ Le chronomètre travaille à 120 pas par seconde. La trajectoire conserve un éc
 
 Le [test du fantôme](../godot/tests/time_trial_echo_test.gd) simule une manche à un tour de la Faille Écarlate à trois cadences de mise à jour. Il contrôle l’interpolation, la désactivation du fantôme, l’écart final, la conservation de l’ancien temps, le rechargement du profil et les écritures refusées. **Cible** — vérifier sur l’export Web les neuf passages d’un contre-la-montre standard après fermeture et rechargement, puis le comportement de la dix-septième référence.
 
+### Les sept disparus de Khepri
+
+> « Le signal revient. J’entends sept moteurs entre les épaves. On va les ramener. » — K-17 Sol
+
+Depuis **Jouer** ou **Carrière**, ouvrir **Contrats de K-17**. La première mission est accessible sur un profil neuf. Free Relay fournit une machine de série pour chaque étape. K-17 assure la navigation par messages radio. Le pilote retrouve sa consigne en pause et découvre au bilan ce qui a été mesuré. Les missions se courent en solo, sans armes. La Coupe en cours reste disponible.
+
+| Contrat | Machine et circuit | Décision du pilote | Première réussite |
+|---|---|---|---:|
+| 01 · Le silence de Khepri | Raptor R2 · Arc Polaire | À un dixième du premier tour, le relais surchauffe à gauche. Couper gaz et boost au moins 0,8 s et attendre que ce côté redescende à 45 % de chaleur, ou traverser un atelier vert. | 600 CR |
+| 02 · Les voix de l’épave | Aether Lance P2 · Cimetière Orbital | Chaque atelier capte le convoi sous un angle différent. Passer sur la bande gauche et la bande droite, dans l’ordre choisi. Les antennes répondent même si les moteurs sont intacts. | 900 CR |
+| 03 · Sept feux dans l’orage | Skimmer LS9 · Couronne Tempête | Donner une trajectoire de retour aux pilotes perdus. K-17 relève trois temps au premier tour. Au deuxième, gagner au moins 0,05 s dans deux des trois secteurs correspondants. | 1 200 CR et teinte Givre |
+
+Il faut finir les deux tours. Une condition remplie avant un abandon ne rapporte rien. Une réussite enregistrée ouvre le contrat suivant, directement depuis le bilan ou depuis le carnet de Free Relay. Les trois primes totalisent **2 700 CR**. À la fin du sauvetage, **Hangar → Peinture → Givre / K-17** permet de choisir la nouvelle teinte. Le joueur garde sa peinture actuelle jusqu’à ce qu’il confirme ce choix.
+
+Le profil enregistre ensemble la progression et les crédits. En cas d’échec d’écriture, le bilan propose de réessayer la sauvegarde. Rejouer un contrat validé ne verse aucune nouvelle prime. Ces missions laissent les records de course, les fantômes personnels et les podiums intacts. Le [scénario jouable](../godot/scripts/race/k17_contract.gd) et le [test des trois contrats](../godot/tests/k17_contract_test.gd) fixent les conditions de réussite.
+
 ### Ce que finance une saison
 
 Le profil commence avec 1 800 CR, les dix cadres, leurs montages d’origine, les neuf modules de départ et huit couleurs. Les améliorations sont propres au châssis. Le premier niveau de moteur coûte 650 CR, les servomoteurs 600 CR, le refroidissement 700 CR et le blindage 600 CR. Un achat moteur et direction laisse 550 CR. Une première arrivée classée fournit de quoi financer le premier refroidissement en Pilote, même à la huitième place.
@@ -343,7 +364,9 @@ Dans le hangar, le cadre doit rester lisible dans l’espace dégagé par les ti
 
 En 2.10, la [réponse du châssis](../godot/scripts/mecha/racer_visual.gd) tient compte de la commande de frein. Les [jets de plasma et les étincelles](../godot/scripts/mecha/exhaust_stream.gd) rendent visibles la poussée et le côté du choc. Les jets raccourcissent au freinage. Une forte perte de blindage doit rester perceptible au compteur même lorsque ces effets sont coupés en caméra interne ou en mouvement réduit.
 
-La [piste](../godot/scripts/world/track_factory.gd) et le [ciel](../godot/scripts/visual/circuit_presentation.gd) utilisent des réglages allégés sur Web et mobile, notamment deux cascades d’ombres et une résolution de 32 pour les réflexions du ciel. Le podium réutilise la dernière image après l’animation. Les mesures de fluidité sur appareils physiques relèvent toujours du §10.
+En 2.13, les [déformations localisées](../godot/scripts/mecha/impact_rig.gd) suivent l’état de chaque côté. Le capot touché pivote sur sa fixation. Sur le Pod, les nacelles, les tuyères et les câbles portent aussi les marques du choc. À l’atelier, la puissance revient immédiatement. La remise en place visuelle dure **0,96 s** et laisse le pilote accélérer pendant la manœuvre. L’option de mouvement réduit évite le mouvement des panneaux.
+
+Dans **Options → Ombres en piste**, le joueur choisit entre ombres de contact et ombres dynamiques. La [piste](../godot/scripts/world/track_factory.gd) utilise par défaut les ombres de contact sur le Web et les ombres dynamiques en natif. Le [ciel](../godot/scripts/visual/circuit_presentation.gd) conserve des réflexions allégées sur le Web et sur mobile. Le podium réutilise la dernière image après l’animation. Les mesures de fluidité sur appareils physiques relèvent toujours du §10.
 
 [Manifeste, dimensions et provenance](../godot/assets/textures/openai/manifest.json) · [Découpes par identifiant](../godot/scripts/ui/league_art.gd) · [Matériaux](../godot/scripts/visual/material_library.gd) · [Profils des volumes](../godot/scripts/visual/aero_mesh.gd) · [Équipe](../godot/scripts/visual/garage_pit_crew.gd)
 
@@ -377,7 +400,7 @@ Le fantôme personnel est jouable depuis la 2.10. **La démonstration de K-17 re
 
 Le briefing offrirait trois options distinctes, courir seul, suivre son record ou suivre K-17. La démonstration serait stockée à part et ne pourrait ni remplacer un record personnel, ni prendre l’une des seize places du profil. Une démonstration incompatible resterait indisponible après un changement de physique. Le joueur retrouverait ses options habituelles.
 
-La première réussite pourrait débloquer la livrée « Givre de Khepri ». Rejouer la leçon permettrait d’améliorer son temps sans dupliquer la récompense. Avant de décliner la leçon sur d’autres mondes, vérifier que les essais interrompus ne valident aucun objectif et que la livrée reste acquise après fermeture du jeu.
+La teinte Givre récompense déjà le sauvetage du convoi au §7. Pour cette future démonstration, Free Relay pourrait donner au pilote une comparaison des trajectoires secteur par secteur, visible après la course.
 
 ### Deuxième prototype — Le carnet du Hangar 08
 
@@ -387,7 +410,7 @@ Trois contrats courts par Coupe offriraient une raison de changer de pièces. Un
 |---|---|---|
 | Rook à Meridian | Terminer sans toucher les barrières avec un cadre lourd | Plaque de dock numérotée |
 | Vex à Vermillon | Reprendre une place au dernier secteur sans contact | Calque des trajectoires rivales |
-| K-17 à Khepri | Améliorer deux secteurs dans un même essai | Livrée Givre |
+| K-17 à Khepri | Suivre la trajectoire de démonstration sur les trois secteurs | Comparaison des trajectoires |
 | Echo à Morrigan | Enchaîner deux dérives entre les balises du mémorial | Marquage de convoi |
 | Tao à Elysia | Passer les trois zones dangereuses sans surchauffer | Motif végétal réactif |
 | Iris à Stratos | Conserver une cellule jusqu’au dernier virage puis l’utiliser | Rediffusion du dépassement |
@@ -411,7 +434,7 @@ Proposer des Coupes personnalisées à partir des pistes validées, avec ordre c
 
 ## 10. Quand envisager la sortie commerciale
 
-Les objectifs ci-dessous sont des critères de décision proposés. Les mesures encore manquantes restent visibles dans le [tableau de progression](PROGRESSION.md).
+En 2.13.0, le [tableau de progression](PROGRESSION.md) compte **39 objectifs acquis sur 54** (72,2 %), 11 partiels et 4 ouverts. Les critères de décision proposés ci-dessous précisent ce qu’il reste à vérifier avant la sortie commerciale.
 
 1. **Intégrité.** Sur un profil isolé, terminer une Coupe, fermer le jeu après chaque manche, recharger puis finir le Grand Open. Simuler disque indisponible, profil tronqué et copie de secours. Contrôler le reçu, les points et le solde après chaque reprise.
 2. **Équité.** Mesurer au moins dix graines par combinaison piste et catégorie en conditions comparables. Comparer médianes de temps, abandons, contacts, fréquence d’utilisation des objets et gains par minute. Classer à part l’Open et le chrono.

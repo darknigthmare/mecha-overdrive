@@ -8,7 +8,23 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.12.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.13.0.md)
+
+### 2.13.0 · Le relais de K-17
+
+Sept pilotes ont disparu au-delà de la Porte. Ouvrez **Jouer → Contrats de K-17** ou retrouvez votre progression dans **Carrière**. Trois missions solo de deux tours vous attendent.
+
+| Contrat | Objectif | Première réussite |
+|---|---|---|
+| Le silence de Khepri | Après la surchauffe, relâchez les gaz et le boost pendant 0,8 s ou traversez un atelier. | 600 CR |
+| Les voix de l’épave | Traversez une bande verte à gauche et une à droite, dans l’ordre de votre choix. | 900 CR |
+| Sept feux dans l’orage | Au second tour, gagnez au moins 0,05 s sur deux secteurs du premier tour. | 1 200 CR et teinte Givre |
+
+![Les trois contrats de K-17 et leurs récompenses](docs/audits/assets/2.13.0-after/k17-list.jpg)
+
+Les rivaux attendent d’avoir dégagé votre machine avant de se rabattre. Sur [80 grilles simulées](docs/audits/2.13.0-grilles.md), les huit pilotes ont terminé chaque course avec les objets et les avaries activés.
+
+### Piloter et entretenir sa machine
 
 Dans **Jouer**, choisissez une épreuve puis une architecture. Course rapide, Élimination et Contre-la-montre ouvrent ensuite la sélection du circuit. Pour une Coupe, le calendrier est imposé. **Reprendre** rappelle la grille et les points. **Hangar** permet de comparer un montage avant achat et **Carrière** affiche les records.
 
@@ -16,7 +32,7 @@ En **Course rapide** ou en **Élimination**, les avaries moteur sont actives par
 
 ![Aether Lance P2 rejoint l’atelier sur la Faille Écarlate](docs/audits/assets/2.12.0-after/05-atelier.jpg)
 
-Dans **Hangar → Essais → Pannes**, déclenchez **Choc gauche**, puis **Plein gaz**, **Relâcher** et **Réparer**. Observez la différence entre les deux moteurs.
+Dans **Hangar → Essais → Pannes**, déclenchez **Choc gauche**, puis **Plein gaz**, **Relâcher** et **Réparer**. Observez la déformation du côté touché et le retour des pièces en place en 0,96 s.
 
 Dans **Hangar → Essais**, sélectionnez le Pod vectoriel et comparez **Dérive G** puis **Choc D**. Les deux moteurs travaillent séparément. Choisissez une pièce dans la liste pour l’observer en gros plan. **Cycle auto** déroule dix essais sans dépenser de crédits. En course, **V** ouvre la vue interne et ses cinq indicateurs.
 
@@ -39,11 +55,11 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-La version déclarée dans le projet Godot est `2.12.0`. Les résultats de validation réellement exécutés sont consignés dans [`docs/QA_REPORT.md`](docs/QA_REPORT.md) ; la présence d’un test dans le dépôt ne vaut pas, à elle seule, validation de release.
+Le projet Godot déclare la version `2.13.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 
-- **Godot 3D en production** [`mecha-overdrive.vercel.app/godot3d/mecha-overdrive`](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive)
+- **Godot 3D** [`mecha-overdrive.vercel.app/godot3d/mecha-overdrive`](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive)
 - **Édition web légère** : [`mecha-overdrive.vercel.app`](https://mecha-overdrive.vercel.app)
 
 L’export Godot est mono-thread et WebGL2. Il prend en charge clavier, manette et une surface tactile responsive à dix commandes sur mobile. Son premier chargement transfère le runtime WebAssembly et requiert une connexion ; l’édition web légère reste la variante PWA hors ligne.
@@ -51,6 +67,8 @@ L’export Godot est mono-thread et WebGL2. Il prend en charge clavier, manette 
 ## Lancer l’édition Godot 3D
 
 ### Depuis le navigateur
+
+La préparation de la course se fait par étapes. **Options → Ombres en piste** permet de choisir les ombres de contact, activées par défaut sur le Web, ou les ombres dynamiques, activées par défaut dans l’application native.
 
 Ouvrez l’URL Godot 3D ci-dessus puis cliquez dans le jeu avant de piloter, afin d’autoriser l’audio du navigateur. La sauvegarde `user://` est conservée dans le stockage du site lorsque le navigateur l’autorise.
 
@@ -163,7 +181,7 @@ La sauvegarde v6 conserve notamment :
 - inventaire de modules possédés et loadout modulaire propre à chacun des dix châssis ;
 - locomotion choisie pour chacun des dix châssis, avec migration automatique vers le montage constructeur ;
 - vue caméra TPS/interne sélectionnée, le châssis choisissant cockpit ou sensorium ;
-- statistiques de carrière ;
+- statistiques de carrière, contrats de K-17 réussis et accès à la teinte Givre
 - identité de la coupe, catégorie exacte, règlement dédié/Open, classe de performance, locomotions du roster, points et manche suivante ;
 - accessibilité et volumes audio.
 

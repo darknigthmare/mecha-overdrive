@@ -17,6 +17,7 @@ const MOBILE_TELEMETRY_STANDARD_HEIGHT := 96.0
 const MOBILE_TELEMETRY_MIN_WIDTH := 180.0
 
 var _config: Dictionary = {}
+const K17 := preload("res://scripts/race/k17_contract.gd")
 var _paused := false
 var _built := false
 var _countdown_revision := 0
@@ -61,6 +62,7 @@ var _finish_position: Label
 var _finish_callout: Label
 var _finish_venue: Label
 var _pause_overlay: Control
+var _pause_goal: Label
 var _resume_button: Button
 var _retry_button: Button
 var _menu_button: Button
@@ -108,10 +110,16 @@ func configure(config: Dictionary) -> void:
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
 	var track := GameDatabase.get_track(track_id)
 	_mode_label.text = _mode_name(mode)
+	_pause_goal.visible = config.has("k17_id")
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
 	_objective_label.text = _objective(mode, config)
 	_position_label.text = "S1  ·  DÉPART" if mode == "time_trial" else "01 / %02d" % int(config.get("racer_count", 8))
+	if config.has("k17_id"):
+		_pause_goal.text = "K-17    /    " + String(K17.JOBS[config.k17_id].goal)
+		_mode_label.text = "K-17 SOL   /   FREE RELAY"
+		_position_label.text = "SOLO"
+		_objective_label.text = "CONTRAT   %02d / 03" % (K17.IDS.find(config.k17_id) + 1)
 	_time_label.text = "00:00.000"
 	_bottom_panel.heat = 0.0
 	_bottom_panel.armor = 100.0
@@ -168,6 +176,18 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_announcer.text = "DIRECT // « %s »" % String(briefing.get("announcer", "Grille scellée."))
 	_briefing_lore.text = String(briefing.get("lore", "Circuit homologué par la Ligue."))
 	_briefing_conditions.text = "%s\n%s" % [String(briefing.get("objective", "OBJECTIF // VICTOIRE")), String(briefing.get("conditions", "CIRCUIT HOMOLOGUÉ"))]
+	if config.has("k17_id"):
+		var job: Dictionary = K17.JOBS[config.k17_id]
+		_briefing_eyebrow.text = "FREE RELAY    /    CONTRAT %02d SUR 03" % (K17.IDS.find(config.k17_id) + 1)
+		_briefing_session.text = "SOLO    /    2 TOURS    /    SANS ARMES"
+		_briefing_rules.text = String(job.title).to_upper()
+		_briefing_grid.text = "K-17 SOL    /    NAVIGATION"
+		var pilot := _briefing_pilots.get_child(0) as TextureRect if _briefing_pilots.get_child_count() > 0 else null
+		if pilot != null:
+			pilot.texture = LeagueArt.picture(&"pilots", "k17")
+		_briefing_announcer.text = "K-17    /    « %s »" % job.radio
+		_briefing_lore.text = String(job.goal)
+		_briefing_conditions.text = "MACHINE DE SÉRIE    /    HORS CLASSEMENT"
 	_briefing_overlay.visible = true
 	_finish_overlay.visible = false
 	_countdown_panel.visible = false
@@ -209,6 +229,13 @@ func update_race(snapshot: Dictionary) -> void:
 	if snapshot.has("sector_label"):
 		_position_label.text = String(snapshot.sector_label)
 		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)
+	if snapshot.has("k17_goal"):
+		_position_label.text = snapshot.k17_score
+		_track_label.text = String(snapshot.k17_goal).to_upper()
+		var radio := String(snapshot.k17_radio)
+		_mode_label.text = "K-17    /    " + (radio if not radio.is_empty() else "FREE RELAY")
+		if not _top_left_panel.visible:
+			_position_label.text = String(snapshot.k17_goal)
 	_time_label.text = _format_time(float(snapshot.get("time", snapshot.get("elapsed", 0.0))))
 	if snapshot.get("mode") == "elimination" and snapshot.has("next_elimination"):
 		var remaining := ceili(float(snapshot.next_elimination))
@@ -241,6 +268,8 @@ func update_race(snapshot: Dictionary) -> void:
 		_first_person_overlay.update_telemetry(snapshot)
 	if snapshot.has("sector_label"):
 		item_name = "FANTÔME" if snapshot.get("ghost_active", false) else "SOLO"
+	if _config.has("k17_id"):
+		item_name = "K-17"
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
 	_item_label.text = "%s%s\nVUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
@@ -355,6 +384,13 @@ func show_finish(result: Dictionary) -> void:
 	_finish_position.text = String(call.get("position", "-- / 08"))
 	_finish_callout.text = String(call.get("callout", "Drapeau à damier."))
 	_finish_venue.text = String(call.get("venue", "NEXUS GRAND LEAGUE"))
+	if result.has("k17_id") and not result.get("save_failed", false):
+		var passed := bool(result.k17_success)
+		var job: Dictionary = K17.JOBS[result.k17_id]
+		_finish_title.text = "CONTRAT VALIDÉ" if passed else "CONTRAT INACHEVÉ"
+		_finish_position.text = String(job.title).to_upper()
+		_finish_callout.text = "K-17    /    " + String(job.ending if passed else job.hint)
+		_finish_venue.text = "FREE RELAY    /    KHEPRI"
 	_finish_overlay.visible = true
 	if _mobile_controls != null:
 		_mobile_controls.set_suppressed(true)
@@ -776,7 +812,7 @@ func _layout_mobile_status() -> void:
 	var factor := clampf(viewport_size.x / 1440.0, 0.65, 1.0)
 	_time_label.add_theme_font_size_override(&"font_size", roundi(36 * factor))
 	_position_label.add_theme_font_size_override(&"font_size", roundi(42 * factor))
-	if _config.get("mode") == "time_trial":
+	if _config.get("mode") == "time_trial" or _config.has("k17_id"):
 		_position_label.add_theme_font_size_override(&"font_size", roundi(29 * factor))
 	_track_label.add_theme_font_size_override(&"font_size", roundi(26 * factor))
 	_lap_label.add_theme_font_size_override(&"font_size", roundi(23 * factor))
@@ -940,6 +976,10 @@ func _build_pause_overlay() -> void:
 	panel.add_child(stack)
 	stack.add_child(_label("COURSE SUSPENDUE", &"TitleLabel", HORIZONTAL_ALIGNMENT_CENTER))
 	stack.add_child(_label("Le chronomètre et la simulation sont en pause.", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER))
+	_pause_goal = _label("", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_pause_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pause_goal.visible = false
+	stack.add_child(_pause_goal)
 	_resume_button = Button.new()
 	_resume_button.text = "REPRENDRE"
 	_resume_button.theme_type_variation = &"PrimaryButton"

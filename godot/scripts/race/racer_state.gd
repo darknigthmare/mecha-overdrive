@@ -400,6 +400,7 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		target_lane = lerpf(target_lane, safe_lane, clampf(0.58 + ai_precision * 0.26, 0.58, 0.84))
 
 	var traffic := _traffic_ahead(context)
+	var blocked := false
 	if bool(traffic.get("found", false)):
 		var traffic_gap := float(traffic.get("gap", 999.0))
 		var traffic_lane := float(traffic.get("lane", 0.0))
@@ -410,14 +411,24 @@ func ai_controls(context: Dictionary) -> Dictionary:
 			target_lane = lerpf(target_lane, traffic_lane, 0.30)
 		elif traffic_gap < 34.0 and absf(lane_gap) < required_pass_delta:
 			target_lane = _passing_target_lane(traffic_lane, required_pass_delta, ai_lane_limit, position_value)
+			if traffic.left <= traffic.right and traffic_gap < vehicle_length + 7.0:
+				var room := absf(clampf(target_lane, traffic.left, traffic.right) - traffic_lane)
+				blocked = room < required_pass_delta * 0.88
 
-	target_lane = clampf(target_lane, -ai_lane_limit, ai_lane_limit)
 	if drive_enabled and context.has("service_lane") and hazard_now < 0.45:
 		var service_lane := clampf(float(context.service_lane), -ai_lane_limit, ai_lane_limit)
 		var distance_to_pad := float(context.service_distance)
 		var reachable := absf(service_lane - lane) * 0.64 * speed <= distance_to_pad + 18.0
 		if reachable and not (traffic.get("found", false) and absf(float(traffic.lane) - service_lane) < 0.21):
 			target_lane = lerpf(target_lane, service_lane, smoothstep(0.0, 42.0, 95.0 - distance_to_pad))
+	# Don't cut back to the apex or a repair strip before the rear clears.
+	# A boxed-in driver holds its line, then lifts to let the pack separate.
+	if float(traffic.left) > float(traffic.right):
+		target_lane = lane
+		blocked = true
+	else:
+		target_lane = clampf(target_lane, traffic.left, traffic.right)
+	target_lane = clampf(target_lane, -ai_lane_limit, ai_lane_limit)
 	var compensation := curvature * pow(speed / top_speed, 2.0) * (0.22 + ai_precision * 0.13)
 	var compromised := false
 	var ease_off := false
@@ -436,6 +447,8 @@ func ai_controls(context: Dictionary) -> Dictionary:
 	target_speed_ratio -= hazard_load * (0.22 + conservative_factor - ai_risk * 0.07)
 	if bool(traffic.get("found", false)) and float(traffic.get("gap", 999.0)) < 10.0 and ai_trait != "rammer":
 		target_speed_ratio -= 0.08
+	if blocked:
+		target_speed_ratio -= 0.12
 	target_speed_ratio = clampf(target_speed_ratio, 0.46, 1.075)
 	var speed_ratio := speed / maxf(1.0, top_speed)
 	var throttle := 1.0 if speed_ratio < target_speed_ratio else clampf(0.16 + ai_risk * 0.24, 0.16, 0.40)
@@ -451,7 +464,7 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		"brake": brake,
 		"steer": steer,
 		"drift": corner_load > drift_threshold and speed_ratio > 0.42 and hazard_now < 0.48,
-		"boost": not compromised and corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
+		"boost": not blocked and not compromised and corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
 	}
 
 
@@ -506,10 +519,13 @@ func _inside_wake(context: Dictionary) -> bool:
 func _traffic_ahead(context: Dictionary) -> Dictionary:
 	var racers_value: Variant = context.get("racers", [])
 	if not racers_value is Array:
-		return {"found": false}
+		return {"found": false, "left": -lane_limit, "right": lane_limit}
 	var best_gap := INF
 	var best_lane := 0.0
 	var best_width := vehicle_width
+	var left := -lane_limit
+	var right := lane_limit
+	var metres_per_lane := track_width * TrackSafetyType.LANE_SCALE
 	for value: Variant in racers_value:
 		if not value is Dictionary:
 			continue
@@ -517,11 +533,20 @@ func _traffic_ahead(context: Dictionary) -> Dictionary:
 		if String(state.get("racer_id", "")) == racer_id or bool(state.get("finished", false)) or bool(state.get("dnf", false)) or bool(state.get("eliminated", false)):
 			continue
 		var gap := float(state.get("distance", 0.0)) - distance
+		var clearance := (vehicle_length + float(state.get("vehicle_length", vehicle_length))) * 0.5
+		if absf(gap) <= clearance + TrackSafetyType.PASSING_GAP_METERS:
+			var other_lane := float(state.get("lane", 0.0))
+			var spacing := (vehicle_width + float(state.get("vehicle_width", vehicle_width))) * 0.5
+			var margin := (spacing + TrackSafetyType.PASSING_GAP_METERS) / metres_per_lane
+			if other_lane > lane or (other_lane == lane and String(state.get("racer_id", "")) > racer_id):
+				right = minf(right, other_lane - margin)
+			else:
+				left = maxf(left, other_lane + margin)
 		if gap > 0.0 and gap < best_gap and gap <= 42.0:
 			best_gap = gap
 			best_lane = float(state.get("lane", 0.0))
 			best_width = maxf(1.0, float(state.get("vehicle_width", vehicle_width)))
-	return {"found": best_gap < INF, "gap": best_gap, "lane": best_lane, "vehicle_width": best_width}
+	return {"found": best_gap < INF, "gap": best_gap, "lane": best_lane, "vehicle_width": best_width, "left": left, "right": right}
 
 
 func _ai_personality(trait_id: String) -> Dictionary:

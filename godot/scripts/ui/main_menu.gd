@@ -28,6 +28,9 @@ var _show_ghost := true
 var _drive_damage := true
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
+const K17 := preload("res://scripts/race/k17_contract.gd")
+var _contract_from := "modes"
+var _job := ""
 var _cup := ""
 var _mixed := false
 var _resume := false
@@ -77,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _back() -> void:
 	match _page:
+		"contracts": _show(_contract_from, "Contracts")
+		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
 		"categories": _show("modes", "Mode_" + _mode)
 		"tracks": _show("categories", "Open" if _mixed else "Craft_" + _craft)
@@ -116,6 +121,8 @@ func _show(page: String, preferred: String = "") -> void:
 		_action("Back", "‹   RETOUR", Rect2(80, 56, 240, 80), _back)
 		_label("MECHA  /  OVERDRIVE", Rect2(1370, 53, 460, 84), 28, ICE, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	match page:
+		"contracts": _contracts()
+		"contract": _contract_brief()
 		"home": _home()
 		"modes": _modes()
 		"categories": _categories()
@@ -259,6 +266,74 @@ func _modes() -> void:
 		var entry: Array = MODES[key]
 		_card("Mode_" + key, entry[0], Art.picture(&"tracks", entry[2]), Rect2(80 + index * 446, 335, 420, 570), _choose_mode.bind(key), entry[1], 308, entry[1])
 		index += 1
+	_contract_link(Rect2(80, 935, 1758, 96))
+
+func _contract_link(rect: Rect2) -> void:
+	var label := "CONTRATS DE K-17     /     %d SUR 3" % int(_profile().get("k17_completed", 0))
+	var link := _action("Contracts", label, rect, _open_contracts, false, false, 27)
+	_image(Art.picture(&"pilots", "k17"), Rect2(12, 8, 80, 80), link)
+
+func _open_contracts() -> void:
+	_contract_from = _page
+	_show("contracts")
+
+func _contracts() -> void:
+	var completed := int(_profile().get("k17_completed", 0))
+	_title("CONTRATS DE K-17", "FREE RELAY    /    %d SUR 3" % completed)
+	_initial = "Job_" + K17.IDS[mini(completed, 2)]
+	for i in K17.IDS.size():
+		var id := String(K17.IDS[i])
+		var job: Dictionary = K17.JOBS[id]
+		var track := GameDatabase.get_track(job.track)
+		var craft := GameDatabase.get_chassis(job.craft)
+		var x := 80 + i * 594
+		var status := "VALIDÉ    /    REJOUER" if i < completed else "OUVRIR    /    %d CR" % job.credits
+		if i > completed:
+			status = "VERROUILLÉ    /    FINIR LE %02d" % i
+		var card := _action("Job_" + id, "", Rect2(x, 309, 568, 576), _select_contract.bind(id), false, true)
+		card.disabled = i > completed
+		card.accessibility_name = "%s. %s. %s. %s" % [job.title, track.name, craft.name, status]
+		var image := _image(Art.picture(&"tracks", job.track), Rect2(8, 8, 552, 308), card)
+		if card.disabled:
+			image.modulate = Color(0.39, 0.46, 0.53)
+		_label("%02d    /    %s" % [i + 1, track.name], Rect2(26, 329, 515, 51), 26, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(job.title, Rect2(23, 381, 528, 57), 32, WHITE, true, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(String(craft.name).to_upper(), Rect2(26, 440, 516, 48), 24, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(status, Rect2(26, 501, 521, 53), 25, WHITE if card.disabled else GOLD, false, HORIZONTAL_ALIGNMENT_LEFT, card)
+	_label("Solo   /   Machines de série   /   Une prime par contrat   /   Teinte Givre au dernier signal", Rect2(84, 923, 1750, 81), 29, ICE)
+
+func _select_contract(id: String) -> void:
+	if K17.unlocked(id, _profile()):
+		_job = id
+		_show("contract")
+
+func _contract_brief() -> void:
+	var job: Dictionary = K17.JOBS[_job]
+	var index := K17.IDS.find(_job)
+	_title(String(job.title).to_upper(), "FREE RELAY    /    CONTRAT %02d SUR 03" % (index + 1))
+	_image(Art.picture(&"tracks", job.track), Rect2(80, 300, 922, 516))
+	_label(GameDatabase.get_track(job.track).name, Rect2(80, 834, 940, 80), 46, WHITE, true)
+	_label("%s DE SÉRIE   /   2 TOURS EN SOLO" % String(GameDatabase.get_chassis(job.craft).name).to_upper(), Rect2(80, 930, 920, 60), 26, ICE)
+	_image(Art.picture(&"pilots", "k17"), Rect2(1060, 304, 128, 128))
+	_label("K-17 SOL", Rect2(1218, 309, 600, 60), 39, GOLD, true)
+	_label("NAVIGATEUR    /    KHEPRI", Rect2(1218, 369, 595, 53), 24, ICE)
+	var story := _label("« %s »" % job.story, Rect2(1060, 446, 781, 164), 26)
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var replay := index < int(_profile().get("k17_completed", 0))
+	var bounty := "PRIME DÉJÀ REÇUE" if replay else "%d CR" % job.credits + ("  +  GIVRE" if _job == "beacon" else "")
+	_label("OBJECTIF     /     " + bounty, Rect2(1060, 633, 780, 48), 25, GOLD)
+	var goal := _label(job.goal, Rect2(1060, 693, 781, 180), 26)
+	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_initial = "StartContract"
+	_action(_initial, "REJOUER     ›" if replay else "ACCEPTER LE CONTRAT     ›", Rect2(1060, 893, 780, 102), _launch_contract, true)
+
+func _launch_contract() -> void:
+	var config := _session.configure({"k17_id": _job})
+	if config.is_empty():
+		_show("contracts")
+		return
+	race_requested.emit(config)
 
 func _choose_mode(key: String) -> void:
 	_mode = key
@@ -467,6 +542,7 @@ func _launch() -> void:
 
 func _career() -> void:
 	_title("CARRIÈRE", "SAISON 03     /     " + String(_profile().get("pilot_name", "PILOTE 01")))
+	_contract_link(Rect2(1030, 168, 800, 96))
 	var stats: Dictionary = _profile().get("stats", {})
 	var metrics := {"races": "Départs", "wins": "Victoires", "podiums": "Podiums", "championships": "Titres"}
 	var index := 0
@@ -506,7 +582,10 @@ func _options() -> void:
 		_action(key + "_up", "+", Rect2(1722, y, 118, 110), _volume.bind(key, 0.1))
 		index += 1
 	_action("Controls", "COMMANDES     ›", Rect2(1010, 734, 830, 110), _show.bind("controls"), true)
-	_note = _label("", Rect2(80, 906, 1760, 80), 30, UI.RED)
+	var lighting := "Dynamiques" if _settings.get("dynamic_shadows", not OS.has_feature("web")) else "De contact"
+	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 872, 792, 110), _toggle.bind("dynamic_shadows"), false, false, 29)
+	_label("Ombres de contact pour un départ plus rapide.", Rect2(1010, 872, 840, 110), 25, ICE)
+	_note = _label("", Rect2(80, 990, 1760, 74), 28, UI.RED)
 	_initial = "camera_view"
 
 func _toggle(key: String) -> void:

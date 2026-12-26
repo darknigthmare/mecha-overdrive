@@ -1,14 +1,21 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
-Version 2.12.0 · Godot 4.7.2 · 26 décembre 2026
-Source b45ecc7b1d7f3c2fd826087fe4cd1e8787f6dc82c44f33dcb092920893f56cdd
+Version 2.13.0 · Godot 4.7.2 · 26 décembre 2026
+Source bbde984bf1712db72b31f8c1f99b683e7864f43aacbd3fdba8af41b13c6665b3
 Export WebGL 2 mono-thread · godot3d/build.json
-Données 19 369 484 octets · moteur WASM 39 514 754 octets
+Données 19 402 636 octets · moteur WASM 39 514 754 octets
 10 catégories, 500 montages, 18 modules, 8 pistes, 11 championnats.
 36 PNG OpenAI. Huit panoramas et 35 découpes d’interface.
+Le relais de K-17 · 3 contrats, 2 700 CR et teinte Givre.
+Avaries animées, dépassements révisés et préparation WebGL par étapes.
+Revue dans docs/audits/2.13.0.md et mesures dans docs/audits/2.13.0-grilles.md.
 Bible, suivi et qualification dans docs/BIBLE_DU_JEU.md,
 docs/progression.html et docs/QA_REPORT.md.
 
-ARCHIVE DE LA VERSION PRÉCÉDENTE
+ARCHIVE 2.12.0 · Godot 4.7.2 · 26 décembre 2026
+Source b45ecc7b1d7f3c2fd826087fe4cd1e8787f6dc82c44f33dcb092920893f56cdd
+Données 19 369 484 octets · moteur WASM 39 514 754 octets
+
+ARCHIVE 2.7.0
 MECHA OVERDRIVE — CIRCUIT ZERO
 Version source : 2.7.0
 Build source local : 30 août 2026

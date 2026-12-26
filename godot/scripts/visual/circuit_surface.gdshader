@@ -8,6 +8,9 @@ uniform vec3 asphalt : source_color;
 uniform float repeats;
 uniform float width;
 uniform float wetness;
+uniform vec4 footprints[8];
+uniform int racers = 0;
+uniform float lap_meters;
 
 void fragment() {
 	vec2 deck_uv = vec2(UV.x * 6.0, UV.y * repeats);
@@ -28,8 +31,15 @@ void fragment() {
 	float line = 1.0 - smoothstep(0.075, 0.075 + aa, abs(edge - 1.65));
 	line *= 1.0 - smoothstep(0.09, 0.55, aa);
 	road = mix(road, paint * (0.69 + dirt * 0.27), curb);
-	ALBEDO = mix(road, vec3(0.74), line);
-	EMISSION = paint * curb * 0.16 + line * 0.08;
+	float shade = 0.0;
+	for (int i = 0; i < racers; i++) {
+		vec4 body = footprints[i];
+		float z = abs(UV.y - body.y);
+		vec2 local = vec2((UV.x - 0.5) * width - body.x, min(z, lap_meters - z)) * body.zw;
+		shade = max(shade, 1.0 - smoothstep(0.05, 1.0, dot(local, local)));
+	}
+	ALBEDO = mix(road, vec3(0.74), line) * (1.0 - 0.76 * shade);
+	EMISSION = (paint * curb * 0.16 + line * 0.08) * (1.0 - shade);
 	METALLIC = mix(0.16, 0.05, max(curb, line));
 	ROUGHNESS = clamp(0.70 - wetness * 0.17 + 0.14 * dirt - 0.045 * rubber, 0.48, 0.82);
 	SPECULAR = 0.25 + 0.10 * wetness;

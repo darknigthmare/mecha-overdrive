@@ -268,7 +268,7 @@ static func _triangle_count(node: Node) -> int:
 	if node is MeshInstance3D:
 		var mesh := (node as MeshInstance3D).mesh
 		if mesh != null:
-			count += mesh.get_faces().size() / 3
+			count += MaterialLibrary.part_triangles(mesh)
 	for child: Node in node.get_children():
 		count += _triangle_count(child)
 	return count

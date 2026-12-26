@@ -32,6 +32,34 @@ static var _textures: Dictionary = {}
 static var _trim: StandardMaterial3D
 
 
+## Geometry budgets for the factory's triangle lists. PrimitiveMesh arrays
+## also require a GPU readback in WebGL. Count tessellation cells instead.
+static func part_triangles(mesh: Mesh) -> int:
+	if mesh is ArrayMesh:
+		var array := mesh as ArrayMesh
+		var entries := 0
+		for i in array.get_surface_count():
+			var indices := array.surface_get_array_index_len(i)
+			entries += indices if indices > 0 else array.surface_get_array_len(i)
+		return int(entries / 3.0)
+	if mesh is CylinderMesh:
+		var tube := mesh as CylinderMesh
+		var caps := int(tube.cap_top and tube.top_radius > 0) + int(tube.cap_bottom and tube.bottom_radius > 0)
+		return (2 * (tube.rings + 1) + caps) * tube.radial_segments
+	if mesh is SphereMesh:
+		var sphere := mesh as SphereMesh
+		return 2 * (sphere.rings + 1) * sphere.radial_segments
+	if mesh is TorusMesh:
+		return 2 * (mesh as TorusMesh).ring_segments * (mesh as TorusMesh).rings
+	if mesh is BoxMesh:
+		var box := mesh as BoxMesh
+		var x := 1 + box.subdivide_width
+		var y := 1 + box.subdivide_height
+		var z := 1 + box.subdivide_depth
+		return 4 * (x * y + x * z + z * y)
+	return int(mesh.get_faces().size() / 3.0)
+
+
 static func mecha(color: Color, metallic: float = 0.82, roughness: float = 0.26, repeat: float = 2.0) -> StandardMaterial3D:
 	return textured(color, metallic, roughness, MECHA_ARMOR, Vector3(repeat, repeat, 1.0))
 
@@ -79,8 +107,9 @@ static func _ambient_paint(finish: StandardMaterial3D, energy: float) -> Standar
 static func enamel(paint: Color) -> StandardMaterial3D:
 	var coat := textured(paint.darkened(0.20), 0.24, 0.56, _available_path(SHELL, MECHA_ARMOR_LIGHT))
 	# Satin titanium panels and recessed, darker ventilation slots.
-	coat.roughness_texture = coat.albedo_texture
-	coat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	if not OS.has_feature("web"):
+		coat.roughness_texture = coat.albedo_texture
+		coat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	return _ambient_paint(coat, 0.17)
 
 
@@ -225,6 +254,11 @@ static func textured(color: Color, metallic: float, roughness: float, path: Stri
 	material.metallic = metallic
 	material.roughness = roughness
 	material.vertex_color_use_as_albedo = vertex_color
+	# All opaque painted parts share the same WebGL program. An unlit
+	# emissive channel starts black until a lamp or instrument uses it.
+	if OS.has_feature("web"):
+		material.emission_enabled = true
+		material.emission = Color.BLACK
 	var bitmap := texture(path)
 	if bitmap != null:
 		material.albedo_texture = bitmap

@@ -5,6 +5,8 @@ signal retry_requested
 signal persistence_retry_requested
 signal menu_requested
 signal next_requested
+signal contract_requested(config: Dictionary)
+const K17 := preload("res://scripts/race/k17_contract.gd")
 
 const Stage = preload("res://scripts/ui/podium_stage.gd")
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_build_presentation()
 	resized.connect(_layout)
 	retry_button.pressed.connect(_on_retry_pressed)
-	next_button.pressed.connect(func() -> void: next_requested.emit())
+	next_button.pressed.connect(_on_next_pressed)
 	menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	if _present_when_ready:
 		_apply_result()
@@ -72,6 +74,19 @@ func _on_retry_pressed() -> void:
 	retry_requested.emit()
 
 
+func _on_next_pressed() -> void:
+	if not _result.has("k17_id"):
+		next_requested.emit()
+		return
+	var next := K17.next_id(_result.k17_id)
+	if next.is_empty() or not _result.get("k17_success", false):
+		return
+	var session := get_node("/root/GameSession") as GameSessionService
+	var config := session.configure({"k17_id": next})
+	if not config.is_empty():
+		contract_requested.emit(config)
+
+
 func present(result: Dictionary) -> void:
 	_result = result.duplicate(true)
 	if not is_node_ready():
@@ -90,6 +105,9 @@ func _apply_result() -> void:
 	var is_record := bool(_value(["new_record", "record"], false))
 	var save_failed := bool(_value(["save_failed"], false))
 	var championship := _championship_data()
+	var job_id := String(_result.get("k17_id", ""))
+	var contract := job_id in K17.IDS
+	var passed := bool(_result.get("k17_success", false)) and not save_failed
 	var championship_complete := not save_failed and bool(_value(["championship_complete", "series_complete"], championship.get("complete", false)))
 	var championship_won := bool(_value(["championship_won", "series_won"], false))
 	var championship_id := String(championship.get("championship_id", championship.get("cup_id", "")))
@@ -139,7 +157,7 @@ func _apply_result() -> void:
 		reward_value.text += "   •   +%d PTS" % points
 
 	var classification: Variant = _value(["standings", "classification", "racers"], [])
-	podium.present([] if save_failed else classification, position, dnf, mode)
+	podium.present([] if save_failed or contract else classification, position, dnf, mode)
 	var winner := podium.winner_name().to_upper()
 	podium_headline.text = "PODIUM // CLASSEMENT HOMOLOGUÉ"
 	podium_panel.visible = not save_failed and mode != "time_trial" and not podium.top_three().is_empty()
@@ -169,9 +187,19 @@ func _apply_result() -> void:
 	_populate_championship(mode)
 	if mode == "time_trial" and not save_failed:
 		_show_telemetry(dnf, elapsed)
+	(_metrics.get_node("PositionPanel/Position/PositionLabel") as Label).text = "OBJECTIF" if contract else "CLASSEMENT"
+	(_metrics.get_node("BestPanel/Best/BestLabel") as Label).text = "CONTRAT" if contract else "RECORD PERSONNEL"
+	if contract:
+		podium_panel.hide()
+		best_value.text = "%02d / 03" % (K17.IDS.find(job_id) + 1)
+		if not save_failed:
+			_show_contract(job_id, passed)
 	_stage.present(podium.top_three(), ThemeFactory.motion_duration(_settings()) <= 0.0)
 	_layout.call_deferred()
 	var can_continue := not save_failed and bool(_value(["can_continue", "has_next_race"], mode == "grand_prix" and not championship_complete))
+	if contract:
+		can_continue = passed and not K17.next_id(job_id).is_empty()
+	next_button.text = "CONTRAT SUIVANT" if contract else "MANCHE SUIVANTE"
 	var persistence_retry_available := bool(_value(["persistence_retry_available"], false))
 	next_button.visible = can_continue
 	next_button.disabled = not can_continue
@@ -194,6 +222,43 @@ func _apply_result() -> void:
 	ThemeFactory.connect_focus_chain(focus_chain)
 	focus_button.call_deferred("grab_focus")
 	_play_entrance()
+
+
+func _show_contract(job_id: String, passed: bool) -> void:
+	var job: Dictionary = K17.JOBS[job_id]
+	var report: Dictionary = _result.k17_report
+	result_eyebrow.text = "FREE RELAY   /   " + String(job.title).to_upper()
+	result_title.text = "CONTRAT VALIDÉ" if passed else "CONTRAT INACHEVÉ"
+	position_value.text = String(report.get("score", "DNF")) if not _result.dnf else "DNF"
+	result_summary.text = "K-17    /    « %s »" % (job.ending if passed else job.hint)
+	championship_panel.visible = true
+	championship_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	championship_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	championship_summary.add_theme_font_size_override(&"font_size", 27)
+	_board_title.hide()
+	standings_list.hide()
+	var lines := PackedStringArray(["TÉLÉMÉTRIE    /    " + String(_result.track_name).to_upper()])
+	match job_id:
+		"thaw":
+			var loss: Vector2 = _result.get("drive_peak_loss", Vector2.ZERO)
+			lines.append("Perte de poussée max.   G %d %%   /   D %d %%" % [roundi(loss.x * 100), roundi(loss.y * 100)])
+			lines.append("Récupération    /    " + (String(report.route) if not String(report.get("route", "")).is_empty() else "Aucune"))
+		"relay":
+			lines.append("Antenne gauche    /    " + ("REÇUE" if report.get("left", false) else "MANQUÉE"))
+			lines.append("Antenne droite    /    " + ("REÇUE" if report.get("right", false) else "MANQUÉE"))
+		"beacon":
+			var sectors: Array = report.get("sectors", [])
+			for i in 3:
+				if sectors.size() > i + 3:
+					var gain := float(sectors[i]) - float(sectors[i + 3])
+					lines.append("S%d    %.3f s    /    %.3f s    %+.3f s     %s" % [i + 1, sectors[i], sectors[i + 3], -gain, "OK" if gain >= 0.049999 else "—"])
+	if passed:
+		lines.append("Prime déjà reçue" if int(_result.reward) == 0 else "Prime versée    /    %d CR" % int(_result.reward))
+		var next := K17.next_id(job_id)
+		lines.append("SUITE    /    " + String(K17.JOBS[next].title) if next != "" else "HANGAR    /    Teinte Givre disponible")
+	else:
+		lines.append(String(job.goal))
+	championship_summary.text = "\n\n".join(lines)
 
 
 func _apply_championship_epilogue(championship_id: String, champion_id: String) -> void:
@@ -362,7 +427,7 @@ func _layout() -> void:
 	_safe.size = Vector2(logical_width, logical_height)
 	_safe.position = (size - Vector2(logical_width, logical_height) * factor) * 0.5
 	result_title.add_theme_font_size_override(&"font_size", 40 if portrait and result_title.text.length() > 19 else 64)
-	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES"] else Color.WHITE)
+	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
 	for button: Button in [retry_button, next_button, menu_button]:
 		button.custom_minimum_size = Vector2(320, 100 if portrait else 78)
 		button.add_theme_font_size_override(&"font_size", 23 if portrait else 19)

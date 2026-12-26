@@ -73,7 +73,8 @@ func impact(strength: float, hit_side: float) -> void:
 
 
 func advance(delta: float, speed: float, steer: float, throttle: float, brake: float, boost: float,
-		heat: float, reduced: bool, emp: float = 0.0, output: Vector2 = Vector2.ONE, thermal: Vector2 = Vector2.ZERO) -> void:
+		heat: float, reduced: bool, emp: float = 0.0, output: Vector2 = Vector2.ONE, thermal: Vector2 = Vector2.ZERO,
+		dent: Vector2 = Vector2.ZERO) -> void:
 	if _pods.is_empty():
 		return
 	_clock += delta * (2.1 + speed * 1.6)
@@ -83,6 +84,7 @@ func advance(delta: float, speed: float, steer: float, throttle: float, brake: f
 	for pod in _pods:
 		var side := pod.side
 		var index := 0 if side < 0 else 1
+		var fault := dent[index]
 		var turn := steer * side
 		# The motor on the outside of a turn provides more thrust. A struck
 		# turbine briefly spools down, then recovers independently of its mate.
@@ -113,14 +115,14 @@ func advance(delta: float, speed: float, steer: float, throttle: float, brake: f
 			var amplitude := 1.0 if _drive == "twin_antigrav" else (0.30 if _drive == "hover_skids" else 0.55)
 			pod.node.transform = Transform3D(Basis.from_euler(tilt * amplitude) * pod.rest.basis, pod.rest.origin + pod.offset * amplitude)
 		if pod.rotor != null:
-			pod.rotor.set_meta("rotation_rate", pod.rate * (0.76 + power * 0.67))
+			pod.rotor.set_meta("rotation_rate", pod.rate * (0.76 + power * 0.67) * (1.0 - 0.65 * fault))
 		if pod.nozzle != null:
 			thrust[index] = power
-			pod.nozzle.rotation = Vector3.ZERO if reduced else Vector3(0.06 * power - 0.14 * brake, -steer * 0.12 - side * 0.028 * power, 0)
+			pod.nozzle.rotation = Vector3.ZERO if reduced else Vector3(0.06 * power - 0.14 * brake - 0.19 * fault, -steer * 0.12 - side * (0.028 * power + 0.15 * fault), 0)
 			pod.port.set_meta("pod_power", power)
 			_tint(pod, power, local_heat)
 		if pod.flap != null:
-			pod.flap.rotation.x = 0.0 if reduced else -(brake * 0.82 + local_heat * 0.32 + maxf(turn, 0.0) * 0.21)
+			pod.flap.rotation.x = 0.0 if reduced else -minf(1.27, brake * 0.82 + local_heat * 0.32 + maxf(turn, 0.0) * 0.21 + 0.56 * fault)
 		for link in pod.links:
 			var anchor: Vector3 = link.get_meta("body_anchor")
 			var socket: Vector3 = link.get_meta("pod_anchor")

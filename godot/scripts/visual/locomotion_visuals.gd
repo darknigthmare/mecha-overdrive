@@ -317,6 +317,13 @@ static func _hover_skids(holder: Node3D, anchors: Dictionary, dimensions: Vector
 
 static func _connect(holder: Node3D, pod: Node3D, anchor: Vector3, socket: Vector3, material: Material, diameter: float, cable: bool = false) -> void:
 	var link := _cylinder(holder, 0.5, 1.0, Vector3.ZERO, material) if cable else _mesh_node(holder, AeroMesh.build("ram", false), Vector3.ZERO, material)
+	if cable:
+		# Spend the same 72 triangles on six longitudinal spans for sag.
+		var feed := link.mesh as CylinderMesh
+		feed.radial_segments = 6
+		feed.rings = 5
+		feed.cap_top = false
+		feed.cap_bottom = false
 	link.name = ("Feed_" if cable else "Rod_") + String(pod.name)
 	link.set_meta("diameter", diameter)
 	link.set_meta("body_anchor", anchor)
@@ -500,7 +507,7 @@ static func _visible_triangle_count(node: Node, ancestors_visible: bool = true) 
 	if node is MeshInstance3D:
 		var mesh := (node as MeshInstance3D).mesh
 		if mesh != null:
-			total += mesh.get_faces().size() / 3
+			total += MaterialLibrary.part_triangles(mesh)
 	for child: Node in node.get_children():
 		total += _visible_triangle_count(child, branch_visible)
 	return total
