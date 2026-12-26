@@ -131,6 +131,11 @@ console.log(chassis.length, 'cadres ×', perFrame, '=', chassis.length * perFram
 const dashboard = 'docs/progression.html'
 const html = read('tools/progress-view.html')
   .replace('/* REVIEW_DATA */', () => JSON.stringify({ versions, groups: [...sections.values()] }).replaceAll('<', '\\u003c'))
+// The dashboard is also served without the audit tree on Vercel.
+for (const [, path] of html.matchAll(/(?:url\('|href=")([^'"]+\.jpg)['"]/g)) {
+  assert(path.startsWith('../media/') && statSync(new URL(path, new URL(dashboard, root))).isFile(),
+    'Image de progression indisponible sur le site public ' + path)
+}
 if (process.argv.includes('--write')) {
   writeFileSync(new URL(documentPath, root), next)
   writeFileSync(new URL(dashboard, root), html)

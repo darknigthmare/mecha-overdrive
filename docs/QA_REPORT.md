@@ -10,6 +10,14 @@
 - Chrome local à 1 280 × 720 et 844 × 390 en mode tactile simulé. Course rapide sur Faille Écarlate, cockpit sous boost, pause, rechargement, banc sur Raptor R2, gros plan du Noyau Synchrone. La Coupe du Pod vectoriel a été retrouvée après rechargement, puis la première manche relancée sur la grille. Aucune erreur de script ni de page relevée.
 - Limites observées dans cet environnement de test avec rendu logiciel autorisé. Un intervalle de 10,54 s entre trames au premier départ. Aucun appareil mobile physique testé. Ces résultats portent sur l’export local et ne confirment pas la mise en ligne.
 
+## Vérification publique de la 2.11.0
+
+Le 26 décembre 2026, le [contrôle GitHub du jeu](https://github.com/darknigthmare/mecha-overdrive/actions/runs/51923037511) a réussi pour la révision `068bfae`. Sur [Vercel](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive), les neuf fichiers servis correspondaient aux tailles et aux empreintes du manifeste local.
+
+Dans un profil Chrome vierge, le jeu public a démarré sur Faille Écarlate. Course, cockpit, pause, rechargement, sélection tactile du noyau, lancement de la Coupe du Pod et reprise après un second chargement ont fonctionné. Aucun échec de requête ou de script détecté sur ce parcours. L’intervalle le plus long relevé entre deux trames au premier départ était de 8,325 s.
+
+Le contrôle séparé du tableau de progression a détecté deux images indisponibles dans le dossier des audits. Le tableau utilise désormais deux captures placées dans le dossier public des médias. Le contrôle `npm run progress` vérifie leur chemin et leur présence.
+
 ## 2.10.0 · Qualification locale du 26 décembre 2026
 
 [Revue et 32 captures](audits/2.10.0.md) · [Progression par version](progression.html) · [Manifeste Web](../godot3d/build.json)
