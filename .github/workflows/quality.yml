@@ -133,3 +133,17 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/junction_test.gd
       - name: Full replay save, reload, camera and photo mode
         run: .godot-bin/godot --headless --path godot --script res://tests/director_test.gd
+      - name: Verify convoy routes, results, replay prizes and save rollback
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_season_test.gd
+      - name: Verify convoy menus, accessibility and resume
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_menu_test.gd
+      - name: Verify convoy parts, repairs, impacts and relay gates
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_drive_test.gd
+      - name: Walk the hangar, interact and read circuit notes
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_walk_test.gd
+      - name: Verify ship cabins, cargo handling and access
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_ship_test.gd
+      - name: Verify parts counter, salvage, credit rollback and installation
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_shop_test.gd
+      - name: Check optional racing lines, services and preserved modes
+        run: .godot-bin/godot --headless --path godot --script res://tests/track_lines_test.gd

@@ -1,0 +1,432 @@
+extends Control
+## Free movement, a tap-to-walk map and interactions use the same deck coordinates.
+signal back_requested
+signal garage_requested(at: Vector2)
+signal race_requested(config: Dictionary, at: Vector2)
+
+const Factory := preload("res://scripts/mecha/mecha_factory.gd")
+const Deck := preload("res://scripts/world/dock_deck.gd")
+const Pilot := preload("res://scripts/world/dock_pilot.gd")
+const Batch := preload("res://scripts/visual/garage_fabrication.gd")
+const Shop := preload("res://scripts/ui/dock_shop.gd")
+const Styles := preload("res://scripts/data/workshop_style.gd")
+const Lines := preload("res://scripts/world/track_lines.gd")
+const UI := preload("res://scripts/ui/ui_theme.gd")
+const CYAN := Color("78ecff")
+const GOLD := Color("ffdb54")
+const INK := Color("071525ef")
+const RAD := 0.34
+const START := Vector2(-11, 3.8)
+const ROUTES := ["foundry","foundry","tempest","caldera"]
+const WORDS := [
+	"Le châssis de l’atelier t’attend au départ. Depuis cette cabine, tu peux choisir n’importe quelle piste.",
+	"Je garde la charge pour doubler à la sortie du palan. Si tu as déjà le plein, tente la ligne jaune.",
+	"Je coupe avant les pylônes. Les autres épuisent leur réserve en corrigeant la deuxième courbe.",
+	"À la sortie du Creuset, je veux un moteur froid. Si tu me suis dans la lave, garde un œil sur ta jauge."
+]
+const TEAM := ["HANGAR 08","FREE RELAY","ARGON VECTOR","MERIDIAN APEX"]
+const MAP := [2,0,4,6,8,9,10]
+var at := START
+var deck := Deck.new()
+var pilot := Pilot.new()
+var camera := Camera3D.new()
+var _grid := AStarGrid2D.new()
+var _path := PackedVector2Array()
+var _waypoint := 0
+var _target := -1
+var _near := -1
+var _tick := 0.0
+var _high := false
+var _parked: RacerVisual
+var _park_config: Dictionary
+var _quiet := false
+var _hud := Control.new()
+var _overlay := Control.new()
+var _shop := Shop.new()
+var _zone: Label
+var _sub: Label
+var _prompt: Button
+var _bar: Label
+var _marker: Node3D
+var _track_idx := 0
+var _speaker := -1
+var _tracks := GameDatabase.get_all_tracks()
+@onready var _save := get_node("/root/SaveSystem") as SaveSystemService
+
+func _ready() -> void:
+	name = "DockWalk"
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	theme = UI.create_theme(_save.profile.settings)
+	_quiet = bool(Dictionary(_save.profile.settings).get("reduced_motion", false))
+	add_child(deck)
+	deck.make(_quiet)
+	_setup_routes()
+	if not _walkable(at): at = START
+	var craft := String(_save.profile.selected_chassis)
+	var style := Styles.for_chassis(_save.profile, craft)
+	var paint := Color(String(Dictionary(_save.profile.paints).get(craft, GameDatabase.get_chassis(craft).paint)))
+	add_child(pilot)
+	pilot.fit(style.pilot, style.suit, paint, _quiet)
+	var circle := Batch.new()
+	circle.piston(Vector3(0,0.038,0),0.50,0.017,Color("142235"))
+	for i in 16:
+		var a := i*TAU/16.0
+		circle.box(Vector3(sin(a)*0.51,0.052,cos(a)*0.51),Vector3(0.17,0.016,0.055),GOLD,Vector3(0,a,0))
+	circle.mount(pilot,"PiloteActif",Batch.coating(true))
+	var mark := Batch.new()
+	for i in 4:
+		var a := i*PI/2.0
+		mark.box(Vector3(sin(a)*0.32,0.10,cos(a)*0.32),Vector3(0.45,0.014,0.11),CYAN,Vector3(0,a,0))
+	_marker = mark.mount(deck, "Destination", Batch.coating(true))
+	add_child(camera)
+	camera.current = true
+	camera.far = 185
+	for layer: Control in [_hud,_overlay]:
+		add_child(layer)
+		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_shop)
+	_shop.closed.connect(_close)
+	_overlay.hide()
+	_build_hud()
+	_refresh()
+
+func _show_mecha() -> void:
+	var craft := String(_save.profile.selected_chassis)
+	var chassis := GameDatabase.get_chassis(craft)
+	var kit := _save.get_loadout(craft)
+	kit.locomotion_id = _save.get_locomotion(craft)
+	kit.style = Styles.for_chassis(_save.profile,craft)
+	if _park_config == kit: return
+	_park_config = kit.duplicate(true)
+	if is_instance_valid(_parked): _parked.free()
+	var paint := Color(String(Dictionary(_save.profile.paints).get(craft,chassis.paint)))
+	_parked = Factory.build(chassis,paint,false,kit)
+	deck.pad.add_child(_parked)
+	_parked.set_accessibility(_quiet)
+	_parked.set_motion(0.0,0.0,false,0.0)
+	_parked.set_camera_mode("tps")
+	var driver := _parked.get_node_or_null("CockpitCanopy/Headset") as MeshInstance3D
+	if driver: driver.hide()
+	_parked.rotation.y = PI-0.44
+	var bounds := AABB()
+	for part: Node in _parked.find_children("*","MeshInstance3D",true,false):
+		var mesh := part as MeshInstance3D
+		if mesh.mesh and mesh.visible:
+			var box: AABB = (deck.pad.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+			bounds = bounds.merge(box) if bounds.has_volume() else box
+	var factor := minf(1,8.2/maxf(0.001,maxf(bounds.size.z,bounds.size.x)))
+	_parked.scale *= factor
+	_parked.position = Vector3(0,0.355-bounds.position.y*factor,0)
+
+
+func _setup_routes() -> void:
+	_grid.region = Rect2i(-93,-45,187,97)
+	_grid.cell_size = Vector2(0.5,0.5)
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.update()
+	for rect: Rect2 in deck.obstacles:
+		var safe := rect.grow(RAD+0.04)
+		var lo := Vector2i((safe.position*2).ceil())
+		var hi := Vector2i((safe.end*2).floor())
+		_grid.fill_solid_region(Rect2i(lo,hi-lo+Vector2i.ONE))
+
+func _walkable(p: Vector2) -> bool:
+	if not Deck.BOUNDS.grow(-RAD).has_point(p): return false
+	for rect: Rect2 in deck.obstacles:
+		if rect.grow(RAD).has_point(p): return false
+	return true
+
+func _cell(p: Vector2) -> Vector2i:
+	var cell := Vector2i((p*2.0).round()).clamp(_grid.region.position,_grid.region.end-Vector2i.ONE)
+	if not _grid.is_point_solid(cell): return cell
+	var best := INF
+	var found := cell
+	for x in range(-9,10):
+		for z in range(-9,10):
+			var c := cell + Vector2i(x,z)
+			var d := Vector2(c).distance_squared_to(p*2.0)
+			if d < best and _grid.is_in_boundsv(c) and not _grid.is_point_solid(c):
+				best = d
+				found = c
+	return found
+
+func _go(p: Vector2, dest := -1) -> void:
+	var start := _cell(at)
+	var end := _cell(p)
+	_path = _grid.get_point_path(start, end)
+	_waypoint = 0
+	_target = dest
+	_marker.position = Vector3(end.x*0.5,0,end.y*0.5)
+	if _overlay.visible: _close()
+
+func _drive(axis: Vector2, delta: float, run: bool) -> void:
+	var prev := at
+	if axis.length_squared() > 0.035:
+		_path.clear()
+		_target = -1
+		var shift := axis.limit_length() * (7.4 if run else 4.45) * delta
+		# Substeps keep a low frame rate from tunnelling through the railings.
+		var slices := maxi(1, ceili(shift.length()/0.18))
+		for n in slices:
+			var step := shift/slices
+			if _walkable(at + Vector2(step.x,0)): at.x += step.x
+			if _walkable(at + Vector2(0,step.y)): at.y += step.y
+	elif _waypoint < _path.size():
+		var length := delta * 6.4
+		while _waypoint < _path.size() and length > 0.0:
+			var next := at.move_toward(_path[_waypoint],length)
+			if not _walkable(next):
+				_path.clear()
+				break
+			length -= at.distance_to(next)
+			at = next
+			if at.distance_squared_to(_path[_waypoint]) < 0.00001: _waypoint += 1
+			else: break
+		if _waypoint >= _path.size():
+			_path.clear()
+			_target = -1
+			pilot.rotation.y = 0
+	pilot.pose(at-prev, at.distance_to(prev),_tick)
+
+func _process(delta: float) -> void:
+	var dt := minf(delta,0.12)
+	_tick += dt
+	if _hud.visible:
+		var axis := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+		var keys := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W)))
+		if keys != Vector2.ZERO: axis = keys
+		_drive(axis,dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
+		_refresh()
+	deck.advance(dt,at)
+	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
+
+func _refresh() -> void:
+	pilot.position = Vector3(at.x,0.06,at.y)
+	_marker.visible = not _path.is_empty()
+	var inside := -1
+	for i in 4:
+		if absf(at.x-Deck.SHIPS[i]) < 3.56 and at.y < -4.4 and at.y > -21.2:
+			inside = i
+	var blend := 1.0-smoothstep(-7.3,-4.4,at.y) if inside>=0 else 0.0
+	var aim := pilot.position + Vector3(0,0.8,-1.7).lerp(Vector3(0,0.85,-0.75),blend)
+	var offset := Vector3(0,6.65,10.05).lerp(Vector3(0,5.22,5.13),blend)
+	if _high:
+		offset = Vector3(0,17.4,6.8)
+		aim = pilot.position
+	# Look down past the back wall instead of hiding a solid shop or platform.
+	var overhead := 0.0
+	for x: int in Deck.COUNTERS:
+		if at.y < 12.52:
+			overhead = maxf(overhead, smoothstep(5.7,11.0,at.y)*(1.0-smoothstep(6.11,9.5,absf(at.x-x))))
+	if at.y < 10.51:
+		overhead = maxf(overhead,smoothstep(4.5,9.75,at.y)*(1.0-smoothstep(4.65,7.85,absf(at.x-Deck.PAD.x))))
+	if overhead>0.0:
+		aim = aim.lerp(pilot.position,overhead)
+		offset = offset.lerp(Vector3(0,17.4 if _high else 13.8,0.65),overhead)
+	camera.position = aim+offset
+	camera.look_at(aim)
+	camera.fov = 55.0
+	_near = -1
+	var closest := 2.45
+	for i in deck.locations.size():
+		var dest: Vector2 = deck.locations[i].pos
+		var dist := dest.distance_to(at)
+		if dist < closest:
+			_near = i
+			closest = dist
+	var region := "QUAIS DE COURSE" if at.y<9.0 else "RUE DES ATELIERS"
+	if inside >= 0:
+		region = ("CABINE" if at.y < -15 else "SOUTE") + "   /   " + Deck.OWNERS[inside]
+	_zone.text = region
+	_sub.text = "%s     /     %s CR" % [GameDatabase.get_chassis(_save.profile.selected_chassis).name,_save.profile.credits]
+	_prompt.visible = _near>=0 and not _marker.visible
+	if _prompt.visible:
+		var loc: Dictionary = deck.locations[_near]
+		var tip := String(loc.label)
+		if loc.kind == "cab": tip = "Console de bord"
+		elif loc.kind == "ramp" and loc.index != 0: tip = "Parler à "+tip.capitalize()
+		_prompt.text = "E    /    "+tip
+	if _target>=0:
+		_bar.text = "Vers %s     •     %d m     /     Direction pour reprendre la main" % [deck.locations[_target].label,ceili(at.distance_to(deck.locations[_target].pos))]
+	elif _prompt.visible:
+		_bar.text = "Appuyez sur E ou touchez le bouton pour interagir     /     M pour choisir une autre destination"
+	elif inside >= 0:
+		_bar.text = "Avancez vers le cercle lumineux pour consulter la console de bord."
+	else:
+		_bar.text = "Flèches ou ZQSD pour marcher     /     Maj pour courir     /     Touchez le sol pour avancer"
+
+func _gui_input(event: InputEvent) -> void:
+	if not _hud.visible: return
+	var mouse := event as InputEventMouseButton
+	if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		var pos: Vector2 = mouse.position
+		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
+		if hit != null: _go(Vector2(hit.x,hit.z))
+		accept_event()
+
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if _shop.visible: return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _overlay.visible: _close()
+		else: back_requested.emit()
+		return
+	if _overlay.visible: return
+	if event.is_action_pressed("race_item") or event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		if _prompt.visible: _interact()
+		elif _path.is_empty(): _map()
+	elif event.is_action_pressed("race_camera"):
+		_elevate()
+		get_viewport().set_input_as_handled()
+	elif (key != null and key.pressed and not key.echo and key.keycode == KEY_M) or event.is_action_pressed("ui_select"):
+		_map()
+		get_viewport().set_input_as_handled()
+
+func _elevate() -> void:
+	_high = not _high
+	_refresh()
+
+func _put(node: Control, rect: Rect2, parent: Control) -> void:
+	parent.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+
+func _panel(rect: Rect2, parent: Control, col := INK) -> void:
+	var panel := ColorRect.new()
+	panel.color = col
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(panel,rect,parent)
+
+func _label(words: String, rect: Rect2, parent: Control, size_px: int, color := Color.WHITE) -> Label:
+	var text := Label.new()
+	text.clip_text = true
+	text.mouse_filter = MOUSE_FILTER_IGNORE
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_color_override("font_color", color)
+	text.add_theme_font_size_override("font_size",size_px + (2 if Dictionary(_save.profile.settings).get("large_text",false) else 0))
+	_put(text,rect,parent)
+	text.text = words
+	return text
+
+func _btn(id: String, words: String, rect: Rect2, parent: Control, action: Callable, accent := Color.WHITE) -> Button:
+	var btn := Button.new()
+	btn.name = id
+	btn.text = words
+	btn.clip_text = true
+	btn.add_theme_font_size_override("font_size",28)
+	btn.add_theme_color_override("font_color", accent)
+	if parent == _hud: btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(action)
+	_put(btn,rect,parent)
+	return btn
+
+func _build_hud() -> void:
+	_panel(Rect2(36,32,685,113),_hud)
+	_panel(Rect2(36,32,6,113),_hud,CYAN)
+	_zone = _label("",Rect2(64,39,650,55),_hud,31,CYAN)
+	_sub = _label("",Rect2(64,91,640,43),_hud,25)
+	_btn("View","V   /   Vue",Rect2(1192,34,182,86),_hud,_elevate)
+	_btn("Map","M   /   Plan",Rect2(1390,34,238,86),_hud,_map,GOLD)
+	_btn("Exit","‹   Retour",Rect2(1644,34,240,86),_hud,back_requested.emit)
+	_prompt = _btn("Use","",Rect2(658,829,604,94),_hud,_interact,GOLD)
+	_panel(Rect2(36,968,1848,78),_hud)
+	_bar = _label("",Rect2(62,968,1790,78),_hud,26)
+	_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _clear_overlay() -> void:
+	for child in _overlay.get_children():
+		_overlay.remove_child(child)
+		child.queue_free()
+
+func _close() -> void:
+	if not _overlay.visible: _park_config.clear()
+	_clear_overlay()
+	_overlay.hide()
+	_hud.show()
+	_refresh()
+
+func _show_sheet() -> void:
+	_clear_overlay()
+	_hud.hide()
+	_overlay.show()
+	_panel(Rect2(0,0,1920,1080),_overlay,Color("030b1770"))
+	_panel(Rect2(256,126,1408,828),_overlay)
+	_panel(Rect2(256,126,1408,5),_overlay,CYAN)
+	_btn("Close","‹   Retour",Rect2(1400,161,210,77),_overlay,_close)
+
+func _map() -> void:
+	_show_sheet()
+	_label("HANGAR 08    /    PLAN DES QUAIS",Rect2(315,159,1020,80),_overlay,42)
+	_label("Choisissez une destination. Votre pilote s’y rend à pied.",Rect2(317,248,1290,57),_overlay,27,CYAN)
+	var best: Button
+	var distance := INF
+	for n in MAP.size():
+		var loc: Dictionary = deck.locations[MAP[n]]
+		var cabin := n<4
+		var x := 316+(n if cabin else n-4)*(326 if cabin else 435)
+		var z := 345 if cabin else 635
+		var width := 311 if cabin else 420
+		var title := String(loc.label)
+		if cabin: title = "0%d    /    CABINE\n%s" % [loc.index+1,title]
+		var button := _btn("Stop%d" % MAP[n],title,Rect2(x,z,width,159 if cabin else 135),_overlay,_go.bind(loc.pos,MAP[n]),loc.tint)
+		var meters := at.distance_to(loc.pos)
+		_label("%d m" % ceili(meters),Rect2(x,z + (156 if cabin else 136),width,59),_overlay,23,loc.tint).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if meters<distance:
+			distance=meters
+			best=button
+	_panel(Rect2(316,585,1288,3),_overlay,Color("35566e"))
+	_btn("Bench","Atelier de la rampe",Rect2(316,842,634,76),_overlay,_go.bind(deck.locations[1].pos,1),GOLD)
+	_btn("Showcase","Voir mon mécha au sol",Rect2(974,842,630,76),_overlay,_go.bind(deck.locations[11].pos,11),GOLD)
+	best.grab_focus()
+
+func _interact() -> void:
+	if _near<0: return
+	var loc: Dictionary = deck.locations[_near]
+	_path.clear()
+	_target = -1
+	if loc.kind == "stall" and loc.index != 1:
+		_hud.hide()
+		_shop.open_shop(loc.index == 2)
+	elif loc.kind == "pad" or (loc.kind == "ramp" and loc.index==0):
+		garage_requested.emit(at)
+	else:
+		_speaker = -1 if loc.kind=="stall" else int(loc.index)
+		_track_idx = 0
+		if _speaker>=0:
+			_track_idx = _tracks.find_custom(func(t: Dictionary)->bool: return t.id == ROUTES[_speaker])
+		_brief()
+
+func _cycle(step: int) -> void:
+	_track_idx = posmod(_track_idx+step,_tracks.size())
+	_brief()
+
+func _brief() -> void:
+	_show_sheet()
+	var track := _tracks[_track_idx]
+	var title: String = "PC DE PISTE" if _speaker < 0 else Deck.OWNERS[_speaker]+"    /    "+TEAM[_speaker]
+	if _speaker==0: title = "HANGAR 08    /    TABLE DE NAVIGATION"
+	_label(title,Rect2(315,161,1072,78),_overlay,36,CYAN)
+	var phrase: String = "Retrouvez les chevrons jaunes et la zone de service bleue en course rapide. Le contre-la-montre conserve son tracé de référence." if _speaker<0 else WORDS[_speaker]
+	_label(phrase,Rect2(315,252,1278,114),_overlay,29)
+	_btn("Prev","‹",Rect2(316,404,103,114),_overlay,_cycle.bind(-1))
+	_label(track.name,Rect2(425,374,1070,98),_overlay,43,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_label("%02d / 08    •    %s    •    Difficulté %d/5" % [_track_idx+1,track.region,track.difficulty],Rect2(425,468,1070,57),_overlay,24).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_btn("Next","›",Rect2(1501,404,103,114),_overlay,_cycle.bind(1))
+	_label(Lines.briefing(track.id),Rect2(315,546,1280,118),_overlay,31,CYAN)
+	var chassis := GameDatabase.get_chassis(_save.profile.selected_chassis)
+	_label("Course rapide    /    Grille mixte    /    "+String(chassis.name),Rect2(315,697,1280,60),_overlay,27)
+	_btn("Garage","Régler mon mécha",Rect2(316,798,560,100),_overlay,garage_requested.emit.bind(at))
+	_btn("Race","Rejoindre la grille     ›",Rect2(906,798,698,100),_overlay,_launch,GOLD).grab_focus()
+
+func _launch() -> void:
+	var config := (get_node("/root/GameSession") as GameSessionService).configure({
+		"mode":"quick","track_id":_tracks[_track_idx].id, "category_chassis_id":_save.profile.selected_chassis,
+		"grid_policy":"mixed","drive_damage":true,"difficulty":"pilot",
+	})
+	if not config.is_empty(): race_requested.emit(config,at)

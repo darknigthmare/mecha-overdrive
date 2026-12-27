@@ -103,7 +103,7 @@ static func _valid(meta: Dictionary) -> bool:
 		return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false
-	if config.has("route_version") and not _number(config.route_version, 1, 1):
+	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2)):
 		return false
 	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
 		return false

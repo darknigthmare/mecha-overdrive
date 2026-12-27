@@ -1,4 +1,39 @@
-# Rapport QA — MECHA OVERDRIVE 2.17.0
+# Rapport QA — MECHA OVERDRIVE 2.19.0
+
+## Du quai à la grille · 27 décembre 2026
+
+[Plan et commandes](HANGAR_08.md) · [Principes de conduite et mesures](TRACES_219.md) · [Empreintes](../godot3d/build.json)
+
+Les 51 suites Godot ont réussi localement avec le moteur officiel 4.7.2. La visite du navigateur utilise Chromium avec rendu WebGL 2 logiciel. Le contrôle automatisé couvre les cas ci-dessous.
+
+| Zone | Contrôle |
+|---|---|
+| [Déplacement](../godot/tests/dock_walk_test.gd) | Les 12 points sont accessibles dans les deux sens, soit 132 trajets dirigés. La marche manuelle interrompt le guidage. La position reste dans les limites du quai. Les dix châssis sont assemblés sur la plate-forme. |
+| [Vaisseaux](../godot/tests/dock_ship_test.gd) | Les quatre axes de circulation relient la rampe à la cabine. Les mécanismes de chargement, l’équipage et la réduction des animations sont contrôlés. |
+| [Commerce](../godot/tests/dock_shop_test.gd) | Compatibilité, remise, inspection, solde, achat unique, échec d’écriture et reprise. |
+| [Circuits](../godot/tests/track_lines_test.gd) | Huit lignes de vitesse, effets de service, compatibilité des modes et comparaison de deux passages du Pod à commandes équivalentes. |
+| Navigateur | Accueil, plan, entrée dans le vaisseau, briefing, comptoir et casse. La première visite a révélé un débordement des textes. Le guide de navigation et le briefing ont été corrigés puis revus. |
+
+La distribution Web reconstitue un paquet de 21 587 944 octets. L’empreinte des sources est `16af0b17b0cd317922b75ea9e8089b891aa536c03a2470601996ecaacf0a8ef6`. Le fichier autonome réunit toutes les données et le moteur dans le HTML. Les tests de laboratoire ne qualifient ni les téléphones physiques, ni la manette réelle, ni les performances en production.
+
+## Archives 2.18.0
+
+## Les Convois libres · 27 décembre 2026
+
+[Règles et pilotage](CONVOIS_LIBRES.md) · [Étude de conception](INSPIRATIONS_COURSE.md) · [Empreintes de l’export](../godot3d/build.json)
+
+L’édition Godot 4.7.2 utilise WebGL 2 en mode monothread. Le paquet de données contient 21 521 072 octets. L’empreinte des sources de jeu est `8bfaf7024d2c4082aaff8b6f0a0ed843d51890dfe0af1f8d02e6766a7c612481`.
+
+| Vérification | Résultat et limites |
+|---|---|
+| 47 suites Godot | 47 réussites. Les trois nouvelles suites couvrent le menu, les règles de tournée et la conduite. Un défaut d’écriture est simulé pour vérifier la reprise. |
+| 16 courses avec commandes simulées | Le Pod a réussi trois parcours de quatre étapes. Le parcours avec Echo utilise un profil ayant déjà livré une caisse. Le Bipède réussit trois étapes puis échoue en finissant cinquième sur Circuit Zero. |
+| Ordinateur, Chromium avec WebGL 2 logiciel | Ouverture via serveur local puis essai du fichier autonome directement sur disque. Le menu, les choix de mission et de châssis, le chargement de la grille et le départ du Pod avec F et J ont été vérifiés. |
+| Vérifications complémentaires | Les contrôles Node, la structure Godot et le rapprochement du manifeste avec les fichiers de l’export passent. |
+
+L’essai du navigateur s’arrête en course. Il ne valide ni le rendu sonore sur haut-parleurs ni la persistance entre navigateurs. La manette physique, le tactile sur appareil réel, les performances sur GPU mobile et l’équilibrage avec des joueurs restent à vérifier. Le fichier autonome et le site public utilisent des stockages distincts. Aucune mise en production n’a été effectuée pendant cet essai.
+
+---
 
 ## Écuries en piste · 27 décembre 2026
 

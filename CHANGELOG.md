@@ -3,6 +3,20 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.19.0] — 2026-12-27 · Du quai à la grille
+
+- Déplacement libre du pilote, guidage à pied, quatre navettes équipées, six agents en déplacement et aire de présentation du mécha actif.
+- Pièces neuves et casse accessibles au comptoir, inspection du capteur, remise et montage sur le châssis actif.
+- Conseils des pilotes et départ depuis une cabine ou le PC de piste. Seconde décision de trajectoire sur chaque tracé, avec ligne de vitesse et service.
+- Continuité des chronos, des contrats K-17 et des anciennes rediffusions. Huit parties vérifiées au chargement du jeu Web.
+
+## [2.18.0] — 2026-12-27 · Les Convois libres
+
+- Tournée de quatre étapes sur huit circuits existants. Dix châssis en grille mixte, deux secours, six pièces temporaires, défi final de Mara et chemin déverrouillable avec Echo.
+- Contrôle facultatif des deux leviers du Pod, réparation en mouvement, contacts surveillés, six portes chronométrées et rang du rival en course.
+- Barème au choix, solde plafonné par mission et sauvegarde des décisions dans le profil v6.
+- Trois suites de tests, export Godot 4.7.2 et outil de création de la version HTML autonome.
+
 ## [2.17.0] — 2026-12-27 · Écuries en piste
 
 - Visages animés, pilote à bord sur sept familles et commandes assorties à la combinaison.

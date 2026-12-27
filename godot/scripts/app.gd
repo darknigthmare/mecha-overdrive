@@ -6,6 +6,7 @@ extends Node
 
 const MAIN_MENU_SCENE := preload("res://scenes/main_menu.tscn")
 const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
+const DockWalk := preload("res://scripts/ui/dock_walk.gd")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const CODEX_SCENE := preload("res://scenes/codex.tscn")
 const RESULTS_SCENE := preload("res://scenes/results.tscn")
@@ -20,6 +21,8 @@ var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
+var _from_deck := false
+var _dock_at := DockWalk.START
 var _preparing_grid := false
 var _render_quality: RenderQuality
 var _archive_path := ReplayArchive.PATH
@@ -82,7 +85,36 @@ func _replace_screen(next_screen: Node) -> void:
 	add_child(next_screen)
 
 
+func _open_dock() -> void:
+	_end_race_node()
+	_from_deck = false
+	_menu_focus = "WalkButton"
+	var dock := DockWalk.new()
+	dock.at = _dock_at
+	dock.back_requested.connect(_show_main_menu)
+	dock.garage_requested.connect(_dock_garage)
+	dock.race_requested.connect(_dock_course)
+	_replace_screen(dock)
+
+
+func _dock_garage(at: Vector2) -> void:
+	_dock_at = at
+	var garage := GARAGE_SCENE.instantiate() as GarageScreen
+	garage.back_requested.connect(_open_dock)
+	_replace_screen(garage)
+
+
+func _dock_course(config: Dictionary, at: Vector2) -> void:
+	_dock_at = at
+	_from_deck = true
+	_start_race(config)
+
+
 func _show_main_menu() -> void:
+	if _from_deck:
+		_open_dock()
+		return
+	_dock_at = DockWalk.START
 	_end_race_node()
 	var menu := MAIN_MENU_SCENE.instantiate() as MainMenuScreen
 	if menu == null:
@@ -100,6 +132,8 @@ func _show_main_menu() -> void:
 func _show_secondary_screen(screen_id: StringName) -> void:
 	_menu_focus = "GarageButton" if screen_id == &"garage" else "CodexButton"
 	match screen_id:
+		&"dock":
+			_open_dock()
 		&"nexus":
 			_menu_focus = "NexusTV"
 			var tape := ReplayArchive.read(_archive_path)
@@ -222,6 +256,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	meter.size = Vector2(0, 9)
 	var hint := Label.new()
 	hint.text = "Moteur touché ? Coupez le boost ou suivez la clé verte vers l’atelier." if config.get("drive_damage", false) else "Levez le pied avant le virage puis accélérez dès la sortie."
+	if config.has("convoy"):
+		hint.text = "Hangar 08   /   " + String(config.convoy.goal) + "   •   " + ("Prime au podium" if config.convoy.risk else "Prime à l’objectif")
 	hint.add_theme_font_size_override("font_size", 32)
 	hint.add_theme_color_override("font_color", Color("e1ecf5"))
 	hint.position = Vector2(108, 802)
@@ -248,6 +284,7 @@ func _show_results(result: Dictionary) -> void:
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
 	results.menu_requested.connect(_show_main_menu)
 	results.career_requested.connect(_return_to_career)
+	results.convoy_requested.connect(_return_to_convoy)
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
 	if can_replay:
@@ -261,6 +298,11 @@ func _open_replay(results: ResultsScreen) -> void:
 	if is_instance_valid(_race) and _race.has_replay() and results.visible:
 		results.hide()
 		_race.open_replay(results.return_from_replay)
+
+
+func _return_to_convoy() -> void:
+	_show_main_menu()
+	(_active_screen as MainMenuScreen).open_convoy()
 
 
 func _return_to_career() -> void:
@@ -329,6 +371,10 @@ func _register_input_defaults() -> void:
 	_add_key_action(&"race_right", [KEY_D, KEY_RIGHT])
 	_add_key_action(&"race_drift", [KEY_CTRL, KEY_C])
 	_add_key_action(&"race_boost", [KEY_SHIFT, KEY_X])
+	_add_key_action(&"pod_left_thrust", [KEY_F])
+	_add_key_action(&"pod_right_thrust", [KEY_J])
+	_add_joy_axis(&"pod_left_thrust", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_add_joy_axis(&"pod_right_thrust", JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	_add_key_action(&"race_item", [KEY_SPACE, KEY_E, KEY_ENTER])
 	_add_key_action(&"race_reset", [KEY_R])
 	_add_key_action(&"race_camera", [KEY_V, KEY_TAB])

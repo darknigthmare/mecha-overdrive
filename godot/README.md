@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.17.0 · Écuries en piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.19.0 · Hangar à pied** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -34,9 +34,17 @@ godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
 
+## 2.19.0 · Hangar à pied
+
+[Visite guidée](../docs/HANGAR_08.md) · [Commerces](../docs/COMMERCES_219.md) · [Trajectoires](../docs/TRACES_219.md). Le plan M déplace le pilote sur le même sol que la marche manuelle. Chaque obstacle sert également au calcul du chemin. Les quatre suites dock_walk, dock_ship, dock_shop et track_lines vérifient les trajets, les volumes, les achats et les règles sportives.
+
+## 2.18.0 · Les Convois libres
+
+[Huit missions du Hangar 08](../docs/CONVOIS_LIBRES.md) et [références de conception](../docs/INSPIRATIONS_COURSE.md). Les tests convoy_menu, convoy_drive et convoy_season vérifient le parcours de sélection, les leviers du Pod, les avaries, les six portes, les primes et la reprise.
+
 ## 2.17.0 · Écuries en piste
 
-**Hangar → Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
+**Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
 
 **Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
 
@@ -46,7 +54,7 @@ godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_
 
 ## 2.16.0 · Signatures de piste
 
-Dans **Hangar → Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
+Dans le volet de personnalisation de l’**Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
 
 Dans **Jouer → Course rapide → Fonderie Néon**, comparez le tunnel de droite et le viaduc de gauche. À l’arrivée, ouvrez la rediffusion puis **Intégrale**. Le bouton **Nexus TV** à l’accueil permet de rouvrir la dernière course. La touche **P** ouvre le studio photo.
 
@@ -73,7 +81,7 @@ Les [huit fronts](scripts/visual/weather_front.gd) apparaissent dans les huit ci
 
 Dans **Options**, les paliers **Éco**, **Équilibré** et **Ultra** règlent l’échelle de rendu 3D à 70 %, 85 % et 100 %, avec un plafond respectif de 3, 7 et 14 échantillons pour les nuages volumétriques. [Auto](scripts/visual/render_quality.gd) adapte ces paliers en course. L’interface et les zones tactiles gardent leur taille. Le réglage des ombres reste indépendant.
 
-Dans **Hangar → Essais → Pannes**, provoquez des chocs sur le même flanc. À 60 % d’usure, le [carénage](scripts/mecha/breakaway_panel.gd) peut se détacher, tourner puis rebondir pendant 1,65 s au maximum. Ce fragment visuel ne gêne aucun pilote. La réparation repose le panneau. Le mouvement réduit désactive l’éjection.
+Dans **Atelier → Essais → Pannes**, provoquez des chocs sur le même flanc. À 60 % d’usure, le [carénage](scripts/mecha/breakaway_panel.gd) peut se détacher, tourner puis rebondir pendant 1,65 s au maximum. Ce fragment visuel ne gêne aucun pilote. La réparation repose le panneau. Le mouvement réduit désactive l’éjection.
 
 ### Reproduire les essais
 
@@ -92,7 +100,7 @@ Le dernier essai produit les captures du parcours dans `.tmp/career14/`. La carr
 ## 2.13.0 · Le relais de K-17
 
 - **Jouer ou Carrière → Contrats de K-17** ouvre trois missions solo de deux tours. Le profil v6 conserve leur progression. Les primes uniques totalisent 2 700 CR et la dernière mission débloque la teinte Givre.
-- **Hangar → Essais → Pannes** permet de comparer les deux côtés après un choc puis de suivre la remise en place des pièces en 0,96 s.
+- **Atelier → Essais → Pannes** permet de comparer les deux côtés après un choc puis de suivre la remise en place des pièces en 0,96 s.
 - **Options → Ombres en piste** permet de changer le réglage par défaut. Le Web utilise les ombres de contact et le natif les ombres dynamiques. La [revue 2.13.0](../docs/audits/2.13.0.md) détaille les mesures de préparation par étapes.
 
 Depuis la racine du dépôt, ces trois commandes vérifient les contrats, les animations des avaries et les deux premières secondes d’une grille par catégorie.

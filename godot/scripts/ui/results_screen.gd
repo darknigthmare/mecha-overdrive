@@ -5,9 +5,11 @@ signal retry_requested
 signal replay_requested
 signal persistence_retry_requested
 signal menu_requested
+signal convoy_requested
 signal career_requested
 signal next_requested
 signal contract_requested(config: Dictionary)
+const Convoy := preload("res://scripts/systems/convoy.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
 
 const Stage = preload("res://scripts/ui/podium_stage.gd")
@@ -91,6 +93,9 @@ func _on_retry_pressed() -> void:
 
 
 func _on_next_pressed() -> void:
+	if _result.has("convoy_report"):
+		convoy_requested.emit()
+		return
 	if not _result.has("k17_id"):
 		next_requested.emit()
 		return
@@ -216,6 +221,10 @@ func _apply_result() -> void:
 	if contract:
 		can_continue = passed and not K17.next_id(job_id).is_empty()
 	next_button.text = "CONTRAT SUIVANT" if contract else "MANCHE SUIVANTE"
+	if not save_failed and _result.has("convoy_report"):
+		_show_convoy()
+		can_continue = true
+		next_button.text = "RETOUR AU CONVOI"
 	var persistence_retry_available := bool(_value(["persistence_retry_available"], false))
 	next_button.visible = can_continue
 	next_button.disabled = not can_continue
@@ -245,6 +254,38 @@ func _apply_result() -> void:
 	ThemeFactory.connect_focus_chain(focus_chain)
 	focus_button.call_deferred("grab_focus")
 	_play_entrance()
+
+
+func _show_convoy() -> void:
+	var report: Dictionary = _result.convoy_report
+	var event: Dictionary = Convoy.LEGS[_result.convoy_id]
+	result_eyebrow.text = "CONVOIS LIBRES   /   %s" % String(event.title).to_upper()
+	(_metrics.get_node("BestPanel/Best/BestLabel") as Label).text = "ÉTAPE"
+	best_value.text = "%02d / 04" % (report.step + 1)
+	var facts := PackedStringArray([event.goal])
+	if event.objective == "relay":
+		facts.append("%d / 6 portes" % _result.convoy_gates)
+	if event.objective in ["contact", "clean"]:
+		facts.append("%d choc(s)" % maxi(0, _result.convoy_hits))
+	if report.complete:
+		result_title.text = "CONVOI LIVRÉ"
+		facts.append("Les outils du Hangar 08 passent la Porte.")
+		if report.after.clears == 1:
+			facts.append("Echo vous attend après la Canopée.")
+	elif report.passed:
+		result_title.text = "ÉTAPE VALIDÉE"
+		facts.append("Pièce reçue   /   " + String(Convoy.PARTS[event.part].name))
+		facts.append("%d secours" % report.after.spares)
+	else:
+		result_title.text = "CONVOI PERDU" if report.lost else "ÉTAPE À REPRENDRE"
+		if _result.reason == "convoy_timeout":
+			facts.append("Relais hors délai")
+		elif _result.dnf:
+			facts.append("Course interrompue")
+		facts.append("Retour au départ, crédits conservés" if report.lost else "Un seul secours restant")
+	if report.passed and report.reward == 0:
+		facts.append("Podium manqué" if report.risk and _result.position > 3 else "Prime déjà reçue")
+	result_summary.text = "    •    ".join(facts)
 
 
 func _show_contract(job_id: String, passed: bool) -> void:
@@ -469,7 +510,7 @@ func _layout() -> void:
 	_safe.size = Vector2(logical_width, logical_height)
 	_safe.position = (size - Vector2(logical_width, logical_height) * factor) * 0.5
 	result_title.add_theme_font_size_override(&"font_size", 40 if portrait and result_title.text.length() > 19 else 64)
-	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
+	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["CONVOI LIVRÉ", "ÉTAPE VALIDÉE", "VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
 	for button: Button in [retry_button, next_button, menu_button, _replay]:
 		button.custom_minimum_size = Vector2(320, 100 if portrait else 78)
 		button.add_theme_font_size_override(&"font_size", 23 if portrait else 19)

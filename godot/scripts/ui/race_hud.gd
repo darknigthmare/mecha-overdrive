@@ -110,7 +110,10 @@ func configure(config: Dictionary) -> void:
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
 	var track := GameDatabase.get_track(track_id)
 	_mode_label.text = _mode_name(mode)
-	_pause_goal.visible = config.has("k17_id")
+	_pause_goal.visible = config.has("k17_id") or config.has("convoy")
+	_retry_button.visible = not config.has("convoy")
+	_menu_button.text = "ABANDONNER L’ÉTAPE" if config.has("convoy") else "ABANDONNER VERS LE MENU"
+	ThemeFactory.connect_focus_chain([_resume_button, _retry_button, _menu_button])
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
 	_objective_label.text = _objective(mode, config)
@@ -120,11 +123,19 @@ func configure(config: Dictionary) -> void:
 		_mode_label.text = "K-17 SOL   /   FREE RELAY"
 		_position_label.text = "SOLO"
 		_objective_label.text = "CONTRAT   %02d / 03" % (K17.IDS.find(config.k17_id) + 1)
+	if config.has("convoy"):
+		var stage: Dictionary = config.convoy
+		_mode_label.text = "CONVOIS LIBRES"
+		_objective_label.text = String(stage.get("goal", "")).to_upper()
+		_pause_goal.text = _objective_label.text + "\nUn abandon compte comme une défaite."
+	_time_label.add_theme_color_override("font_color", Color.WHITE)
 	_time_label.text = "00:00.000"
 	_bottom_panel.heat = 0.0
 	_bottom_panel.armor = 100.0
 	_bottom_panel.update_motion({})
 	_item_label.text = "SOLO" if mode == "time_trial" else "MODULE VIDE"
+	if config.has("convoy") and not config.get("items_enabled", false):
+		_item_label.text = "SANS OBJET"
 	_mobile_status_item_name = _item_label.text
 	_shown_item = ""
 	_item_sprite.hide()
@@ -188,6 +199,16 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 		_briefing_announcer.text = "K-17    /    « %s »" % job.radio
 		_briefing_lore.text = String(job.goal)
 		_briefing_conditions.text = "MACHINE DE SÉRIE    /    HORS CLASSEMENT"
+	if config.has("convoy"):
+		var stage: Dictionary = config.convoy
+		_briefing_eyebrow.text = "LES CONVOIS LIBRES    /    " + String(stage.get("title", "")).to_upper()
+		var laps := int(config.get("laps", 2))
+		_briefing_session.text = "%d TOUR%s    /    %02d PARTANTS    /    %s" % [laps, "S" if laps > 1 else "", int(config.get("racer_count", 8)), "AVEC OBJETS" if config.get("items_enabled", false) else "SANS OBJETS"]
+		_briefing_announcer.text = String(stage.get("goal", "")).to_upper()
+		_briefing_lore.text = "Moteur touché ? Relâchez les gaz et le boost en roulant. La réparation coûte 12 % de vitesse."
+		_briefing_conditions.text = "3 PORTES PAR TOUR   /   BONUS DE TEMPS AUX PORTES INTERMÉDIAIRES" if stage.get("objective") == "relay" else "AVARIES ACTIVES    /    HORS CLASSEMENT"
+		if config.get("homologation_notice", "") != "":
+			_briefing_conditions.text += "\n" + String(config.homologation_notice)
 	_briefing_overlay.visible = true
 	_finish_overlay.visible = false
 	_countdown_panel.visible = false
@@ -228,7 +249,8 @@ func update_race(snapshot: Dictionary) -> void:
 	_position_label.text = "%02d / %02d" % [maxi(position, 1), maxi(racers, 1)]
 	if not snapshot.has("k17_goal"):
 		var bulletin := String(snapshot.get("weather", ""))
-		_mode_label.text = _mode_name(String(_config.get("mode", "quick"))) if bulletin.is_empty() else bulletin
+		var mode_title := "CONVOIS LIBRES" if _config.has("convoy") else _mode_name(String(_config.get("mode", "quick")))
+		_mode_label.text = mode_title if bulletin.is_empty() else bulletin
 	if snapshot.has("sector_label"):
 		_position_label.text = String(snapshot.sector_label)
 		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)
@@ -245,6 +267,8 @@ func update_race(snapshot: Dictionary) -> void:
 		_objective_label.text = "ÉLIMINATION   ·   %d S" % remaining
 		if not _objective_label.visible and remaining <= 10:
 			_lap_label.text = "ÉLIM.  %d S" % remaining
+	if _config.has("convoy"):
+		_update_convoy(snapshot)
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
 	_bottom_panel.update_motion(snapshot)
@@ -273,6 +297,8 @@ func update_race(snapshot: Dictionary) -> void:
 		item_name = "FANTÔME" if snapshot.get("ghost_active", false) else "SOLO"
 	if _config.has("k17_id"):
 		item_name = "K-17"
+	if _config.has("convoy") and not _config.get("items_enabled", false):
+		item_name = "SANS OBJET"
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
 	_item_label.text = "%s%s\nVUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
@@ -284,8 +310,12 @@ func update_race(snapshot: Dictionary) -> void:
 	# One warning slot. A route instruction or a grid penalty takes precedence.
 	var faults := FirstPersonOverlayType.drive_faults(snapshot) if warning.is_empty() else Vector2i.ZERO
 	var repaired := warning.is_empty() and faults == Vector2i.ZERO and bool(snapshot.get("drive_repaired", false))
-	_drive_label.visible = repaired or faults != Vector2i.ZERO
-	if repaired:
+	var repair := float(snapshot.get("convoy_repair", 0.0))
+	_drive_label.visible = repaired or faults != Vector2i.ZERO or (repair > 0.0 and warning.is_empty())
+	if repair > 0.0 and warning.is_empty():
+		_drive_label.text = "RÉPARATION   %d %%    ·    VITESSE −12 %%" % floori(repair * 100.0)
+		_style_drive_warning(Vector2i.ONE, ThemeFactory.GREEN)
+	elif repaired:
 		_drive_label.text = "MOTEURS RÉPARÉS"
 		_style_drive_warning(Vector2i.ONE, ThemeFactory.GREEN)
 	elif _drive_label.visible:
@@ -307,6 +337,29 @@ func update_race(snapshot: Dictionary) -> void:
 		show_countdown(snapshot.countdown)
 	if _mobile_controls != null:
 		_mobile_controls.update_context(snapshot)
+
+
+func _update_convoy(snapshot: Dictionary) -> void:
+	var stage: Dictionary = _config.convoy
+	if snapshot.has("convoy_left"):
+		var left := float(snapshot.convoy_left)
+		_time_label.text = "%.1f s" % left
+		_time_label.add_theme_color_override("font_color", ThemeFactory.ORANGE if left <= 3.0 else ThemeFactory.YELLOW)
+		var gate := "PORTE %d/%d  ·  %d m" % [snapshot.convoy_gate, snapshot.convoy_total, snapshot.convoy_metres]
+		if float(snapshot.convoy_bonus) > 0.0:
+			gate = "RELAIS   +%.1f s" % snapshot.convoy_bonus
+		_objective_label.text = gate
+		if not _objective_label.visible:
+			_lap_label.text = gate
+	elif stage.get("objective") in ["clean", "contact"]:
+		var hits := int(snapshot.get("convoy_hits", 0))
+		var clean := String(stage.objective) == "clean"
+		var score := "CHOCS  %d / 2" % hits if clean else "CHOCS  %d" % hits
+		if clean and hits > 2:
+			score = "LIMITE DÉPASSÉE"
+		_lap_label.text += "  ·  " + score
+	elif snapshot.has("convoy_rival"):
+		_lap_label.text += "  ·  %s  %d/8" % [String(stage.pilot).to_upper(), snapshot.convoy_rival]
 
 
 func _show_drive_warning(snapshot: Dictionary, faults: Vector2i, can_repair: bool) -> void:
@@ -399,6 +452,19 @@ func show_finish(result: Dictionary) -> void:
 		_finish_position.text = String(job.title).to_upper()
 		_finish_callout.text = "K-17    /    " + String(job.ending if passed else job.hint)
 		_finish_venue.text = "FREE RELAY    /    KHEPRI"
+	if _config.has("convoy") and not result.get("save_failed", false):
+		var stage: Dictionary = _config.convoy
+		_finish_venue.text = "LES CONVOIS LIBRES    /    " + String(stage.get("title", "")).to_upper()
+		if result.get("reason") == "convoy_timeout":
+			_finish_title.text = "TEMPS ÉCOULÉ"
+			_finish_callout.text = "La balise s’est éteinte avant votre passage."
+		elif result.get("reason") == "abandoned":
+			_finish_title.text = "ÉTAPE ABANDONNÉE"
+			_finish_callout.text = "L’équipe a ramené la machine au hangar."
+		elif result.has("convoy_report"):
+			var report: Dictionary = result.convoy_report
+			_finish_title.text = "ÉTAPE VALIDÉE" if report.get("passed", false) else "OBJECTIF MANQUÉ"
+			_finish_callout.text = String(stage.get("goal", ""))
 	_finish_overlay.visible = true
 	if _mobile_controls != null:
 		_mobile_controls.set_suppressed(true)
@@ -1005,7 +1071,6 @@ func _build_pause_overlay() -> void:
 	_menu_button.custom_minimum_size.y = 54.0
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	stack.add_child(_menu_button)
-	ThemeFactory.connect_focus_chain([_resume_button, _retry_button, _menu_button])
 
 
 func _resume() -> void:

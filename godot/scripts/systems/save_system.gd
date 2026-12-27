@@ -16,6 +16,7 @@ const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const RenderQuality := preload("res://scripts/visual/render_quality.gd")
 const SUN_PHASES := ["cycle", "day", "sunset", "night"]
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Convoy := preload("res://scripts/systems/convoy.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
@@ -197,6 +198,46 @@ func get_locomotion(chassis_id: String = "") -> String:
 func is_module_owned(module_id: String) -> bool:
 	var owned: Variant = profile.get("owned_modules", [])
 	return owned is Array and module_id in owned
+
+
+## Stock depends on earned credits, never on a purchase or on reopening the stall.
+func get_dock_offers(scrapyard: bool) -> Array[Dictionary]:
+	var offers: Array[Dictionary] = []
+	var frame := GameDatabase.get_chassis(String(profile.selected_chassis))
+	var shipment := floori(int(profile.stats.credits_earned) / 500.0)
+	for slot: Dictionary in GameDatabase.MODULE_SLOTS:
+		for module: Dictionary in slot.options:
+			if module.id in HISTORIC_MODULE_IDS or frame.get("division_id") not in module.allowed_divisions:
+				continue
+			var item := module.duplicate(true)
+			item.slot = slot.id
+			item.price = roundi(int(item.cost) * 0.70) if scrapyard else int(item.cost)
+			item.drift = 0
+			if scrapyard:
+				var sensor := posmod(String(item.id).hash() + shipment, 6)
+				item.drift = sensor - 3 if sensor < 3 else sensor - 2
+			offers.append(item)
+	if scrapyard and offers.size() > 2:
+		var first := shipment % offers.size()
+		return [offers[first], offers[(first + 1) % offers.size()]]
+	return offers
+
+
+func buy_dock_module(chassis_id: String, module_id: String, scrapyard: bool, correction: int = 0) -> bool:
+	if chassis_id != profile.selected_chassis or is_module_owned(module_id):
+		return false
+	for item: Dictionary in get_dock_offers(scrapyard):
+		if item.id != module_id:
+			continue
+		if correction != -int(item.drift) or int(profile.credits) < int(item.price):
+			return false
+		var snapshot := profile.duplicate(true)
+		profile.credits -= int(item.price)
+		var inventory := get_owned_modules()
+		inventory.append(module_id)
+		profile.owned_modules = inventory
+		return _commit_profile(snapshot)
+	return false
 
 
 func get_owned_modules() -> Array[String]:
@@ -501,8 +542,35 @@ func sign_season(team: String, sponsor: String) -> bool:
 	return _commit_profile(snapshot)
 
 
+func lock_convoy(id: String, craft: String, risk: bool) -> bool:
+	var state := Convoy.read(profile.get("convoy"))
+	var locked := Convoy.lock(state, id, craft, risk)
+	if locked.is_empty():
+		return false
+	if state == locked:
+		return true
+	var snapshot := profile.duplicate(true)
+	profile.convoy = locked
+	return _commit_profile(snapshot)
+
+
+func reset_convoy() -> bool:
+	var snapshot := profile.duplicate(true)
+	profile.convoy = Convoy.restart(Convoy.read(profile.get("convoy")))
+	return _commit_profile(snapshot)
+
+
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
+	if result.has("convoy_id"):
+		# Route, parts and credits travel together. No cup, podium or time record.
+		var score := Convoy.score(Convoy.read(profile.get("convoy")), result)
+		if score.is_empty() or score != result.get("convoy_report") or score.reward != result.get("reward"):
+			return false
+		profile.convoy = score.after
+		profile.credits += score.reward
+		profile.stats.credits_earned += score.reward
+		return _commit_profile(snapshot)
 	if result.has("k17_id"):
 		# Training cannot create podiums, records, or repeat payouts. Commit
 		# progress and credits together, including on a failed-write retry.
@@ -635,6 +703,7 @@ func _default_profile() -> Dictionary:
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
 		"k17_completed": 0,
 		"season": Season.read(null),
+		"convoy": Convoy.read(null),
 		"upgrades": upgrades,
 		"loadouts": loadouts,
 		"locomotions": locomotions,
@@ -660,6 +729,7 @@ func _default_profile() -> Dictionary:
 
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
+	clean["convoy"] = Convoy.read(source.get("convoy"))
 	clean["season"] = Season.read(source.get("season"))
 	var saved_jobs: Variant = source.get("k17_completed", 0)
 	if (saved_jobs is int or saved_jobs is float) and saved_jobs >= 0 and saved_jobs <= K17.IDS.size() and int(saved_jobs) == saved_jobs:

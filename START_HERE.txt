@@ -1,14 +1,30 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.17.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.19.0
+
+HANGAR À PIED
+Depuis l’accueil, choisissez Hangar à pied. Marchez avec les flèches ou ZQSD.
+M affiche le plan. E sert à parler au personnel et à ouvrir les consoles.
+V alterne les deux vues. Maj fait courir. Échap revient en arrière.
+Les cabines donnent accès aux huit courses rapides. Le PC de piste fournit les mêmes conseils.
+Au comptoir ou à la casse, l’achat ajoute la pièce au stock. Monter l’installe.
+Le bouton Atelier reste disponible à l’accueil.
+Voir docs/HANGAR_08.md et docs/guide-circuit-zero.html.
+
+LES CONVOIS LIBRES
+Dans l’édition 3D, ouvrez Jouer > Les Convois libres.
+Choisissez Dernière coulée > Changer > Pod vectoriel > Confirmer et courir.
+Accélérez avec la flèche haute ou, en Pod, pressez F et J ensemble.
+La sauvegarde locale de cette version est indépendante de celle du site public.
+Voir docs/CONVOIS_LIBRES.md pour les étapes, les primes et le parcours d’Echo.
 
 ÉCURIES EN PISTE
-Hangar > Mes plans ou P pour garder six configurations par châssis.
+Atelier > Mes plans ou P pour garder six configurations par châssis.
 Comparez A et B, puis chargez le plan dans l’atelier. Seule la validation peut acheter des pièces.
 Atelier > Livrée pour les peintures, autocollants, sponsors et numéros.
 Atelier > Équipe pour les six pilotes animés et leurs mécaniciens.
 Huit bifurcations. À gauche, le service alterne selon le tour. À droite, raccourci sans boost.
 
 SIGNATURES DE PISTE
-Hangar > Atelier pour les quatre volets de personnalisation.
+Personnalisation pour les quatre volets de personnalisation.
 Fonderie Néon pour le tunnel à droite et le viaduc à gauche.
 Nexus TV à l’accueil pour la dernière course intégrale. P ouvre le studio photo.
 
@@ -18,8 +34,7 @@ Sur le classement final, ouvrez Rediffusion pour revoir les dernières secondes.
 Les angles et le ralenti se choisissent au bas de l’écran.
 =====================================
 
-JOUER
-https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive
+JOUER LOCALEMENT
 
 L’édition principale utilise Godot 4.7.2 et WebGL 2. Sur ordinateur, lancez
 LANCER_JEU.bat sous Windows ou ./LANCER_JEU.sh sous macOS et Linux.
@@ -63,7 +78,7 @@ moins indique votre avance au dernier secteur. Le fantôme peut être masqué
 sur l’écran de départ. Conservez le même profil de navigateur.
 
 BANC D’ESSAI
-Dans Hangar, ouvrez Essais et choisissez une pièce ou la vue d’ensemble.
+Dans Atelier, ouvrez Essais et choisissez une pièce ou la vue d’ensemble.
 Lancez le cycle ou simulez une dérive, un choc, une impulsion ou une chauffe.
 Les jauges affichent la réponse des mécanismes. Arrêt interrompt l’essai.
 En piste, la touche V permet de les surveiller depuis l’habitacle.

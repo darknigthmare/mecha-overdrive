@@ -1,5 +1,19 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
-Version 2.17.0 · Godot 4.7.2 · 27 décembre 2026
+Version 2.19.0 · Godot 4.7.2 · 27 décembre 2026
+Source 16af0b17b0cd317922b75ea9e8089b891aa536c03a2470601996ecaacf0a8ef6
+Export WebGL 2 monothread · godot3d/build.json
+Données 21 587 944 octets en 8 parties · moteur WASM 39 514 754 octets
+Hangar à pied · 4 navettes · 12 points d’interaction · 8 lignes de course
+51 suites Godot. Voir docs/QA_REPORT.md et docs/HANGAR_08.md.
+
+ARCHIVE 2.18.0 · Godot 4.7.2 · 27 décembre 2026
+Source 8bfaf7024d2c4082aaff8b6f0a0ed843d51890dfe0af1f8d02e6766a7c612481
+Export WebGL 2 monothread · godot3d/build.json
+Données 21 521 072 octets · moteur WASM 39 514 754 octets
+Les Convois libres · 8 missions sur 8 circuits · 6 pièces temporaires · Pod à deux leviers
+47 suites Godot réussies. Voir docs/QA_REPORT.md et docs/CONVOIS_LIBRES.md.
+
+ARCHIVE 2.17.0 · Godot 4.7.2 · 27 décembre 2026
 Source 46d8722a79c6ea2e803fbd20a2b32d2ca940a2bf2de178ae83a16a58549c41b4
 Export WebGL 2 monothread · godot3d/build.json
 Données 21 499 520 octets · moteur WASM 39 514 754 octets

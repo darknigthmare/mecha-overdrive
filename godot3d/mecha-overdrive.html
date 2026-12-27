@@ -111,9 +111,34 @@ body {
 
 		<script src="mecha-overdrive.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":21499520,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":21587944,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+(function mountPack(engine, packName, parts, expected) {
+  const preload = engine.preloadFile.bind(engine);
+  const verify = async (data, spec) => {
+    if (data.byteLength !== spec.bytes) throw new Error('Données incomplètes pour ' + (spec.file || packName));
+    if (globalThis.crypto?.subtle) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+      const hex = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('');
+      if (hex !== spec.sha256) throw new Error('Données endommagées pour ' + (spec.file || packName));
+    }
+  };
+  engine.preloadFile = async (file, path) => {
+    if (file !== packName) return preload(file, path);
+    const pack = new Uint8Array(expected.bytes);
+    await Promise.all(parts.map(async (part, index) => {
+      const response = await fetch(part.file + '?v=' + part.sha256);
+      if (!response.ok) throw new Error('Chargement impossible de ' + part.file);
+      const data = await response.arrayBuffer();
+      await verify(data, part);
+      pack.set(new Uint8Array(data), index * parts[0].bytes);
+    }));
+    await verify(pack, expected);
+    return preload(pack.buffer, path);
+  };
+})(engine, "mecha-overdrive.pck", [{"file":"mecha-overdrive.pck","bytes":3000000,"sha256":"67f9aed9737a98d602433bd71177f60117ec72352339d6b4f0f24739fba66939"},{"file":"mecha-overdrive.pck.1","bytes":3000000,"sha256":"3a0c28a95a13f1a33cd1c5a199054e077ea64c20efc995e126e274be50464c3b"},{"file":"mecha-overdrive.pck.2","bytes":3000000,"sha256":"8ec7b825865b27088c591a5bd75c2417b15ddb98880e3d9fba6acc12c21e5150"},{"file":"mecha-overdrive.pck.3","bytes":3000000,"sha256":"b7b33b4f381c4986aff202da09e829c7779791abd6c162c23239b5813e43a303"},{"file":"mecha-overdrive.pck.4","bytes":3000000,"sha256":"2e6808dcc48495b58b19d6942023077b546786cb1039eb2c6976da4b735185b8"},{"file":"mecha-overdrive.pck.5","bytes":3000000,"sha256":"d3bd6cecb5679ef97f7bf03be2e3f4bfd2a445977859140c87490e5fc8baf96b"},{"file":"mecha-overdrive.pck.6","bytes":3000000,"sha256":"2c27c3afefb0a85e11643146c128db88b7e19a89233cee5982ad5b621d6936ac"},{"file":"mecha-overdrive.pck.7","bytes":587944,"sha256":"ac38223526f8c1ef7eb2028716a4a7bf081cbbe47a2d5e43c62a5c5d5c20ef1c"}], {"bytes":21587944,"sha256":"da97b1736dad5d5e92e96143e3d4ab431c7fc23fc666daef919e043bf9f9252e"});
+
 
 (function () {
 	const statusOverlay = document.getElementById('status');

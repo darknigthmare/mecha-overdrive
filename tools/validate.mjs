@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
   GODOT_WEB_ARTIFACTS,
-  GODOT_WEB_ROOT,
+  GODOT_WEB_ROOT, PACK, packLoader, readWebPack,
   computeGodotSourceDigest,
   sha256File,
 } from './godot-web-contract.mjs';
@@ -38,7 +38,6 @@ const minimumGodotWebSizes = {
   'godot3d/mecha-overdrive.html': 1_000,
   'godot3d/mecha-overdrive.js': 100_000,
   'godot3d/mecha-overdrive.wasm': 30_000_000,
-  'godot3d/mecha-overdrive.pck': 500_000,
 };
 for (const [file, minimum] of Object.entries(minimumGodotWebSizes)) {
   check(existsSync(join(ROOT, file)) && statSync(join(ROOT, file)).size >= minimum, `Export Godot Web complet : ${file}`);
@@ -72,7 +71,12 @@ try {
   check(build.godotVersion === '4.7.2' && build.preset === 'Web', 'Moteur et preset export Godot attestés');
   check(build.threads === false, 'Contrat export Godot mono-thread');
   check(build.sourceSha256 === computeGodotSourceDigest(), 'Export Godot synchronisé avec les sources');
+  const pack = readWebPack(build);
+  const config = JSON.parse(godotWebHtml.match(/^const GODOT_CONFIG = (.+);$/m)[1]);
+  check(pack.length >= 500_000 && pack.length === config.fileSizes[PACK], 'Taille du paquet Godot reconstitué');
+  check(godotWebHtml.includes('const engine = new Engine(GODOT_CONFIG);' + packLoader(build.packParts, build.artifacts[PACK])), 'Chargeur et empreintes des fragments Godot');
   for (const name of GODOT_WEB_ARTIFACTS) {
+    if (name === PACK) continue;
     const expected = build.artifacts?.[name];
     const path = join(GODOT_WEB_ROOT, name);
     check(

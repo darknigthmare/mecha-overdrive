@@ -10,6 +10,7 @@ signal menu_requested
 signal retry_requested(config: Dictionary)
 
 const TrackFactoryType := preload("res://scripts/world/track_factory.gd")
+const TrackLines := preload("res://scripts/world/track_lines.gd")
 const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
@@ -53,6 +54,7 @@ var _config: Dictionary = {}
 var _track: Node3D
 var _track_length := 1.0
 var _junction: FoundryJunction
+var _lines: TrackLines
 var _hazards: Array[Dictionary] = []
 var _hazard_track_id := ""
 var _hazard_length := -1.0
@@ -205,7 +207,7 @@ func _finish_grid() -> void:
 		"laps": _config.get("laps", 3), "grid_policy": _config.get("grid_policy", "division"),
 		"category_chassis_id": _config.get("category_chassis_id", _config.get("chassis_id", "biped")),
 		"performance_class_id": _config.get("performance_class_id", "tuned"),
-		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 1,
+		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 2,
 		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
 	}
 	if _config.has("k17_id"):
@@ -344,6 +346,8 @@ func _step_simulation(delta: float) -> void:
 		context["speed_multiplier"] = _simulation_speed_multiplier(before, float(base_context.get("speed_multiplier", 1.0)))
 		if _junction:
 			_junction.prepare(context, before)
+		if _lines:
+			_lines.prepare(context, before)
 		if racer != _player:
 			_service_approach(before, context)
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
@@ -377,6 +381,15 @@ func _step_simulation(delta: float) -> void:
 	_check_end_conditions()
 
 
+## Return throttle and steering together so the countdown sees the same inputs.
+func _pod_levers() -> Vector2:
+	if not _config.has("convoy") or _config.get("category_chassis_id") != "tracked" or not InputMap.has_action(&"pod_left_thrust"):
+		return Vector2.ZERO
+	var left := Input.get_action_strength(&"pod_left_thrust")
+	var right := Input.get_action_strength(&"pod_right_thrust")
+	return Vector2((left + right) * 0.5, left - right)
+
+
 func _player_controls() -> Dictionary:
 	var left := maxf(Input.get_action_strength(&"race_left"), float(_mobile_control_strengths.get(&"race_left", 0.0)))
 	var right := maxf(Input.get_action_strength(&"race_right"), float(_mobile_control_strengths.get(&"race_right", 0.0)))
@@ -388,6 +401,10 @@ func _player_controls() -> Dictionary:
 		"drift": Input.is_action_pressed(&"race_drift") or float(_mobile_control_strengths.get(&"race_drift", 0.0)) > 0.5,
 		"boost": Input.is_action_pressed(&"race_boost") or float(_mobile_control_strengths.get(&"race_boost", 0.0)) > 0.5,
 	}
+	var levers := _pod_levers()
+	if levers.x > 0.0:
+		controls.throttle = levers.x
+		controls.steer = levers.y
 	if _start_penalty_remaining > 0.0:
 		controls["throttle"] = 0.0
 		controls["boost"] = false
@@ -399,7 +416,7 @@ func _detect_false_start() -> void:
 		return
 	var throttle := maxf(Input.get_action_strength(&"race_accelerate"), float(_mobile_control_strengths.get(&"race_accelerate", 0.0)))
 	var boost := Input.is_action_pressed(&"race_boost") or float(_mobile_control_strengths.get(&"race_boost", 0.0)) > 0.5
-	if throttle < 0.12 and not boost:
+	if maxf(throttle, _pod_levers().x) < 0.12 and not boost:
 		return
 	_false_start = true
 	_false_start_latched = true
@@ -979,6 +996,10 @@ func _finish_race(player_state: Dictionary) -> void:
 	var result := player_state.duplicate(true)
 	if _contract != null:
 		result["k17_report"] = _contract.report()
+	var run := (_player as RacerState).convoy
+	if run:
+		result["convoy_hits"] = run.hits
+		result["convoy_gates"] = run.gates
 	if _config.get("drive_damage", false):
 		var driver := _player as RacerState
 		result["drive_peak_loss"] = driver.drive.peak_loss
@@ -1122,6 +1143,9 @@ func _build_track() -> void:
 func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
 	_junction = _track.get_node_or_null("FoundryJunction") as FoundryJunction
+	_lines = TrackLines.new() if TrackLines.enabled(_config) else null
+	if _lines:
+		_lines.install(_track)
 	if _weather and is_inside_tree():
 		var preferences: Dictionary = _profile().get("settings", {})
 		_weather.phase = str(_config.get("tape_sun", preferences.get("sun_phase", "cycle")))
@@ -1139,7 +1163,7 @@ func _finish_track() -> void:
 		_road_surface.set_shader_parameter("lap_meters", _track_length)
 	_workshops.clear()
 	if _config.get("drive_damage", false):
-		if _config.has("k17_id"):
+		if _config.has("k17_id") or (_config.has("convoy") and not _config.get("items_enabled", false)):
 			# Free Relay only commissions the workshops. Hide inactive items
 			# before installing the two live strips in the same holder.
 			for marker: Node in _track.get_node("GameplayMarkers").get_children():
@@ -1149,6 +1173,33 @@ func _finish_track() -> void:
 			if marker.kind == "repair":
 				_workshops.append(marker)
 	_track_width = maxf(TrackSafetyType.minimum_road_width(), float(_track.get_meta("width", TrackSafetyType.MIN_ROAD_WIDTH)))
+
+
+## The start gantry already marks each lap's last sector. Add the two
+## intermediate timing lines without collision shapes or new pickups.
+func _mark_relay(bonus: float) -> void:
+	var stripe := BoxMesh.new()
+	stripe.size = Vector3(_track_width, 0.06, 0.42)
+	var amber := StandardMaterial3D.new()
+	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	amber.albedo_color = Color("ffc24a")
+	stripe.material = amber
+	for index: int in [1, 2]:
+		var pose := TrackFactoryType.sample_pose(_track, _track_length * index / 3.0)
+		var line := MeshInstance3D.new()
+		line.name = "RelayGate%d" % index
+		line.mesh = stripe
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		line.transform = pose.translated_local(Vector3.UP * 0.12)
+		_track.add_child(line)
+		var sign := Label3D.new()
+		sign.transform = pose.translated_local(Vector3.UP * 9.5)
+		sign.font_size = 82
+		sign.outline_size = 16
+		sign.pixel_size = 0.021
+		sign.modulate = amber.albedo_color
+		sign.text = "RELAIS   +%.1f s" % bonus
+		_track.add_child(sign)
 
 
 func _grid_size() -> int:
@@ -1237,10 +1288,14 @@ func _build_racers(only_index: int = -1) -> void:
 			"grid_index": index,
 			"seed": String(_config.get("track_id", "foundry")).hash() + index * 733,
 		}
+		if is_player and _config.has("convoy"):
+			spec["convoy"] = _config.convoy
 		racer.call(&"configure", spec)
 		_racers.append(racer)
 		if is_player:
 			_player = racer
+			if racer.convoy and racer.convoy.total_gates > 0:
+				_mark_relay(racer.convoy.bonus)
 		var customization := loadout.duplicate(true)
 		customization["locomotion_id"] = locomotion_id
 		var style := Workshop.for_chassis(profile, chassis_id) if is_player else Workshop.rival(racer_id)
@@ -1564,6 +1619,8 @@ func _release_mobile_controls() -> void:
 
 
 func _request_retry() -> void:
+	if _config.has("convoy"):
+		return
 	var next_config := _config.duplicate(true)
 	var session := get_node_or_null("/root/GameSession")
 	if session != null and session.has_method(&"configure"):
@@ -1574,6 +1631,14 @@ func _request_retry() -> void:
 
 
 func _request_menu() -> void:
+	if _config.has("convoy"):
+		# Resolve the loss on the usual results screen, including save retries.
+		_on_hud_pause(false)
+		_hud.show_pause(false)
+		_player.call(&"mark_dnf", "abandoned")
+		_refresh_snapshots_from_racers()
+		_finish_race(_player.call(&"snapshot"))
+		return
 	var session := get_node_or_null("/root/GameSession")
 	if session != null and session.has_method(&"abort_race"):
 		session.call(&"abort_race", "abandoned")
@@ -1732,6 +1797,12 @@ func _update_feedback() -> void:
 			hud_snapshot["k17_goal"] = _contract.guide(_player as RacerState, _workshops)
 			hud_snapshot["k17_score"] = _contract.score()
 			hud_snapshot["k17_radio"] = _contract.callout if _contract.call_time > 0 else ""
+		var run := (_player as RacerState).convoy
+		if run:
+			hud_snapshot.merge(run.telemetry(player_state.distance))
+			var stage: Dictionary = _config.convoy
+			if stage.get("objective") in ["duel", "final"] and not _snapshots.is_empty():
+				hud_snapshot["convoy_rival"] = _rank_for_racer(stage.pilot)
 		_service_approach(player_state, hud_snapshot)
 		hud_snapshot["elapsed"] = _elapsed
 		hud_snapshot["speed"] = float(player_state.get("speed", 0.0)) * 3.6
@@ -1758,6 +1829,9 @@ func _update_feedback() -> void:
 		hud_snapshot["hazard_lane_center"] = float(hazard_sample.get("lane_center", 0.0))
 		if _junction and _running:
 			hud_snapshot["warning"] = _junction.notice(player_state.distance, player_state.lane)
+		if _lines and _running and hud_snapshot.get("warning", "") == "" and player_state.drive_output == Vector2.ONE and float(player_state.heat) < 0.92 and float(player_state.armor_ratio) > 0.25:
+			var powered := not bool(player_state.boosting) and float(player_state.throttle) > 0.05 and float(player_state.brake) < 0.1
+			hud_snapshot["warning"] = _lines.notice(player_state.distance, player_state.lane, powered)
 		if absf(float(player_state.lane)) > float(player_state.offroad_lane) + 0.04 and float(player_state.speed) > 12.0:
 			hud_snapshot["warning"] = "BORD DE PISTE   ·   REVENEZ À GAUCHE" if float(player_state.lane) > 0 else "BORD DE PISTE   ·   REVENEZ À DROITE"
 		if bool(hazard_sample.get("active", false)):

@@ -14,6 +14,7 @@ const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Convoy := preload("res://scripts/systems/convoy.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 
 var config: Dictionary = {}
@@ -56,6 +57,26 @@ func restore_championship() -> Dictionary:
 
 func configure(request: Dictionary) -> Dictionary:
 	var job_id := String(request.get("k17_id", ""))
+	var convoy := {}
+	if request.has("convoy_id"):
+		if not job_id.is_empty() or request.get("mode", "quick") != "quick":
+			return {}
+		var service := _save_system() as SaveSystemService
+		var id := String(request.convoy_id)
+		var craft := String(request.get("category_chassis_id", _profile().get("selected_chassis", "biped")))
+		if service == null or not request.get("risk", false) is bool or not service.lock_convoy(id, craft, request.get("risk", false)):
+			return {}
+		var state := Convoy.read(service.profile.convoy)
+		convoy = Convoy.offers(state)[0]
+		convoy["parts"] = Array(state.parts).duplicate()
+		convoy["risk"] = state.risk
+		convoy["spares"] = state.spares
+		# Rebuild from the dispatch sheet. A request cannot grant hardware or change the grid.
+		request = {
+			"track_id": convoy.track, "category_chassis_id": craft, "division_id": _chassis_division(craft),
+			"grid_policy": "mixed", "performance_class_id": "tuned", "laps": convoy.laps, "drive_damage": true,
+			"seed": int(GameDatabase.get_track(convoy.track).seed) + int(state.clears) * 97,
+		}
 	if not job_id.is_empty():
 		if not K17.unlocked(job_id, _profile()) or request.get("mode", "quick") != "quick":
 			return {}
@@ -78,6 +99,8 @@ func configure(request: Dictionary) -> Dictionary:
 		track_id = "foundry"
 
 	var profile_data := _profile()
+	if not convoy.is_empty():
+		profile_data["selected_chassis"] = request.category_chassis_id
 	var selected_chassis := String(profile_data.get("selected_chassis", "biped"))
 	var category_chassis_id := String(request.get("category_chassis_id", selected_chassis))
 	if not GameDatabase.has_chassis(category_chassis_id):
@@ -159,6 +182,11 @@ func configure(request: Dictionary) -> Dictionary:
 		var dossier := Season.briefing(profile_data.get("season", {}), championship)
 		if not dossier.is_empty():
 			config["season"] = dossier
+	if not convoy.is_empty():
+		config["convoy"] = convoy
+		config["record_key"] = ""
+		config["items_enabled"] = convoy.objective in ["contact", "duel", "final", "podium"]
+		_seed_convoy_pilot(roster, convoy.pilot)
 	if not job_id.is_empty():
 		config["k17_id"] = job_id
 		config["items_enabled"] = false
@@ -168,6 +196,15 @@ func configure(request: Dictionary) -> Dictionary:
 	last_result = {}
 	session_configured.emit(config.duplicate(true))
 	return config.duplicate(true)
+
+
+func _seed_convoy_pilot(roster: Array, pilot_id: String) -> void:
+	if roster.any(func(slot: Dictionary) -> bool: return slot.id == pilot_id):
+		return
+	var driver := GameDatabase.get_pilot(pilot_id)
+	var slot: Dictionary = roster.back()
+	slot.merge({"id": pilot_id, "pilot_id": pilot_id, "racer_id": pilot_id,
+		"name": driver.callsign, "paint": Color(driver.paint).to_html(false).to_upper()}, true)
 
 
 func current_config() -> Dictionary:
@@ -222,6 +259,14 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		result["k17_report"] = report.duplicate(true)
 		result["k17_success"] = passed
 		result["reward"] = int(K17.JOBS[job_id].credits) if passed and int(_profile().get("k17_completed", 0)) == K17.IDS.find(job_id) else 0
+		result["record_valid"] = false
+	if config.has("convoy"):
+		result["convoy_id"] = config.convoy.id
+		result["convoy_hits"] = int(raw_result.get("convoy_hits", -1))
+		result["convoy_gates"] = int(raw_result.get("convoy_gates", 0))
+		var receipt := Convoy.score(Convoy.read(_profile().get("convoy")), result)
+		result["convoy_report"] = receipt
+		result["reward"] = int(receipt.get("reward", 0))
 		result["record_valid"] = false
 	_apply_record_contract(result, save_system)
 	var echo: Variant = raw_result.get("echo")
@@ -309,6 +354,7 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	failure["save_failed"] = true
 	failure.erase("echo")
 	failure.erase("season")
+	failure.erase("convoy_report")
 	failure["result_homologated"] = false
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."
