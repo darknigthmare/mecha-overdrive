@@ -81,6 +81,9 @@ func _process(delta: float) -> void:
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
 	set_process(not reduced_motion)
+	for actor: Node3D in [_inspector, _engineer]:
+		if is_instance_valid(actor):
+			Wardrobe.animate(actor, not reduced_motion)
 	_restore_rest_pose()
 	for spark: MeshInstance3D in _sparks:
 		spark.visible = false
@@ -131,6 +134,7 @@ func dress(crew: int, uniform: int) -> void:
 	for index in 2:
 		var actor := _inspector if index == 0 else _engineer
 		Wardrobe.dress(actor, pair[index], uniform, Color("3299b0") if index == 0 else Color("da6829"), false)
+		Wardrobe.animate(actor, not reduced_motion)
 
 
 func actor_count() -> int:

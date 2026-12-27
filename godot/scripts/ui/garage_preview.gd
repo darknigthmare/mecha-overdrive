@@ -43,6 +43,8 @@ var _visual: RacerVisual
 const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 var _lineup := false
+var _inspect_side := false
+var _pre_inspection := Vector2.ZERO
 var _pilot: Node3D
 var _pilot_key := ""
 var _jet_demo := 0.0
@@ -85,11 +87,19 @@ func show_team(active: bool) -> void:
 		return
 	_lineup = active
 	_pit_crew.lineup(active)
+	_set_seat_occupied(not active)
 	if active:
 		_dress_team()
 	if is_instance_valid(_pilot):
 		_pilot.visible = active
 	_apply_camera()
+
+
+func _set_seat_occupied(occupied: bool) -> void:
+	if is_instance_valid(_visual):
+		var driver := _visual.get_node_or_null("CockpitCanopy/Headset") as MeshInstance3D
+		if driver:
+			driver.visible = occupied
 
 
 func _dress_team() -> void:
@@ -103,8 +113,25 @@ func _dress_team() -> void:
 		if is_instance_valid(_pilot):
 			_pilot.free()
 		_pilot = Wardrobe.pilot(style, _paint)
+		Wardrobe.animate(_pilot, not reduced_motion)
 		_preview_world.add_child(_pilot)
 		_pilot.position = Vector3(0, 0, 5.59)
+
+
+func inspect_livery(active: bool) -> void:
+	if _inspect_side == active:
+		return
+	_inspect_side = active
+	if active:
+		_pre_inspection = Vector2(_turntable.rotation.y, _zoom_factor)
+		# Rotate the rig, keeping the camera on the open side of the hangar.
+		_turntable.rotation.y = atan2(0.64, 1.0) - atan2(1.0, -0.15)
+		_zoom_factor = 0.79
+	else:
+		_turntable.rotation.y = _pre_inspection.x
+		_zoom_factor = _pre_inspection.y
+	_manual_rotation_pause = 2.5
+	_apply_camera()
 
 
 func show_exhaust() -> void:
@@ -128,7 +155,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or reduced_motion or _dragging or not _touch_points.is_empty() or not is_instance_valid(_visual):
 		return
 	_manual_rotation_pause = maxf(0.0, _manual_rotation_pause - delta)
-	if _manual_rotation_pause <= 0.0:
+	if not _inspect_side and _manual_rotation_pause <= 0.0:
 		_turntable.rotate_y(auto_rotation_speed * delta)
 
 
@@ -196,6 +223,8 @@ func reset_view() -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+	if is_instance_valid(_pilot):
+		Wardrobe.animate(_pilot, not enabled)
 	if is_instance_valid(_visual):
 		_visual.set_accessibility(reduced_motion)
 	if is_instance_valid(_pit_crew) and _pit_crew.has_method(&"set_reduced_motion"):
@@ -300,6 +329,7 @@ func _rebuild_visual(reset_frame: bool = true) -> void:
 	_visual.set_accessibility(reduced_motion)
 	_visual.set_motion(0.12, 0.0, false, 0.0)
 	_visual.set_camera_mode("tps")
+	_set_seat_occupied(not _lineup)
 	# Size the platform from the parked machine, never from a deployed rack or jet.
 	_mounted_bounds = _visual_bounds()
 	_fit_visual()
@@ -376,6 +406,8 @@ func _apply_camera() -> void:
 	if not is_node_ready():
 		return
 	var view_direction := Vector3(0.64, 0.33, 1.0).normalized()
+	if _inspect_side:
+		view_direction = Vector3(0.64, 0.225, 1.0).normalized()
 	var target := _camera_target
 	var distance := _base_camera_distance
 	var aspect := float(_preview_viewport.size.x) / maxf(1.0, float(_preview_viewport.size.y))

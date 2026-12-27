@@ -1,4 +1,20 @@
-# Rapport QA — MECHA OVERDRIVE 2.16.0
+# Rapport QA — MECHA OVERDRIVE 2.17.0
+
+## Écuries en piste · 27 décembre 2026
+
+[Revue en 18 points](audits/2.17.0.md) · [Manifeste](../godot3d/build.json) · [Progression](progression.html)
+
+Godot 4.7.2 Compatibility. Empreinte de la source 46d8722a79c6ea2e803fbd20a2b32d2ca940a2bf2de178ae83a16a58549c41b4. Export Web monothread de 21 499 520 octets de données et 39 514 754 octets de moteur. Les preuves ci-dessous proviennent de l’édition locale.
+
+- **Simulation** — 44 suites Godot sur 44 réussies après correction des commentaires TV bloqués par une alerte vide. [80 grilles d’un tour](audits/2.17.0-grilles.csv) à difficulté Pilote avec objets et avaries, 640 arrivées, aucun abandon ou blocage, 1 541 contacts. Sur les sept nouveaux secteurs, les dix variantes les plus larges ont parcouru chaque voie. Les deux itinéraires sont utilisés par les rivaux.
+- **Endurance ciblée** — Land Speeder sur Arc Polaire, trois tours, graine 3617 et décalage 73. Avec objets, 8 arrivées, 112 contacts et 50,693 s de moyenne. Sans objets, 8 arrivées, 134 contacts et 51,005 s. Pour reproduire ces deux cas, appeler la méthode _race du test category_pack_test.gd avec les arguments ("centurion", "glacier", 1, false, 3, true) puis le dernier argument à false. Un seul tirage ne suffit pas à quantifier un effet des objets.
+- **Atelier** — six emplacements, conservation du brouillon A, comparaison avec B, montant des pièces manquantes, achat unique et annulation de l’écriture de fichier en cas d’erreur. Les deux avertissements de fichier temporaire inaccessible sont déclenchés volontairement par garage_plans_test. Les identifiants de style absents du profil v6 ou de l’archive précédente reprennent les valeurs de série.
+- **Rendu** — 48 captures natives ou Web. Sur Radeon RX 6800 XT, OpenGL 3.3, portraits, cockpit, mains et retour de la vue Équipe. Deux avertissements de fermeture du test combiné ont disparu après attente de la fin de rendu, vérification GPU rejouée avec le garage. Les deux flancs des dix coques Spectre ont été inspectés, avec reprise des supports du Hover et de l’Octopode. Sur 1 080 montages du test works_test.gd -- --all-mounts, maxima de 140 maillages visibles et 47 924 triangles par machine.
+- **Chrome local** — en 1 280 × 720 tactile, [numéro 00](audits/assets/2.17.0-after/web-on.jpg), plan Raptor 00, [rappel après rechargement](audits/assets/2.17.0-after/web-scroll.jpg) et solde intact. [Couronne Tempête](audits/assets/2.17.0-after/web-play8.jpg) sur trois tours, [arrivée en 1 min 11,758 s](audits/assets/2.17.0-after/web-board.jpg), [photo PNG](audits/assets/2.17.0-after/web-photo.png), recharge de page et [intégrale relue](audits/assets/2.17.0-after/web-reread.jpg).
+- **Commandes tactiles** — en 844 × 390 émulé, [deux appuis](audits/assets/2.17.0-after/mobile-duo.jpg), [sortie du cockpit](audits/assets/2.17.0-after/mobile-cockpit.jpg) et [pause](audits/assets/2.17.0-after/mobile-pause.jpg). Aucun incident de page, de console ou de requête dans ces parcours. Téléphones physiques, chauffe et mémoire à contrôler.
+- **Diffusion** — pour vérifier la version en ligne, comparer sourceSha256 du [manifeste public](https://mecha-overdrive.vercel.app/godot3d/build.json) à celui de cette édition. La 2.16 avait atteint la limite de publication Vercel.
+
+## Archives 2.16.0
 
 ## Signatures de piste · 27 décembre 2026
 

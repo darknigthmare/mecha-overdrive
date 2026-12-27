@@ -144,7 +144,7 @@ check(source.visualModules.includes('"CameraTPS"') && source.visualModules.inclu
 check(!source.visualModules.includes('.contains('), 'méchas: dispatch module par sous-chaîne encore présent');
 check((source.visualModules.match(/MaterialLibrary\.module_for\(/g) ?? []).length >= 3, 'méchas: matériaux de slot v2.2 non branchés');
 check(['_categories', '_tracks', '_brief', '_resume_saved', '_request_start', '_confirm'].every((name) => source.mainMenu.includes(`func ${name}(`)), 'menu: options championnat/grille absentes');
-check(source.garage.includes('%GaragePreview') && source.garage.includes('call(&"configure"'), 'garage: aperçu 3D non branché');
+check(source.garage.includes('%GaragePreview') && /garage_preview\.configure\(chassis, Color\(data\.paint\), customization\)/.test(source.garage), 'garage: aperçu 3D non branché');
 check(source.garagePreview.includes('class_name GaragePreview') && /MechaFactory\w*\.build\(/.test(source.garagePreview), 'garage: script d’aperçu 3D incomplet');
 check(source.garagePreviewScene.includes('SubViewport') && source.garagePreviewScene.includes('garage_bay.png'), 'garage: scène d’aperçu v2.2 incomplète');
 check(source.garageScene.includes('garage_preview.tscn'), 'garage: composant d’aperçu absent de la scène');

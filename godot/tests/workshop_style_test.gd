@@ -129,5 +129,5 @@ func _run() -> void:
 	race.queue_free()
 	await create_timer(0.32).timeout
 	if not failed:
-		print("WORKSHOP PASS | 11 independent choices, 6 engine spectra, 6 teams, 4 uniforms, 8 identities, staging and JSON")
+		print("WORKSHOP PASS | 18 independent choices, 6 engine spectra, 6 teams, 4 uniforms, 8 identities, staging and JSON")
 	quit(1 if failed else 0)

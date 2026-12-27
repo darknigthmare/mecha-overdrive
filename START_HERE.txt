@@ -1,4 +1,11 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.16.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.17.0
+
+ÉCURIES EN PISTE
+Hangar > Mes plans ou P pour garder six configurations par châssis.
+Comparez A et B, puis chargez le plan dans l’atelier. Seule la validation peut acheter des pièces.
+Atelier > Livrée pour les peintures, autocollants, sponsors et numéros.
+Atelier > Équipe pour les six pilotes animés et leurs mécaniciens.
+Huit bifurcations. À gauche, le service alterne selon le tour. À droite, raccourci sans boost.
 
 SIGNATURES DE PISTE
 Hangar > Atelier pour les quatre volets de personnalisation.
@@ -74,7 +81,7 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.16.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.17.0.md présente la revue des écrans et les limites observées.
 - docs/audits/2.14.0-grilles.md détaille les 100 courses simulées à huit pilotes.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

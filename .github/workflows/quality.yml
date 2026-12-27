@@ -121,6 +121,14 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/workshop_style_test.gd
       - name: Bodywork, module geometry, liveries and exhaust
         run: .godot-bin/godot --headless --path godot --script res://tests/works_test.gd
+      - name: Livery editor and six saved setups per chassis
+        run: .godot-bin/godot --headless --path godot --script res://tests/garage_plans_test.gd
+      - name: Sponsor panels, racing numbers and paint shaders
+        run: .godot-bin/godot --headless --path godot --script res://tests/graphics_test.gd
+      - name: Pilot faces, uniforms, cockpit and sensor displays
+        run: .godot-bin/godot --headless --path godot --script res://tests/pilot_presence_test.gd
+      - name: Dynamic branches, AI, lap clocks and legacy archives
+        run: .godot-bin/godot --headless --path godot --script res://tests/world_routes_test.gd
       - name: Foundry junction, AI and lap timing
         run: .godot-bin/godot --headless --path godot --script res://tests/junction_test.gd
       - name: Full replay save, reload, camera and photo mode

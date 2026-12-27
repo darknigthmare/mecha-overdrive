@@ -28,7 +28,7 @@ func update(state: Dictionary) -> String:
 	var call := ""
 	if lap > _lap and _lap != 0 and lap == int(state.total_laps):
 		call = "Dernier tour !"
-	elif time >= _next and not state.has("warning"):
+	elif time >= _next and String(state.get("warning", "")).is_empty():
 		if not _start and time >= 0.65:
 			_start = true
 			call = "C’est parti !" if time < 3.0 else ""

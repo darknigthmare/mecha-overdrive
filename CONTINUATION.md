@@ -1,21 +1,16 @@
-# Reprise de MECHA OVERDRIVE 2.16.0 · Signatures de piste
+# Reprise de MECHA OVERDRIVE 2.17.0 · Écuries en piste
 
-[Revue et fichiers modifiés](docs/audits/2.16.0.md) · [Essais](docs/QA_REPORT.md) · [Progression](docs/progression.html) · [Bible](docs/BIBLE_DU_JEU.md) · [Manifeste](godot3d/build.json)
+[Revue et priorités](docs/audits/2.17.0.md) · [Essais](docs/QA_REPORT.md) · [Progression](docs/progression.html) · [Bible](docs/BIBLE_DU_JEU.md) · [Manifeste](godot3d/build.json)
 
-L’édition principale est dans godot. Le profil v6 reçoit les styles par châssis. Nexus TV stocke la dernière épreuve séparément dans user://nexus-tv.mor. La grille atteint 41 critères acquis, 10 partiels et 3 ouverts. Les 40 suites locales passent. Le serveur local distribue le jeu 3D à /godot3d/mecha-overdrive.html. L’index à la racine conserve l’édition Canvas.
+L’édition principale est dans godot. Le jeu Canvas historique reste indépendant. La source de l’export 3D correspond à 46d8722a79c6ea2e803fbd20a2b32d2ca940a2bf2de178ae83a16a58549c41b4. Contrôler le manifeste public et le statut Vercel du commit avant d’annoncer la diffusion.
 
-## Première vérification
+## Reprendre l’atelier
 
-Comparer https://mecha-overdrive.vercel.app/godot3d/build.json à 9240b82e31e3efe14354ac39170c1d4393e94174a394ac5491fcace8b499a361. Si la production sert encore une autre source, vérifier le statut Vercel de main et la disponibilité du quota. Déployer la révision déjà testée à la réouverture du quota. Vérifier la révision du manifeste, les neuf fichiers de jeu et le retour d’une sauvegarde après rechargement.
+1. Dans Hangar → Atelier → Livrée, ouvrir Finition puis Marques et activer le numéro. Le zéro interne masque le numéro, les indices 1 à 100 correspondent à 00 à 99. Ajouter les nouveaux styles à la fin de Workshop.CHOICES pour préserver profils, rivaux et archives.
+2. Dans Mes plans, vérifier les six emplacements de chaque châssis et le montant avant achat. Le brouillon A reste en mémoire pendant la visualisation de B. Le champ plans est optionnel sur les anciens profils v6. Préserver la restauration du profil en cas d’échec et la validation des teintes de K-17.
+3. En vue Équipe, le pilote quitte le poste. Vérifier le retour au siège après changement de tenue ou de peinture. Les intérieurs sont à 24 maillages et 3 456 triangles, optimiser avant d’ajouter des détails.
+4. Pour les deux voies, relire foundry_junction.gd, world_routes_test.gd et replay_archive.gd. Conserver les tracés de K-17, les archives anciennes et la séparation des références de chrono. L’Arc Polaire mérite plusieurs essais d’endurance avec repérage des contacts par secteur.
 
-## Prochain chantier
+## Vérification
 
-1. Refaire cinq fois sur PC au repos le parcours de chargement, puis trois courses sur Android et iOS. Depuis la racine, lancer node tools/server.mjs 8134 puis py tools/measure-grid.py --trace --out .tmp/grid-next. Relever les temps d’image, la mémoire et le confort audio. Examiner scripts/visual/grid_warmup.gd et scripts/visual/render_quality.gd sous godot.
-2. Sur un profil isolé, choisir le Pod dans Hangar, changer les onze réglages dans Atelier, enregistrer et recharger. Jouer trois tours sur Fonderie Néon. Prendre le viaduc, le tunnel puis le viaduc avec boost. Contrôler le classement et les tenues au podium. Recharger, ouvrir Nexus TV, chercher les deux jonctions, cadrer puis enregistrer une photo.
-3. Étendre l’essai sur les [dix grilles de référence](docs/audits/2.16.0-grilles.csv) à trois tours et trois graines. Mesurer les contacts et les trajectoires des plus grands cadres dans les deux vues avant une seconde bifurcation. Les fonctions de choix et de distance sont dans godot/scripts/world/foundry_junction.gd.
-4. Ajouter des préréglages nommés dans le profil par châssis, avec comparaison, coût des pièces manquantes et vérification de restauration en cas d’échec. Conserver les indices du catalogue dans godot/scripts/data/workshop_style.gd. Tester le passage depuis les profils v6 sans champ styles.
-5. Pour étendre les archives, partir de godot/scripts/race/replay_archive.gd. Prévoir un espace borné et la suppression explicite des courses. Conserver le rejet des fichiers corrompus et les résultats indépendants de la relecture.
-
-## Vérification après modification
-
-Avec Godot 4.7.2, importer le projet puis exécuter les suites de .github/workflows/quality.yml. Les tests workshop_style_test.gd et director_test.gd acceptent -- --capture sous GPU. works_test.gd accepte -- --all-mounts. Après toute modification du jeu, exporter le preset Web dans godot3d/mecha-overdrive.html, exécuter npm run stamp:godot-web, node tools/progress.mjs --write, npm run progress et npm run qa. Le fichier build.json doit correspondre aux véritables fichiers exportés.
+Importer le projet avec Godot 4.7.2 et exécuter les 44 suites de .github/workflows/quality.yml. Les tests pilot_presence et garage_plans acceptent -- --capture sous GPU. Pour les grilles, le script category_pack_test.gd accepte -- --shard=0/5 puis les quatre autres lots. Après modification des sources du jeu, exporter le preset Web dans godot3d/mecha-overdrive.html puis lancer npm run stamp:godot-web, node tools/progress.mjs --write, npm run progress et npm run qa. Le fichier .import de l’atlas livery_ink.svg doit rester versionné pour la génération des mipmaps.

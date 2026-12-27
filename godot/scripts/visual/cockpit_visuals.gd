@@ -18,7 +18,7 @@ static func install(
 	is_player: bool,
 	primary: Material,
 	dark: Material,
-	cockpit: Material,
+	_cockpit: Material,
 	glow: Material
 ) -> void:
 	var spec: Dictionary = chassis.get("first_person", {}) if chassis.get("first_person", {}) is Dictionary else {}
@@ -44,7 +44,7 @@ static func install(
 		root.set_meta("cockpit_interior_budget_ok", true)
 		return
 
-	_build_crewed_shell(root, cockpit_offset, profile, primary, dark, cockpit, glow)
+	_build_crewed_shell(root, profile, primary, dark)
 	if not is_player:
 		root.set_meta("cockpit_interior_mesh_count", 0)
 		root.set_meta("cockpit_interior_triangle_count", 0)
@@ -71,6 +71,7 @@ static func install(
 static func drive_instruments(root: RacerVisual, modules: Dictionary) -> void:
 	if not root.first_person or not root.has_meta("cockpit_lamps"):
 		return
+	_pose_controls(root.get_meta("pilot_controls"), 0.0 if root.reduced_motion else root.steering, root.boosting and not root.reduced_motion)
 	var lamps: Array = root.get_meta("cockpit_lamps")
 	for i in 2:
 		var thrust := clampf(float(modules.get("left" if i == 0 else "right", 0.0)), 0.0, 1.0)
@@ -84,23 +85,127 @@ static func drive_instruments(root: RacerVisual, modules: Dictionary) -> void:
 	overhead.emission_energy_multiplier = 0.08 + clampf(float(modules.get("core", 0.0)), 0.0, 1.0)
 
 
-static func _build_crewed_shell(
-	root: Node3D,
-	origin: Vector3,
-	profile: String,
-	primary: Material,
-	dark: Material,
-	cockpit: Material,
-	glow: Material
-) -> void:
-	var dimensions := _profile_dimensions(profile)
-	var canopy_scale: Vector3 = dimensions.get("canopy_scale", Vector3(1.2, 0.65, 1.6))
-	var canopy := _exterior_sphere(root, "CockpitCanopy", 0.72, origin + Vector3(0.0, 0.20, -0.45), cockpit, canopy_scale)
+const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
+# Top deck centre on each frame. Physical camera anchors remain independent of
+# this outer shell so the view keeps the calibrated clearances of every lens.
+const PILOT_EYES := {
+	"biped": Vector3(0, 3.93, -1.02), "quadruped": Vector3(0, 3.25, -1.79),
+	"tripod": Vector3(0, 4.25, -1.19), "octopod": Vector3(0, 3.80, -1.19),
+	"hover": Vector3(0, 2.96, -1.41), "tracked": Vector3(0, 2.99, -0.92),
+	"monowheel": Vector3(0, 3.40, -0.94)
+}
+const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
+const Batch := preload("res://scripts/visual/garage_fabrication.gd")
+static var _glass: StandardMaterial3D
+
+
+static func _build_crewed_shell(root: RacerVisual, profile: String, primary: Material, dark: Material) -> void:
+	var canopy := Node3D.new()
+	canopy.name = "CockpitCanopy"
+	canopy.position = PILOT_EYES.get(root.get_meta("chassis_id"), PILOT_EYES.biped)
+	canopy.add_to_group("mecha_chassis_body")
+	canopy.add_to_group("mecha_fps_occluder")
 	canopy.set_meta("cockpit_profile", profile)
-	var width := float(dimensions.get("width", 1.55))
-	_exterior_box(root, "CockpitVisor", Vector3(width * 0.66, 0.16, 0.54), origin + Vector3(0.0, 0.24, -1.22), glow)
-	_exterior_box(root, "CockpitArmorLeft", Vector3(0.16, 0.58, 1.22), origin + Vector3(-width * 0.48, -0.10, -0.60), primary)
-	_exterior_box(root, "CockpitArmorRight", Vector3(0.16, 0.58, 1.22), origin + Vector3(width * 0.48, -0.10, -0.60), dark)
+	root.add_child(canopy)
+	var pilot := Portrait.install(canopy, root.style_index("pilot", 6), true, _accent(root), 0.0)
+	root.onboard_face = pilot.material_override as ShaderMaterial
+	if not _glass:
+		_glass = StandardMaterial3D.new()
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.albedo_color = Color(0.12, 0.44, 0.72, 0.23)
+		_glass.metallic = 0.22
+		_glass.roughness = 0.22
+	var bubble := _exterior_sphere(canopy, "FlightGlass", 0.52, Vector3(0, -0.05, 0), _glass, Vector3(1.05, 1.07, 1.45))
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bubble.remove_from_group("mecha_damage_part")
+	_exterior_sphere(canopy, "CockpitCradle", 0.53, Vector3(0, -0.51, 0), dark, Vector3(1.09, 0.36, 1.42))
+	for side: float in [-1, 1]:
+		var sill := _exterior_box(canopy, "SillLeft" if side < 0 else "SillRight", Vector3(0.14, 0.24, 1.18), Vector3(side * 0.47, -0.35, 0), primary)
+		sill.rotation.x = -0.20
+	_build_rollbar(canopy)
+
+
+# The opaque rear arch, its fasteners and seat remain with the empty vehicle
+# when the driver leaves it for the podium.
+static var _arch: ArrayMesh
+static var _frame_material: StandardMaterial3D
+
+
+static func _build_rollbar(canopy: Node3D) -> void:
+	if not _arch:
+		var frame := Batch.new()
+		var leather := Color("162130")
+		var metal := Color("788e9d")
+		frame.box(Vector3(0,-0.175,0.22), Vector3(0.54,0.63,0.13),leather,Vector3(0.13,0,0))
+		for i in 14:
+			var a := PI * (float(i)+0.5)/14
+			var x := 0.484 * cos(a)
+			var y := 0.499 * sin(a) - 0.096
+			frame.box(Vector3(x,y,0.33),Vector3(0.123,0.069,0.077),metal,Vector3(0,0,a-PI/2))
+			frame.box(Vector3(x,y,0.37),Vector3(0.111,0.079,0.052),leather,Vector3(0,0,a-PI/2))
+		for side: float in [-1,1]:
+			frame.box(Vector3(side * 0.48,-0.20,0.33),Vector3(0.077,0.26,0.091),metal)
+			frame.piston(Vector3(side * 0.48,-0.24,0.33),0.065,0.19,leather,Vector3(0,0,PI/2))
+			frame.box(Vector3(side * 0.447,-0.30,-0.18),Vector3(0.068,0.061,0.69),metal,Vector3(-0.2,0,0))
+			frame.box(Vector3(side * 0.368,-0.32,-0.45),Vector3(0.077,0.054,0.37),leather,Vector3(-0.18,-side*0.52,0))
+		frame.box(Vector3(0,-0.32,-0.49),Vector3(0.59,0.112,0.197),leather,Vector3(0.27,0,0))
+		_arch = frame._tool.commit()
+		_frame_material = Batch.coating()
+	var piece := MeshInstance3D.new()
+	piece.name = "Rollbar"
+	piece.mesh = _arch
+	piece.material_override = _frame_material
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	canopy.add_child(piece)
+
+
+static func _accent(root: RacerVisual) -> Color:
+	var paint: Color = root.get_meta("works_paint", Color.WHITE)
+	return Color(Wardrobe.TRIM[root.style_index("suit")]).lerp(paint, 0.55)
+
+
+# One surface per forearm, independent of dashboard and status strips.
+static func _controls(root: RacerVisual, holder: Node3D) -> void:
+	var controls: Array[MeshInstance3D] = []
+	var accent := _accent(root)
+	var fabric := Color(Wardrobe.COATS[root.style_index("suit")])
+	var leather := Color("253341")
+	var steel := Color("9bb2bb")
+	var mat := Batch.coating()
+	mat.roughness = 0.71
+	mat.metallic = 0.19
+	for side: float in [-1, 1]:
+		var arm := Batch.new()
+		var tilt := Vector3(-0.88, 0, side * 0.49)
+		arm.piston(Vector3(side * 0.063, -0.080, 0.116), 0.073, 0.23, fabric, tilt, 0.74)
+		arm.piston(Vector3(side * 0.04, -0.052, 0.075), 0.066, 0.049, steel, tilt)
+		arm.piston(Vector3(side * 0.04, -0.052, 0.075), 0.067, 0.028, accent, tilt)
+		arm.piston(Vector3(0, -0.034, -0.018), 0.035, 0.28, leather)
+		arm.piston(Vector3(0, 0.102, -0.018), 0.029, 0.015, accent)
+		arm.piston(Vector3(side * 0.014, 0, 0.011), 0.054, 0.123, leather, Vector3(0, 0, side * 0.18), 1.09)
+		arm.box(Vector3(side * 0.022, 0.012, 0.065), Vector3(0.061, 0.071, 0.013), fabric, Vector3(0, 0, side * 0.21))
+		arm.box(Vector3(-side * 0.043, 0.034, 0.029), Vector3(0.033, 0.076, 0.033), leather, Vector3(0, 0, side * 0.58))
+		for digit in 4:
+			var y := 0.053 - digit * 0.027
+			arm.box(Vector3(side * 0.041, y, -0.026), Vector3(0.046, 0.025, 0.063), leather)
+			arm.box(Vector3(side * 0.06, y, 0.024), Vector3(0.023, 0.022, 0.05), steel)
+			arm.box(Vector3(side * 0.049, y, 0.047), Vector3(0.025, 0.020, 0.024), accent)
+		for stripe in 3:
+			arm.box(Vector3(side * 0.022, 0.038 - stripe * 0.018, 0.073), Vector3(0.05, 0.009, 0.005), accent)
+		var glove := arm.mount(holder, "PilotGloveL" if side < 0 else "PilotGloveR", mat)
+		glove.add_to_group("mecha_cockpit_interior")
+		glove.add_to_group("mecha_pilot_cockpit")
+		controls.append(glove)
+	root.set_meta("pilot_controls", controls)
+	_pose_controls(controls, 0.0, false)
+
+
+static func _pose_controls(controls: Array, turn: float, boost: bool) -> void:
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var glove := controls[i] as MeshInstance3D
+		glove.position = Vector3(side * 0.45 + turn * 0.043, -0.48 - side * turn * 0.048, -0.65 - (0.023 if boost else 0.0))
+		glove.rotation.z = -turn * 0.24
 
 
 static func _build_sensor_array(root: Node3D, origin: Vector3, profile: String, dark: Material, glow: Material) -> void:
@@ -170,6 +275,7 @@ static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Ve
 		_interior_plate(holder, "CockpitLight" + suffix, Vector3(0.33, 0.012, 0.02), Vector3(side * 0.934, dashboard_y + 0.169, -0.816), light).rotation.z = side * 0.16
 	var core := _lamp(lamps, glow, Color("ffda50"))
 	_interior_plate(holder, "CockpitCore", Vector3(crown * 0.89, 0.009, 0.012), Vector3(0, top - 0.052, -0.886), core)
+	_controls(root as RacerVisual, holder)
 	root.set_meta("cockpit_lamps", lamps)
 	return holder
 

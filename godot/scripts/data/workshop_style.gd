@@ -1,6 +1,10 @@
 extends RefCounted
 
 ## Cosmetic indices are stable save / replay IDs. Append new choices at the end.
+const ACCENTS := [
+	Color("F3F4DE"), Color("23DBFF"), Color("FF5243"), Color("EFEF27"),
+	Color("29F59A"), Color("BC72FF"), Color("FFAA21"), Color("142335"),
+]
 const CHOICES := {
 	"hull": ["Série", "Épervier", "Bastion", "Spectre"],
 	"core": ["Série", "Bobines", "Cyclotron", "Radiateur"],
@@ -13,14 +17,25 @@ const CHOICES := {
 	"suit": ["Sprint", "Orbital", "Raid", "Amiral"],
 	"crew": ["Nexus · Mixte", "Terre", "Veyri", "Korr", "Orris", "Sélène"],
 	"workwear": ["Piste", "Pressurisée", "Soudure", "Diagnostic"],
+	"decal": ["Aucun", "Nova", "Foudre", "Ailes", "Cible", "Flamme", "Comète", "Couronne"],
+	"sponsor": ["Aucun", "Poste orbitale", "Forges IX", "Aurore Transits"],
+	"number": [], # Stored as 1..100 for 00..99. Zero hides both digits.
+	"finish": ["Série", "Aluminium", "Titane", "Chrome", "Satin", "Iridium"],
+	"accent": ["Ivoire", "Cyan", "Corail", "Citron", "Menthe", "Violet", "Or", "Graphite"],
+	"placement": ["Centre", "Avant", "Arrière"],
+	"size": ["Standard", "Compact", "Large"],
 }
+
+static func choice_count(key: String) -> int:
+	return 101 if key == "number" else (CHOICES[key] as Array).size()
+
 
 static func sanitize(value: Variant) -> Dictionary:
 	var source: Dictionary = value if value is Dictionary else {}
 	var result := {}
 	for key: String in CHOICES:
 		var index: Variant = source.get(key, 0)
-		var valid: bool = (index is int or index is float) and index >= 0 and index < (CHOICES[key] as Array).size() and int(index) == index
+		var valid: bool = (index is int or index is float) and index >= 0 and index < choice_count(key) and int(index) == index
 		result[key] = int(index) if valid else 0
 	return result
 
@@ -36,5 +51,5 @@ static func rival(racer_id: String) -> Dictionary:
 	stream.seed = racer_id.hash()
 	var style := {}
 	for key: String in CHOICES:
-		style[key] = stream.randi_range(0, (CHOICES[key] as Array).size() - 1)
+		style[key] = stream.randi_range(0, choice_count(key) - 1)
 	return style

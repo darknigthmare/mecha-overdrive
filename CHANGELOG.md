@@ -3,6 +3,13 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.17.0] — 2026-12-27 · Écuries en piste
+
+- Visages animés, pilote à bord sur sept familles et commandes assorties à la combinaison.
+- Sept emblèmes, trois sponsors décoratifs, numéros à deux chiffres, six finitions, huit accents et réglage des marques sur les flancs.
+- Six plans locaux nommés par châssis, comparaison A/B en 3D, écarts de caractéristiques et devis.
+- Sept nouvelles bifurcations à assistance alternée, tracés de K-17 préservés, compatibilité des archives et séparation des chronos.
+
 ## [2.16.0] — 2026-12-27 · Signatures de piste
 
 - Quatre habillages par emplacement sur les dix châssis, huit livrées, six jets et six timbres de moteur avec écoute au hangar.

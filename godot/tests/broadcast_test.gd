@@ -47,6 +47,9 @@ func _tap(control: Control) -> void:
 func _calls() -> void:
 	var voice := Commentary.new()
 	var state := {"elapsed": 0.7, "position": 3, "lap": 1, "total_laps": 2}
+	state.warning = "JONCTION"
+	_check(voice.update(state).is_empty(), "route instruction priority")
+	state.warning = ""
 	_check(voice.update(state).contains("parti"), "start call")
 	state.elapsed = 3.2
 	state.position = 2

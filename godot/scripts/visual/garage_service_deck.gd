@@ -74,7 +74,7 @@ func _bulkhead(origin: Vector3, yaw: float) -> void:
 			_plates.box(centre + basis * Vector3(0, 2.8, 0.12), Vector3(1.78, 1.8, 0.21), SLATE, turn)
 			_plates.box(centre + basis * Vector3(0, 3.52, 0.24), Vector3(1.76, 0.17, 0.06), AMBER, turn)
 			var stencil := Label3D.new()
-			stencil.text = "07"
+			stencil.text = "08"
 			stencil.outline_size = 0
 			stencil.font_size = 148
 			stencil.pixel_size = 0.0065

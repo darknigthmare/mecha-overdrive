@@ -75,6 +75,12 @@ layout_mode = 2
 theme_type_variation = &"MetricLabel"
 vertical_alignment = 1
 
+[node name="PlansButton" type="Button" parent="Header/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mes plans"
+tooltip_text = "Comparer et mémoriser les montages de ce châssis (P)"
+
 [node name="CreditsValue" type="Label" parent="Header/Top"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -743,16 +749,24 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="ApplyButton" type="Button" parent="Drawer/Sheet/Transaction"]
+[node name="PurchaseActions" type="HBoxContainer" parent="Drawer/Sheet/Transaction"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ApplyButton" type="Button" parent="Drawer/Sheet/Transaction/PurchaseActions"]
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Appliquer"
 
-[node name="CancelButton" type="Button" parent="Drawer/Sheet/Transaction"]
+[node name="CancelButton" type="Button" parent="Drawer/Sheet/Transaction/PurchaseActions"]
+size_flags_horizontal = 3
+tooltip_text = "Annuler les modifications"
 unique_name_in_owner = true
 layout_mode = 2
-text = "Annuler les modifications"
+text = "Annuler"
 
 [node name="Confirm" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512" fill="#ffffff">
+<!-- Original paddock type. Ten tall octagonal numerals share one slanted grid. -->
+<g transform="translate(9 0) skewX(-8)" fill-rule="evenodd">
+ <path d="M37 9H91L108 26V99L90 118H37L20 101V27ZM48 32V96H80V32Z"/>
+ <path transform="translate(128)" d="M25 29L59 9H90V118H59V37L25 56Z"/>
+ <path transform="translate(256)" d="M20 27L37 9H92L109 26V61L92 78H48V95H108V118H20V72L36 56H80V32H48V44H20Z"/>
+ <path transform="translate(384)" d="M19 27L37 9H92L109 26V52L98 63L109 74V101L92 118H37L19 101V86H48V96H80V73H52V52H80V31H48V40H19Z"/>
+ <path transform="translate(512)" d="M64 9H99V71H112V94H99V118H72V94H13V71ZM41 71H72V34Z"/>
+ <path transform="translate(640)" d="M22 9H106V32H50V50H91L108 67V100L90 118H37L19 100V86H47V96H80V72H22Z"/>
+ <path transform="translate(768)" d="M21 27L39 9H92L107 24V40H80V31H49V50H92L109 67V100L91 118H39L21 100ZM49 72V96H80V72Z"/>
+ <path transform="translate(896)" d="M16 9H110V31L62 118H29L78 32H16Z"/>
+ <path transform="translate(0 128)" d="M21 27L38 9H91L107 26V52L96 63L108 75V101L91 118H37L19 100V75L31 63L21 53ZM48 31V52H80V31ZM48 74V96H80V74Z"/>
+ <path transform="translate(128 128)" d="M19 27L37 9H90L108 27V100L90 118H37L20 101V86H48V96H80V77H36L19 60ZM48 31V55H80V31Z"/>
+</g>
+<!-- Nova, Foudre, Ailes, Cible, Flamme, Comète, Couronne -->
+<g transform="translate(256 128)" fill-rule="evenodd">
+ <path d="M64 5L76 39L105 23L89 52L123 64L89 76L105 105L76 89L64 123L52 89L23 105L39 76L5 64L39 52L23 23L52 39ZM64 44L44 64L64 84L84 64Z"/>
+ <path transform="translate(128)" d="M61 9H109L67 51H107L23 120L53 72H20ZM31 17H48L35 35H13ZM90 92H103L88 108H70Z"/>
+ <path transform="translate(256)" d="M6 20L52 42L64 74L76 42L122 20L112 43L87 54L82 66L108 54L101 71L76 84L64 113L52 84L27 71L20 54L46 66L41 54L16 43Z"/>
+ <g transform="translate(384)">
+ <circle cx="64" cy="64" r="44" stroke="#fff" stroke-width="11" fill="none"/>
+ <path d="M58 6H70V36H58ZM58 92H70V122H58ZM6 58H36V70H6ZM92 58H122V70H92ZM64 45L83 64L64 83L45 64Z"/>
+ </g>
+ <path transform="translate(512)" d="M57 118C27 113 12 88 17 70L28 42L42 61Q65 43 50 6Q98 25 81 66Q101 61 99 40C129 83 99 113 73 118Q91 95 69 84L61 65Q27 95 57 118Z"/>
+ <path transform="translate(640)" d="M16 58L111 7L42 59L120 24L61 70L111 53L64 109C32 137 -14 91 16 58ZM42 72A15 15 0 1 0 43 72Z"/>
+ <path transform="translate(-256 128)" d="M7 25L45 58L64 12L84 58L121 25L108 88H20ZM21 97H107L104 111H24ZM64 52L55 70L64 80L73 70Z"/>
+</g>
+<!-- Three league sponsor marks. Hand-lettered glyphs avoid platform fonts. -->
+<g transform="translate(512 256)" fill-rule="evenodd">
+ <path d="M8 80L136 19L77 112L65 83L108 44L53 80ZM40 90H58L36 105H17Z"/>
+ <g transform="translate(147 24) skewX(-9)">
+  <path d="M0 0H55L65 10V40L55 50H20V80H0ZM20 16V34H45V16Z"/>
+  <path transform="translate(73)" d="M0 12L12 0H53L65 12V68L53 80H12L0 68ZM20 16V64H45V16Z"/>
+  <path transform="translate(146)" d="M1 12L13 0H63V16H21V32H53L65 44V68L53 80H1V64H45V48H13L1 36Z"/>
+  <path transform="translate(218)" d="M0 0H66V16H43V80H23V16H0Z"/>
+  <path transform="translate(292)" d="M0 0H61V16H20V32H54V48H20V64H61V80H0Z"/>
+ </g>
+</g>
+<g transform="translate(0 384)" fill-rule="evenodd">
+ <path d="M8 31H111L90 51H53V72L28 47H8ZM42 67L62 86L99 58V78L62 110L42 90ZM32 9H66V23H32Z"/>
+ <g transform="translate(123 29) skewX(-8)">
+  <path d="M0 0H46V14H16V28H42V42H16V70H0Z"/>
+  <path transform="translate(51)" d="M0 10L10 0H39L49 10V60L39 70H10L0 60ZM16 14V56H33V14Z"/>
+  <path transform="translate(106)" d="M0 0H38L48 10V33L41 40L51 70H34L24 45H16V70H0ZM16 14V31H32V14Z"/>
+  <path transform="translate(162)" d="M0 10L10 0H48V14H16V56H33V42H25V28H49V60L39 70H10L0 60Z"/>
+  <path transform="translate(218)" d="M0 0H46V14H16V28H42V42H16V56H46V70H0Z"/>
+  <path transform="translate(270)" d="M0 10L10 0H47V14H16V28H39L49 38V60L39 70H0V56H33V42H10L0 32Z"/>
+  <path transform="translate(332)" d="M0 0H10V70H0ZM14 0H25L32 23L39 0H50L39 35L51 70H40L32 47L24 70H13L25 35Z"/>
+ </g>
+</g>
+<g transform="translate(512 384)" fill-rule="evenodd">
+ <path d="M6 108L64 11L96 66H72L63 50L29 108ZM50 108L71 73H100L121 108H96L85 89L73 108Z"/>
+ <g transform="translate(136 26) skewX(-8)">
+  <path d="M0 75L15 0H43L58 75H39L37 61H20L18 75ZM22 47H35L29 15Z"/>
+  <path transform="translate(63)" d="M0 0H18V60H35V0H53V64L42 75H11L0 64Z"/>
+  <path transform="translate(124)" d="M0 0H41L53 12V36L44 45L56 75H37L25 48H18V75H0ZM18 15V33H35V15Z"/>
+  <path transform="translate(187)" d="M0 12L12 0H43L55 12V63L43 75H12L0 63ZM18 15V60H37V15Z"/>
+  <path transform="translate(250)" d="M0 0H41L53 12V36L44 45L56 75H37L25 48H18V75H0ZM18 15V33H35V15Z"/>
+  <path transform="translate(313)" d="M0 0H50V15H18V30H45V45H18V60H50V75H0Z"/>
+ </g>
+</g>
+</svg>

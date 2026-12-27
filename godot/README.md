@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.16.0 · Signatures de piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.17.0 · Écuries en piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,16 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.17.0 · Écuries en piste
+
+**Hangar → Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
+
+**Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
+
+**Équipe** présente six pilotes animés. Sept machines montrent le pilote au poste de conduite et ses gants en vue intérieure. Les trois autres se pilotent à distance.
+
+**Sur les huit circuits**, cherchez les flèches avant la bifurcation. À gauche, la plaque d’assistance change de place selon le tour. À droite, la corde est courte et le boost se coupe. Les contrats de K-17 gardent leur parcours de référence.
 
 ## 2.16.0 · Signatures de piste
 

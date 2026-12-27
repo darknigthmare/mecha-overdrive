@@ -75,8 +75,8 @@ var _drafts: Dictionary = {}
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 const Mixer := preload("res://scripts/audio/audio_director.gd")
 const STYLE_SECTIONS := ["Livrée", "Effets", "Pièces", "Équipe"]
-const STYLE_KEYS := [["livery"], ["vfx", "sfx"], ["hull", "core", "mobility", "utility"], ["pilot", "suit", "crew", "workwear"]]
-const STYLE_CAPTIONS := ["Motif", "Sillage", "Moteur", "Coque", "Réacteur", "Mobilité", "Auxiliaire", "Pilote", "Combinaison", "Mécanos", "Uniforme"]
+const STYLE_KEYS := [["livery", "finish", "accent", "decal", "sponsor", "placement", "size"], ["vfx", "sfx"], ["hull", "core", "mobility", "utility"], ["pilot", "suit", "crew", "workwear"]]
+const STYLE_CAPTIONS := ["Motif", "Finition", "Accent", "Autocollant", "Sponsor", "Placement", "Format", "Sillage", "Moteur", "Coque", "Réacteur", "Mobilité", "Auxiliaire", "Pilote", "Combinaison", "Mécanos", "Uniforme"]
 var _draft_style: Dictionary = {}
 var _style_options: Dictionary = {}
 var _style_tabs: Array[Button] = []
@@ -115,6 +115,215 @@ var _palette: Array = []
 var _spin_enabled := true
 
 
+const PlanPanel := preload("res://scripts/ui/garage_plans.gd")
+var _plans: PlanPanel
+var _plan_slots := {}
+var _comparing := false
+@onready var plans_button: Button = %PlansButton
+
+
+func _setup_plans() -> void:
+	_plans = PlanPanel.new()
+	_plans.name = "Plans"
+	pages.add_child(_plans)
+	_plans.chosen.connect(_view_plan)
+	_plans.compare.connect(_compare_plan)
+	_plans.use_plan.connect(_load_plan)
+	_plans.write.connect(_request_write)
+	_plans.remove.connect(_request_remove)
+	plans_button.pressed.connect(_toggle_drawer.bind("plans"))
+
+
+func _current_plan_set() -> Dictionary:
+	var plans: Dictionary = _profile.get("plans", {})
+	return plans.get(_current_id, {})
+
+
+func _plan() -> Dictionary:
+	return _current_plan_set().get(str(_plan_slots.get(_current_id, 0)), {})
+
+
+func _view_plan(index: int) -> void:
+	_plan_slots[_current_id] = index
+	var current := _draft()
+	var saved := _plan()
+	var cost := -1
+	var stats := {}
+	if not saved.is_empty():
+		var save := _save_system() as SaveSystemService
+		cost = save.get_garage_cost(_current_id, saved.loadout, saved.locomotion_id)
+		stats = _calculate_stats(saved.loadout, saved.locomotion_id)
+	_plans.present(_current_plan_set(), index, current, _calculate_stats(_draft_loadout, _draft_locomotion_id), stats, cost, int(_profile.credits), STAT_IDS)
+	sheet_scroll.scroll_vertical = 0
+	_configure_focus()
+
+
+func _compare_plan(saved: bool) -> void:
+	if _drawer_id != "plans":
+		return
+	_comparing = saved and not _plan().is_empty()
+	_update_preview()
+	selected_badge.text = "B   /   PLAN" if _comparing else "A   /   ATELIER"
+	_configure_focus()
+
+
+func _request_write(title: String, rename_only: bool) -> void:
+	var record := _plan().duplicate(true) if rename_only else _draft()
+	if record.is_empty() or title.is_empty():
+		return
+	record["name"] = title
+	if not rename_only and not _plan().is_empty():
+		_ask("Remplacer le plan", "Remplacer « %s » par la configuration de l’atelier ? Le montage équipé reste inchangé." % _plan().name, "Remplacer", _write_plan.bind(record))
+	else:
+		_write_plan(record)
+
+
+func _write_plan(record: Dictionary) -> void:
+	var save := _save_system() as SaveSystemService
+	var index := int(_plan_slots[_current_id])
+	if save.save_plan(_current_id, index, record):
+		_notify("Plan %02d mémorisé   /   %s" % [index + 1, record.name])
+		_plans.slots.grab_focus()
+	else:
+		_show_error("Enregistrement du plan impossible. Atelier conservé.")
+
+
+func _request_remove() -> void:
+	if not _plan().is_empty():
+		_ask("Supprimer le plan", "Supprimer « %s » ? Les pièces achetées et le montage actif restent disponibles." % _plan().name, "Supprimer", _delete_plan)
+
+
+func _delete_plan() -> void:
+	var save := _save_system() as SaveSystemService
+	if save.delete_plan(_current_id, int(_plan_slots[_current_id])):
+		_notify("Plan supprimé. Montage actif conservé.")
+		_plans.slots.grab_focus()
+
+
+func _load_plan() -> void:
+	if _plan().is_empty():
+		return
+	if _is_draft_dirty():
+		_ask("Changer de montage", "Remplacer le brouillon de l’atelier par « %s » ? Aucune pièce ne sera achetée." % _plan().name, "Charger", _use_plan)
+	else:
+		_use_plan()
+
+
+func _use_plan() -> void:
+	var plan := _plan().duplicate(true)
+	plan.erase("name")
+	_drafts[_current_id] = plan
+	_draft_loadout.clear()
+	_show_chassis(chassis_list.get_selected_items()[0])
+	_open_section(0)
+	open_drawer("paint")
+	_notify("Plan chargé dans l’atelier. Vérifiez le montage avant de valider.")
+
+
+func _draft() -> Dictionary:
+	return {
+		"style": _draft_style.duplicate(),
+		"paint": _draft_paint,
+		"loadout": _draft_loadout.duplicate(true),
+		"locomotion_id": _draft_locomotion_id,
+	}
+
+
+const INK_SECTIONS := [[], ["livery", "finish", "accent"], ["decal", "sponsor"], ["placement", "size"]]
+var _ink_group := 0
+var _ink_tabs: HBoxContainer
+var _digits: HBoxContainer
+var _tens: OptionButton
+var _ones: OptionButton
+var _number_visible: Button
+var _guide: Label
+var _inspect: Button
+
+
+func _setup_ink() -> void:
+	_ink_tabs = HBoxContainer.new()
+	_ink_tabs.add_theme_constant_override("separation", 10)
+	%Paint.add_child(_ink_tabs)
+	%Paint.move_child(_ink_tabs, 1)
+	for title: String in ["Teinte", "Finition", "Marques", "Pose"]:
+		var button := Button.new()
+		button.text = title
+		button.clip_text = true
+		button.toggle_mode = true
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.pressed.connect(_open_ink.bind(_ink_tabs.get_child_count()))
+		_ink_tabs.add_child(button)
+	_digits = HBoxContainer.new()
+	_digits.add_theme_constant_override("separation", 10)
+	%Paint.add_child(_digits)
+	_number_visible = Button.new()
+	_number_visible.text = "Numéro"
+	_number_visible.toggle_mode = true
+	_number_visible.size_flags_horizontal = SIZE_EXPAND_FILL
+	_number_visible.toggled.connect(_toggle_number)
+	_digits.add_child(_number_visible)
+	_tens = _digit("Dizaines")
+	_ones = _digit("Unités")
+	_guide = Label.new()
+	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide.theme_type_variation = &"MutedLabel"
+	%Paint.add_child(_guide)
+	_inspect = Button.new()
+	_inspect.text = "Voir le flanc"
+	_inspect.toggle_mode = true
+	_inspect.toggled.connect(_inspect_side)
+	(%DrawerTop as HBoxContainer).add_child(_inspect)
+	(%DrawerTop as HBoxContainer).move_child(_inspect, 1)
+
+
+func _digit(caption: String) -> OptionButton:
+	var option := OptionButton.new()
+	option.accessibility_name = caption
+	option.size_flags_horizontal = SIZE_EXPAND_FILL
+	option.size_flags_stretch_ratio = 0.63
+	for i in 10:
+		option.add_item(str(i))
+	option.item_selected.connect(_number_selected)
+	_digits.add_child(option)
+	return option
+
+
+func _toggle_number(enabled: bool) -> void:
+	_choose_style(1 + _tens.selected * 10 + _ones.selected if enabled else 0, "number")
+
+
+func _number_selected(_index: int) -> void:
+	_toggle_number(true)
+
+
+func _inspect_side(enabled: bool) -> void:
+	_inspect.text = "Vue libre" if enabled else "Voir le flanc"
+	garage_preview.inspect_livery(enabled)
+
+
+func _open_ink(group: int) -> void:
+	_ink_group = group
+	_ink_tabs.visible = _section == 0
+	for i in _ink_tabs.get_child_count():
+		(_ink_tabs.get_child(i) as Button).set_pressed_no_signal(i == group)
+	(%PaintRow as Control).visible = _section == 0 and group == 0
+	(%Swatches as Control).visible = _section == 0 and group == 0
+	for key: String in STYLE_KEYS[0]:
+		((_style_options[key] as OptionButton).get_parent() as Control).visible = _section == 0 and key in INK_SECTIONS[group]
+	_digits.visible = _section == 0 and group == 2
+	_guide.visible = _section == 0 and group >= 2
+	_guide.text = "Le logo est décoratif. Votre contrat de carrière reste inchangé." if group == 2 else "Le placement et le format règlent le marquage latéral. Choisissez un emblème, un numéro ou un sponsor dans Marques."
+	var can_inspect := _drawer_id == "plans" or (_drawer_id == "paint" and _section == 0)
+	_inspect.visible = can_inspect
+	if not can_inspect and _inspect.button_pressed:
+		_inspect.button_pressed = false
+	if _section == 0 and group >= 2 and _drawer_id == "paint":
+		_inspect.button_pressed = true
+	sheet_scroll.scroll_vertical = 0
+	if _drawer_id == "paint":
+		_configure_focus()
+
+
 func _setup_styles() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
@@ -148,6 +357,22 @@ func _setup_styles() -> void:
 			menu.accessibility_name = label.text
 			for title: String in Workshop.CHOICES[key]:
 				menu.add_item(title)
+			if key == "decal" or key == "sponsor":
+				var ink := preload("res://assets/textures/livery_ink.svg").get_image()
+				for symbol in range(1, menu.item_count):
+					var tile := symbol + 9 if key == "decal" else 16 + 4 * symbol
+					var span := 1 if key == "decal" else 4
+					var icon := ink.get_region(Rect2i(tile % 8 * 128, floori(tile / 8.0) * 128, 128 * span, 128))
+					icon.resize(28 * span, 28, Image.INTERPOLATE_LANCZOS)
+					menu.set_item_icon(symbol, ImageTexture.create_from_image(icon))
+			if key == "accent":
+				for swatch in Workshop.ACCENTS.size():
+					var chip := GradientTexture2D.new()
+					chip.width = 32
+					chip.height = 24
+					chip.gradient = Gradient.new()
+					chip.gradient.colors = PackedColorArray([Workshop.ACCENTS[swatch], Workshop.ACCENTS[swatch]])
+					menu.set_item_icon(swatch, chip)
 			menu.item_selected.connect(_choose_style.bind(key))
 			_style_options[key] = menu
 			row.add_child(label)
@@ -157,6 +382,7 @@ func _setup_styles() -> void:
 	_listen.text = "Écouter le moteur"
 	_listen.pressed.connect(_play_engine)
 	%Paint.add_child(_listen)
+	_setup_ink()
 	_open_section(0)
 
 
@@ -166,8 +392,7 @@ func _open_section(index: int) -> void:
 		_style_tabs[i].set_pressed_no_signal(i == index)
 		for key: String in STYLE_KEYS[i]:
 			((_style_options[key] as OptionButton).get_parent() as Control).visible = i == index
-	(%PaintRow as Control).visible = index == 0
-	(%Swatches as Control).visible = index == 0
+	_open_ink(_ink_group)
 	_listen.visible = index == 1
 	sheet_scroll.scroll_vertical = 0
 	if _drawer_id == "paint":
@@ -202,6 +427,7 @@ func _play_engine() -> void:
 
 func _setup_sheet() -> void:
 	_setup_styles()
+	_setup_plans()
 	bench.layout_changed.connect(_configure_focus)
 	for key: String in DRAWERS:
 		var tab := actions.get_node(key.capitalize() + "Tab") as Button
@@ -282,7 +508,9 @@ func _layout() -> void:
 	for node: Node in find_children("*", "Button", true, false):
 		var button := node as Button
 		button.custom_minimum_size.y = height
-		if button in _style_tabs:
+		if button in _style_tabs or button.get_parent() == _ink_tabs or button in [apply_button, cancel_button]:
+			if compact and button not in [apply_button, cancel_button]:
+				button.custom_minimum_size.y = maxf(52.0, height * 0.81)
 			button.add_theme_font_size_override(&"font_size", roundi(21 * unit))
 		if button.get_parent() == actions:
 			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 24) * unit))
@@ -292,6 +520,8 @@ func _layout() -> void:
 			(button as OptionButton).get_popup().max_size = Vector2i(int(size.x * 0.9), int(size.y * 0.65))
 	actions.columns = 4 if narrow else DRAWERS.size()
 	bench.fit_controls(compact)
+	_plans.title_edit.custom_minimum_size.y = height
+	_plans.title_edit.add_theme_font_size_override(&"font_size", font)
 	for choice: Button in [confirm.get_cancel_button(), confirm.get_ok_button()]:
 		choice.custom_minimum_size = Vector2(180.0 * unit, height)
 	var bar_height := maxf(height, 82.0 * unit) + 36.0
@@ -344,12 +574,17 @@ func _toggle_drawer(key: String) -> void:
 
 
 func open_drawer(key: String) -> void:
-	if not DRAWERS.has(key):
+	if key != "plans" and not DRAWERS.has(key):
 		return
 	var last_page := _drawer_id
 	if last_page == "bench":
 		bench.stop()
+	_leave_plans()
 	_drawer_id = key
+	_open_ink(_ink_group)
+	if key == "plans":
+		garage_preview.auto_rotation_speed = 0.0
+		_view_plan(int(_plan_slots.get(_current_id, 0)))
 	garage_preview.show_team(key == "paint" and _section == 3)
 	_detail_open = false
 	_show_page(key)
@@ -369,15 +604,15 @@ func open_drawer(key: String) -> void:
 
 
 func _show_page(key: String) -> void:
-	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench"]
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench", "plans"]
 	if key == "fleet":
 		_refresh_roster()
 		chassis_list.call_deferred("ensure_current_is_visible")
 	for page: Node in pages.get_children():
 		(page as Control).visible = page.name == StringName(key.capitalize())
-	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS[_drawer_id])
+	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS.get(_drawer_id, "Plans"))
 	(%CloseDrawer as Button).text = "Retour" if _detail_open else "Fermer"
-	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench", "paint"]
+	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench", "paint", "plans"]
 	details_button.text = "Fiche technique" if key != "specs" else "Montage et constructeur"
 	for name_id: String in DRAWERS:
 		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
@@ -388,7 +623,7 @@ func _show_page(key: String) -> void:
 
 
 func open_details() -> void:
-	if not drawer.visible or _detail_open or _drawer_id == "bench":
+	if not drawer.visible or _detail_open or _drawer_id in ["bench", "plans", "paint", "camera", "upgrades"]:
 		return
 	_before_details = get_viewport().gui_get_focus_owner()
 	_detail_open = true
@@ -410,12 +645,24 @@ func open_details() -> void:
 	_configure_focus()
 
 
+func _leave_plans() -> void:
+	if _drawer_id != "plans":
+		return
+	garage_preview.auto_rotation_speed = 0.14 if _spin_enabled else 0.0
+	if _comparing:
+		_comparing = false
+		_update_preview()
+	selected_badge.text = "NON ENREGISTRÉ" if _is_draft_dirty() else ("ACTIF" if select_button.disabled else "APERÇU")
+
+
 func close_drawer() -> void:
 	if _drawer_id.is_empty():
 		return
 	if _drawer_id == "bench":
 		bench.stop()
-	var previous := actions.get_node(_drawer_id.capitalize() + "Tab") as Button
+	_leave_plans()
+	_inspect.button_pressed = false
+	var previous := plans_button if _drawer_id == "plans" else actions.get_node(_drawer_id.capitalize() + "Tab") as Button
 	_drawer_id = ""
 	garage_preview.show_team(false)
 	_detail_open = false
@@ -430,7 +677,11 @@ func close_drawer() -> void:
 
 
 func _back() -> void:
-	if _detail_open:
+	if _drawer_id == "plans" and _plans._editing and _plans._stored:
+		_plans.edit_mode(false)
+		_plans.slots.grab_focus()
+		_configure_focus()
+	elif _detail_open:
 		_detail_open = false
 		_show_page(_drawer_id)
 		_configure_focus()
@@ -504,14 +755,15 @@ func _configure_focus() -> void:
 	if drawer.visible:
 		for node: Node in pages.find_children("*", "Control", true, false):
 			var item := node as Control
-			if item.is_visible_in_tree() and (item is ItemList or (item is Button and not (item as Button).disabled)):
+			if item.is_visible_in_tree() and (item is LineEdit or item is ItemList or (item is Button and not (item as Button).disabled)):
 				chain.append(item)
-		for button: Button in [details_button, apply_button, cancel_button, %CloseDrawer]:
+		for button: Button in [_inspect, details_button, apply_button, cancel_button, %CloseDrawer]:
 			if button.is_visible_in_tree() and not button.disabled:
 				chain.append(button)
 	else:
 		for node: Node in actions.get_children():
 			chain.append(node as Button)
+		chain.append(plans_button)
 		chain.append(back_button)
 	for index in range(chain.size()):
 		var item := chain[index]
@@ -561,8 +813,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:
 			return
+		if get_viewport().gui_get_focus_owner() is LineEdit:
+			return
 		var handled := true
 		match key_event.keycode:
+			KEY_P:
+				_toggle_drawer("plans")
 			KEY_Q:
 				_preview_call(&"rotate_left")
 			KEY_E:
@@ -588,6 +844,8 @@ func refresh() -> void:
 	credits_value.text = "%s CR" % _format_number(_number(_profile, "credits", 0.0))
 	_all_entries = GameDatabase.get_all_chassis()
 	_refresh_roster()
+	if _drawer_id == "plans":
+		_view_plan(int(_plan_slots.get(_current_id, 0)))
 
 
 func _bind_actions() -> void:
@@ -693,7 +951,7 @@ func _show_chassis(index: int) -> void:
 	var chassis := _entries[index]
 	_current_id = String(chassis.get("id", ""))
 	var division := GameDatabase.get_division(String(chassis.get("division_id", "command")))
-	chassis_category.text = "HANGAR 07     /     %s     /     %s" % [
+	chassis_category.text = "HANGAR 08     /     %s     /     %s" % [
 		String(chassis.get("category", "ARCHITECTURE")).to_upper(),
 		String(division.get("name", "DIVISION")).to_upper(),
 	]
@@ -741,12 +999,7 @@ func _store_current_draft() -> void:
 	if not _is_draft_dirty():
 		_drafts.erase(_current_id)
 		return
-	_drafts[_current_id] = {
-		"style": _draft_style.duplicate(),
-		"paint": _draft_paint,
-		"loadout": _draft_loadout.duplicate(true),
-		"locomotion_id": _draft_locomotion_id,
-	}
+	_drafts[_current_id] = _draft()
 
 
 func _sync_paint() -> void:
@@ -889,6 +1142,11 @@ func _apply_preset(preset_id: String) -> void:
 
 
 func _refresh_configuration() -> void:
+	var number := int(_draft_style.get("number", 0))
+	_number_visible.set_pressed_no_signal(number > 0)
+	_number_visible.text = "N° actif" if number > 0 else "Sans n°"
+	_tens.select(floori(maxi(number - 1, 0) / 10.0))
+	_ones.select(maxi(number - 1, 0) % 10)
 	for key: String in _style_options:
 		(_style_options[key] as OptionButton).select(_draft_style.get(key, 0))
 	if _drawer_id == "bench":
@@ -909,7 +1167,7 @@ func _refresh_configuration() -> void:
 	var configuration := LocomotionCatalog.get_configuration(_draft_locomotion_id)
 	_select_module_value(drive_family, String(configuration.get("drive_id", "")))
 	_select_module_value(drive_mount, String(configuration.get("mount_id", "")))
-	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench"]
+	(%Transaction as Control).visible = _is_draft_dirty() and _drawer_id not in ["upgrades", "camera", "fleet", "bench", "plans"]
 	selected_badge.text = "NON ENREGISTRÉ" if _is_draft_dirty() else ("ACTIF" if select_button.disabled else "APERÇU")
 	selected_badge.theme_type_variation = &"MetricLabel" if _is_draft_dirty() or select_button.disabled else &"MutedLabel"
 	if _detail_open:
@@ -927,19 +1185,22 @@ func _update_preview() -> void:
 	if garage_preview.has_method(&"refresh_theme"):
 		garage_preview.call(&"refresh_theme", settings)
 	if garage_preview.has_method(&"configure"):
-		var customization := _draft_loadout.duplicate(true)
-		customization["locomotion_id"] = _draft_locomotion_id
-		customization["style"] = _draft_style.duplicate()
-		garage_preview.call(&"configure", chassis, Color(_draft_paint), customization)
+		var data := _plan() if _comparing else _draft()
+		if data.is_empty():
+			data = _draft()
+		var customization := Dictionary(data.loadout).duplicate(true)
+		customization["locomotion_id"] = data.locomotion_id
+		customization["style"] = data.style
+		garage_preview.configure(chassis, Color(data.paint), customization)
 	if garage_preview.has_method(&"set_reduced_motion"):
 		garage_preview.call(&"set_reduced_motion", bool(settings.get("reduced_motion", false)))
 
 
-func _refresh_stats() -> void:
+func _calculate_stats(loadout: Dictionary, drive: String) -> Dictionary:
 	var chassis := GameDatabase.get_chassis(_current_id)
 	var base: Dictionary = chassis.get("stats", {}) if chassis.get("stats", {}) is Dictionary else {}
-	var totals := GameDatabase.calculate_module_totals(_draft_loadout)
-	var locomotion := LocomotionCatalog.get_configuration(_draft_locomotion_id)
+	var totals := GameDatabase.calculate_module_totals(loadout)
+	var locomotion := LocomotionCatalog.get_configuration(drive)
 	var locomotion_stats: Dictionary = locomotion.get("stats", {}) if locomotion.get("stats", {}) is Dictionary else {}
 	var final_values: Dictionary = {}
 	for stat_id: String in STAT_IDS:
@@ -953,6 +1214,12 @@ func _refresh_stats() -> void:
 	final_values["handling"] += roundi(float(base.get("handling", 0)) * 0.035 * servos)
 	final_values["armor"] += roundi(float(base.get("armor", 0)) * 0.060 * armor_upgrade)
 	final_values["reactor"] += roundi(float(base.get("reactor", 0)) * 0.055 * cooling)
+	return final_values
+
+
+func _refresh_stats() -> void:
+	var base: Dictionary = GameDatabase.get_chassis(_current_id).get("stats", {})
+	var final_values := _calculate_stats(_draft_loadout, _draft_locomotion_id)
 	_set_stat(speed_bar, speed_value, int(base.get("speed", 0)), int(final_values["speed"]))
 	_set_stat(acceleration_bar, acceleration_value, int(base.get("acceleration", 0)), int(final_values["acceleration"]))
 	_set_stat(handling_bar, handling_value, int(base.get("handling", 0)), int(final_values["handling"]))
@@ -1035,20 +1302,21 @@ func _refresh_apply_state() -> void:
 	var credits := int(_number(_profile, "credits", 0.0))
 	apply_button.disabled = not dirty or cost < 0 or cost > credits
 	cancel_button.disabled = not dirty
+	purchase_summary.visible = cost != 0
 	if cost < 0:
-		apply_button.text = "CONFIGURATION INCOMPATIBLE"
+		apply_button.text = "Incompatible"
 		purchase_summary.text = "Cette combinaison ne peut pas être homologuée pour la division technique active."
 	elif cost > credits:
-		apply_button.text = "CRÉDITS INSUFFISANTS"
+		apply_button.text = "Solde insuffisant"
 		purchase_summary.text = "Coût %d CR  •  Solde %d CR  •  Manque %d CR" % [cost, credits, cost - credits]
 	elif cost > 0:
-		apply_button.text = "Acheter et installer   /   %d CR" % cost
+		apply_button.text = "Acheter   /   %d CR" % cost
 		purchase_summary.text = "Solde après achat   /   %d CR" % (credits - cost)
 	elif dirty:
 		apply_button.text = "Enregistrer"
 		purchase_summary.text = "Sans frais"
 	else:
-		apply_button.text = "CONFIGURATION ACTIVE"
+		apply_button.text = "Montage actif"
 		purchase_summary.text = "Aucune modification en attente."
 
 
@@ -1059,12 +1327,7 @@ func _apply_draft() -> void:
 	if save == null or not save.has_method(&"purchase_and_apply_garage"):
 		_show_error("SERVICE GARAGE INDISPONIBLE")
 		return
-	var retained := {
-		"style": _draft_style.duplicate(),
-		"paint": _draft_paint,
-		"loadout": _draft_loadout.duplicate(true),
-		"locomotion_id": _draft_locomotion_id,
-	}
+	var retained := _draft()
 	_drafts.erase(_current_id)
 	var result: Variant = save.call(&"purchase_and_apply_garage", _current_id, _draft_paint, _draft_loadout.duplicate(true), _draft_locomotion_id, _draft_style.duplicate())
 	if not (result is bool and result):

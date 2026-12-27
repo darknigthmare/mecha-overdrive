@@ -42,6 +42,7 @@ var steering := 0.0
 var boosting := false
 var damage_ratio := 0.0
 var reduced_motion := false
+var onboard_face: ShaderMaterial
 var first_person := false
 
 # Independent per vehicle. All its burners share a single colour update.
@@ -168,6 +169,8 @@ func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool
 
 func set_accessibility(use_reduced_motion: bool) -> void:
 	reduced_motion = use_reduced_motion
+	if onboard_face:
+		onboard_face.set_shader_parameter("active", not reduced_motion)
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
 		impact_rig.sync_camera(first_person, true)
@@ -271,6 +274,8 @@ func _process(delta: float) -> void:
 	var frame_delta := minf(delta, MAX_FRAME_DELTA)
 	_time += frame_delta
 	_update_motion_response(frame_delta)
+	if onboard_face and not first_person and not reduced_motion:
+		onboard_face.set_shader_parameter("steering", _smoothed_steering)
 	_animate_body_response()
 	_animate_articulated_locomotion()
 	_animate_suspension()

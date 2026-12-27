@@ -6,7 +6,7 @@ const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const NAVY := Color("102032")
 const STEEL := Color("526273")
 const IVORY := Color("ccbfab")
-const SKIN := ["aa573a", "efad81", "39beb2", "cd593f", "b67bd6", "91c6ee"]
+const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
 const COATS := ["15354b", "637c91", "74422d", "242241"]
 const TRIM := ["5be3fd", "e1b244", "ff843d", "bf99ff"]
 
@@ -34,9 +34,7 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 	enamel.albedo_color = Color("bababa")
 	enamel.metallic = 0.24
 	enamel.roughness = 0.59
-	var face := Batch.new()
-	_portrait(face, species, tint)
-	face.mount(head, "Headset", enamel)
+	Portrait.install(head, species, false, tint, 0.0 if is_pilot else (1.42 if actor.name == &"NexusInspector" else 2.61))
 	actor.set_meta("species", species)
 	actor.set_meta("outfit", outfit)
 	var shell := Batch.new()
@@ -111,45 +109,5 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 		(sleeve as MeshInstance3D).material_override = fabric
 
 
-static func _portrait(face: Batch, species: int, trim: Color) -> void:
-	var skin := Color(SKIN[species])
-	var alien := species >= 2
-	var jaw := 0.185 if species == 3 else 0.136
-	face.dome(Vector3(0, 0.035, 0), Vector3(0.177, 0.207, 0.17), skin)
-	face.dome(Vector3(0, -0.062, -0.036), Vector3(jaw, 0.133, 0.147), skin)
-	face.dome(Vector3(0, -0.096, -0.172), Vector3(0.046, 0.009, 0.008), NAVY)
-	if not alien:
-		face.dome(Vector3(0, -0.031, -0.174), Vector3(0.03, 0.044, 0.03), skin)
-		var hair := Color("211822") if species == 0 else Color("8c3520")
-		face.dome(Vector3(0, 0.146, 0.027), Vector3(0.195, 0.119, 0.189), hair)
-		for n in 7:
-			face.dome(Vector3(n * 0.044 - 0.132, 0.142 + 0.026 * sin(n), -0.096), Vector3(0.058, 0.07, 0.065), hair)
-		if species == 1:
-			face.dome(Vector3(0, 0.136, 0.204), Vector3.ONE * 0.126, hair)
-	face.piston(Vector3(-0.15, -0.069, -0.13), 0.011, 0.294, NAVY, Vector3(1.33, -0.45, 0))
-	face.dome(Vector3(-0.085, -0.1, -0.245), Vector3(0.04, 0.018, 0.021), STEEL)
-	if species == 4:
-		face.dome(Vector3(0, 0.126, -0.154), Vector3(0.048, 0.054, 0.025), IVORY)
-		face.dome(Vector3(0, 0.131, -0.177), Vector3.ONE * 0.022, NAVY)
-	for side: float in [-1, 1]:
-		var x := side * 0.077
-		var eye := Vector3(0.063, 0.063, 0.032) if alien else Vector3(0.043, 0.026, 0.021)
-		face.dome(Vector3(x, 0.02, -0.156), eye, NAVY if alien else IVORY)
-		face.dome(Vector3(x, 0.022, -0.176), Vector3(0.018, 0.022, 0.018), trim if alien else NAVY)
-		face.dome(Vector3(x - 0.007, 0.034, -0.195), Vector3.ONE * 0.007, Color.WHITE)
-		face.box(Vector3(x, 0.086 if alien else 0.065, -0.156), Vector3(0.095, 0.016, 0.029), NAVY, Vector3(0, 0, side * 0.15))
-		match species:
-			2: # Veyri, swept fins
-				for n in 3:
-					face.piston(Vector3(side * 0.165, 0.17 - n * 0.04, 0.049 + n * 0.049), 0.062, 0.34 - n * 0.041, skin.lightened(n * 0.17), Vector3(0.52, 0, -side * 0.77), 0.04)
-			3: # Korr, horn plates and tusks
-				face.piston(Vector3(side * 0.131, 0.205, 0.018), 0.089, 0.26, IVORY, Vector3(0.24, 0, -side * 0.46), 0.1)
-				face.piston(Vector3(side * 0.081, -0.08, -0.185), 0.031, 0.115, IVORY, Vector3.ZERO, 0.08)
-			4: # Orris, radial crown
-				for n in 3:
-					face.dome(Vector3(side * (0.056 + n * 0.058), 0.238 - n * 0.028, 0.045), Vector3(0.059, 0.149 - n * 0.031, 0.084), skin.lightened(n * 0.13))
-			5: # Sélène, sensory filaments
-				face.piston(Vector3(side * 0.142, 0.223, 0), 0.016, 0.252, STEEL, Vector3(0, 0, -side * 0.36))
-				face.dome(Vector3(side * 0.187, 0.342, 0), Vector3.ONE * 0.045, Color("ffc94c"))
-		face.piston(Vector3(side * 0.176, -0.017, 0.023), 0.076, 0.067, NAVY, Vector3(0, 0, PI / 2))
-		face.piston(Vector3(side * 0.211, -0.017, 0.023), 0.052, 0.019, trim, Vector3(0, 0, PI / 2))
+static func animate(actor: Node3D, enabled: bool) -> void:
+	Portrait.animate(actor, enabled)

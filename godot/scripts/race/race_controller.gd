@@ -205,7 +205,7 @@ func _finish_grid() -> void:
 		"laps": _config.get("laps", 3), "grid_policy": _config.get("grid_policy", "division"),
 		"category_chassis_id": _config.get("category_chassis_id", _config.get("chassis_id", "biped")),
 		"performance_class_id": _config.get("performance_class_id", "tuned"),
-		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase,
+		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 1,
 		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
 	}
 	if _config.has("k17_id"):
@@ -349,7 +349,7 @@ func _step_simulation(delta: float) -> void:
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
 		var after: Dictionary = racer.call(&"step", delta, controls, context)
 		if racer == _player and context.get("charge_fired", false):
-			_audio.play_event("boost")
+			_audio.play_event("shield" if context.get("charge_kind") in ["BOUCLIER", "RÉPARATION"] else "boost")
 		# Trigger once on reaching the rail, never on every tick of a scrape.
 		var edge := float(after.lane_limit) - 0.001
 		if absf(float(before.lane)) < edge and absf(float(after.lane)) >= edge and float(after.speed) > 15.0:
@@ -1107,6 +1107,7 @@ func _hazard_at(distance: float, lane: float = INF) -> String:
 func _track_spec() -> Dictionary:
 	var spec := GameDatabase.get_track(String(_config.get("track_id", "foundry")))
 	spec["junction"] = FoundryJunction.enabled(_config)
+	spec["reduced_motion"] = _reduced_motion
 	var options: Dictionary = _profile().get("settings", {})
 	spec["dynamic_shadows"] = options.get("dynamic_shadows", not OS.has_feature("web"))
 	return spec

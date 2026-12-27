@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.16.0 · Signatures de piste** · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.17.0 · Écuries en piste** · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 **Le règlement de la Fonderie.** Au deuxième passage, les mécanos de Nexus guettent le changement des balises sur le viaduc. Un pilote peut viser la recharge ou plonger dans le tunnel pour économiser des mètres. Une fois les voies réunies, la Ligue compare l’avancement sur le même tracé. Les chronos du parcours modifié ont leur propre référence. K-17 garde ses repères d’origine.
 
@@ -179,6 +179,14 @@ Sources sportives · [Déroulement](../godot/scripts/race/race_controller.gd) ·
 
 ## 5. Le Hangar 08
 
+### Deux départs pour une même machine
+
+Dans les casiers du Hangar 08, les mécaniciens conservent six plans pour chaque châssis. Sur le Raptor, par exemple, laissez les jambes et le refroidissement pour la glace, puis essayez les roues et un réacteur de pointe pour l’orbite. Dans **Mes plans**, A reprend le brouillon en cours et B le plan sélectionné. Les améliorations permanentes restent communes. L’atelier indique ce qu’il manque et le prix à payer. La mécanique attend la confirmation du pilote avant de débiter les crédits.
+
+Une fiche conserve la propulsion, les trois modules, la peinture, les habillages, les effets du moteur et l’équipe. Les mécaniciens posent sept emblèmes originaux, trois signatures d’entreprise et les numéros 00 à 99. La Ligue accepte un autocollant même si son propriétaire a signé chez une écurie concurrente. Seul le contrat en carrière décide des primes.
+
+Sol et Lou représentent la Terre, Taal les Veyri, Rhun les Korr, Ina les Orris et Yû les Sélènes. Les pilotes prennent les commandes de sept châssis. Leurs gestes et leurs combinaisons se voient aussi en course. Les trois machines à pilotage distant gardent leur sensorium.
+
 ### Du cadre au règlement
 
 Le cadre détermine la catégorie sportive. Les jambes, les roues et les autres technologies déterminent le comportement du montage. Un Raptor sur chenilles reste un Bipède lourd dans sa Coupe. Un Pod équipé de jambes reste un Pod. Certaines clés de sauvegarde sont héritées des prototypes, comme `tracked` pour le Pod, `monowheel` pour le Cycle et `centurion` pour le Land Speeder.
@@ -239,6 +247,25 @@ Les montages à double nacelle, turbines carénées ou patins de sustentation aj
 Sources atelier · [Catalogue](../godot/scripts/data/locomotion_catalog.gd) · [Garage](../godot/scripts/ui/garage.gd) · [Aperçu](../godot/scripts/ui/garage_preview.gd) · [Assemblage des modèles](../godot/scripts/mecha/mecha_factory.gd)
 
 ## 6. Les huit mondes
+
+### Le choix du tour
+
+À la Couronne Tempête, un bouclier protège l’entrée du premier tour. Au deuxième, les bobines poussent la machine en sortie de montée. Le pilote doit choisir sa trajectoire avant la séparation. Un concurrent avec une réserve de boost peut profiter du pont sur la gauche. En suivant la flèche jaune, il économise des mètres mais perd la poussée du boost pendant le raccourci.
+
+| Circuit | Mécanisme | Tours impairs, près de l’entrée | Tours pairs, plus loin |
+|---|---|---|---|
+| Fonderie Néon | Viaduc | Charge | Charge |
+| Faille Écarlate | Héliostat | Charge | Froid |
+| Arc Polaire | Sérac | Froid | Bouclier |
+| Cimetière Orbital | Gyroscope | Poussée | Charge |
+| Canopée d’Azura | Corolle | Réparation | Charge |
+| Couronne Tempête | Bobines | Bouclier | Poussée |
+| Tranchée Hadale | Diaphragme | Bouclier | Réparation |
+| Circuit Zero | Creuset | Poussée | Froid |
+
+L’alternance déplace la zone active sur la voie haute et commande l’animation du mécanisme. Les deux voies se rejoignent sur une même référence de course. Les anciens enregistrements se lisent avec le tracé de leur époque et les chronos des nouveaux secteurs ont leur propre classement.
+
+### Repères des huit manches
 
 Les longueurs indiquent l’axe d’un tour, mesuré sur la courbe Godot puis arrondi au mètre. Les largeurs sont celles du ruban de course. Les huit tours unitaires représentent environ **7,52 km**, donc **22,56 km** sur un Grand Open à trois tours par manche. Les décors racontent la fonction du lieu. Dans la dernière colonne, la première silhouette sert de repère artistique à préserver ou à renforcer.
 

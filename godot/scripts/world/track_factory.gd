@@ -73,8 +73,10 @@ static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, rever
 	var pose := curve.sample_baked_with_rotation(offset, true, true)
 	var width: float = float(track.get_meta("width"))
 	pose.origin += pose.basis.x.normalized() * clampf(lane, -1.12, 1.12) * width * TrackSafetyType.LANE_SCALE
-	if lane < 0 and offset > FoundryJunction.SPLIT and offset < FoundryJunction.MERGE and track.has_node("FoundryJunction"):
-		pose = FoundryJunction.on_bridge(pose, offset)
+	if lane < 0:
+		var fork := track.get_node_or_null("FoundryJunction") as FoundryJunction
+		if fork and offset > fork.split_at and offset < fork.merge_at:
+			pose = fork.on_bridge(pose, offset)
 	if reverse:
 		pose.basis = pose.basis.rotated(pose.basis.y.normalized(), PI)
 	return pose
@@ -733,6 +735,9 @@ static func _build_track_infrastructure(
 		var installation_parts: Array[MeshInstance3D] = [base, pylon, arm, sector_signal]
 		_enforce_trackside_clearance(installation_parts, width, clearance, side)
 		if index % 3 == 0:
+			var fork := holder.get_parent().get_node_or_null("FoundryJunction") as FoundryJunction
+			if fork and spec.id != "foundry" and length * normalized >= fork.entry_at - 20 and length * normalized <= fork.merge_at + 6:
+				continue
 			_build_clearance_gantry(installation, width, clearance, height + 3.8, index, accent, lod_end)
 
 
@@ -1138,12 +1143,13 @@ static func _build_gameplay_markers(root: Node3D, length: float, spec: Dictionar
 	var seed := int(spec.get("seed", 1))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 8191 + 17
+	var fork := root.get_node_or_null("FoundryJunction") as FoundryJunction
 
 	for index in range(18):
 		var kind := "boost" if index % 4 == 0 else "pickup"
 		var progress := fposmod(length * (float(index) + 1.25) / 19.0, length)
 		var lane := rng.randf_range(-0.72, 0.72)
-		if spec.get("junction", false) and progress >= FoundryJunction.ENTRY and progress <= FoundryJunction.MERGE:
+		if fork and progress >= fork.entry_at and progress <= fork.merge_at:
 			lane = FoundryJunction.CENTRE if index % 2 == 0 else -FoundryJunction.CENTRE
 		markers.append({"id": "%s_%02d" % [kind, index], "kind": kind, "progress": progress, "lane": lane, "active": true})
 		var pose := sample_pose(root, progress, lane)

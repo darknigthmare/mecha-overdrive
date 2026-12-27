@@ -7,7 +7,7 @@ const Breakaway := preload("res://scripts/mecha/breakaway_panel.gd")
 const Exhaust := preload("res://scripts/mecha/exhaust_stream.gd")
 const SHELLS := ["Carapace", "Petal", "Fin", "Tank", "HubShield"]
 const SERVICE_SECONDS := 0.96
-const HINGES := ["Gauntlet", "Intercooler", "Carapace", "Petal", "Crest", "Fin", "Chine", "RacingFlash", "Tank", "CycleInlay", "HubShield", "OrbitScale"]
+const HINGES := ["Gauntlet", "Intercooler", "Carapace", "Petal", "Crest", "Fin", "Chine", "RacingFlash", "Tank", "CycleInlay", "HubShield", "OrbitScale", "SponsorPlate"]
 const EXCHANGERS := ["Exchanger", "Diffuser", "CycleExhaust", "CoolingPort", "Axle"]
 
 class Plate:
@@ -32,22 +32,26 @@ var sides: Array[FlankState] = [FlankState.new(), FlankState.new()]
 var dent := Vector2.ZERO
 var _hero := false
 var _bound := false
+var graphics := preload("res://scripts/mecha/livery_graphics.gd").new()
 var _prints := {}
 
 
-## One pristine print per finish and racer. Impact shaders are copied on
-## first contact only, preserving this paint for the other side and repair.
+## Equal stencils on the same coat can share a material across both sides.
+## Impact shaders are copied on first contact, preserving the original print.
 func print_panel(part: MeshInstance3D, livery: int) -> void:
-	if livery == 0:
+	if livery == 0 and not graphics.active:
 		return
 	var coat := part.material_override as StandardMaterial3D
-	if not _prints.has(coat):
+	var area := graphics.mount(part)
+	var wrap := part.mesh is PrimitiveMesh
+	var key := [coat, area, wrap]
+	if not _prints.has(key):
 		var print_material := _finish(coat)
 		print_material.set_shader_parameter("livery", livery)
-		if part.mesh is PrimitiveMesh:
-			print_material.set_shader_parameter("wrap", true)
-		_prints[coat] = print_material
-	part.material_override = _prints[coat]
+		print_material.set_shader_parameter("wrap", wrap)
+		graphics.apply(print_material, area)
+		_prints[key] = print_material
+	part.material_override = _prints[key]
 
 
 func _finish(coat: StandardMaterial3D) -> ShaderMaterial:

@@ -1,5 +1,13 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
-Version 2.16.0 · Godot 4.7.2 · 27 décembre 2026
+Version 2.17.0 · Godot 4.7.2 · 27 décembre 2026
+Source 46d8722a79c6ea2e803fbd20a2b32d2ca940a2bf2de178ae83a16a58549c41b4
+Export WebGL 2 monothread · godot3d/build.json
+Données 21 499 520 octets · moteur WASM 39 514 754 octets
+Visages et habitacles, livrées numérotées, plans A/B, huit tracés à deux voies.
+44 suites Godot, 640 arrivées en grille et 48 captures dans docs/audits/assets/2.17.0-after.
+Voir docs/audits/2.17.0.md et docs/QA_REPORT.md.
+
+ARCHIVE 2.16.0 · Godot 4.7.2 · 27 décembre 2026
 Source 9240b82e31e3efe14354ac39170c1d4393e94174a394ac5491fcace8b499a361
 Export WebGL 2 monothread · godot3d/build.json
 Données 21 389 808 octets · moteur WASM 39 514 754 octets

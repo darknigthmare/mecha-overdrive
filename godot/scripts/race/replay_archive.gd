@@ -7,7 +7,7 @@ const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
 const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.STRIDE * 4) + 40
-const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id"]
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version"]
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:
@@ -102,6 +102,8 @@ static func _valid(meta: Dictionary) -> bool:
 	if not GameDatabase.has_track(config.track_id) or not GameDatabase.has_chassis(config.category_chassis_id):
 		return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
+		return false
+	if config.has("route_version") and not _number(config.route_version, 1, 1):
 		return false
 	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
 		return false

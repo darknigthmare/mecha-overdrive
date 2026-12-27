@@ -231,6 +231,71 @@ func get_locomotion_cost(chassis_id: String, locomotion_id: String) -> int:
 	return 0 if is_locomotion_owned(locomotion_id) else maxi(0, int(configuration.get("cost", 0)))
 
 
+const PLAN_COUNT := 6
+const PLAN_NAME_LIMIT := 22
+
+
+## A plan is an inventory wish list. It can contain compatible unowned
+## parts. Only purchase_and_apply_garage is allowed to equip or charge.
+func _clean_plan(chassis_id: String, raw: Variant, palette: Array) -> Dictionary:
+	if not raw is Dictionary or not GameDatabase.has_chassis(chassis_id):
+		return {}
+	var entry: Dictionary = raw
+	for field: String in ["name", "locomotion_id", "paint"]:
+		if not entry.get(field) is String:
+			return {}
+	var title := String(entry.name).replace("\n", " ").replace("\r", " ").replace("\t", " ").strip_edges().left(PLAN_NAME_LIMIT)
+	if title.is_empty() or not Color.html_is_valid(entry.paint):
+		return {}
+	var color := Color(entry.paint).to_html(false).to_upper()
+	var allowed := Color(GameDatabase.get_chassis(chassis_id).paint).to_html(false).to_upper() == color
+	for swatch: String in palette:
+		if Color(swatch).to_html(false).to_upper() == color:
+			allowed = true
+			break
+	if not allowed or not entry.get("loadout") is Dictionary:
+		return {}
+	var locomotion := LocomotionCatalog.get_configuration(entry.locomotion_id)
+	if locomotion.get("family_id", "") != chassis_id:
+		return {}
+	var modules: Dictionary = entry.loadout
+	for key: String in ["core", "mobility", "utility"]:
+		if not modules.get(key) is String:
+			return {}
+	var valid := _sanitize_loadout(modules, chassis_id)
+	if valid != modules:
+		return {}
+	return {
+		"name": title, "paint": color, "style": Workshop.sanitize(entry.get("style")),
+		"loadout": valid, "locomotion_id": entry.locomotion_id,
+	}
+
+
+func save_plan(chassis_id: String, index: int, plan: Dictionary) -> bool:
+	if index < 0 or index >= PLAN_COUNT:
+		return false
+	var cleaned := _clean_plan(chassis_id, plan, profile.unlocked_paints)
+	if cleaned.is_empty():
+		return false
+	var snapshot := profile.duplicate(true)
+	var plans: Dictionary = profile.get("plans", {})
+	var slots: Dictionary = plans.get(chassis_id, {})
+	slots[str(index)] = cleaned
+	plans[chassis_id] = slots
+	profile["plans"] = plans
+	return _commit_profile(snapshot)
+
+
+func delete_plan(chassis_id: String, index: int) -> bool:
+	var plans: Dictionary = profile.get("plans", {})
+	var slots: Dictionary = plans.get(chassis_id, {})
+	if not slots.has(str(index)):
+		return false
+	var snapshot := profile.duplicate(true)
+	slots.erase(str(index))
+	return _commit_profile(snapshot)
+
+
 func get_garage_cost(chassis_id: String, requested_loadout: Dictionary, locomotion_id: String) -> int:
 	var module_cost := get_loadout_cost(chassis_id, requested_loadout)
 	var locomotion_cost := get_locomotion_cost(chassis_id, locomotion_id)
@@ -566,6 +631,7 @@ func _default_profile() -> Dictionary:
 		"owned_chassis": chassis_ids,
 		"paints": paints,
 		"styles": {},
+		"plans": {},
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
 		"k17_completed": 0,
 		"season": Season.read(null),
@@ -620,6 +686,20 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 		for chassis_id: String in clean_paints:
 			if (styles as Dictionary).get(chassis_id) is Dictionary:
 				clean["styles"][chassis_id] = Workshop.sanitize(styles[chassis_id])
+
+	var plans: Variant = source.get("plans")
+	if plans is Dictionary:
+		for chassis_id: String in clean_paints:
+			var slots: Variant = (plans as Dictionary).get(chassis_id)
+			if not slots is Dictionary:
+				continue
+			var valid_plans := {}
+			for index in PLAN_COUNT:
+				var entry := _clean_plan(chassis_id, (slots as Dictionary).get(str(index)), clean.unlocked_paints)
+				if not entry.is_empty():
+					valid_plans[str(index)] = entry
+			if not valid_plans.is_empty():
+				clean.plans[chassis_id] = valid_plans
 
 	var source_upgrades: Dictionary = source.get("upgrades", {}) if source.get("upgrades", {}) is Dictionary else {}
 	var clean_upgrades: Dictionary = clean["upgrades"]

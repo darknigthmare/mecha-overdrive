@@ -98,6 +98,7 @@ var drive_enabled := false
 var _rail_cooldown := 0.0
 var _contact_cooldown := 0.0
 var _last_charge := -1.0
+var _plate_thrust := 0.0
 
 
 func configure(spec: Dictionary) -> RacerState:
@@ -106,6 +107,7 @@ func configure(spec: Dictionary) -> RacerState:
 	_rail_cooldown = 0.0
 	_contact_cooldown = 0.0
 	_last_charge = -1.0
+	_plate_thrust = 0.0
 	racer_id = String(spec.get("racer_id", "racer"))
 	display_name = String(spec.get("display_name", racer_id)).to_upper()
 	chassis_id = String(spec.get("chassis_id", "biped"))
@@ -215,6 +217,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		return snapshot()
 	_last_elapsed = maxf(_last_elapsed, float(context.get("elapsed", _last_elapsed + dt)))
 	_shield_time = maxf(0.0, _shield_time - dt)
+	_plate_thrust = maxf(0.0, _plate_thrust - dt)
 	_emp_time = maxf(0.0, _emp_time - dt)
 	_reset_cooldown = maxf(0.0, _reset_cooldown - dt)
 	_recovery_time = maxf(0.0, _recovery_time - dt)
@@ -355,7 +358,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	if heat >= 0.985:
 		speed = minf(speed, top_speed * 0.72)
 	var ability_speed_factor := 1.06 if drive_id == "mono_gyro" and _drift_exit_thrust_time > 0.0 else 1.0
-	var allowed_speed := top_speed * maxf(1.23 if boosting else 1.0, ability_speed_factor)
+	var allowed_speed := top_speed * maxf(1.23 if boosting or _plate_thrust > 0 else 1.0, ability_speed_factor)
 	if context.get("boost_isolated", false):
 		# The induction field bleeds excess speed smoothly. A charged pilot
 		# can beat the short line on the viaduct by spending boost.
@@ -369,7 +372,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	distance += speed * speed_multiplier * dt
 	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
 		_last_charge = float(context.charge_distance)
-		context["charge_fired"] = apply_boost_pad()
+		context["charge_fired"] = _cross_service_plate(context.get("charge_kind", "CHARGE"))
 	_update_lap_and_finish()
 
 	if speed < 1.0 and throttle > 0.55:
@@ -630,6 +633,29 @@ func apply_hit(damage: float, lateral_impulse: float = 0.0, contact: bool = fals
 func apply_emp(duration: float = 1.8) -> void:
 	if _shield_time <= 0.0:
 		_emp_time = maxf(_emp_time, maxf(0.0, duration))
+
+
+# Service plates work in item-free events too. They never consume a held
+# item and _last_charge prevents farming the same service after a reset.
+func _cross_service_plate(kind: String) -> bool:
+	if finished or dnf or eliminated:
+		return false
+	match kind:
+		"FROID":
+			heat = 0.0
+			boost_energy = minf(1.0, boost_energy + 0.5)
+		"BOUCLIER":
+			_shield_time = maxf(_shield_time, 4.0)
+		"RÉPARATION":
+			armor = minf(armor_max, armor + armor_max * 0.34)
+			service_drive()
+		"POUSSÉE":
+			_plate_thrust = 0.24
+			speed = minf(top_speed * 1.23, speed + top_speed * 0.22)
+			boost_energy = minf(1.0, boost_energy + 0.36)
+		_:
+			return apply_boost_pad()
+	return true
 
 
 ## Boost pads recharge the reactor directly and never touch the held item slot.

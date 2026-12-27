@@ -173,7 +173,9 @@ func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:
 	var pivot := Node3D.new()
 	base.add_child(pivot)
 	modules["style"] = spec.get("style", {})
-	var driver := preload("res://scripts/visual/paddock_wardrobe.gd").pilot(modules.style, paint)
+	const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
+	var driver := Wardrobe.pilot(modules.style, paint)
+	Wardrobe.animate(driver, _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 	driver.position = Vector3(-1.27 if base.position.x <= 0 else 1.27, 0.01, 1.53)
 	driver.scale = Vector3.ONE * 0.69
 	driver.rotation.y += -0.21 if base.position.x >= 0 else 0.21
@@ -183,6 +185,8 @@ func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:
 	model.set_accessibility(true)
 	model.set_motion(0.0, 0.0, false, 0.0)
 	model.set_camera_mode("tps")
+	if model.has_node("CockpitCanopy/Headset"):
+		(model.get_node("CockpitCanopy/Headset") as MeshInstance3D).hide()
 	model.process_mode = Node.PROCESS_MODE_DISABLED
 	var bounds := AABB()
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

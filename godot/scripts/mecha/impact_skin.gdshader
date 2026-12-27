@@ -11,6 +11,12 @@ uniform bool feed;
 uniform bool detailed;
 uniform int livery = 0;
 uniform bool wrap = false;
+uniform int finish = 0;
+uniform vec3 accent : source_color;
+uniform bool pinstripe = false;
+uniform sampler2D ink_atlas : filter_linear_mipmap, repeat_disable;
+uniform vec4 symbols = vec4(-1.);
+uniform vec4 mount = vec4(0.);
 uniform vec3 condition = vec3(0.,0.,-1.); // remaining dent, local heat, weld position (-1 off)
 varying vec3 rest;
 
@@ -63,8 +69,69 @@ vec3 vinyl(vec3 base, vec3 grain, vec2 uv) {
 		a = stripe(edge-0.29,0.022,aa) + stripe(edge+0.06,0.045,aa);
 		b = stripe(edge-0.14,0.10,aa);
 	}
-	vec3 ink = mix(vec3(0.91,0.97,1.),vec3(0.008,0.021,0.043),clamp(b,0.,1.));
+	vec3 border = accent.r + accent.g + accent.b < 0.50 ? vec3(0.94) : vec3(0.008,0.021,0.043);
+	vec3 ink = mix(accent, border, clamp(b,0.,1.));
 	return mix(base,ink * (0.50 + grain*0.65),clamp(a+b,0.,1.));
+}
+
+// In the local mould +Z points aft. Flip the reading direction on the
+// opposite flank, keeping both numbers and lettering legible from outside.
+float glyph(vec2 uv, float tile, float span) {
+	vec2 cell = vec2(mod(tile, 8.), floor(tile / 8.));
+	vec2 sample_uv = (cell + clamp(uv, 0.01, 0.99) * vec2(span, 1.)) / vec2(8., 4.);
+	vec2 edge = abs(uv - 0.5);
+	return texture(ink_atlas, sample_uv).a * (1. - step(0.5, max(edge.x, edge.y)));
+}
+
+vec4 insignia() {
+	vec2 p = vec2(-sign(rest.x) * (rest.z - mount.z), mount.w - rest.y) / mount.xy;
+	// A clipped-corner frame and a black or ivory ground maintain contrast
+	// independently of hull paint. Fade subpixel frames to avoid flicker.
+	vec2 d = abs(p) - 0.5;
+	float edge = max(max(d.x, d.y), d.x + d.y + 0.076);
+	float aa = max(0.001, fwidth(edge) * 0.55);
+	float coverage = (1. - smoothstep(-aa, aa, edge)) * (1. - smoothstep(0.065, 0.18, aa));
+	vec3 paper = vec3(0.96, 0.99, 1.);
+	vec3 carbon = vec3(0.003, 0.008, 0.015);
+	bool dark_ink = accent.g + accent.r + accent.b < 0.50;
+	vec3 text_color = dark_ink ? carbon : paper;
+	vec3 panel = mix(dark_ink ? paper : carbon, accent, smoothstep(-0.035-aa, -0.035+aa, edge));
+	bool emblem = symbols.x >= 0.;
+	bool sponsor = symbols.y >= 0.;
+	bool number = symbols.z >= 0.;
+	float height = sponsor ? 0.65 : 0.91;
+	float line_y = (p.y + (sponsor ? 0.135 : 0.)) / height + 0.5;
+	if (emblem) {
+		float x = number ? (p.x + 0.27) / 0.40 : p.x / (height * 0.55);
+		panel = mix(panel, accent, glyph(vec2(x + 0.5, line_y), symbols.x, 1.));
+	}
+	if (number) {
+		float x = emblem ? (p.x - 0.17) / 0.265 : p.x / 0.34;
+		float digit = glyph(vec2(x + 1., line_y), symbols.z, 1.) + glyph(vec2(x, line_y), symbols.w, 1.);
+		panel = mix(panel, text_color, min(digit, 1.));
+	}
+	if (sponsor) {
+		float y = number || emblem ? (p.y - 0.297) / 0.295 : p.y / 0.51;
+		panel = mix(panel, text_color, glyph(vec2(p.x / 0.89, y) + 0.5, symbols.y, 4.));
+	}
+	return vec4(panel, coverage);
+}
+
+vec3 enamel(vec3 base, vec3 grain, float grazing) {
+	vec3 silver = (grain * 0.72 + 0.22) * vec3(0.88, 0.94, 1.);
+	if (finish == 1) {
+		return mix(base, silver, 0.54);
+	} else if (finish == 2) {
+		return mix(base * 0.62, silver * vec3(0.26, 0.28, 0.37), 0.50);
+	} else if (finish == 3) {
+		return mix(base, silver, 0.70 + grazing * 0.24);
+	} else if (finish == 4) {
+		return base + silver * 0.065;
+	} else if (finish == 5) {
+		vec3 shift = 0.5 + 0.5 * cos(grazing * 7. + vec3(1.7, 3.8, 0.));
+		return mix(base, silver * shift, 0.48 + 0.34 * grazing);
+	}
+	return base;
 }
 
 void vertex() {
@@ -112,9 +179,18 @@ void fragment() {
 		EMISSION = mix(vec3(0.04,0.53,0.92), vec3(1.,0.19,0.018), depth) * (1. - 0.85 * crimp) * (1. - collar);
 	} else {
 		vec3 grain = texture(coat, UV).rgb;
-		vec3 base = grain * paint;
+		vec3 base = enamel(grain * paint, grain, 1. - clamp(dot(NORMAL, VIEW), 0., 1.));
 		if (livery > 0) {
 			base = vinyl(base,grain,UV);
+		} else if (pinstripe) {
+			float line_z = wrap ? UV.y - 0.5 : rest.z;
+			base = mix(base, accent, stripe(line_z + 0.305, 0.034, max(0.002, fwidth(line_z) * 0.55)));
+		}
+		float inked = 0.;
+		if (mount.x > 0.) {
+			vec4 mark = insignia();
+			inked = mark.a;
+			base = mix(base, mark.rgb, inked);
 		}
 		float seam = rest.z - 0.085 - 0.13 * rest.x * flank - rest.y * 0.17;
 		float rub = smoothstep(-0.46,0.28,rest.x * flank + rest.y * 0.70);
@@ -129,8 +205,8 @@ void fragment() {
 		float rim = (1. - smoothstep(0.005,0.021,abs(line - 0.041))) * depth * rub;
 		float chip = 0.5 + 0.5 * sin((rest.y + rest.x * 0.41) * 144.);
 		ALBEDO = mix(base,vec3(0.055,0.037,0.024),scorch) + rim * vec3(0.56,0.49,0.39) * chip;
-		METALLIC = mix(metal,0.67,rim);
-		ROUGHNESS = mix(polish,0.82,scorch);
+		METALLIC = mix(mix(metal,0.06,inked),0.67,rim);
+		ROUGHNESS = mix(mix(polish,0.55,inked),0.82,scorch);
 		if (depth > 0.001) {
 			// Raking contact peels the enamel in progressively longer,
 			// irregular streaks. Scraped metal shows through the vinyl.
@@ -144,7 +220,7 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS,0.19,exposed);
 			METALLIC = mix(METALLIC,0.91,exposed);
 		}
-		EMISSION = base * (0.17 * (1. - scorch)) + vec3(1.,0.16,0.008) * (torn * (0.63 + 1.95 * condition.y) * (0.35 + chip) + scorch * condition.y * 0.10);
+		EMISSION = base * ((0.17 + 0.18 * inked) * (1. - scorch)) + vec3(1.,0.16,0.008) * (torn * (0.63 + 1.95 * condition.y) * (0.35 + chip) + scorch * condition.y * 0.10);
 	}
 	EMISSION += band * vec3(0.19,1.35,0.83);
 }

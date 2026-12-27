@@ -38,7 +38,7 @@ func _run() -> void:
 	race._set_start_lights(0)
 	var fork := race._junction
 	_check(fork != null, "Junction installed")
-	_check(not Junction.enabled({"track_id":"dunes"}), "Unchanged elsewhere")
+	_check(not Junction.enabled({"track_id":"unknown"}), "Unchanged elsewhere")
 	_check(not Junction.enabled({"track_id":"foundry","k17_id":"k17"}), "Unchanged contracts")
 	_check("+junction1" in Echo.bracket({"track_id":"foundry","mode":"time_trial"}, {}), "New record key")
 	_check(fork._inside > 1 and fork._outside < 1, "Shorter tunnel and longer viaduct")
@@ -81,36 +81,36 @@ func _run() -> void:
 
 func _cross(fork: Junction, id: String, widest: String, side: int) -> void:
 	var racer := RacerState.new().configure({"chassis_id":id, "locomotion_id":widest, "track_length":fork._length,
-		"track_width":36, "distance":250, "lane":side*0.02, "total_laps":2})
+		"track_width":fork._scale / TrackSafety.LANE_SCALE, "distance":fork.entry_at - 6, "lane":side*0.02, "total_laps":2})
 	racer.speed = racer.top_speed
 	var safe := true
 	for tick in 650:
 		var context := {"speed_multiplier":1.0}
 		fork.prepare(context, racer.snapshot())
 		var old := racer.distance
-		racer.step(DT, {"steer":-side if old > Junction.SPLIT else 0,"throttle":1.0}, context)
-		if old >= Junction.SPLIT and old < Junction.MERGE:
+		racer.step(DT, {"steer":-side if old > fork.split_at else 0,"throttle":1.0}, context)
+		if old >= fork.split_at and old < fork.merge_at:
 			var offset := racer.lane * fork._scale * side
 			var edge := Junction.INNER_EDGE if side > 0 else Junction.OUTER_EDGE
 			safe = safe and offset - racer.vehicle_width * 0.5 > edge and racer.distance > old
-		if racer.distance > Junction.MERGE + 2.0:
+		if racer.distance > fork.merge_at + 2.0:
 			break
-	_check(safe and racer.distance > Junction.MERGE and racer.laps_completed == 0, id+" clears median")
+	_check(safe and racer.distance > fork.merge_at and racer.laps_completed == 0, id+" clears median")
 	racer.distance = fork._length - 0.05
 	for tick in 10:
 		racer.step(DT, {"throttle":1.0}, {})
 	_check(racer.laps_completed == 1 and racer.lap == 2 and not racer.finished, id+" one lap")
 
 
-func _time(fork: Junction, side: int, boost: bool) -> float:
+func _time(fork: Junction, side: int, boost: bool, lap := 0) -> float:
 	var racer := RacerState.new().configure({"chassis_id":"tracked", "track_length":fork._length,
-		"track_width":36, "distance":Junction.SPLIT, "lane":side*Junction.CENTRE})
+		"track_width":fork._scale / TrackSafety.LANE_SCALE, "distance":fork.split_at + lap * fork._length, "total_laps":3, "lane":side*Junction.CENTRE})
 	racer.speed = racer.top_speed
 	for tick in 1000:
 		var context := {"speed_multiplier":1.0}
 		fork.prepare(context, racer.snapshot())
 		racer.step(DT, {"throttle":1.0,"boost":boost}, context)
-		if racer.distance >= Junction.MERGE:
+		if racer.distance >= fork.merge_at + lap * fork._length:
 			return (tick+1)*DT
 	return INF
 
@@ -188,6 +188,10 @@ func _separator(race: RaceController) -> void:
 	_check(high.origin.y - flat.origin.y > 3.0, "Viaduct clearance")
 
 
+func _output() -> String:
+	return OUT
+
+
 func _snap(race: RaceController, id: String, distance: float, lane: float) -> void:
 	var i := 0
 	for unit: RacerState in race._racers:
@@ -203,4 +207,4 @@ func _snap(race: RaceController, id: String, distance: float, lane: float) -> vo
 	race._update_feedback()
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	_check(image.save_jpg(OUT + id + ".jpg", 0.96) == OK, "Save " + id)
+	_check(image.save_jpg(_output() + id + ".jpg", 0.96) == OK, "Save " + id)

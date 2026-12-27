@@ -28,6 +28,7 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	root.set_meta("chassis_id", chassis.get("id", "biped"))
 	root.set_meta("works_paint", paint)
 	root.style = customization.get("style", {}) if customization.get("style") is Dictionary else {}
+	root.impact_rig.graphics.configure(root)
 	var chassis_id := String(chassis.get("id", "biped"))
 	var detail_tier := 2 if is_player else 1
 	root.set_meta("visual_detail_tier", detail_tier)
@@ -396,7 +397,8 @@ static func _centurion_detail(root: Node3D, panel: Material, dark: Material, joi
 static func _shell(root: RacerVisual, label: String, profile: String, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var painted := material.has_meta("paintwork")
-	var cut := root.style_index("hull") if painted else 0
+	# Flush number mounts keep a planar face even when the hull is scalloped.
+	var cut := root.style_index("hull") if painted and label not in ["SponsorPlate", "SensorNeck"] else 0
 	node.mesh = AeroMesh.build(profile, int(root.get_meta("visual_detail_tier", 1)) == 2, cut)
 	node.name = label + "_%02d" % root.get_child_count()
 	node.position = position
@@ -414,7 +416,18 @@ static func _shell(root: RacerVisual, label: String, profile: String, size: Vect
 
 ## Front glazing, lateral armour and heat rejection are separate pieces. Pairs
 ## share one loft; only the silhouette, mounting angle and paint are varied.
-static func _bodywork(root: Node3D, id: String, enamel: Material, trim: Material, glass: Material, heat: Material, glow: Material, hero: bool) -> void:
+static func _bodywork(root: RacerVisual, id: String, enamel: Material, trim: Material, glass: Material, heat: Material, glow: Material, hero: bool) -> void:
+	# Low sills disappear behind the selectable propulsion units. Fit a
+	# slim raised plate over the forebody when a driver enters a marking.
+	if root.impact_rig.graphics.has_marks and id in ["hover", "centurion", "monowheel"]:
+		var seat := Vector3(2.49, 1.79, -1.12)
+		if id == "centurion":
+			seat = Vector3(1.80, 1.70, -1.03)
+		elif id == "monowheel":
+			seat = Vector3(0.86, 2.24, -0.69)
+		for side: float in [-1, 1]:
+			var anchor := Vector3(side * seat.x, seat.y, seat.z)
+			_shell(root, "SponsorPlate", "plate", Vector3(0.25, 0.69, 1.67), anchor, enamel, Vector3(0, 0, side * 0.08))
 	match id:
 		"hover", "centurion", "tracked":
 			_glider_shell(root, id, enamel, trim, glass, heat, glow, hero)
@@ -425,7 +438,7 @@ static func _bodywork(root: Node3D, id: String, enamel: Material, trim: Material
 			_shell(root, "Visor", "canopy", Vector3(1.36, 0.85, 1.51), eye, glass)
 			_shell(root, "Brow", "deck", Vector3(1.51, 0.23, 1.38), eye + Vector3(0, 0.33, -0.06), trim)
 			for side: float in [-1, 1]:
-				var shoulder := Vector3(side * 1.47, 2.79, -0.43) if biped else Vector3(side * 1.52, 2.04, -1.34)
+				var shoulder := Vector3(side * 1.47, 2.79, -0.43) if biped else Vector3(side * 1.76, 2.18, -1.34)
 				_shell(root, "Gauntlet", "deck", Vector3(0.96, 0.88, 2.1), shoulder, enamel, Vector3(-0.15, side * 0.18, side * -0.15))
 				_shell(root, "Carapace", "fairing", Vector3(0.66, 0.25, 2.04), shoulder + Vector3(0, 0.39, 0), trim, Vector3(-0.15, side * 0.18, 0))
 				var exhaust := Vector3(side * 0.98, 2.53 if biped else 1.98, 1.44)
@@ -455,7 +468,10 @@ static func _bodywork(root: Node3D, id: String, enamel: Material, trim: Material
 			var count := 3 if id == "tripod" else (6 if id == "hexapod" else 8)
 			var radius := 1.55 + count * 0.08
 			var rise := 0.35 if count == 3 else 0.0
-			_shell(root, "SensorNeck", "deck", Vector3(1.5, 0.85 + rise, 1.86), Vector3(0, 2.78 + rise * 0.5, -0.97), enamel)
+			# The visor and leg mountings flank this shell. A flat cheek keeps
+			# the number outside the glass even on the deep-cut Spectre hull.
+			var neck_width := 2.18 if count == 3 else (3.18 if count == 6 else 3.64)
+			_shell(root, "SensorNeck", "plate", Vector3(neck_width, 0.76 + rise, 1.80), Vector3(0, 2.91 + rise * 0.5, -1.10), enamel)
 			var width := 1.60 if count == 3 else (1.83 if count == 6 else 2.38)
 			_shell(root, "CompoundVisor", "canopy", Vector3(width, 0.81 + rise * 0.6, 1.7), Vector3(0, 3.0 + rise, -1.19), glass)
 			_shell(root, "Corona", "fairing", Vector3(width + 0.21, 0.28, 1.92), Vector3(0, 3.28 + rise, -1.25), trim)
