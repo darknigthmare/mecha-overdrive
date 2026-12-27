@@ -122,7 +122,7 @@ func _save(label: String) -> void:
 		return
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var folder := ProjectSettings.globalize_path("res://../.tmp/pilot217/")
+	var folder := ProjectSettings.globalize_path("res://../.tmp/pilot218/")
 	DirAccess.make_dir_recursive_absolute(folder)
 	_check(root.get_texture().get_image().save_jpg(folder + label + ".jpg", 0.94) == OK, label)
 

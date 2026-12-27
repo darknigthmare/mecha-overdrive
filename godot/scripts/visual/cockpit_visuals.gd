@@ -7,6 +7,7 @@ extends RefCounted
 
 const HERO_INTERIOR_MESH_LIMIT := 24
 const HERO_INTERIOR_TRIANGLE_LIMIT := 3500
+const FlightDeck := preload("res://scripts/visual/flightdeck.gd")
 const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
 const SPHERE_SEGMENTS := 16
 const SPHERE_RINGS := 8
@@ -71,7 +72,9 @@ static func install(
 static func drive_instruments(root: RacerVisual, modules: Dictionary) -> void:
 	if not root.first_person or not root.has_meta("cockpit_lamps"):
 		return
-	_pose_controls(root.get_meta("pilot_controls"), 0.0 if root.reduced_motion else root.steering, root.boosting and not root.reduced_motion)
+	_pose_controls(root.get_meta("pilot_controls"), 0.0 if root.reduced_motion else root._smoothed_steering, root.boosting and not root.reduced_motion)
+	var panel := root.get_meta("cockpit_live_mfd") as ShaderMaterial
+	panel.set_shader_parameter("readings",Vector3(clampf(root.speed_ratio,0,1),clampf(root._heat,0,1),1.0 if root.boosting else 0.0))
 	var lamps: Array = root.get_meta("cockpit_lamps")
 	for i in 2:
 		var thrust := clampf(float(modules.get("left" if i == 0 else "right", 0.0)), 0.0, 1.0)
@@ -169,30 +172,15 @@ static func _controls(root: RacerVisual, holder: Node3D) -> void:
 	var controls: Array[MeshInstance3D] = []
 	var accent := _accent(root)
 	var fabric := Color(Wardrobe.COATS[root.style_index("suit")])
-	var leather := Color("253341")
-	var steel := Color("9bb2bb")
-	var mat := Batch.coating()
-	mat.roughness = 0.71
-	mat.metallic = 0.19
+	var mat := FlightDeck.finish(0,accent)
 	for side: float in [-1, 1]:
-		var arm := Batch.new()
-		var tilt := Vector3(-0.88, 0, side * 0.49)
-		arm.piston(Vector3(side * 0.063, -0.080, 0.116), 0.073, 0.23, fabric, tilt, 0.74)
-		arm.piston(Vector3(side * 0.04, -0.052, 0.075), 0.066, 0.049, steel, tilt)
-		arm.piston(Vector3(side * 0.04, -0.052, 0.075), 0.067, 0.028, accent, tilt)
-		arm.piston(Vector3(0, -0.034, -0.018), 0.035, 0.28, leather)
-		arm.piston(Vector3(0, 0.102, -0.018), 0.029, 0.015, accent)
-		arm.piston(Vector3(side * 0.014, 0, 0.011), 0.054, 0.123, leather, Vector3(0, 0, side * 0.18), 1.09)
-		arm.box(Vector3(side * 0.022, 0.012, 0.065), Vector3(0.061, 0.071, 0.013), fabric, Vector3(0, 0, side * 0.21))
-		arm.box(Vector3(-side * 0.043, 0.034, 0.029), Vector3(0.033, 0.076, 0.033), leather, Vector3(0, 0, side * 0.58))
-		for digit in 4:
-			var y := 0.053 - digit * 0.027
-			arm.box(Vector3(side * 0.041, y, -0.026), Vector3(0.046, 0.025, 0.063), leather)
-			arm.box(Vector3(side * 0.06, y, 0.024), Vector3(0.023, 0.022, 0.05), steel)
-			arm.box(Vector3(side * 0.049, y, 0.047), Vector3(0.025, 0.020, 0.024), accent)
-		for stripe in 3:
-			arm.box(Vector3(side * 0.022, 0.038 - stripe * 0.018, 0.073), Vector3(0.05, 0.009, 0.005), accent)
-		var glove := arm.mount(holder, "PilotGloveL" if side < 0 else "PilotGloveR", mat)
+		var arm := FlightDeck.new()
+		var glove := MeshInstance3D.new()
+		glove.name = "PilotGloveL" if side < 0 else "PilotGloveR"
+		glove.mesh = arm.grip(side,fabric,accent)
+		glove.material_override = mat
+		glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(glove)
 		glove.add_to_group("mecha_cockpit_interior")
 		glove.add_to_group("mecha_pilot_cockpit")
 		controls.append(glove)
@@ -204,8 +192,8 @@ static func _pose_controls(controls: Array, turn: float, boost: bool) -> void:
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var glove := controls[i] as MeshInstance3D
-		glove.position = Vector3(side * 0.45 + turn * 0.043, -0.48 - side * turn * 0.048, -0.65 - (0.023 if boost else 0.0))
-		glove.rotation.z = -turn * 0.24
+		glove.position = Vector3(side*0.46+turn*0.039,-0.481-side*turn*0.041,-0.70-(0.033 if boost else 0.0)+0.029*turn*side)
+		glove.rotation = Vector3(-0.15-(0.09 if boost else 0.0), -side*0.22 + turn*0.16, -turn*0.24+side*0.12)
 
 
 static func _build_sensor_array(root: Node3D, origin: Vector3, profile: String, dark: Material, glow: Material) -> void:
@@ -227,7 +215,7 @@ static func _build_sensor_array(root: Node3D, origin: Vector3, profile: String, 
 		band.add_to_group("mecha_sensor_array")
 
 
-static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Vector3, profile: String, dark: Material, glow: Material) -> Node3D:
+static func _build_crewed_interior(root: RacerVisual, origin: Vector3, eye_offset: Vector3, profile: String, _dark: Material, glow: Material) -> Node3D:
 	var dimensions := _profile_dimensions(profile)
 	var width := float(dimensions.get("width", 1.55))
 	var height := float(dimensions.get("height", 0.78))
@@ -243,36 +231,43 @@ static func _build_crewed_interior(root: Node3D, origin: Vector3, eye_offset: Ve
 
 	# One continuous shell around the windscreen. The supports share end
 	# points so banking the machine cannot open gaps between the uprights.
-	var trim := MaterialLibrary.cockpit(Color("96aabc"))
-	var seam := MaterialLibrary.trim()
+	var accent := _accent(root)
+	var dark := FlightDeck.finish(1,accent,2.0)
+	var strut := FlightDeck.finish(2,accent)
+	var cap := FlightDeck.finish(1,accent)
+	var trim := FlightDeck.finish(3,accent,4.0)
+	var seam := FlightDeck.finish(3,accent)
+	var console := FlightDeck.finish(4,accent)
+	var display := FlightDeck.finish(5,accent)
+	root.set_meta("cockpit_live_mfd",display)
 	var lamps: Array[StandardMaterial3D] = []
-	var top := 0.85 + (height - 0.74) * 0.44
-	var crown := 0.73 + width * 0.12
-	var post := 0.99 + width * 0.19
-	var base := post - 0.11
-	_interior_plate(holder, "CockpitTopFrame", Vector3(crown * 2.25, 0.17, 0.18), Vector3(0, top, -1), dark)
+	var top := 0.936 + (height - 0.74) * 0.44
+	var crown := 0.86 + width * 0.12
+	var post := 1.068 + width * 0.19
+	var base := post - 0.19
+	_interior_plate(holder, "CockpitTopFrame", Vector3(crown * 2.13, 0.15, 0.135), Vector3(0, top, -1), dark)
 	_interior_plate(holder, "CockpitOverheadStatus", Vector3(crown * 1.7, 0.046, 0.048), Vector3(0, top - 0.041, -0.914), trim)
-	_interior_plate(holder, "CockpitDashboard", Vector3(3.88, 0.33, 0.58), Vector3(0, dashboard_y, -0.88), dark)
-	_interior_plate(holder, "CockpitDisplay", Vector3(1.40, 0.26, 0.23), Vector3(0, dashboard_y + 0.077, -0.99), trim)
-	_interior_plate(holder, "CockpitScreen", Vector3(1.32, 0.22, 0.054), Vector3(0, dashboard_y + 0.078, -0.873), dark)
+	_interior_plate(holder, "CockpitDashboard", Vector3(3.88, 0.28, 0.58), Vector3(0, dashboard_y, -0.88), trim)
+	_interior_plate(holder, "CockpitDisplay", Vector3(1.18, 0.24, 0.19), Vector3(0, dashboard_y + 0.102, -1.08), dark)
+	_interior_plate(holder, "CockpitScreen", Vector3(1.02, 0.144, 0.048), Vector3(0, dashboard_y + 0.149, -0.932), display).rotation.x = -0.41
 	for side: float in [-1.0, 1.0]:
 		var suffix := "Left" if side < 0.0 else "Right"
 		var apex := Vector3(side * crown, top, -1.0)
-		var elbow := Vector3(side * post, top - 0.25, -1.0)
+		var elbow := Vector3(side * post, top - 0.33, -1.0)
 		var foot := Vector3(side * base, dashboard_y + 0.06, -1.0)
 		var support_width := 0.105 if profile == "armored_core" else 0.077
-		_brace(holder, "CockpitShoulder" + suffix, apex, elbow, 0.126, 0.15, dark)
-		_brace(holder, "CockpitFrame" + suffix, elbow, foot, support_width, 0.115, dark)
-		_brace(holder, "CockpitBezel" + suffix, elbow, foot, 0.024, 0.022, trim).position.z += 0.056
+		_brace(holder, "CockpitShoulder" + suffix, apex, elbow, 0.108, 0.108, cap)
+		_brace(holder, "CockpitFrame" + suffix, elbow, foot, support_width, 0.091, strut)
+		_brace(holder, "CockpitBezel" + suffix, elbow, foot, 0.016, 0.022, seam).position += Vector3(side*0.042,0,0.043)
 		var rail := _lamp(lamps, glow, Color("58deff"))
 		var strip := _brace(holder, "CockpitStatusRail" + suffix, elbow.lerp(foot, 0.13), elbow.lerp(foot, 0.40), 0.012, 0.012, rail)
-		strip.position.z += 0.073
+		strip.position += Vector3(side*0.03,0,0.057)
 		strip.add_to_group("mecha_cockpit_instrument")
-		_interior_plate(holder, "CockpitLatch" + suffix, Vector3(0.115, 0.064, 0.14), elbow.lerp(foot, 0.095), seam)
-		_interior_plate(holder, "CockpitMFD" + suffix, Vector3(0.70, 0.19, 0.25), Vector3(side * 0.934, dashboard_y + 0.14, -0.96), trim).rotation.z = side * 0.16
-		_interior_plate(holder, "CockpitInset" + suffix, Vector3(0.61, 0.14, 0.028), Vector3(side * 0.934, dashboard_y + 0.14, -0.833), dark).rotation.z = side * 0.16
+		_interior_plate(holder, "CockpitLatch" + suffix, Vector3(0.105, 0.051, 0.103), elbow.lerp(foot, 0.095), dark)
+		_interior_plate(holder, "CockpitMFD" + suffix, Vector3(0.79, 0.234, 0.21), Vector3(side * 0.956, dashboard_y + 0.139, -1.013), dark).rotation.z = side * 0.16
+		_interior_plate(holder, "CockpitInset" + suffix, Vector3(0.72, 0.182, 0.04), Vector3(side * 0.956, dashboard_y + 0.151, -0.876), console).rotation.z = side * 0.16
 		var light := _lamp(lamps, glow, Color("60e3ff") if side < 0 else Color("86ffb5"))
-		_interior_plate(holder, "CockpitLight" + suffix, Vector3(0.33, 0.012, 0.02), Vector3(side * 0.934, dashboard_y + 0.169, -0.816), light).rotation.z = side * 0.16
+		_interior_plate(holder, "CockpitLight" + suffix, Vector3(0.46, 0.012, 0.02), Vector3(side * 0.941, dashboard_y + 0.249, -0.856), light).rotation.z = side * 0.16
 	var core := _lamp(lamps, glow, Color("ffda50"))
 	_interior_plate(holder, "CockpitCore", Vector3(crown * 0.89, 0.009, 0.012), Vector3(0, top - 0.052, -0.886), core)
 	_controls(root as RacerVisual, holder)
@@ -352,9 +347,11 @@ static func _exterior_sphere(root: Node3D, node_name: String, radius: float, pos
 static func _interior_plate(root: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = node_name
-	node.mesh = AeroMesh.build("plate", size.length() >= 0.72)
+	# Small signal strips and the recessed screen have flat faces.
+	node.mesh = BoxMesh.new() if node_name.begins_with("CockpitStatusRail") or node_name.begins_with("CockpitLight") or node_name.begins_with("CockpitInset") or node_name in ["CockpitCore","CockpitScreen"] else AeroMesh.build("plate", false)
 	node.scale = size
 	node.position = position
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.material_override = material
 	node.add_to_group("mecha_cockpit_interior")
 	node.add_to_group("mecha_pilot_cockpit")

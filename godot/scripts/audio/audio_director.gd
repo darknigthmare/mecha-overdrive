@@ -6,6 +6,18 @@ extends Node
 
 const MIX_RATE := 22050.0
 const MAX_EVENTS := 16
+const Wake := preload("res://scripts/audio/surface_wake.gd")
+var surface: Wake
+var canopy := 0.0
+# Early reflections use fixed-size buffers. Only the machine and its wake
+# enter the delay, keeping navigation cues intelligible in a long vault.
+var _vault := PackedVector2Array()
+var _head := 0
+var _warmth := 0.0
+var _wall := Vector2.ZERO
+var suspended := false
+var _revving := false
+var _event_serial := 0
 
 var speed_ratio := 0.0
 var boost_amount := 0.0
@@ -61,7 +73,42 @@ func configure(settings: Dictionary) -> void:
 	muted = bool(settings.get("muted", false))
 
 
+func set_world(zone: String, drive_id: String) -> void:
+	surface = Wake.new(zone,drive_id in ["hover_skids","twin_antigrav","ducted_fans"])
+	if zone in ["kharis","nacre","vesper","silex"]:
+		_vault.resize(4096)
+		_vault.fill(Vector2.ZERO)
+
+
+func _reflection(raw: Vector2) -> Vector2:
+	# Two echos at 83 and 127 ms. Low-pass feedback crosses channels,
+	# then decays smoothly at each mouth. No echo survives a long exit.
+	_warmth += (canopy-_warmth)*0.0015
+	if _warmth<0.0001 and canopy<=0:
+		if _warmth>0.0:
+			_vault.fill(Vector2.ZERO)
+			_wall = Vector2.ZERO
+			_warmth = 0.0
+		return Vector2.ZERO
+	var left := _vault[(_head-1829)&4095]
+	var right := _vault[(_head-2801)&4095]
+	var reflected := Vector2(left.x*0.52+right.y*0.32,right.y*0.58+left.x*0.28)
+	_wall += (reflected-_wall)*0.39
+	_vault[_head] = (raw+Vector2(_wall.y,_wall.x)*0.38)*_warmth
+	_head = (_head+1)&4095
+	return _wall*0.51*_warmth
+
+
+func suspend(value: bool) -> void:
+	suspended = value
+	if _player:
+		_player.stream_paused = value
+
+
 func set_motion(next_speed_ratio: float, boosting: bool, next_damage_ratio: float, tone: float = 1.0) -> void:
+	if surface and boosting and not _revving:
+		surface.impulse(1.0)
+	_revving = boosting
 	speed_ratio = clampf(next_speed_ratio, 0.0, 1.6)
 	boost_amount = move_toward(boost_amount, 1.0 if boosting else 0.0, 0.08)
 	damage_ratio = clampf(next_damage_ratio, 0.0, 1.0)
@@ -82,9 +129,22 @@ func play_event(event_name: String) -> void:
 		"finish": frequency = 660.0; duration = 0.95; gain = 0.42
 		"count": frequency = 330.0; duration = 0.16; gain = 0.25
 		"go": frequency = 760.0; duration = 0.4; gain = 0.42
+		"gate": frequency = 650.0; duration = 0.145; gain = 0.22
+		"signal": frequency = 815.0; duration = 0.32; gain = 0.24
+		"launch": frequency = 186.0; duration = 0.49; gain = 0.25
+		"land": frequency = 91.0; duration = 0.19; gain = 0.34
+		"capacitor": frequency = 102.0; duration = 0.39; gain = 0.26
+	# Deterministic local variations, independent from racers and weather.
+	_event_serial += 1
+	var sweep := 0.0
+	if event_name in ["gate","impact","signal","capacitor","pickup","boost","land","launch"]:
+		frequency *= 0.96 + posmod(_event_serial*13,9)*0.01
+		sweep = -0.57 if event_name in ["impact","land"] else 1.65 if event_name in ["capacitor","boost","launch"] else 0.46
+		if surface:
+			surface.impulse(1.15 if event_name in ["capacitor","boost","impact","land"] else 0.41)
 	if _events.size() >= MAX_EVENTS:
 		_events.remove_at(0)
-	_events.append({"frequency": frequency, "remaining": duration, "duration": duration, "gain": gain, "phase": 0.0})
+	_events.append({"frequency": frequency, "sweep":sweep, "remaining": duration, "duration": duration, "gain": gain, "phase": 0.0})
 
 
 func procedural_audio_enabled() -> bool:
@@ -137,7 +197,7 @@ func _is_activation_event(event: InputEvent) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _playback == null:
+	if _playback == null or suspended:
 		return
 	var frames := _playback.get_frames_available()
 	for _index in range(frames):
@@ -164,6 +224,8 @@ static func chassis_pitch(chassis_id: String) -> float:
 
 
 func _sample_frame() -> Vector2:
+	if suspended:
+		return Vector2.ZERO
 	var engine_hz := (42.0 + speed_ratio * 118.0 + boost_amount * 38.0) * chassis_tone
 	_phase_engine = fmod(_phase_engine + engine_hz / MIX_RATE, 1.0)
 	_phase_motor = fmod(_phase_motor + engine_hz * 2.013 / MIX_RATE, 1.0)
@@ -194,7 +256,8 @@ func _sample_frame() -> Vector2:
 		var duration := float(event.get("duration", 0.0))
 		var remaining := float(event.get("remaining", 0.0))
 		var envelope := clampf(remaining / maxf(0.001, duration), 0.0, 1.0)
-		var phase := fmod(float(event.get("phase", 0.0)) + float(event.get("frequency", 440.0)) / MIX_RATE, 1.0)
+		var hz := float(event.frequency)*(1.0+(1.0-envelope)*float(event.sweep))
+		var phase := fmod(float(event.phase) + hz / MIX_RATE, 1.0)
 		event_mix += sin(phase * TAU) * envelope * float(event.get("gain", 0.0)) * sfx_gain
 		var next_remaining := remaining - 1.0 / MIX_RATE
 		if next_remaining <= 0.0:
@@ -221,5 +284,9 @@ func _sample_frame() -> Vector2:
 		_rumble += (_wind - _rumble) * 0.018
 		var gust := _wind * 0.17 + (white * 0.026 if rain else 0.0)
 		event_mix += (gust * weather_level + _rumble * 1.25 * thunder) * sfx_gain
-	var stereo := (_motor_gain * motor + Vector2.ONE * (music + event_mix)) * gain
+	var wake := surface.frame() * sfx_gain if surface and sfx_gain>0 else Vector2.ZERO
+	var direct := _motor_gain * motor + wake
+	if not _vault.is_empty() and (canopy>0.0 or _warmth>0.0):
+		direct += _reflection(direct)
+	var stereo := (direct + Vector2.ONE * (music + event_mix)) * gain
 	return stereo.clamp(Vector2.ONE * -0.92, Vector2.ONE * 0.92)

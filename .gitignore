@@ -24,6 +24,7 @@ godot/.godot/
 godot/export/
 *.import
 !godot/assets/textures/openai/*.png.import
+!godot/assets/icon.svg.import
 *.translation
 *.pck
 !godot3d/*.pck

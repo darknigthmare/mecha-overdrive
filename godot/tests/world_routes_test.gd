@@ -49,6 +49,14 @@ func _world(id: String, widths: Dictionary) -> void:
 	_check(not Junction.enabled({"track_id":id,"tape_sun":"cycle"}), id + " flat 2.16 recording")
 	_check(Junction.enabled(race._tape.config), id + " new tape with junction")
 	_check("+junction1" in Echo.bracket({"track_id":id,"mode":"time_trial"}, {}), id + " separate ghost")
+	var spec := GameDatabase.get_track(id)
+	_check(race._track_width==spec.width and race._tape.config.route_version==2, id+" current road")
+	_check(("+wide2" in Echo.bracket(request,{}))==spec.has("legacy_width"), id+" distinct ghost")
+	var legacy := RaceController.new()
+	legacy._config = race._tape.config.duplicate(true)
+	legacy._config.route_version = 1
+	_check(legacy._track_spec().width==spec.get("legacy_width",spec.width), id+" 2.17 width")
+	legacy.free()
 	_check(fork._inside > 1 and fork._outside < 1, id + " different route lengths")
 	var span := fork.merge_at - fork.split_at
 	print(id, " metres inside / outside: ", span / fork._inside, " / ", span / fork._outside)
@@ -161,6 +169,10 @@ func _test_archive(race: RaceController) -> void:
 	_check(saved != null and Junction.enabled(saved.config), "Reload raised route")
 	var original := tape.config
 	tape.config = original.duplicate(true)
+	tape.config.route_version = 1
+	_check(Archive.write(tape, file), "Save 2.17 tape")
+	saved = Archive.read(file)
+	_check(saved != null and saved.config.route_version == 1, "Reload 2.17 road")
 	tape.config.erase("route_version")
 	var additions := ["decal", "sponsor", "number", "finish", "accent", "placement", "size"]
 	for entrant: Dictionary in tape.config.roster:

@@ -128,6 +128,81 @@ for (const name of ['sky_meridian', 'sky_frontier', 'circuit_deck', 'league_stri
   assert(files.includes(name + '.png') && sky.includes(name + '.png'), name)
 }
 assert.equal(new Set(assets.map(a => a.sha256)).size, files.length, 'PNG dupliqué')
+// The frontier has one terrain per world, independently from its events.
+// Keep the original eight circuits intact in all historic columns.
+const atlas = read('godot/scripts/data/frontier_atlas.gd')
+const blockOf = (text, key) => text.split('const ' + key + ' := {')[1].split('\n}')[0]
+const namesOf = key => [...blockOf(atlas, key).matchAll(/^\t"([a-z_]+)":/gm)].map(m => m[1])
+const zones = namesOf('WORLDS')
+const routes = namesOf('ROUTES')
+const rushes = routes.filter(id => id.endsWith('_rush'))
+const relays = blockOf(atlas, 'TRANSMISSIONS').match(/^\t\t\[/gm).length
+const stamps = [...blockOf(atlas, 'MAIL').matchAll(/"id":"(\w+)"/g)].map(m => m[1])
+const jumps = blockOf(atlas, 'FLIGHTS').match(/^\t\t\[Vector2/gm).length
+const bridges = blockOf(atlas, 'SKYWAYS').match(/^\t\t\[/gm).length
+for (const name of ['MAIL','FLIGHTS','SKYWAYS','TRANSMISSIONS']) assert.deepEqual(namesOf(name), zones, name)
+assert.equal(new Set(stamps).size, stamps.length)
+assert.equal(new Set(routes).size, routes.length)
+assert.equal(zones.length * 6, relays)
+assert.equal(zones.length * 5, routes.length)
+const seriesEvents = [...blockOf(atlas, 'RAIDS').matchAll(/"routes":(\[[^\]]+\])/g)].flatMap(m => JSON.parse(m[1]))
+assert.deepEqual(seriesEvents.sort(), [...routes].sort(), 'Tous les tracés de terrain ont leur manche')
+for (const zone of zones) {
+  const name = zone.slice(0, 2) + '_log'
+  assert(art.includes('"' + name + '"') && files.includes(name + '.png'))
+  for (const suffix of ['_strand', '_wall', '_west']) assert(files.includes(zone.slice(0, 2) + suffix + '.png'))
+  assert(files.includes(zone + '.png'))
+}
+slices += relays
+
+// Cross-check the benchmark matrix, including all category-specific purses.
+// The five CSVs below use fixed, unquoted ASCII identifiers.
+function auditRows(name, count) {
+  const raw = read('docs/audits/2.18.0-' + name + '.csv').trim().split('\n')
+  const header = raw.shift().split(',')
+  assert.equal(raw.length, count, name)
+  return raw.map(line => {
+    const values = line.split(',')
+    assert.equal(header.length, values.length)
+    return Object.fromEntries(header.map((k, i) => [k, values[i]]))
+  })
+}
+const purse = read('godot/scripts/systems/race_purse.gd')
+const ordering = JSON.parse(purse.split('const CRAFT := ')[1].split('\n')[0])
+assert.deepEqual([...ordering].sort(), [...chassis].sort())
+const trip = key => JSON.parse('{' + blockOf(purse, key).trim().replace(/,$/, '') + '}')
+const bench = trip('PACK')
+const trial = trip('TRIAL')
+const races = auditRows('grilles', 208)
+const roads = auditRows('circuits', 80)
+assert(races.every(row => +row.finishers === 8 && +row.resets === 0))
+assert(roads.every(row => +row.finished === 8 && +row.stalled === 0 && +row.laps === 3 && row.items === 'true'))
+const regulars = races.filter(row => row.grid_policy === 'division')
+assert.equal(regulars.length, zones.length * 5 * ordering.length)
+assert.deepEqual(Object.keys(bench).sort(), [...worlds, ...routes].sort())
+const durations = new Set()
+for (const event of [...roads,...regulars]) {
+  const id = event.track || event.course
+  const i = ordering.indexOf(event.chassis)
+  const key = id + '/' + event.chassis
+  assert(i >= 0 && !durations.has(key), key)
+  durations.add(key)
+  assert(Math.abs(bench[id][i] - Number(event.mean_time_s)) <= 0.5001, 'Référence de prime ' + key)
+}
+const timed = auditRows('chronos', 240)
+assert.equal(new Set(timed.map(row => [row.course,row.chassis,row.style].join('/'))).size, timed.length)
+for (const row of timed) {
+  const aim = trial[row.course][ordering.indexOf(row.chassis)]
+  assert.equal(+row.target_s, aim)
+  assert.equal(+row.prize_cr, Math.round(aim * (+row.total_s <= aim ? 950 : 700) / 60))
+}
+const mail = auditRows('courrier', 120)
+assert.equal(new Set(mail.map(row => [row.mission,row.chassis].join('/'))).size, mail.length)
+assert(mail.every(r => stamps.includes(r.mission) && ordering.includes(r.chassis) && r.sceau === 'true' && +r.impacts === 0))
+const pairs = auditRows('depassements', 3200)
+assert.equal(new Set(pairs.map(r => [r.course,r.mount,r.side].join('/'))).size, pairs.length)
+assert(pairs.every(r => +r.min_road_margin_m > 0 && +r.min_lane_gap_m > 0 && +r.min_tps_arm_m > 0))
+console.log('Terres libres vérifiées avec', durations.size, 'références,', timed.length, 'chronos et', pairs.length * 2, 'dépassements.')
 const catalogue = report.split('## Contenu mesurable\n')[1].trimStart().split('\n\n')[0].split('\n')
   .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
 assert.deepEqual(catalogue[0].slice(1, -1), versions.map(v => v + '.0'), 'Versions du catalogue')
@@ -135,6 +210,10 @@ for (const row of catalogue.slice(2)) assert.equal(row.length, versions.length +
 for (const [label, expected] of [
   ['Catégories et cadres', chassis.length], ['Configurations locomotrices', chassis.length * perFrame],
   ['Modules', modules.length], ['Circuits', worlds.length], ['Championnats', database('CHAMPIONSHIPS').length],
+  ['Territoires ouverts', zones.length], ['Raids', namesOf('RAIDS').length], ['Ruées', rushes.length],
+  ['Sprints en terrain libre', routes.length - rushes.length], ['Relais illustrés', relays], ['Tremplins', jumps],
+  ['Missions de courrier', stamps.length], ['Voies hautes', bridges], ['Grilles de terrain', races.length],
+  ['Grilles IA à trois tours', roads.length],
   ['PNG du manifeste OpenAI', files.length], ['Découpes d’interface', slices], ['Panoramas en course', worlds.length]
 ]) {
   assert.equal(catalogue.find(row => row[0] === label)?.at(-2), String(expected), label)

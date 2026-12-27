@@ -29,6 +29,7 @@ var _active: bool
 var _reduced: bool
 var _env: Environment
 var _fog: Color
+var _territory := false
 var _density: float
 var _key: DirectionalLight3D
 var _rim: DirectionalLight3D
@@ -41,6 +42,8 @@ var _water := false
 var _dust := false
 var _sky_tint: Color
 var phase := "cycle"
+# Used only to frame a paused photograph in exploration.
+var filter := "auto"
 var solar_height := 0.0
 var sun := Vector3.UP
 var _ambient: Color
@@ -68,6 +71,7 @@ func _init(world: String, mode: String, reduced: bool) -> void:
 
 func attach(track: Node3D, viewport: Viewport) -> void:
 	_view = viewport
+	_territory = track.has_meta("frontier")
 	_env = (track.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_key = track.get_node("KeyLight") as DirectionalLight3D
 	_rim = track.get_node("SkyRim") as DirectionalLight3D
@@ -76,6 +80,11 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 	_fog = _env.fog_light_color
 	_main_color = _key.light_color
 	_ambient = _env.ambient_light_color
+	# Instanced cliffs and terrain props share the same light pass.
+	for inst: Node in track.find_children("*","MultiMeshInstance3D",true,false):
+		var coating := (inst as MultiMeshInstance3D).material_override as ShaderMaterial
+		if coating and coating.shader == FINISH and not _coatings.has(coating):
+			_coatings.append(coating)
 	# Collect the shared finishes once. No material duplication per prop.
 	for node: Node in track.find_children("*", "MeshInstance3D", true, false):
 		var coating := (node as MeshInstance3D).material_override as ShaderMaterial
@@ -90,6 +99,9 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 	sphere.rings = 16
 	shell.name = "WeatherVolume"
 	shell.mesh = sphere
+	# The vertex shader places the cloud shell at the active camera.
+	shell.ignore_occlusion_culling = true
+	shell.extra_cull_margin = 2048.0
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shell.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_sky = ShaderMaterial.new()
@@ -116,7 +128,7 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 
 
 func advance(seconds: float) -> void:
-	_crossing = fposmod(seconds, _period)
+	_crossing = 0.0 if filter=="clear" else 8.5 if filter=="front" else fposmod(seconds, _period)
 	# Three seconds of radio notice precede gradual arrival, peak and retreat.
 	strength = smoothstep(4.0, 8.0, _crossing) * (1.0 - smoothstep(10.0, 16.0, _crossing))
 	wetness = float(_profile[8])
@@ -182,6 +194,8 @@ func _light(clock: float, wind: Vector2) -> void:
 	_env.fog_sky_affect = 0.03 + 0.28 * strength
 	_env.background_energy_multiplier = 0.24 + 0.76*day
 	_env.tonemap_exposure = 1.11 - 0.11*day - 0.08*burst
+	if _territory:
+		_env.tonemap_exposure *= 0.88
 	_env.tonemap_white = 5.4
 	var lamp := Vector3(sun.x, maxf(0.155,absf(solar_height)), sun.z).normalized()
 	_key.basis = Basis.looking_at(-lamp)

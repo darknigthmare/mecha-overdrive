@@ -8,6 +8,7 @@ const PARTICLES := 84
 const TINT := {"tempest":"c8e4ff", "canopy":"d2eee8", "glacier":"eef8ff",
 	"abyss":"63efef", "dunes":"ffa368", "caldera":"b399a0"}
 
+var territory := false
 var _units: Array[Node3D] = []
 var _colors := PackedVector4Array()
 var _centres := PackedVector4Array()
@@ -22,13 +23,13 @@ func setup(weather: Front, reduced: bool) -> void:
 	name = "TrackWake"
 	visible = false
 	_reduced = reduced
-	_mirrors = weather.id in ["tempest","canopy","abyss"]
+	_mirrors = (territory and weather.id == "glacier") or weather.id in ["tempest","canopy","abyss"]
 	for data: PackedVector4Array in [_centres, _colors, _side, _back]:
 		data.resize(CAPACITY)
 	if reduced:
 		return
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	custom_aabb = AABB(Vector3(-900,-150,-900), Vector3(1800,420,1800))
+	custom_aabb = AABB(Vector3(-1050,-150,-1050), Vector3(2100,420,2100))
 	_spray = ShaderMaterial.new()
 	_spray.shader = preload("res://scripts/visual/track_wake.gdshader")
 	_spray.set_shader_parameter("tint", Color(TINT[weather.id]))
@@ -58,6 +59,8 @@ func present(seconds: float, front: Front, racers: Array[RefCounted], replay: Di
 	var count := mini(_units.size(), racers.size())
 	var mirror := _mirrors and front.quality > 0
 	var amount := front.wetness if _mirrors else front.strength
+	if territory:
+		amount = maxf(amount,0.64)
 	var airborne := not _reduced and amount > 0.08
 	if not mirror and not airborne:
 		front._road.set_shader_parameter("mirrors", 0)
@@ -69,13 +72,18 @@ func present(seconds: float, front: Front, racers: Array[RefCounted], replay: Di
 		var car := racers[i] as RacerState
 		var frame := unit.transform
 		var speed := car.speed
+		var lift := car.frontier.lift if car.frontier else 0.0
+		var high := car.frontier!=null and car.frontier.deck>=0
 		if replay.has(car.racer_id):
 			var sample: Dictionary = replay[car.racer_id]
 			speed = float(sample.get("speed", speed))
-		var pace := smoothstep(5.0, 60.0, speed) if unit.visible else 0.0
+			lift = float(sample.get("lift",0))
+			high = int(sample.get("deck",-1))>=0
+		var pace := smoothstep(5.0, 60.0, speed) if unit.visible and not high else 0.0
+		pace *= 1.0-smoothstep(0.0,1.4,lift)
 		moving = moving or pace > 0.001
 		var p := frame.origin
-		_centres[i] = Vector4(p.x,p.y,p.z,car.vehicle_width if unit.visible else 0.0)
+		_centres[i] = Vector4(p.x,p.y,p.z,car.vehicle_width if unit.visible and not high else 0.0)
 		var rear := frame.basis.z
 		var side := frame.basis.x
 		_side[i] = Vector4(side.x,side.y,side.z,car.vehicle_length)

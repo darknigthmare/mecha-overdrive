@@ -1,5 +1,19 @@
 # Provenance des assets
 
+## Édition Godot 2.18.0 · Terres libres
+
+Les 22 nouveaux originaux produits avec OpenAI pour ce jeu portent le [manifeste](../godot/assets/textures/openai/manifest.json) à 60 images. Chaque entrée donne le prompt, l’identifiant de génération, les dimensions sources, les usages et l’empreinte SHA-256. Les fichiers PNG d’origine sont conservés avec leurs paramètres d’import Godot. Le jeu utilise des textures compressées avec mipmaps.
+
+| Fichiers | Dimensions de chaque original | Intégration |
+|---|---|---|
+| `outlands.png` | 1 672 × 941 | Accueil des Terres libres, raids et chargement Windows et Web |
+| `kharis`, `nacre`, `vesper`, `silex` et leurs quatre contrechamps `*_west` | 1 983 × 793 | Fiches de région, ciel et horizon réfléchi au sol |
+| `*_strand` et `*_wall` | 1 254 × 1 254 | Quatre substrats de terrain et quatre matériaux de paroi en projection triplanaire |
+| `*_log` | 1 254 × 1 254 | Quatre planches de six illustrations des transmissions des relais |
+| `flightdeck.png` | 1 254 × 1 254 | Matières du tableau de bord, poignées et instruments |
+
+Les préfixes kh, na, ve et si désignent respectivement Kharis, Nacre, Vesper et Silex. Les [captures de l’audit](audits/2.18.0.md) proviennent du jeu. Les reliefs, la géométrie des sites, les engins, les traces et les animations sont calculés par le moteur. L’icône du projet reprend le [monogramme du portail](../media/icon.svg). Les effets de sillage, les transitions sous abri et les retours du courrier sont synthétisés en cours de jeu. Aucun morceau musical externe n’a été ajouté.
+
 ## Édition Godot 2.14.0
 
 Deux originaux OpenAI de 1 254 × 1 254 px ont été produits pour les environnements de course. Ils portent le catalogue à 38 PNG. Le [manifeste](../godot/assets/textures/openai/manifest.json) donne la description source, l’identifiant de génération et l’empreinte SHA-256 de chaque image.

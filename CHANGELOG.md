@@ -3,6 +3,16 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.18.0] — 2026-12-27 · Terres libres
+
+- Quatre terrains de conduite, seize sprints, quatre Ruées à ordre libre et cinq séries de raids avec reprise indépendante de la Coupe.
+- Vingt-quatre relais et illustrations, douze livraisons à sceau, vingt-quatre tremplins et seize voies hautes, progression et peintures.
+- Vingt et un grands ouvrages animés et huit galeries. Empreintes, écume, projections et adhérence réagissent au relief et à la couverture.
+- Vingt-deux images originales intégrées, nouveaux instruments 3D, studio photo en exploration et douze signatures de contact stéréo.
+- Carte de navigation et de comparaison des itinéraires, homologation avant départ, classement sportif et onze commandes réaffectables.
+- Six circuits élargis, objets distribués sans répétition immédiate, récompenses et chronos étalonnés. Conservation des anciens tracés de K-17 et de Nexus TV.
+- Chargement Web illustré, copie locale facultative vérifiée par empreinte et export Windows x64.
+
 ## [2.17.0] — 2026-12-27 · Écuries en piste
 
 - Visages animés, pilote à bord sur sept familles et commandes assorties à la combinaison.

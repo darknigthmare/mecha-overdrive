@@ -38,16 +38,37 @@ func _initialize() -> void:
 func _test_solo(service: CareerSave, session: GameSessionService) -> void:
 	for level: String in ["rookie", "pilot", "ace"]:
 		var cfg := session.configure({"mode": "time_trial", "difficulty": level, "track_id": "foundry"})
-		_expect(cfg["difficulty"] == "pilot" and cfg["racer_count"] == 1, "chrono non normalisé")
-		var result := session.complete_race({"finished": true, "position": 1, "elapsed": 220.0, "laps_completed": 3})
-		_expect(result["reward"] == 950 and result["best_time"] == 220.0, "gain ou record solo incohérent")
+		_expect(cfg.difficulty == "pilot" and cfg.racer_count == 1 and cfg.trial_target == 45.75, "chrono non normalisé")
+		var elapsed := 45.75 if level=="pilot" else 45.751 if level=="rookie" else 44.0
+		var result := session.complete_race({"finished":true, "position":1, "elapsed":elapsed, "laps_completed":3})
+		var hit := elapsed <= float(cfg.trial_target)
+		_expect(result.reward == (724 if hit else 534) and result.best_time == elapsed, "gain ou record solo incohérent")
+		_expect(result.trial_bonus == (190 if hit else 0), "prime de cible incorrecte")
 	var stats: Dictionary = service.profile["stats"]
 	_expect(stats["races"] == 3 and stats["wins"] == 0 and stats["podiums"] == 0, "un chrono a créé une victoire fictive")
-	_expect(service.profile["credits"] == 4650, "crédits du chrono manquants")
+	_expect(service.profile["credits"] == 3782, "crédits du chrono manquants")
 	session.configure({"mode": "quick", "track_id": "foundry", "difficulty": "ace"})
 	var win := session.complete_race({"finished": true, "position": 1, "elapsed": 210.0, "laps_completed": 3})
 	stats = service.profile["stats"]
-	_expect(win["reward"] == 1235 and stats["wins"] == 1 and stats["podiums"] == 1, "victoire de course perdue")
+	# Fonderie, 3 tours, bipède. 49,502 s mesurées, arrondies à 50 s.
+	_expect(win.reward == 1029, "Prime As sur 50 s incorrecte (%s)" % win.reward)
+	_expect(stats.wins == 1 and stats.podiums == 1, "victoire de course perdue")
+	session.configure({"mode": "quick", "track_id": "foundry", "difficulty": "ace"})
+	var fast := session.complete_race({"finished":true, "position":1, "elapsed":48.0, "laps_completed":3})
+	_expect(fast.reward == win.reward, "Attendre sur la grille augmente la prime")
+	const Purse := GameSessionService.Purse
+	var ids: Array = GameDatabase.Atlas.ROUTES.keys()
+	for track: Dictionary in GameDatabase.get_all_tracks():
+		ids.append(track.id)
+	for track: String in ids:
+		_expect(Purse.PACK.has(track) and Array(Purse.PACK[track]).size()==10, "Tarif absent "+track)
+		for craft: String in Purse.CRAFT:
+			var first := int(Purse.quote(track,craft,3,"quick","pilot").base)
+			var last := int(Purse.quote(track,craft,3,"quick","pilot",8).base)
+			_expect(first>last and last>0 and first<int(Purse.quote(track,craft,3,"grand_prix","pilot").base), "Barème "+track)
+			if not track in GameDatabase.Atlas.ROUTES:
+				var three := float(Purse.target(track,craft))
+				_expect(three>30 and three<80 and Purse.target(track,craft,1)>three/3.0 and Purse.target(track,craft,9)<3.0*three, "Cible "+track)
 
 
 func _test_failed_writes(service: CareerSave) -> void:

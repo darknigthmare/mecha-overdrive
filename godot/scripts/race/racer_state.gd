@@ -10,6 +10,10 @@ const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 
+const FrontierDrive := preload("res://scripts/race/frontier_drive.gd")
+
+var frontier: FrontierDrive
+
 const BASE_TOP_SPEED := 56.0
 const BASE_ACCELERATION := 25.0
 const BASE_ARMOR := 100.0
@@ -208,6 +212,13 @@ func configure(spec: Dictionary) -> RacerState:
 	_last_impact_thrust = 0.0
 	_ai_steer_memory = 0.0
 	_throttle_memory = 0.0
+	frontier = null
+	if spec.has("frontier"):
+		frontier = FrontierDrive.new(spec.frontier, spec.get("roam", false), grid_index)
+		lane = 0.0
+		distance = 0.0
+		track_length = frontier.course.length
+		total_laps = 1
 	return self
 
 
@@ -236,10 +247,12 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var throttle := clampf(float(controls.get("throttle", 0.0)), 0.0, 1.0) if race_active else 0.0
 	var brake := clampf(float(controls.get("brake", 0.0)), 0.0, 1.0)
 	var steer := clampf(float(controls.get("steer", 0.0)), -1.0, 1.0)
-	var drifting := bool(controls.get("drift", false)) and speed > top_speed * 0.25
+	var drifting := bool(controls.get("drift", false)) and speed > top_speed * 0.25 and (not frontier or frontier.lift<0.3)
 	brake_input = brake
 	drift_active = drifting
 	var grip := clampf(float(context.get("grip", 1.0)), 0.35, 1.35)
+	if frontier:
+		grip *= frontier.surface_factor()
 	var hazard_value: Variant = context.get("hazard", "")
 	var hazard_intensity := clampf(float(context.get("hazard_intensity", 1.0 if not String(hazard_value).is_empty() else 0.0)), 0.0, 1.0)
 	var curvature := clampf(float(context.get("curvature", 0.0)), -1.0, 1.0)
@@ -295,32 +308,33 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	steering_power *= lerpf(1.0, high_speed_steer, clampf(current_speed_ratio, 0.0, 1.0))
 	if chassis_id == "hexapod" and current_speed_ratio < 0.45:
 		steering_power *= 1.30
-	var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
-	# The stronger side yaws the craft toward the weaker drive. The pilot
-	# can always countersteer, including on a low-grip circuit.
-	desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)
-	# Left turns are positive around UP, positive lanes point right. Above
-	# walking speed the vehicle runs wide unless the pilot steers into the bend.
-	# Scale with lateral load, keeping enough steering authority on wet roads.
-	var lateral_load := curvature * current_speed_ratio * current_speed_ratio
-	var push := lateral_load * 0.91 / maxf(grip * handling, 0.70)
-	var steering_limit := steering_power * (1.2 + current_speed_ratio) * 0.64 * minf(1.0, current_speed_ratio * current_speed_ratio)
-	desired_lane_velocity += clampf(push, -steering_limit, steering_limit) * (0.50 if drifting else 1.0)
-	lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt)
-	lane_velocity += _impact_velocity * dt
-	_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
-	var was_at_rail := absf(lane) >= lane_limit - 0.001
-	lane = clampf(lane + lane_velocity * dt, -lane_limit, lane_limit)
-	if context.has("median"):
-		var median := float(context.median)
-		if lane * signf(median) < absf(median):
-			lane = clampf(median, -lane_limit, lane_limit)
-			lane_velocity = 0.0
-	if drive_enabled and race_active and _rail_cooldown <= 0.0 and not was_at_rail and absf(lane) >= lane_limit - 0.001 and speed > 15.0:
-		var severity := clampf(0.08 + absf(lane_velocity) * 0.23 + 0.12 * current_speed_ratio, 0.10, 0.68)
-		if _shield_time <= 0.0:
-			drive.strike(severity, signf(lane))
-		_rail_cooldown = 0.85
+	if not frontier:
+		var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
+		# The stronger side yaws the craft toward the weaker drive. The pilot
+		# can always countersteer, including on a low-grip circuit.
+		desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)
+		# Left turns are positive around UP, positive lanes point right. Above
+		# walking speed the vehicle runs wide unless the pilot steers into the bend.
+		# Scale with lateral load, keeping enough steering authority on wet roads.
+		var lateral_load := curvature * current_speed_ratio * current_speed_ratio
+		var push := lateral_load * 0.91 / maxf(grip * handling, 0.70)
+		var steering_limit := steering_power * (1.2 + current_speed_ratio) * 0.64 * minf(1.0, current_speed_ratio * current_speed_ratio)
+		desired_lane_velocity += clampf(push, -steering_limit, steering_limit) * (0.50 if drifting else 1.0)
+		lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt)
+		lane_velocity += _impact_velocity * dt
+		_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
+		var was_at_rail := absf(lane) >= lane_limit - 0.001
+		lane = clampf(lane + lane_velocity * dt, -lane_limit, lane_limit)
+		if context.has("median"):
+			var median := float(context.median)
+			if lane * signf(median) < absf(median):
+				lane = clampf(median, -lane_limit, lane_limit)
+				lane_velocity = 0.0
+		if drive_enabled and race_active and _rail_cooldown <= 0.0 and not was_at_rail and absf(lane) >= lane_limit - 0.001 and speed > 15.0:
+			var severity := clampf(0.08 + absf(lane_velocity) * 0.23 + 0.12 * current_speed_ratio, 0.10, 0.68)
+			if _shield_time <= 0.0:
+				drive.strike(severity, signf(lane))
+			_rail_cooldown = 0.85
 
 	var offroad_amount := clampf((absf(lane) - offroad_lane) / maxf(0.04, lane_limit - offroad_lane), 0.0, 1.0)
 	if chassis_id == "quadruped" and brake > 0.45 and speed > top_speed * 0.15:
@@ -369,7 +383,10 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		var damaged_limit := allowed_speed * lerpf(0.44, 1.0, power)
 		allowed_speed = minf(allowed_speed, maxf(damaged_limit, previous_speed - dt * 7.0))
 	speed = clampf(speed, 0.0, allowed_speed)
-	distance += speed * speed_multiplier * dt
+	if frontier:
+		frontier.advance(self, dt, steer, grip, speed_multiplier, throttle)
+	else:
+		distance += speed * speed_multiplier * dt
 	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
 		_last_charge = float(context.charge_distance)
 		context["charge_fired"] = _cross_service_plate(context.get("charge_kind", "CHARGE"))
@@ -387,6 +404,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 
 
 func ai_controls(context: Dictionary) -> Dictionary:
+	if frontier:
+		return frontier.controls(self,context.get("racers", []))
 	var skill := float(GameDatabase.get_difficulty(difficulty_id).get("skill", 0.69))
 	var curvature := clampf(float(context.get("curvature", 0.0)), -1.0, 1.0)
 	var curvature_ahead := clampf(float(context.get("curvature_ahead", curvature)), -1.0, 1.0)
@@ -520,6 +539,8 @@ func _passing_target_lane(traffic_lane: float, required_delta: float, ai_lane_li
 
 
 func _inside_wake(context: Dictionary) -> bool:
+	if frontier:
+		return frontier.in_wake(racer_id, context.get("racers", []))
 	var traffic: Variant = context.get("racers", [])
 	if not traffic is Array:
 		return false
@@ -804,12 +825,16 @@ func use_item() -> String:
 
 
 func can_reset() -> bool:
-	return not finished and not dnf and not eliminated and _reset_cooldown <= 0.0 and (_stuck_time >= RESET_STUCK_DELAY or absf(lane) >= lane_limit - 0.03)
+	return not finished and not dnf and not eliminated and _reset_cooldown <= 0.0 and (frontier != null or _stuck_time >= RESET_STUCK_DELAY or absf(lane) >= lane_limit - 0.03)
 
 
 func reset_to_checkpoint(checkpoint_distance: float, checkpoint_lane: float = 0.0) -> bool:
 	if not can_reset():
 		return false
+	if frontier:
+		checkpoint_distance = frontier.reset(self)
+		checkpoint_lane = 0
+		speed = 0.0
 	distance = clampf(checkpoint_distance, 0.0, track_length * total_laps)
 	lane = clampf(checkpoint_lane, -0.7, 0.7)
 	lane_velocity = 0.0
@@ -854,7 +879,8 @@ func normalized_progress() -> float:
 
 
 func snapshot() -> Dictionary:
-	return {
+	var measured := frontier.ground_speed if frontier else speed
+	var state := {
 		"racer_id": racer_id,
 		"display_name": display_name,
 		"chassis_id": chassis_id,
@@ -877,8 +903,8 @@ func snapshot() -> Dictionary:
 		"lane_limit": lane_limit,
 		"offroad_lane": offroad_lane,
 		"vehicle_height": vehicle_height,
-		"speed": speed,
-		"speed_ratio": clampf(speed / maxf(1.0, top_speed), 0.0, 1.23),
+		"speed": measured,
+		"speed_ratio": clampf(measured / maxf(1.0, top_speed), 0.0, 1.23),
 		"lap": lap,
 		"laps_completed": laps_completed,
 		"total_laps": total_laps,
@@ -910,6 +936,9 @@ func snapshot() -> Dictionary:
 		"reason": reason,
 		"can_reset": can_reset(),
 	}
+	if frontier:
+		frontier.write(state)
+	return state
 
 
 func _update_lap_and_finish() -> void:

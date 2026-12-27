@@ -2,10 +2,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   GODOT_WEB_ROOT,
+  GODOT_ROOT,
   artifactContract,
   computeGodotSourceDigest,
 } from './godot-web-contract.mjs';
 
+const worker = readFileSync(join(GODOT_ROOT, 'web/offline.js'), 'utf8').replaceAll('\r\n', '\n');
+writeFileSync(join(GODOT_WEB_ROOT, 'offline.js'), worker, 'utf8');
 const htmlOutput = join(GODOT_WEB_ROOT, 'mecha-overdrive.html');
 const normalizedHtml = `${readFileSync(htmlOutput, 'utf8').trimEnd()}\n`;
 writeFileSync(htmlOutput, normalizedHtml, 'utf8');

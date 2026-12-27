@@ -1,5 +1,6 @@
 class_name SaveSystemService
 extends Node
+const RaceRules := preload("res://scripts/systems/race_rules.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 ## Versioned, defensive profile persistence for MECHA OVERDRIVE.
 ##
@@ -11,11 +12,14 @@ signal profile_loaded(profile_data: Dictionary)
 signal profile_changed(profile_data: Dictionary)
 signal save_failed(message: String)
 
+const Bindings := preload("res://scripts/input/pilot_bindings.gd")
 const SAVE_VERSION := 6
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const RenderQuality := preload("res://scripts/visual/render_quality.gd")
 const SUN_PHASES := ["cycle", "day", "sunset", "night"]
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Table := preload("res://scripts/systems/league_table.gd")
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
@@ -439,7 +443,7 @@ func update_settings(changes: Dictionary) -> bool:
 	if changes.has("render_quality") and not RenderQuality.valid(changes.render_quality):
 		return false
 	var snapshot := profile.duplicate(true)
-	var settings: Dictionary = profile.get("settings", {})
+	var settings: Dictionary = Dictionary(profile.get("settings", {})).duplicate()
 	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice"]:
 		if changes.has(key) and changes[key] is bool:
 			settings[key] = changes[key]
@@ -452,6 +456,11 @@ func update_settings(changes: Dictionary) -> bool:
 		settings["render_quality"] = changes.render_quality
 	if changes.has("sun_phase"):
 		settings["sun_phase"] = changes.sun_phase
+	if changes.has("bindings"):
+		var plan := Bindings.sanitize(changes.bindings)
+		if plan!=changes.bindings:
+			return false
+		settings["bindings"] = plan
 	profile["settings"] = settings
 	return _commit_profile(snapshot)
 
@@ -479,6 +488,33 @@ func save_championship(championship_data: Dictionary) -> bool:
 	return _commit_profile(snapshot)
 
 
+func save_raid(data: Dictionary) -> bool:
+	var checked := _sanitize_championship(data,profile,SAVE_VERSION,true)
+	if data.get("active",false) and checked.is_empty():
+		return false
+	var snapshot := profile.duplicate(true)
+	profile["raid"] = checked
+	return _commit_profile(snapshot)
+
+
+func _valid_stage(result: Dictionary, standing: Dictionary) -> bool:
+	var prior: Dictionary = profile.get("raid",{})
+	var key := String(result.get("raid",""))
+	if not prior.get("active",false) or key=="" or key!=prior.get("raid") or result.get("mode")!="grand_prix" or result.has("season"):
+		return false
+	var current := int(prior.round_index)
+	var total := Array(prior.tracks).size()
+	if current<0 or current>=total or result.get("round")!=current+1 or result.get("track_id")!=prior.tracks[current]:
+		return false
+	if standing.get("championship_id")!=prior.championship_id or standing.get("round_index")!=current+1 or standing.get("complete")!=(current+1==total):
+		return false
+	if standing.get("active")!=(current+1<total):
+		return false
+	if current+1<total and _sanitize_championship(standing,profile,SAVE_VERSION,true).is_empty():
+		return false
+	return true
+
+
 func clear_championship() -> bool:
 	var current: Variant = profile.get("championship", {})
 	if current is Dictionary and Dictionary(current).is_empty():
@@ -501,6 +537,59 @@ func sign_season(team: String, sponsor: String) -> bool:
 	return _commit_profile(snapshot)
 
 
+# A completed delivery pays once. A later clean run pays only its
+# previously missing seal. Neither changes championship points or podiums.
+func deliver_mail(zone: String, id: String, sealed: bool) -> int:
+	if Atlas.mail_item(zone,id).is_empty():
+		return -1
+	var old := int(Dictionary(profile.mail).get(id,0))
+	var next := 2 if sealed else 1
+	if old>=next:
+		return 0
+	var before := profile.duplicate(true)
+	var gain := (Atlas.MAIL_FEE if old==0 else 0)+(Atlas.SEAL_FEE if sealed else 0)
+	profile.mail[id]=next
+	profile.credits+=gain
+	profile.stats.credits_earned+=gain
+	return gain if _commit_profile(before) else -1
+
+
+func cross_skyway(zone: String, lane: int) -> bool:
+	if not zone in Atlas.SKYWAYS or lane<0 or lane>=Array(Atlas.SKYWAYS[zone]).size():
+		return false
+	var found: Array = Dictionary(profile.get("skyways",{})).get(zone,[])
+	if lane in found:
+		return true
+	var before := profile.duplicate(true)
+	found.append(lane)
+	profile.skyways[zone] = found
+	return _commit_profile(before)
+
+
+func record_jump(zone: String, ramp: int, metres: int) -> bool:
+	if not zone in Atlas.FLIGHTS or ramp<0 or ramp>=Array(Atlas.FLIGHTS[zone]).size() or metres<1 or metres>220:
+		return false
+	var scores: Dictionary = Dictionary(profile.get("jump_records",{})).get(zone,{})
+	if metres <= int(scores.get(str(ramp),0)):
+		return true
+	var before := profile.duplicate(true)
+	scores[str(ramp)] = metres
+	profile.jump_records[zone] = scores
+	return _commit_profile(before)
+
+
+func discover_relay(zone: String,index: int) -> bool:
+	if not zone in Atlas.WORLDS or index < 0 or index >= Array(Atlas.WORLDS[zone].sites).size():
+		return false
+	var found: Array = Dictionary(profile.get("relays",{})).get(zone,[])
+	if index in found:
+		return true
+	var before := profile.duplicate(true)
+	found.append(index)
+	profile.relays[zone] = found
+	return _commit_profile(before)
+
+
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
 	if result.has("k17_id"):
@@ -520,6 +609,8 @@ func record_race_result(result: Dictionary) -> bool:
 		profile.stats.credits_earned += int(job.credits)
 		return _commit_profile(snapshot)
 	var bonus := 0
+	if result.has("raid") and result.has("season"):
+		return false
 	if result.has("season"):
 		var before := get_championship()
 		if before.is_empty() or result.get("mode") != "grand_prix" or result.get("round") != int(before.round_index) + 1:
@@ -534,7 +625,14 @@ func record_race_result(result: Dictionary) -> bool:
 	var championship_data: Dictionary = {}
 	if result.has("championship") and result["championship"] is Dictionary:
 		championship_data = Dictionary(result["championship"]).duplicate(true)
-		profile["championship"] = _sanitize_championship(championship_data)
+		if result.has("raid"):
+			if not _valid_stage(result,championship_data):
+				return false
+			profile.raid = _sanitize_championship(championship_data,profile,SAVE_VERSION,true)
+		else:
+			profile["championship"] = _sanitize_championship(championship_data)
+	elif result.has("raid"):
+		return false
 	var finished := bool(result.get("finished", false)) and not bool(result.get("dnf", false))
 	var mode := String(result.get("mode", "quick"))
 	var stats: Dictionary = profile.get("stats", {})
@@ -553,7 +651,14 @@ func record_race_result(result: Dictionary) -> bool:
 		and bool(championship_data.get("complete", false))
 		and champion_id == "player"
 	)
-	if championship_won:
+	if championship_won and result.has("raid"):
+		var key := String(result.raid)
+		var frames: Array = Dictionary(profile.raid_titles).get(key,[])
+		var craft := String(championship_data.category_chassis_id)
+		if not frames.has(craft):
+			frames.append(craft)
+			profile.raid_titles[key] = frames
+	elif championship_won:
 		stats["championships"] = maxi(0, int(stats.get("championships", 0))) + 1
 	profile["stats"] = stats
 
@@ -568,6 +673,11 @@ func record_race_result(result: Dictionary) -> bool:
 
 	var elapsed := float(result.get("elapsed", 0.0))
 	var track_id := String(result.get("track_id", ""))
+	if track_id in Atlas.ROUTES and (mode=="quick" or result.has("raid")) and elapsed>0.0 and result.get("laps_completed")==1:
+		var pos := int(result.get("position",8))
+		var grade := 3 if pos == 1 else 2 if pos<=3 else 1
+		var badges: Dictionary = profile.rally_badges
+		badges[track_id] = maxi(grade,int(badges.get(track_id,0)))
 	if bool(result.get("record_valid", true)) and elapsed > 0.0 and GameDatabase.has_track(track_id):
 		var records: Dictionary = profile.get("records", {})
 		var track_records: Dictionary = records.get(track_id, {})
@@ -641,11 +751,19 @@ func _default_profile() -> Dictionary:
 		"owned_locomotions": owned_locomotions,
 		"owned_modules": HISTORIC_MODULE_IDS.duplicate(),
 		"records": {},
+		"relays": {},
+		"rally_badges": {},
+		"jump_records": {},
+		"skyways": {},
+		"mail": {},
 		"class_records": {},
 		"echoes": {},
 		"championship": {},
+		"raid": {},
+		"raid_titles": {},
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "championships": 0, "credits_earned": 0},
 		"settings": {
+			"bindings": {},
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
 			"dynamic_shadows": not OS.has_feature("web"),
 			"render_quality": "auto",
@@ -661,6 +779,77 @@ func _default_profile() -> Dictionary:
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
 	clean["season"] = Season.read(source.get("season"))
+	var relays: Variant = source.get("relays")
+	var badges: Variant = source.get("rally_badges")
+	var lanes: Variant = source.get("skyways")
+	var crossed := 0
+	var mail: Variant = source.get("mail")
+	var delivered := 0
+	var seals := 0
+	var scores: Variant = source.get("jump_records")
+	var cleared := 0
+	for zone: String in Atlas.WORLDS:
+		var collected: Array = []
+		var world: Dictionary = Atlas.WORLDS[zone]
+		if relays is Dictionary and (relays as Dictionary).get(zone) is Array:
+			for value: Variant in relays[zone]:
+				if typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= 0 and value < Array(world.sites).size() and float(value) == int(value) and not collected.has(int(value)):
+					collected.append(int(value))
+		if mail is Dictionary:
+			for job: Dictionary in Atlas.MAIL[zone]:
+				var status: Variant = (mail as Dictionary).get(job.id)
+				if typeof(status) in [TYPE_INT,TYPE_FLOAT] and (status == 1 or status == 2):
+					clean.mail[job.id] = int(status)
+					delivered += 1
+					seals += int(status==2)
+		clean.relays[zone] = collected
+		if collected.size() == Array(world.sites).size():
+			var unlocked: Array = clean.unlocked_paints
+			unlocked.append(world.paint)
+		var table := {}
+		if scores is Dictionary and (scores as Dictionary).get(zone) is Dictionary:
+			for i in Array(Atlas.FLIGHTS[zone]).size():
+				var score: Variant = (scores[zone] as Dictionary).get(str(i))
+				if typeof(score) in [TYPE_INT,TYPE_FLOAT] and score>=1 and score<=220 and score==int(score):
+					table[str(i)] = int(score)
+		clean.jump_records[zone] = table
+		cleared += Atlas.marks(zone,table)
+		var bridges: Array = []
+		if lanes is Dictionary and (lanes as Dictionary).get(zone) is Array:
+			for value: Variant in lanes[zone]:
+				if typeof(value) in [TYPE_INT, TYPE_FLOAT] and value>=0 and value<Array(Atlas.SKYWAYS[zone]).size() and float(value)==int(value) and int(value) not in bridges:
+					bridges.append(int(value))
+		clean.skyways[zone]=bridges
+		crossed += bridges.size()
+	if delivered==12:
+		(clean.unlocked_paints as Array).append(Atlas.MAIL_PAINT)
+	if seals==12:
+		(clean.unlocked_paints as Array).append(Atlas.SEAL_PAINT)
+	if crossed==16:
+		var swatches: Array = clean.unlocked_paints
+		swatches.append(Atlas.SKY_PAINT)
+	if cleared==24:
+		var palette: Array = clean.unlocked_paints
+		palette.append(Atlas.GLIDE_PAINT)
+	if badges is Dictionary:
+		for id: String in Atlas.ROUTES:
+			var value: Variant = (badges as Dictionary).get(id)
+			if typeof(value) in [TYPE_INT,TYPE_FLOAT] and value >= 1 and value <= 3 and value == int(value):
+				clean.rally_badges[id] = int(value)
+	var titles: Variant = source.get("raid_titles")
+	if titles is Dictionary:
+		for key: String in Atlas.RAIDS:
+			var victories: Variant = (titles as Dictionary).get(key)
+			if not victories is Array:
+				continue
+			var known: Array[String] = []
+			for craft: Dictionary in GameDatabase.CHASSIS:
+				if craft.id in victories:
+					known.append(craft.id)
+			if not known.is_empty():
+				clean.raid_titles[key] = known
+				var unlocked: Array = clean.unlocked_paints
+				unlocked.append(Atlas.RAIDS[key].paint)
 	var saved_jobs: Variant = source.get("k17_completed", 0)
 	if (saved_jobs is int or saved_jobs is float) and saved_jobs >= 0 and saved_jobs <= K17.IDS.size() and int(saved_jobs) == saved_jobs:
 		clean["k17_completed"] = int(saved_jobs)
@@ -790,6 +979,7 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 			new_settings[key] = old_settings[key]
 		elif key == "sun_phase" and old_settings[key] in SUN_PHASES:
 			new_settings[key] = old_settings[key]
+	new_settings["bindings"] = Bindings.sanitize(old_settings.get("bindings"))
 	clean["settings"] = new_settings
 
 	var old_stats: Dictionary = source.get("stats", {}) if source.get("stats", {}) is Dictionary else {}
@@ -805,6 +995,7 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 			if key is String and String(key).length() <= 150 and typeof(seconds) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(seconds)) and float(seconds) > 0.0:
 				clean.class_records[key] = seconds
 	clean["echoes"] = Echo.clean_echoes(source.get("echoes"), clean.class_records)
+	clean["raid"] = _sanitize_championship(source.get("raid"),clean,SAVE_VERSION,true)
 	clean["championship"] = _sanitize_championship(source.get("championship", {}), clean, int(source.get("version", 1)))
 	clean["version"] = SAVE_VERSION
 	return clean
@@ -830,7 +1021,7 @@ func _sanitize_records(value: Variant) -> Dictionary:
 	return clean
 
 
-func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, source_version: int = SAVE_VERSION) -> Dictionary:
+func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, source_version: int = SAVE_VERSION, is_raid := false) -> Dictionary:
 	if not value is Dictionary:
 		return {}
 	var source: Dictionary = value
@@ -860,12 +1051,12 @@ func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, so
 	if source_version < SAVE_VERSION and championship_id in LEGACY_DIVISION_CHAMPIONSHIP_IDS:
 		championship_id = legacy_cup_id
 	var definition := GameDatabase.get_championship(championship_id)
-	if definition.is_empty():
+	if definition.is_empty() or definition.has("raid")!=is_raid:
 		return {}
 	# From v3 onward, a saved cup references immutable catalogue rules. This
 	# closes tampering and prevents stale fields from rewriting its homologation.
 	var track_source: Variant = source.get("tracks", definition.get("track_ids", CHAMPIONSHIP_TRACKS)) if source_version < CHAMPIONSHIP_CANONICAL_RULES_VERSION else definition.get("track_ids", CHAMPIONSHIP_TRACKS)
-	var tracks := _sanitize_track_list(track_source)
+	var tracks := _sanitize_track_list(track_source, is_raid)
 	if tracks.is_empty():
 		return {}
 	var round_index := int(source.get("round_index", -1))
@@ -939,9 +1130,10 @@ func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, so
 			"race_category_id": String(GameDatabase.get_race_category_for_chassis(chassis_id).get("id", chassis_id)),
 			"locomotion_id": locomotion_id,
 			"paint": Color(paint).to_html(false).to_upper(),
-			"loadout": _sanitize_loadout(loadout_source, chassis_id),
+			"loadout": RaceRules.modules(_sanitize_loadout(loadout_source, chassis_id), chassis_id, performance_class_id, int(homologated_locomotion.get("power_draw",0))),
 			"module_variant": String(entrant.get("module_variant", "standard")),
 			"points": clampi(int(entrant.get("points", 0)), 0, 9999),
+			"finishes": Table.history(entrant.get("finishes"),round_index),
 		})
 	if entrants.size() != CHAMPIONSHIP_RACER_COUNT or not has_player:
 		return {}
@@ -949,7 +1141,7 @@ func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, so
 	var completed_tracks: Array[String] = []
 	for track_index in range(round_index):
 		completed_tracks.append(tracks[track_index])
-	return {
+	var approved := {
 		"active": true,
 		"abandoned": false,
 		"championship_id": championship_id,
@@ -969,18 +1161,13 @@ func _sanitize_championship(value: Variant, profile_context: Dictionary = {}, so
 		"entrants": entrants,
 		"champion_id": "",
 	}
+	if is_raid:
+		approved["raid"] = definition.raid
+	return approved
 
 
 func _default_loadout(chassis_id: String = "") -> Dictionary:
-	var output: Dictionary = {}
-	var chassis := GameDatabase.get_chassis(chassis_id)
-	var authored: Dictionary = chassis.get("default_loadout", {}) if chassis.get("default_loadout", {}) is Dictionary else {}
-	for slot: Dictionary in GameDatabase.MODULE_SLOTS:
-		var slot_id := String(slot.get("id", ""))
-		var option_id := String(authored.get(slot_id, slot.get("default_option_id", "")))
-		if not slot_id.is_empty() and not GameDatabase.get_module_option(slot_id, option_id).is_empty():
-			output[slot_id] = option_id
-	return output
+	return RaceRules.defaults(chassis_id)
 
 
 func _sanitize_loadout(value: Variant, chassis_id: String = "") -> Dictionary:
@@ -1007,13 +1194,13 @@ func _sanitize_division(value: String) -> String:
 	return value if not GameDatabase.get_division(value).is_empty() else "command"
 
 
-func _sanitize_track_list(value: Variant) -> Array[String]:
+func _sanitize_track_list(value: Variant, is_raid := false) -> Array[String]:
 	var output: Array[String] = []
 	if not value is Array:
 		return output
 	for raw_id: Variant in value:
 		var track_id := String(raw_id)
-		if GameDatabase.has_track(track_id) and track_id not in output:
+		if GameDatabase.has_track(track_id) and (track_id in Atlas.ROUTES)==is_raid and track_id not in output:
 			output.append(track_id)
 	return output
 

@@ -3,6 +3,8 @@ class_name RaceHUD
 
 signal pause_requested(paused: bool)
 signal retry_requested
+signal explore_requested
+signal field_photo_requested
 signal menu_requested
 signal mobile_control_changed(action: StringName, strength: float)
 signal mobile_action_triggered(action: StringName)
@@ -16,7 +18,18 @@ const MOBILE_TELEMETRY_COMPACT_HEIGHT := 68.0
 const MOBILE_TELEMETRY_STANDARD_HEIGHT := 96.0
 const MOBILE_TELEMETRY_MIN_WIDTH := 180.0
 
+const Bindings := preload("res://scripts/input/pilot_bindings.gd")
+var _bindings := {}
+var _item_hint := ""
+var _view_hint := ""
 var _config: Dictionary = {}
+const Radar := preload("res://scripts/ui/frontier_map.gd")
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const Journal := preload("res://scripts/ui/frontier_log.gd")
+var journal: Journal
+var journal_button: Button
+var photo_button: Button
+var radar: Radar
 const K17 := preload("res://scripts/race/k17_contract.gd")
 var _paused := false
 var _built := false
@@ -62,6 +75,8 @@ var _finish_position: Label
 var _finish_callout: Label
 var _finish_venue: Label
 var _pause_overlay: Control
+var _pause_title: Label
+var _pause_subtitle: Label
 var _pause_goal: Label
 var _resume_button: Button
 var _retry_button: Button
@@ -95,14 +110,32 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or is_finish_visible():
 		return
-	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"race_pause"):
+	if journal and InputMap.has_action(&"race_map") and event.is_action_pressed(&"race_map"):
 		get_viewport().set_input_as_handled()
+		if journal.visible:
+			_resume()
+		else:
+			if not _paused:
+				show_pause(true)
+				pause_requested.emit(true)
+			_open_chart()
+		return
+	var pad := event as InputEventJoypadButton
+	var back := event.is_action_pressed(&"ui_cancel") or (pad!=null and pad.pressed and pad.button_index==JOY_BUTTON_B)
+	if (_paused and back) or event.is_action_pressed(&"race_pause"):
+		get_viewport().set_input_as_handled()
+		if journal and journal.visible:
+			_close_chart()
+			return
 		show_pause(not _paused)
 		pause_requested.emit(_paused)
 
 
 func configure(config: Dictionary) -> void:
 	_config = config.duplicate(true)
+	_bindings = _settings().get("bindings",{})
+	_item_hint = Bindings.prompt(_bindings,"item")
+	_view_hint = Bindings.label(_bindings,"camera",false)
 	if not is_node_ready() or not _built:
 		return
 	theme = ThemeFactory.create_theme(_settings())
@@ -110,7 +143,12 @@ func configure(config: Dictionary) -> void:
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
 	var track := GameDatabase.get_track(track_id)
 	_mode_label.text = _mode_name(mode)
-	_pause_goal.visible = config.has("k17_id")
+	_pause_goal.visible = config.has("k17_id") or config.has("trial_target")
+	if config.has("trial_target"):
+		_pause_goal.text = "CONTRE-LA-MONTRE    /    CIBLE   " + _format_time(config.trial_target)
+	if mode=="grand_prix":
+		_menu_button.text = "REPRENDRE PLUS TARD"
+		_pause_subtitle.text = "La manche reprendra sur la grille. Classement conservé."
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
 	_objective_label.text = _objective(mode, config)
@@ -147,6 +185,86 @@ func configure(config: Dictionary) -> void:
 		_mobile_controls.set_items_enabled(mode != "time_trial" and bool(config.get("items_enabled", true)))
 		_mobile_controls.configure(bool(config.get("force_touch_controls", false)))
 	_update_mobile_status("SOLO" if mode == "time_trial" else "VIDE", _view_name(_active_camera_view))
+
+
+func _roam_hint() -> String:
+	return "RELAIS   /   %s pour changer de cible.\nPrès du départ vert, la même commande lance la course." % _item_hint
+
+
+func install_radar(chart: Radar.Course, roam: bool, found: Array) -> void:
+	radar = Radar.new()
+	radar.name = "FrontierRadar"
+	add_child(radar)
+	move_child(radar,_briefing_overlay.get_index())
+	radar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	radar.set_chart(chart,roam,found,true)
+	_mode_label.text = "EXPLORATION" if roam else "SPRINT"
+	_lap_label.text = "RELAIS   %d / 6" % found.size() if roam else "BALISES   0 / %d" % (chart.route.size()-1)
+	_objective_label.text = "LOCALISER LES RELAIS" if roam else "SUIVRE LES BALISES"
+	_item_label.text = "DIRECTION LIBRE"
+	_pause_goal.visible = true
+	_pause_goal.get_parent_control().get_parent_control().custom_minimum_size.x = 746.0
+	_pause_goal.text = _roam_hint() if roam else "Cyan   balises    •    Or   boost    •    Violet   saut    •    Rose   voie haute.\n%s pour se replacer. Gardez le frein enfoncé pour reculer." % Bindings.prompt(_bindings,"reset")
+	if chart.rush and not roam:
+		_mode_label.text = "RUÉE"
+		_mobile_controls.set_items_enabled(true)
+		_lap_label.text = "SIGNAUX  0 / 4"
+		_pause_goal.text = "Prenez les quatre signaux dans l’ordre de votre choix.\nGuidage   /   %s ou Cible. Puis visez l’arrivée verte." % _item_hint
+	_menu_button.text = "RETOUR AU TERRITOIRE" if roam else "ABANDONNER LA RUÉE" if chart.rush else "ABANDONNER LE SPRINT"
+	_retry_button.text = "REVENIR AU CAMP" if roam else "RECOMMENCER LA RUÉE" if chart.rush else "RECOMMENCER LE SPRINT"
+	if roam:
+		_mobile_controls.set_items_enabled(true)
+		_pause_title.text = "EXPLORATION"
+		_pause_subtitle.text = "Retrouvez les relais et les départs sur la carte."
+	elif _config.has("raid"):
+		_menu_button.text = "SUSPENDRE LE RAID"
+		_pause_title.text = "ÉTAPE %d / 4"%_config.stage
+	journal = Journal.new()
+	add_child(journal)
+	journal.configure(radar,_item_hint)
+	journal.closed.connect(_close_chart)
+	journal_button = Button.new()
+	journal_button.name = "Journal"
+	journal_button.text = "CARTE ET JOURNAL" if roam else "CARTE DE LA COURSE"
+	journal_button.custom_minimum_size.y = 67
+	journal_button.pressed.connect(_open_chart)
+	var parent := _resume_button.get_parent()
+	parent.add_child(journal_button)
+	parent.move_child(journal_button,_retry_button.get_index())
+	var chain: Array[Control] = [_resume_button,journal_button]
+	if roam:
+		photo_button = Button.new()
+		photo_button.name="FieldPhoto"
+		photo_button.text="STUDIO PHOTO    /    LUMIÈRE ET MÉTÉO"
+		photo_button.custom_minimum_size.y=60
+		photo_button.pressed.connect(field_photo_requested.emit)
+		parent.add_child(photo_button)
+		parent.move_child(photo_button,_retry_button.get_index())
+		chain.append(photo_button)
+	chain.append(_retry_button)
+	if not roam and _config.get("mode")=="quick":
+		var explore := Button.new()
+		explore.name = "ExploreHere"
+		explore.text = "ABANDONNER ET EXPLORER ICI"
+		explore.custom_minimum_size.y = 56
+		explore.pressed.connect(explore_requested.emit)
+		parent.add_child(explore)
+		parent.move_child(explore,_menu_button.get_index())
+		chain.append(explore)
+		_menu_button.text = "ABANDONNER VERS LA CARTE"
+	chain.append(_menu_button)
+	ThemeFactory.connect_focus_chain(chain)
+
+
+func _open_chart() -> void:
+	_pause_overlay.hide()
+	journal.open()
+
+
+func _close_chart() -> void:
+	journal.hide()
+	_pause_overlay.show()
+	journal_button.grab_focus()
 
 
 func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
@@ -188,6 +306,20 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 		_briefing_announcer.text = "K-17    /    « %s »" % job.radio
 		_briefing_lore.text = String(job.goal)
 		_briefing_conditions.text = "MACHINE DE SÉRIE    /    HORS CLASSEMENT"
+	if config.get("track_id","") in Atlas.ROUTES:
+		var route: Array = Atlas.ROUTES[config.track_id]
+		var region: Dictionary = Atlas.WORLDS[route[0]]
+		_briefing_eyebrow.text = "TERRES LIBRES   /   SPRINT"
+		_briefing_session.text = "%.2f KM   •   %d BALISES   •   %d PILOTES" % [Atlas.length_for(config.track_id)/1000.0,Array(route[4]).size()-1,config.racer_count]
+		_briefing_announcer.text = "Cyan    /    balises        Or    /    boost        Violet    /    tremplins"
+		_briefing_conditions.text = "Trajectoire libre entre deux balises   •   Maintenez le frein pour reculer.\n"+String(region.surface)
+		if Atlas.rush(config.track_id):
+			_briefing_eyebrow.text = "TERRES LIBRES   /   RUÉE"
+			_briefing_session.text = "4 SIGNAUX AU CHOIX    •    1 ARRIVÉE    •    8 PILOTES"
+			_briefing_announcer.text = "Chaque signal compte une fois. Le guidage en or est facultatif."
+			_briefing_conditions.text = _item_hint+" ou Cible    /    Changer le guidage\n"+String(region.surface)
+		if config.has("raid"):
+			_briefing_eyebrow.text = "%s    /    ÉTAPE %d SUR 4"%[String(Atlas.RAIDS[config.raid].name).to_upper(),config.stage]
 	_briefing_overlay.visible = true
 	_finish_overlay.visible = false
 	_countdown_panel.visible = false
@@ -229,6 +361,8 @@ func update_race(snapshot: Dictionary) -> void:
 	if not snapshot.has("k17_goal"):
 		var bulletin := String(snapshot.get("weather", ""))
 		_mode_label.text = _mode_name(String(_config.get("mode", "quick"))) if bulletin.is_empty() else bulletin
+	if _config.has("trial_target"):
+		_mode_label.text = "CIBLE    " + _format_time(_config.trial_target)
 	if snapshot.has("sector_label"):
 		_position_label.text = String(snapshot.sector_label)
 		_position_label.add_theme_color_override("font_color", ThemeFactory.CYAN if _position_label.text.contains("-") else ThemeFactory.YELLOW)
@@ -273,9 +407,70 @@ func update_race(snapshot: Dictionary) -> void:
 		item_name = "FANTÔME" if snapshot.get("ghost_active", false) else "SOLO"
 	if _config.has("k17_id"):
 		item_name = "K-17"
+	if radar and snapshot.has("trip_label"):
+		radar.touch = _touch_layout_enabled
+		var roam := radar.free_mode
+		item_name = String(snapshot.terrain)
+		if snapshot.get("weather","") == "":
+			_mode_label.text = "EXPLORATION" if roam else "SPRINT   /   " + String(radar.chart.world.name).to_upper()
+		_lap_label.text = "%s  /  %s" % [String(radar.chart.world.name).to_upper(),"LIBRE" if roam else "SPRINT"]
+		_track_label.text = String(snapshot.trip_label).to_upper()
+		if roam:
+			_position_label.text = "%d  /  6  RELAIS" % snapshot.relay_count
+			_time_label.text = "%.2f KM" % (float(snapshot.travelled)/1000.0)
+			_objective_label.text = _item_hint.to_upper()+"    •    DÉPART" if snapshot.launch != "" else _item_hint.to_upper()+"    •    CHANGER DE RELAIS"
+			if _touch_layout_enabled:
+				_objective_label.text = "LANCER LA COURSE" if snapshot.launch != "" else "CHANGER DE RELAIS"
+				if snapshot.launch != "" and String(snapshot.get("warning","")).is_empty():
+					snapshot["warning"] = "DÉPART   •   Lancer la course"
+			if snapshot.get("skyway",-1)>=0 and snapshot.launch=="":
+				_position_label.text = "%d / 4   VOIES" % Array(snapshot.skyways).size()
+				_objective_label.text = "VOIE SUIVANTE" if _touch_layout_enabled else _item_hint.to_upper()+"    •    VOIE SUIVANTE"
+			elif snapshot.get("ramp",-1)>=0 and snapshot.launch=="":
+				_objective_label.text = "TREMPLIN SUIVANT" if _touch_layout_enabled else _item_hint.to_upper()+"    •    TREMPLIN SUIVANT"
+			elif snapshot.all_relays and snapshot.launch == "":
+				_objective_label.text = "CHANGER DE DÉPART" if _touch_layout_enabled else _item_hint.to_upper()+"    •    DÉPART SUIVANT"
+			if snapshot.has("mail"):
+				_pause_title.text = "COURRIER DES DOUZE"
+				_pause_subtitle.text = "La carte indique les étapes du trajet."
+				_pause_goal.text = "Le chrono est suspendu. Revenir au camp rend le colis au dépôt et quitte la mission."
+				_retry_button.text = "RENDRE LE COLIS ET RENTRER"
+			elif _pause_title.text != "EXPLORATION":
+				_pause_title.text = "EXPLORATION"
+				_pause_subtitle.text = "Retrouvez les relais et les départs sur la carte."
+				_pause_goal.text = _roam_hint()
+				_retry_button.text = "REVENIR AU CAMP"
+			if snapshot.has("mail"):
+				var job: Dictionary = Radar.Atlas.MAIL[radar.chart.zone][snapshot.mail]
+				_position_label.text = "%02d / %02d   ÉTAPES"%[snapshot.leg,Array(job.sites).size()-1]
+				_lap_label.text = String(job.name).to_upper()
+				_objective_label.text = "CARTE DU COLIS" if _touch_layout_enabled else _item_hint.to_upper()+"    •    CARTE DU COLIS"
+				if not snapshot.loaded:
+					_time_label.text = "COLLECTE"
+				elif not snapshot.sealed:
+					_time_label.text = "SANS SCEAU"
+				elif job.seconds>0:
+					_time_label.text = "%.1f S"%maxf(0,job.seconds-snapshot.mail_time)
+				else:
+					_time_label.text = "SANS CHOC" if job.seconds==0 else "SANS BOOST"
+			elif snapshot.has("receipt"):
+				_position_label.text="LIVRÉ"
+				_objective_label.text="LIRE LE REÇU" if _touch_layout_enabled else _item_hint.to_upper()+"    •    LIRE LE REÇU"
+		elif radar.chart.rush:
+			_lap_label.text = "SIGNAUX   %d / 4" % mini(4,int(snapshot.gate)-1)
+			_mode_label.text = "RUÉE    /    "+String(radar.chart.world.name).to_upper()
+			_objective_label.text = "CIBLE   •   GUIDAGE" if _touch_layout_enabled else _item_hint.to_upper()+"    •    CHANGER DE CIBLE"
+			if snapshot.gate>=4:
+				_objective_label.text = "DERNIER SIGNAL" if snapshot.gate==4 else "ARRIVÉE OUVERTE"
+		else:
+			_lap_label.text = "BALISES  %02d / %02d" % [int(snapshot.gate)-1,radar.chart.route.size()-1]
+			_objective_label.text = "SUIVRE LES BALISES"
+			_track_label.text += "    /    %02d" % (radar.chart.route.size()-1) if snapshot.trip_label != "ARRIVÉE" else ""
+		if _config.has("raid") and snapshot.get("weather","")=="":
+			_mode_label.text = "RAID %d/4    /    "%_config.stage+String(radar.chart.world.name).to_upper()
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
-	_item_label.text = "%s%s\nVUE %s  [V]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name]
+	_item_label.text = "%s%s\nVUE %s  [%s]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name,_view_hint]
 	_update_mobile_status(item_name, view_name)
 
 	var warning := String(snapshot.get("warning", ""))
@@ -298,7 +493,7 @@ func update_race(snapshot: Dictionary) -> void:
 	var speaking := not tv.is_empty() and warning.is_empty() and not _drive_label.visible
 	if speaking:
 		warning = "NEXUS TV    /    " + tv
-	_warning_label.add_theme_color_override(&"font_color", ThemeFactory.CYAN if speaking else ThemeFactory.ORANGE)
+	_warning_label.add_theme_color_override(&"font_color", ThemeFactory.CYAN if speaking else Radar.MINT if snapshot.has("receipt") or (snapshot.has("mail") and snapshot.sealed and not snapshot.edge) else ThemeFactory.ORANGE)
 	_warning_label.text = warning.to_upper()
 	_warning_label.visible = not warning.is_empty()
 	if snapshot.has("objective"):
@@ -325,7 +520,7 @@ func _show_drive_warning(snapshot: Dictionary, faults: Vector2i, can_repair: boo
 				label += " −%d%%" % loss
 	var hint := "RÉCUPÉRATION"
 	if can_repair:
-		hint = "OBJET POUR RÉPARER" if _touch_layout_enabled else "RÉPARER  [E]"
+		hint = "OBJET POUR RÉPARER" if _touch_layout_enabled else "RÉPARER  [%s]" % _item_hint
 	elif bool(snapshot.get("boosting", false)):
 		hint = "COUPEZ LE BOOST"
 	elif float(snapshot.get("throttle", 0.0)) * (1.0 - float(snapshot.get("brake", 0.0))) > 0.30:
@@ -383,6 +578,8 @@ func show_finish(result: Dictionary) -> void:
 	if not is_node_ready() or not _built:
 		return
 	var call: Dictionary = RaceBroadcast.finish_call(result)
+	if radar:
+		radar.hide()
 	_race_layout.visible = false
 	_briefing_overlay.visible = false
 	_countdown_panel.visible = false
@@ -430,6 +627,8 @@ func show_pause(paused: bool) -> void:
 	if not is_node_ready() or not _built:
 		return
 	_pause_overlay.visible = paused
+	if journal:
+		journal.hide()
 	if _mobile_controls != null:
 		var presentation_blocked := (_briefing_overlay != null and _briefing_overlay.visible) or (_finish_overlay != null and _finish_overlay.visible)
 		_mobile_controls.set_suppressed(paused or presentation_blocked)
@@ -523,6 +722,15 @@ func _build_interface() -> void:
 	layout.add_child(spacer)
 
 	_warning_label = _metric("", 24, HORIZONTAL_ALIGNMENT_CENTER, ThemeFactory.ORANGE)
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color("07131eb5")
+	strip.content_margin_left = 20.0
+	strip.content_margin_right = 20.0
+	strip.content_margin_top = 5.0
+	strip.content_margin_bottom = 5.0
+	_warning_label.add_theme_stylebox_override(&"normal",strip)
+	_warning_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_warning_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_warning_label.custom_minimum_size.y = 46.0
 	_warning_label.visible = false
 	layout.add_child(_warning_label)
@@ -731,7 +939,7 @@ func _grid_text(entries: Array) -> String:
 		var name := String(entry.get("display_name", entry.get("name", "PILOTE %02d" % (index + 1)))).to_upper()
 		var chassis := GameDatabase.get_chassis(String(entry.get("chassis_id", "")))
 		var marker := "VOUS" if bool(entry.get("is_player", entry.get("player", false))) else String(chassis.get("name", "MÉCHA")).to_upper()
-		lines.append("%02d  %-14s  %s" % [index + 1, name, marker])
+		lines.append("%02d  %-14s  %s" % [entry.get("starting_place",index+1), name, marker])
 	if entries.size() > 4:
 		lines.append("+ %d AUTRES SIGNATURES HOMOLOGUÉES" % (entries.size() - 4))
 	return "\n".join(lines)
@@ -826,6 +1034,7 @@ func _layout_mobile_status() -> void:
 	_lap_label.add_theme_font_size_override(&"font_size", roundi(23 * factor))
 	_warning_label.add_theme_font_size_override(&"font_size", roundi(24 * factor))
 	_warning_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warning_label.custom_minimum_size.x = minf(920.0,viewport_size.x*0.62)
 	if _countdown_label != null:
 		_countdown_label.add_theme_font_size_override(&"font_size", roundi(128 * factor))
 		_countdown_stage_label.add_theme_font_size_override(&"font_size", roundi(21 * factor))
@@ -982,8 +1191,10 @@ func _build_pause_overlay() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override(&"separation", 14)
 	panel.add_child(stack)
-	stack.add_child(_label("COURSE SUSPENDUE", &"TitleLabel", HORIZONTAL_ALIGNMENT_CENTER))
-	stack.add_child(_label("Le chronomètre et la simulation sont en pause.", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER))
+	_pause_title = _label("COURSE SUSPENDUE", &"TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_pause_subtitle = _label("Le chronomètre et la simulation sont en pause.", &"MutedLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	stack.add_child(_pause_title)
+	stack.add_child(_pause_subtitle)
 	_pause_goal = _label("", &"SectionLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_pause_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pause_goal.visible = false

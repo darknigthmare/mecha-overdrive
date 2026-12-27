@@ -1,6 +1,32 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.17.0 · Écuries en piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.18.0 · Terres libres** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.18.0 · Terres libres
+
+**Accueil → Terres libres → Kharis → Exploration libre**. Choisissez le Pod, partez entre les miroirs et visez une voie haute rose. La première traversée complète recharge le réacteur. Sur Nacre, prenez de l’élan avant un anneau violet. Sur Vesper, passez sous le train. Sur Silex, cherchez la sortie du puits sans suivre le convoi.
+
+- **Quatre régions de 1,92 km de côté.** Chacune offre quatre sprints de point à point et une Ruée à quatre signaux. Gardez une grille dédiée ou choisissez explicitement le format mixte en course rapide. Pas de tours ni d’armes en terrain libre.
+- **En exploration**, M ou Select ouvre la carte et le journal. Rejoignez un relais, entrez dans une aire de départ verte ou choisissez une mission de courrier. Espace ou A change la cible ou lance l’épreuve dans son aire. En Ruée, comparez les ordres possibles depuis votre position réelle.
+- **Cinq raids** traversent les quatre territoires. Chaque série possède sa propre récompense. Une Coupe et un raid en cours peuvent coexister. La suspension conserve les points et reprend à la grille de la manche en cours.
+- **Douze livraisons, 24 archives, 24 records de saut et 16 voies hautes** jalonnent les régions. Pause → Studio photo fige l’exploration, y compris pendant une livraison. Choisissez le cadrage, le soleil et la météo puis enregistrez le PNG.
+- **Commandes et règles**. Options → Commandes permet de changer les onze actions au clavier et à la manette. Le bouton de classe du briefing compare les pièces choisies et celles qui prendront le départ. Les gains sont calculés sur la durée de référence du couple parcours et catégorie.
+- **Web hors ligne**. Depuis le menu principal du jeu 3D, choisissez Hors ligne puis Installer en restant connecté. Attendez la confirmation avant de quitter. Une fois la copie prête, rouvrez la même adresse dans le même navigateur. Le stockage peut être évincé par le navigateur. Mettre à jour conserve la précédente copie en cas d’échec de vérification. La copie du jeu et les sauvegardes de pilote sont indépendantes.
+
+### Préparer une distribution
+
+Importer les ressources avec Godot 4.7.2 et installer les modèles d’export correspondants. Depuis la racine du dépôt, après avoir créé les dossiers de sortie, exécuter les commandes suivantes.
+
+```sh
+godot --headless --path godot --editor --quit
+godot --headless --path godot --export-release Web ../godot3d/mecha-overdrive.html
+npm run stamp:godot-web
+npm run qa
+npm run progress
+godot --headless --path godot --export-release "Windows Desktop" ../dist/Windows/MechaOverdrive.exe
+```
+
+Le modèle Web est sous `web/launch.html`. La commande de signature des empreintes copie le gestionnaire hors ligne depuis `web/offline.js`. Les neuf fichiers essentiels du jeu sont vérifiés avant activation. Le dixième fichier contrôlé par `build.json` est le gestionnaire. Conserver les deux fichiers Windows, `.exe` et `.pck`, dans le même dossier avec les mentions de licence.
 
 ## Ouvrir le projet
 

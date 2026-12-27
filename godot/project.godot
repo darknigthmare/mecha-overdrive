@@ -5,8 +5,11 @@ config_version=5
 [application]
 
 config/name="MECHA OVERDRIVE: Circuit Zero"
-config/description="Intergalactic arcade combat racer with 500 modular locomotion configurations, championships, mobile controls and an original eight-world season."
-config/version="2.17.0"
+config/description="Intergalactic racing league with 500 mobility builds, eight circuits, four open territories and cross-country raids."
+config/icon="res://assets/icon.svg"
+boot_splash/image="res://assets/textures/openai/outlands.png"
+boot_splash/bg_color=Color(0.027,0.055,0.098,1)
+config/version="2.18.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/app.tscn"
 

@@ -2,6 +2,7 @@ extends Control
 class_name ResultsScreen
 
 signal retry_requested
+signal explore_requested
 signal replay_requested
 signal persistence_retry_requested
 signal menu_requested
@@ -11,6 +12,7 @@ signal contract_requested(config: Dictionary)
 const K17 := preload("res://scripts/race/k17_contract.gd")
 
 const Stage = preload("res://scripts/ui/podium_stage.gd")
+const Table := preload("res://scripts/systems/league_table.gd")
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
 
@@ -91,6 +93,9 @@ func _on_retry_pressed() -> void:
 
 
 func _on_next_pressed() -> void:
+	if _result.has("frontier") and _result.get("mode")=="quick":
+		explore_requested.emit()
+		return
 	if not _result.has("k17_id"):
 		next_requested.emit()
 		return
@@ -139,7 +144,13 @@ func _apply_result() -> void:
 	elif mode == "time_trial":
 		result_title.text = "NOUVEAU RECORD" if is_record else "CHRONO HOMOLOGUÉ"
 		position_value.text = "RECORD" if is_record else "VALIDÉ"
-		result_summary.text = "Nouvelle référence enregistrée dans les archives des Huit Mondes." if is_record else "Session validée. Analysez la télémétrie pour attaquer la référence au prochain passage."
+		var target := float(_result.get("trial_target", 0.0))
+		var bonus := int(_result.get("trial_bonus", 0))
+		result_summary.text = "Chrono enregistré dans les archives des Huit Mondes."
+		if target > 0.0:
+			var margin := absf(target - float(_result.get("elapsed", 0.0)))
+			var status := "Prime de %d CR incluse" % bonus if bonus > 0 else "Encore %.3f s à gagner" % margin
+			result_summary.text = "Cible    %s    /    %s" % [_format_time(target), status]
 	elif position == 1:
 		result_title.text = "VICTOIRE"
 		position_value.text = "1ER / %d" % total
@@ -148,6 +159,11 @@ func _apply_result() -> void:
 		result_title.text = "ARRIVÉE HOMOLOGUÉE"
 		position_value.text = "%s / %d" % [_ordinal(position), total]
 		result_summary.text = "Course validée. Analysez les écarts puis ajustez votre architecture au garage."
+	if _result.has("frontier"):
+		var rush := GameDatabase.Atlas.rush(_result.track_id)
+		result_eyebrow.text = ("RUÉE   /   " if rush else "SPRINT   /   ")+track_name.to_upper()
+		if not dnf:
+			result_summary.text = "%s   •   %.2f km parcourus   •   %d / 3 insignes" % ["4 signaux" if rush else "%d balises" % _result.gates,float(_result.metres)/1000.0,_result.badges]
 	if _result.has("drive_peak_loss") and not dnf:
 		var loss: Vector2 = _result.drive_peak_loss
 		var count := int(_result.get("drive_repairs", 0))
@@ -217,8 +233,12 @@ func _apply_result() -> void:
 		can_continue = passed and not K17.next_id(job_id).is_empty()
 	next_button.text = "CONTRAT SUIVANT" if contract else "MANCHE SUIVANTE"
 	var persistence_retry_available := bool(_value(["persistence_retry_available"], false))
-	next_button.visible = can_continue
-	next_button.disabled = not can_continue
+	var can_explore := _result.has("frontier") and mode=="quick" and not save_failed and explore_requested.has_connections()
+	if can_explore:
+		next_button.text = "EXPLORER ICI"
+		next_button.theme_type_variation = &"Button"
+	next_button.visible = can_continue or can_explore
+	next_button.disabled = not next_button.visible
 	retry_button.visible = not can_continue
 	retry_button.disabled = save_failed and not persistence_retry_available
 	if save_failed:
@@ -226,7 +246,10 @@ func _apply_result() -> void:
 		menu_button.text = "QUITTER SANS SAUVEGARDER"
 	else:
 		retry_button.text = "REJOUER LA SAISON" if championship_complete else "RECOMMENCER"
-		menu_button.text = "RETOUR AU PADDOCK" if championship_complete else "MENU PRINCIPAL"
+		menu_button.text = "AUTRE ITINÉRAIRE" if _result.has("frontier") else "RETOUR AU PADDOCK" if championship_complete else "MENU PRINCIPAL"
+		if _result.has("raid"):
+			menu_button.text = "RETOUR AUX RAIDS"
+			retry_button.text = "REJOUER LE RAID"
 		if _result.has("season"):
 			menu_button.text = "BILAN DE CARRIÈRE"
 			if championship_complete:
@@ -235,6 +258,8 @@ func _apply_result() -> void:
 	if focus_button.disabled:
 		focus_button = menu_button
 	var focus_chain: Array[Control] = [focus_button]
+	if can_explore:
+		focus_chain.append(next_button)
 	_replay.visible = replay_requested.has_connections()
 	if _replay.visible:
 		focus_chain.append(_replay)
@@ -286,7 +311,17 @@ func _show_contract(job_id: String, passed: bool) -> void:
 
 func _apply_championship_epilogue(championship_id: String, champion_id: String) -> void:
 	var player_champion := champion_id == "player"
-	if championship_id == "nexus_open":
+	if _result.has("raid"):
+		result_eyebrow.text = "RAID   /   "+String(GameDatabase.Atlas.RAIDS[_result.raid].name).to_upper()
+		result_title.text = "RAID REMPORTÉ" if player_champion else "FIN DU RAID"
+		if player_champion:
+			position_value.text = "CHAMPION"
+			var prize := String(_result.get("raid_prize",""))
+			result_summary.text = "Titre de catégorie confirmé." if prize=="" else "Nouvelle peinture au hangar   /   "+prize
+		else:
+			var leader := GameDatabase.get_pilot(champion_id)
+			result_summary.text = "%s remporte le raid au cumul des quatre étapes."%String(leader.get("callsign",champion_id)).to_upper()
+	elif championship_id == "nexus_open":
 		result_eyebrow.text = "FINALE // CIRCUIT ZERO"
 		if player_champion:
 			result_title.text = "COURONNE DES HUIT MONDES"
@@ -381,14 +416,16 @@ func _populate_championship(mode: String) -> void:
 			_toggle.visible = true
 			_toggle.text = "VOIR LES ÉCARTS DE LA MANCHE"
 			_series_visible = true
-			_board_title.text = "CLASSEMENT   /   CHAMPIONNAT"
+			_board_title.text = "RAID    /    PLACES PAR ÉTAPE" if _result.has("raid") else "COUPE    /    PLACES PAR MANCHE"
 			standings_list.clear()
 			for entrant: Dictionary in standings_array:
 				var rank := standings_list.item_count + 1
 				var pilot := String(entrant.get("pilot", entrant.get("name", "PILOTE")))
 				var id := String(entrant.get("racer_id", ""))
 				var picture := LeagueArt.picture(&"chassis", category_chassis_id) if id == "player" else LeagueArt.picture(&"pilots", id)
-				standings_list.add_item("%02d    %s      %d PTS" % [rank, pilot.to_upper(), int(entrant.get("points", 0))], picture)
+				var placings := Table.details(entrant)
+				standings_list.add_item("%02d   %s     %d PTS     %s" % [rank,pilot.to_upper(),int(entrant.get("points",0)),placings],picture)
+				standings_list.set_item_tooltip(rank-1,pilot+"    /    "+placings+"\n"+Table.RULE)
 				if id == "player" or bool(entrant.get("player", false)):
 					standings_list.select(rank - 1)
 	championship_summary.text = "\n".join(lines)
@@ -469,7 +506,7 @@ func _layout() -> void:
 	_safe.size = Vector2(logical_width, logical_height)
 	_safe.position = (size - Vector2(logical_width, logical_height) * factor) * 0.5
 	result_title.add_theme_font_size_override(&"font_size", 40 if portrait and result_title.text.length() > 19 else 64)
-	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
+	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "RAID REMPORTÉ", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
 	for button: Button in [retry_button, next_button, menu_button, _replay]:
 		button.custom_minimum_size = Vector2(320, 100 if portrait else 78)
 		button.add_theme_font_size_override(&"font_size", 23 if portrait else 19)

@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — Circuit Zero
 
-**Course-combat de méchas livrée sous deux éditions complémentaires : Godot 3D est la branche principale ; l’édition web autonome reste jouable et déployable séparément.**
+**Pilotez les méchas de la Ligue sur huit circuits et dans quatre territoires ouverts. Godot 3D est l’édition principale. Le jeu Canvas historique reste disponible à la racine du site.**
 
 ![Key art original de MECHA OVERDRIVE](media/openai/mecha-overdrive-hero.png)
 
@@ -8,7 +8,26 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.17.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.18.0.md)
+
+### 2.18.0 · Terres libres
+
+**Accueil → Terres libres → Kharis → Exploration libre**. Choisissez le Pod, partez entre les miroirs et visez une voie haute rose. La première traversée complète recharge le réacteur. Sur Nacre, prenez de l’élan avant un anneau violet. Sur Vesper, passez sous le train. Sur Silex, cherchez la sortie du puits sans suivre le convoi.
+
+- **Quatre régions de 1,92 km de côté.** Chacune offre quatre sprints de point à point et une Ruée à quatre signaux. Gardez une grille dédiée ou choisissez explicitement le format mixte en course rapide. Pas de tours ni d’armes en terrain libre.
+- **En exploration**, M ou Select ouvre la carte et le journal. Rejoignez un relais, entrez dans une aire de départ verte ou choisissez une mission de courrier. Espace ou A change la cible ou lance l’épreuve dans son aire. En Ruée, comparez les ordres possibles depuis votre position réelle.
+- **Cinq raids** traversent les quatre territoires. Chaque série possède sa propre récompense. Une Coupe et un raid en cours peuvent coexister. La suspension conserve les points et reprend à la grille de la manche en cours.
+- **Douze livraisons, 24 archives, 24 records de saut et 16 voies hautes** jalonnent les régions. Pause → Studio photo fige l’exploration, y compris pendant une livraison. Choisissez le cadrage, le soleil et la météo puis enregistrez le PNG.
+- **Commandes et règles**. Options → Commandes permet de changer les onze actions au clavier et à la manette. Le bouton de classe du briefing compare les pièces choisies et celles qui prendront le départ. Les gains sont calculés sur la durée de référence du couple parcours et catégorie.
+- **Web hors ligne**. Depuis le menu principal du jeu 3D, choisissez Hors ligne puis Installer en restant connecté. Attendez la confirmation avant de quitter. Une fois la copie prête, rouvrez la même adresse dans le même navigateur. Le stockage peut être évincé par le navigateur. Mettre à jour conserve la précédente copie en cas d’échec de vérification. La copie du jeu et les sauvegardes de pilote sont indépendantes.
+
+![Au-dessus du bassin de Kharis](docs/audits/assets/2.18.0-after/kharis-sky.jpg)
+
+| Nacre · Sillages | Vesper · Viaduc | Silex · Ligne de départ |
+|---|---|---|
+| ![Écume sous les pattes](docs/audits/assets/2.18.0-after/nacre-traces.jpg) | ![Train au-dessus du lac](docs/audits/assets/2.18.0-after/vesper-bridge-0.jpg) | ![Départ du port](docs/audits/assets/2.18.0-after/silex-start.jpg) |
+
+[Relevés de 208 courses](docs/audits/2.18.0-grilles.csv) · [Détail des 46 critères acquis sur 54](docs/progression.html) · [Retour au chantier](CONTINUATION.md)
 
 ### 2.17.0 · Écuries en piste
 
@@ -91,10 +110,10 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 
 | Édition | Emplacement | Contenu | Exécution |
 |---|---|---|---|
-| **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
+| **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 4 territoires, 20 épreuves supplémentaires, 5 raids, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.17.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.18.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

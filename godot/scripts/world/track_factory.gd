@@ -1,7 +1,7 @@
 class_name TrackFactory
 extends RefCounted
 
-## Builds deterministic, closed 3D racing circuits from data-only specifications.
+## Builds deterministic 3D circuits and free-roaming territories from data-only specifications.
 ## The generated node stores the Curve3D, gameplay markers and track dimensions
 ## as metadata so the race simulation remains independent from the visuals.
 
@@ -10,6 +10,8 @@ const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 
+const Frontier := preload("res://scripts/world/frontier_course.gd")
+const Territory := preload("res://scripts/world/frontier_scenery.gd")
 const Presentation := preload("res://scripts/visual/circuit_presentation.gd")
 
 const Fabrication := preload("res://scripts/visual/scenery_fabrication.gd")
@@ -35,6 +37,17 @@ static func begin_track(spec: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Track_%s" % String(spec.get("id", "unknown"))
 
+	if spec.has("frontier"):
+		var chart := Frontier.new(spec.id)
+		var scenery := Territory.new()
+		scenery.setup(chart,spec)
+		root.add_child(scenery)
+		root.set_meta("frontier",chart)
+		root.set_meta("spec",spec.duplicate(true))
+		root.set_meta("curve",chart.chart_curve())
+		root.set_meta("length",chart.length)
+		root.set_meta("width",spec.width)
+		return root
 	var curve := _build_curve(spec)
 	var length := curve.get_baked_length()
 	var width := maxf(float(spec.get("width", DEFAULT_WIDTH)), TrackSafetyType.minimum_road_width())
@@ -51,6 +64,9 @@ static func begin_track(spec: Dictionary) -> Node3D:
 
 static func build_stage(root: Node3D, step: int) -> void:
 	var spec: Dictionary = root.get_meta("spec")
+	if step != 0 and spec.has("frontier"):
+		(root.get_node("Territory") as Territory).build_stage(root,step)
+		return
 	var curve: Curve3D = root.get_meta("curve")
 	var length := track_length(root)
 	var width := float(root.get_meta("width"))
@@ -122,7 +138,8 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	var world := WorldEnvironment.new()
 	world.name = "WorldEnvironment"
 	var environment := Environment.new()
-	environment.sky = Presentation.sky_for(spec, sky_color, fog_color)
+	var territory := root.get_node_or_null("Territory") as Territory
+	environment.sky = territory.sky() if territory else Presentation.sky_for(spec, sky_color, fog_color)
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("aabed9").lerp(sky_color, 0.18)
@@ -155,6 +172,8 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	rim.light_color = Color("82baff")
 	rim.light_energy = 0.48
 	root.add_child(rim)
+	if territory:
+		return
 
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"

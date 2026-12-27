@@ -34,6 +34,7 @@ var _levels := PackedFloat32Array()
 var _names := PackedStringArray()
 var _compact := false
 var _touch := false
+var _navigation := false
 var _controls: Control
 
 var _spec: Dictionary = {}
@@ -53,6 +54,7 @@ var _sensor_footer: Label
 var _sensor_left_panel: Control
 var _sensor_right_panel: Control
 var _reticle: Label
+var _sight: Line2D
 
 
 func _ready() -> void:
@@ -97,6 +99,9 @@ static func drive_faults(snapshot: Dictionary) -> Vector2i:
 func update_telemetry(snapshot: Dictionary) -> void:
 	if not _built or _camera_mode != "fps":
 		return
+	if _navigation != snapshot.has("trip_label"):
+		_navigation = not _navigation
+		_refresh_labels()
 	var precipitation := float(snapshot.get("visor_rain", 0.0))
 	_rain.visible = _cockpit_layer.visible and precipitation > 0.01
 	if _rain.visible:
@@ -110,7 +115,8 @@ func update_telemetry(snapshot: Dictionary) -> void:
 	if not _sensor_layer.visible:
 		return
 	var speed := maxf(float(snapshot.get("speed", snapshot.get("speed_kmh", 0.0))), 0.0)
-	_reticle.text = "◇" if speed >= 1.0 else "SYNC"
+	_sight.visible = speed >= 1.0
+	_reticle.text = "" if _sight.visible else "SYNC"
 	if not _sensor_left_panel.visible:
 		return
 	var heat := _percent(snapshot.get("heat", snapshot.get("heat_ratio", 0.0)))
@@ -204,6 +210,15 @@ func _build() -> void:
 	_reticle.offset_top = -58.0
 	_reticle.offset_bottom = 70.0
 	_sensor_layer.add_child(_reticle)
+	# Geometry keeps the aim point identical even on systems without a
+	# diamond glyph. Leave the centre open to read the next gate.
+	_sight = Line2D.new()
+	_sight.name="SensorSight"
+	_sight.default_color = SENSOR_COLOR
+	_sight.width = 2.4
+	_sight.points = PackedVector2Array([Vector2(70,46),Vector2(82,58),Vector2(70,70),Vector2(58,58),Vector2(70,46)])
+	_sight.antialiased = true
+	_reticle.add_child(_sight)
 
 	_sensor_footer = _label(SENSOR_COLOR, 12, HORIZONTAL_ALIGNMENT_CENTER)
 	_sensor_footer.set_anchors_preset(Control.PRESET_CENTER)
@@ -334,7 +349,7 @@ func _integrity(snapshot: Dictionary) -> float:
 func _refresh_labels() -> void:
 	var active := not _levels.is_empty()
 	# The instrument strip takes the identification line on touch devices.
-	_cockpit_label.visible = not active or not (_touch or _compact)
+	_cockpit_label.visible = not _navigation and (not active or not (_touch or _compact))
 	_sensor_header.visible = _cockpit_label.visible
 	_sensor_left_panel.visible = not _compact and not active
 	_sensor_right_panel.visible = _sensor_left_panel.visible
@@ -371,7 +386,11 @@ func _instrument_rect() -> Rect2:
 	var width := minf(1080.0 if _compact else 832.0, size.x * (0.56 if size.x > size.y else 0.89))
 	var height := minf(width * 0.106, size.y * 0.085)
 	var y := size.y - height - size.y * 0.024
-	if upper:
+	if _navigation and upper:
+		width = minf(width,size.x*0.39)
+		height = minf(width*0.138,size.y*0.070)
+		y = size.y - height - size.y * (0.128 if _touch else 0.022)
+	elif upper:
 		y = clampf(size.y * 0.124, 66.0, 142.0)
 		if size.x <= size.y:
 			y = minf(114.0, size.y * 0.126)

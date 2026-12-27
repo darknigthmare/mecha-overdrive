@@ -2,6 +2,8 @@ class_name GameDatabase
 extends RefCounted
 ## Immutable canonical catalogue. Public getters always return deep copies.
 
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+
 static var CHASSIS: Array[Dictionary] = [
 	_chassis("biped", "BIPÈDE LOURD", "command", Vector3(0.0, 2.65, 0.10), "Raptor R2", "Marcheur blindé", "Pas inertiel", "Une foulée lente et massive qui résiste aux contacts mais exige d'anticiper chaque changement de cap.", "#5EE7FF", "#D9FBFF", [67, 58, 61, 82, 88, 74], [0.92, 0.82, 0.78, 1.28, 1.08, 0.96, 1.38]),
 	_chassis("tripod", "TRIPODE", "stabilized", Vector3(0.0, 2.45, 0.20), "Triarch T3", "Stabilité absolue", "Ancrage vectoriel", "Résiste aux impacts et conserve son cap dans les courbes rapides.", "#9B8CFF", "#EFEAFF", [68, 66, 80, 80, 97, 65], [0.94, 0.91, 1.05, 1.18, 1.04, 0.98, 1.25]),
@@ -31,56 +33,56 @@ const RACE_CATEGORIES: Array[Dictionary] = [
 const TRACKS: Array[Dictionary] = [
 	{
 		"id": "foundry", "name": "Fonderie Néon", "region": "MONDE-FORGE MERIDIAN", "difficulty": 2, "base_grip": 1.0, "layout_profile": "industrial_loop", "texture_set": "industrial", "prop_set": "industrial",
-		"default_laps": 3, "par_time": 77.0, "seed": 1707, "radius": 112.0, "width": 36.0,
+		"default_laps": 3, "seed": 1707, "radius": 112.0, "width": 39.0, "legacy_width": 36.0,
 		"verticality": 5.5, "fog_density": 0.014, "description": "Ouverture du Grand Tour entre fours stellaires, docks-portes et transferts magnétiques.",
 		"tags": ["TECHNIQUE", "CHALEUR", "740 M"], "hazards": ["vent", "debris"],
 		"palette": {"primary": "#FF6A42", "secondary": "#F2C84B", "fog": "#6F3429", "sky": "#130A12", "ground": "#241015", "road": "#201D22", "shoulder": "#752D1F", "glow": "#FF5B31", "accent": "#F2C84B", "key": "#FFB46A"},
 	},
 	{
 		"id": "dunes", "name": "Faille Écarlate", "region": "PLANÈTE VERMILLON", "difficulty": 3, "base_grip": 0.91, "layout_profile": "speed_bowls", "texture_set": "desert", "prop_set": "desert",
-		"default_laps": 3, "par_time": 86.0, "seed": 3229, "radius": 154.0, "width": 42.0,
+		"default_laps": 3, "seed": 3229, "radius": 154.0, "width": 42.0,
 		"verticality": 13.0, "fog_density": 0.021, "description": "Lignes intercontinentales, dunes aveuglantes et berceau clandestin de Mara Vex.",
 		"tags": ["VITESSE", "SABLE", "1011 M"], "hazards": ["sand", "debris"],
 		"palette": {"primary": "#F26D3D", "secondary": "#FFD45B", "fog": "#D8693D", "sky": "#3E1518", "ground": "#6E2C1D", "road": "#33221D", "shoulder": "#C6532B", "glow": "#FF7C3D", "accent": "#FFD45B", "key": "#FFE0A3"},
 	},
 	{
 		"id": "glacier", "name": "Arc Polaire", "region": "LUNE CRYO KHEPRI", "difficulty": 4, "base_grip": 0.82, "layout_profile": "technical_ridges", "texture_set": "glacier", "prop_set": "ice",
-		"default_laps": 3, "par_time": 81.0, "seed": 4811, "radius": 124.0, "width": 35.0,
+		"default_laps": 3, "seed": 4811, "radius": 124.0, "width": 40.0, "legacy_width": 35.0,
 		"verticality": 8.0, "fog_density": 0.028, "description": "Épingles lissées autour de la première Porte intergalactique stable et vents latéraux.",
 		"tags": ["GLACE", "ÉPINGLES", "865 M"], "hazards": ["ice", "debris"],
 		"palette": {"primary": "#65E9FF", "secondary": "#A9F3FF", "fog": "#8CC9DA", "sky": "#061A2B", "ground": "#B9DCE4", "road": "#193544", "shoulder": "#6AAEC2", "glow": "#51E9FF", "accent": "#D8FAFF", "key": "#F4FFFF"},
 	},
 	{
 		"id": "orbital", "name": "Cimetière Orbital", "region": "ANNEAU DE MORRIGAN", "difficulty": 5, "base_grip": 0.88, "layout_profile": "orbital_wave", "texture_set": "orbital", "prop_set": "orbital",
-		"default_laps": 3, "par_time": 84.0, "seed": 7709, "radius": 142.0, "width": 36.0,
+		"default_laps": 3, "seed": 7709, "radius": 142.0, "width": 39.0, "legacy_width": 36.0,
 		"verticality": 22.0, "fog_density": 0.006, "description": "Mémorial de trois galaxies, épaves en apesanteur et virages suspendus au-dessus du vide.",
 		"tags": ["EXPERT", "VIDE", "988 M"], "hazards": ["gravity", "debris"],
 		"palette": {"primary": "#D85BFF", "secondary": "#40DFFC", "fog": "#191A42", "sky": "#02030D", "ground": "#090B1D", "road": "#15172B", "shoulder": "#3D245C", "glow": "#D85BFF", "accent": "#40DFFC", "key": "#D8EEFF"},
 	},
 	{
 		"id": "canopy", "name": "Canopée d’Azura", "region": "FORÊT-MONDE ELYSIA", "biome": "living_jungle", "difficulty": 3, "base_grip": 0.86, "layout_profile": "jungle_switchback", "texture_set": "jungle", "prop_set": "jungle",
-		"default_laps": 3, "par_time": 88.0, "seed": 9203, "radius": 134.0, "width": 36.0,
+		"default_laps": 3, "seed": 9203, "radius": 134.0, "width": 39.0, "legacy_width": 36.0,
 		"verticality": 16.0, "fog_density": 0.032, "description": "Ruban vivant, boue bioluminescente et raccourcis écologiques qui suivent la canopée.",
 		"tags": ["TOUT-TERRAIN", "VIVANT", "920 M"], "hazards": ["mud", "spores"], "mechanic": {"id": "living_shortcuts", "name": "Raccourcis vivants"},
 		"palette": {"primary": "#54F28B", "secondary": "#C8FF6A", "fog": "#235A48", "sky": "#071D19", "ground": "#173C2C", "road": "#1A2E28", "shoulder": "#3A7A46", "glow": "#52FFB2", "accent": "#D7FF72", "key": "#E5FFD0"},
 	},
 	{
 		"id": "tempest", "name": "Couronne Tempête", "region": "MÉGALOPOLE STRATOS", "biome": "storm_city", "difficulty": 4, "base_grip": 0.90, "layout_profile": "urban_chicane", "texture_set": "wet", "prop_set": "urban",
-		"default_laps": 3, "par_time": 83.0, "seed": 11437, "radius": 146.0, "width": 38.0,
+		"default_laps": 3, "seed": 11437, "radius": 146.0, "width": 40.0, "legacy_width": 38.0,
 		"verticality": 28.0, "fog_density": 0.019, "description": "Capitale médiatique du Tour, toits détrempés et rafales qui déplacent la trajectoire idéale.",
 		"tags": ["VERTICAL", "ORAGE", "982 M"], "hazards": ["rain", "crosswind"], "mechanic": {"id": "crosswind_windows", "name": "Fenêtres de vent"},
 		"palette": {"primary": "#55B9FF", "secondary": "#F4E85B", "fog": "#53677C", "sky": "#081321", "ground": "#182332", "road": "#202D3A", "shoulder": "#385D79", "glow": "#64D6FF", "accent": "#FFE95C", "key": "#D9F3FF"},
 	},
 	{
 		"id": "abyss", "name": "Tranchée Hadale", "region": "OCÉAN DE NÉRÉIDE", "biome": "abyssal_ocean", "difficulty": 5, "base_grip": 0.84, "layout_profile": "abyss_spiral", "texture_set": "abyss", "prop_set": "abyss",
-		"default_laps": 3, "par_time": 91.0, "seed": 15061, "radius": 136.0, "width": 36.0,
+		"default_laps": 3, "seed": 15061, "radius": 136.0, "width": 39.0, "legacy_width": 36.0,
 		"verticality": 19.0, "fog_density": 0.041, "description": "Tunnels pressurisés et sas de Néréide alternent adhérence, courants latéraux et faible gravité.",
 		"tags": ["PRESSION", "COURANTS", "945 M"], "hazards": ["current", "pressure"], "mechanic": {"id": "pressure_tides", "name": "Marées de pression"},
 		"palette": {"primary": "#2DE2E6", "secondary": "#7B61FF", "fog": "#12384B", "sky": "#010A14", "ground": "#09212D", "road": "#102D3B", "shoulder": "#174E5F", "glow": "#32F6E8", "accent": "#9A7BFF", "key": "#B9FFF7"},
 	},
 	{
 		"id": "caldera", "name": "Circuit Zero", "region": "CALDEIRA IX // TRACÉ ORIGINEL", "biome": "volcanic_reactor", "difficulty": 5, "base_grip": 0.92, "layout_profile": "volcanic_crown", "texture_set": "volcanic", "prop_set": "volcanic",
-		"default_laps": 3, "par_time": 89.0, "seed": 18793, "radius": 154.0, "width": 40.0,
+		"default_laps": 3, "seed": 18793, "radius": 154.0, "width": 40.0,
 		"verticality": 24.0, "fog_density": 0.024, "description": "Finale de la Couronne autour du réacteur tellurique, entre plasma et éruptions cycliques.",
 		"tags": ["EXTRÊME", "PLASMA", "1068 M"], "hazards": ["lava", "eruption"], "mechanic": {"id": "eruption_cycles", "name": "Cycles d’éruption"},
 		"palette": {"primary": "#FF4D32", "secondary": "#FFB12E", "fog": "#713326", "sky": "#160507", "ground": "#35100D", "road": "#241817", "shoulder": "#7C2418", "glow": "#FF3B20", "accent": "#FFC13D", "key": "#FFD7A1"},
@@ -386,6 +388,18 @@ static func get_ruleset(ruleset_id: String) -> Dictionary:
 
 
 static func get_championship(championship_id: String) -> Dictionary:
+	if championship_id.begins_with("raid/"):
+		var key := Atlas.raid_key(championship_id)
+		var craft := championship_id.get_slice("/",2)
+		if key=="" or not has_chassis(craft):
+			return {}
+		var raid: Dictionary = Atlas.RAIDS[key]
+		return {
+			"id":championship_id, "raid":key, "name":raid.name, "description":raid.intro,
+			"category_chassis_id":craft, "division_id":get_chassis(craft).division_id,
+			"ruleset_id":"division_locked", "performance_class_id":raid["class"],
+			"track_ids":Array(raid.routes).duplicate(), "mixed_divisions":false
+		}
 	return _find_by_id(CHAMPIONSHIPS, championship_id)
 
 
@@ -509,6 +523,9 @@ static func get_chassis(chassis_id: String) -> Dictionary:
 
 
 static func get_track(track_id: String) -> Dictionary:
+	if track_id in Atlas.ROUTES:
+		var region: Dictionary = Atlas.WORLDS[Atlas.ROUTES[track_id][0]]
+		return Atlas.spec(track_id, _find_by_id(TRACKS, region.climate))
 	return _find_by_id(TRACKS, track_id)
 
 

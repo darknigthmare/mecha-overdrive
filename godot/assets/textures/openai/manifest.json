@@ -2,7 +2,7 @@
   "schema_version": 2,
   "project": "MECHA OVERDRIVE",
   "baseline_generated_at": "2026-08-25",
-  "release": "2.17.0",
+  "release": "2.18.0",
   "generator": "OpenAI built-in image generation",
   "mode": "new raster asset generation",
   "license_note": "Original project assets generated for MECHA OVERDRIVE; no franchise logos, text, trademarks, or copied key art.",
@@ -556,6 +556,288 @@
         "Illuminated arcology facades in Couronne Tempête"
       ],
       "prompt": "Use case: a production-ready square seamless high-detail sci-fi skyscraper facade ALBEDO TEXTURE for an original futuristic motorsport game. Perfectly orthographic straight-on exterior wall elevation of an enormous futuristic tower in stormy dusk at night. The building continues endlessly beyond all 4 edges, only the texture atlas of the flat facade. Consistent scale fine plausible intricate detail over the entire square; dark navy and blue-grey metal, titanium frame, repeating deep black glass windows in regimented horizontal ribbons divided by thin vertical mullions, 22 levels high and 18 window bays wide. About 1/4 of the windows randomly lit soft warm white/apricot, others dim cool cyan or black. Dark slit vents, inset wiring greebles, industrial service panels, steel structural trusses, a few subtle amber emergency pin lights, restrained turquoise edge light. Clean photographic architectural game quality, realistic roughness, fine machined seams and scratches, very high contrast and clear scale. No visible perspective, identical illumination and scale throughout, no street, sky or rooftop visible. NO pedestrians, no camera angles, zero typography, no numbers, no text, no billboards or signage, no watermarks, no logos or frames. Exactly one continuous facade wall covering the whole SQUARE image."
+    },
+    {
+      "file": "kharis.png",
+      "generation_id": "exec-53baa227-b195-446b-b9ac-9d31898683a8",
+      "sha256": "9d541967a6e23babe92ee694a20d16857e6772d64b0fd267834cf3e566795e87",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": [
+        "Kharis territorial panorama",
+        "Rally stage briefing"
+      ],
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. THE AMBER SEA OF KHARIS. A blazing copper and honey sandstone eroded canyon under a vast clear cerulean high desert sky, fiery shaft of grazing late afternoon sunlight and chalk-white contrails, painterly bands of red and orange mesa outcrops, slender tottering hoodoos, and enormous monumental wind-eroded arches. Far away, a gigantic derelict interrupted bronze orbital sun-harvester hoop tilted and buried halfway into the mesas, incredibly intricate fine structures on its rim, amber beacons, a much smaller hanging observation platform. A few faint ivory moons behind high clouds, sunlight backlights airborne particles and rising sand veils at the far buttes. Quiet warm ochre desert sand foreground. Hot, bright and inviting, blue against golden rust."
+    },
+    {
+      "file": "nacre.png",
+      "generation_id": "exec-74453b1f-3522-4052-b6d8-89b2c5c1c1fe",
+      "sha256": "46ddb55400f2f9880a19efb334ebc5a166f794ea537e953e0e30a41d875b25c5",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": [
+        "Nacre territorial panorama",
+        "Rally stage briefing"
+      ],
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. THE TIDE GARDENS OF NACRE. Luminous turquoise lagoon and pale limestone at low tide on a lush alien moon. Crystal clear electric aquamarine water glinting under a bright tropical cyan sky, towering bright white and gold cumulus clouds above jade karst pillars, fine waterfalls and hazy folded mountains draped in deep peacock jungle. On a distant island are the three slender curved ivory and brass sails of a vast ancient tide engine converging on a vertical white luminous waterfall; sweeping suspension bridges connect small dark outposts rooted atop pinnacles. An enormous cool pearl crescent moon fading in the blue. Very subtle magenta blossoms above the trees. Unobstructed low foreground of mirror shallows and salt flats. Bright and gorgeous, azure, turquoise, cream and mint."
+    },
+    {
+      "file": "vesper.png",
+      "generation_id": "exec-47f51bb6-9ac1-42a0-83e0-04a1672bbe13",
+      "sha256": "879cbfc858ae0cf0c93640ca1fa02d71f345309baf2efbb46227813591659d28",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": [
+        "Vesper territorial panorama",
+        "Rally stage briefing"
+      ],
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. THE BLUE HOUR OF VESPER. In the deep blue of a just fallen polar night. A big delicate ribbon of luminous emerald, turquoise and subtle violet aurora flowing across a clear indigo sky full of stars. A broad frigid icefield enclosed by majestic, razor sharp pale blue and purple glacial mountain ridges. Two distant titanic monolithic dark geothermal exhaust towers of industrial architecture separated by a luminous orange fissure, small amber windows for scale and dramatic rising lit steam drifting off the vents. A few vertical splinters of glowing sapphire ice, rim lit by a cold white-blue moon. Smooth pale blue and lavender stretches of frozen lake in front, tiny tendrils of ground fog. Atmospheric distance, strong night values with readable blue-purple midtones and jade green light on snow, a few blazing orange industrial accents."
+    },
+    {
+      "file": "outlands.png",
+      "generation_id": "exec-ce37f9f6-22a1-4faf-ab47-57fc8206e0b3",
+      "sha256": "3991e3f0867babaf996e066202a7338245ce6db09736cb23f7e4f3ea06b1e6f9",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "tileable": false,
+      "usage": [
+        "Terres libres launch tile",
+        "Region select art"
+      ],
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Generate widescreen 16:9 kinetic hero key art, showing actual off-track cross-country racing. Bright sunlit orange canyon, multiple wild paths between sculpted eroded mesas under a distant giant incomplete tilted solar harvesting ring and a pristine deep cyan sky. Two compact muscular unmanned RACERS, rear 3/4 dynamic chase view, banking hard INTO the image racing away from camera, centered middle height of frame, throwing up curling wakes of bright airborne sand over a crest, urgent sense of SPEED and freedom. Big sharply detailed focal vehicle in right third, a bespoke gliding blue and white plasma powered racing machine with small angular muscular twin side thrusters, orange warning details on carbon, dark mechanical armor gaps, cobalt electric afterburner jets, very low to the ground. A distant bright orange ground-hugging six-legged racing robot rival. Slim teal light gate posts in the landscape. Sun behind left cliffs shoots radiant golden shafts, sand spray, occasional flares, near ground motion blur, graphic silhouettes. Cinematic racing game box art, superb composition. No guns, no wings. Keep main subject within CENTRAL horizontal band of image for widescreen crop."
+    },
+    {
+      "file": "kh_strand.png",
+      "generation_id": "exec-c051cb7e-0d45-4617-8376-da9babb5e6cc",
+      "sha256": "6b2e61a08a746414ea04488dcd83d3703f2e23df093fc36b5b38e57136dada76",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "Kharis wind ripple albedo"
+      ],
+      "prompt": "Generate one square 1:1 original photoreal tileable seamless PBR ALBEDO texture, 1536px, for an ultra detailed planetary racing game. Entire frame is one continuous flat patch of natural ground, perfectly orthographic top-down, tile seamlessly along all four edges, diffuse scan under overcast light, no cast shadows, no highlights, no visible tiling frames. Framing covers ~12 metres horizontally. Authentic high fidelity fine grain, physically coherent mineral material, even lighting, flowing variations at multiple scales, micro occlusion, sharp intricate tactile detail without high-contrast large spots. No objects, people or architecture, no lettering or graphics, no grid, no frames. Sun-rich burnt orange gold ochre desert sand in a dried flood plain, sweeping clustered arcs of sinuous wind ripples. Small irregular islands of flatter reddish sandstone pavement, pale mineral veins, tiny scattered dark gravel. Balance main mid-light honey tone with warm sunny copper. AAA game ground texture."
+    },
+    {
+      "file": "na_strand.png",
+      "generation_id": "exec-9e94faa8-1558-497a-9147-a1d8468584af",
+      "sha256": "25cac3efe0058a524a1cba36e15da46c8c3f3ab5e297f0f6d742aa26f8e32b73",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "Nacre coral albedo"
+      ],
+      "prompt": "Generate one square 1:1 original photoreal tileable seamless PBR ALBEDO texture, 1536px, for an ultra detailed planetary racing game. Entire frame is one continuous flat patch of natural ground, perfectly orthographic top-down, tile seamlessly along all four edges, diffuse scan under overcast light, no cast shadows, no highlights, no visible tiling frames. Framing covers ~12 metres horizontally. Authentic high fidelity fine grain, physically coherent mineral material, even lighting, flowing variations at multiple scales, micro occlusion, sharp intricate tactile detail without high-contrast large spots. No objects, people or architecture, no lettering or graphics, no grid, no frames. Sun bleached tropical white-gold fine pearlescent sand with gently forked tidal striations, mottled patches of flat coral rock, a little drift of tiny shells, soft patches of green moss, ochre, seafoam and dark teal seaweed, organic distribution across the full image. Dry exposed beach after the tide has gone out, smooths and roughs, no water in frame, understated palette. Rich premium game ground texture."
+    },
+    {
+      "file": "ve_strand.png",
+      "generation_id": "exec-c0a5c842-7ab4-4b16-baa9-e48a50bcdcd6",
+      "sha256": "8cc621cb71dd32af07cb526389a5cecdbb1d60e5c0c0fd5d158a615af3e9da98",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": [
+        "Vesper fracture albedo"
+      ],
+      "prompt": "Generate one square 1:1 original photoreal tileable seamless PBR ALBEDO texture, 1536px, for an ultra detailed planetary racing game. Entire frame is one continuous flat patch of natural ground, perfectly orthographic top-down, tile seamlessly along all four edges, diffuse scan under overcast light, no cast shadows, no highlights, no visible tiling frames. Framing covers ~12 metres horizontally. Authentic high fidelity fine grain, physically coherent mineral material, even lighting, flowing variations at multiple scales, micro occlusion, sharp intricate tactile detail without high-contrast large spots. No objects, people or architecture, no lettering or graphics, no grid, no frames. Frozen dark cobalt blue glacial lake ice showing trapped tiny air bubbles in silver constellations, intersecting long sharp delicate ice cracks and very thin streaks and islands of white wind-blown powder frost. Most of the image is glossy deep blue ice visible. Intermittent white breaks allow translucent aquamarine blue depths to show through. Broad balance without central focal point. Cold, intense, realistic. No heaps or individual ice blocks."
+    },
+    {
+      "file": "kh_west.png",
+      "generation_id": "exec-e3e5a596-df9a-48aa-b1ac-0ad30e8242df",
+      "sha256": "4acb83afcc48ce4c7b6b69ce96f730c48907a385db41e0eda66d5d32b1533f51",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": "Kharis, amphithéâtre solaire du couchant et prolongement du ciel à 360 degrés",
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. This is a new image showing the opposite side of the valley. Keep both edges open, low detail and at similar brightness to each other. The horizon is at y=73%, not at mid-height. The high desert of Kharis. At the enormous far rim, shapes of faint slender vertical surveying pylons and suspended bridges in the middle distance make an extremely thin line above a canyon. At center a distant white terraced hollow in the cliffs, like a vast stepped solar furnace carved in copper mesas, dusty glints of silver. Eroded slender honey colored spires. Simple deep azure high atmosphere sky that fades to a warmer blue with a few bright fine wispy horizontal high-altitude cirrus clouds and two barely visible parallel contrails. Backlit, fiery golden haze on red ochre desert sand and low mesas. No visible sun, planets, stars or moon. No near objects, low horizon."
+    },
+    {
+      "file": "na_west.png",
+      "generation_id": "exec-16755118-0b1a-4bfe-94a1-415ee7e69675",
+      "sha256": "2d14fa9ba41863321620c78d5fcec822b9dc68df549571e5fdae06926b53bda6",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": "Nacre, cascades de la rive ouest dans la voûte céleste et le reflet des eaux",
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. Oceanic moon Nacre, the Delta of the Giants. Warm tropical intense cyan-blue sky fading to white low passing clouds just above a long ridge of forested limestone islands and smaller lush crags. Several extremely tall white slender waterfalls pour into a broad shallow turquoise lagoon. A few semi-organic white ceramic levitating weather engineering spires just to the left of the center, shaped like the petals of an orchid. Morning sunlight pouring from beyond the right edge, bright azure and sea glass palette. No visible sun, planets, stars or moon. No near objects, low horizon."
+    },
+    {
+      "file": "ve_west.png",
+      "generation_id": "exec-e0ccecc4-4969-4728-b025-0ad83b2eb2de",
+      "sha256": "6d9d5cab03f19bb6673f861a149789954729e26d59bac0006e93bfbd64032cf0",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": "Vesper, viaduc de l’ancien convoi et aurore boréale face au lac",
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. The remote glacial south of Vesper, midnight. A slender shimmering curtain of emerald aurora in the deep blue-violet night sky, a few pinprick stars, the last notes of sunset on the horizon. Far across a vast frozen empty blue lake, sweeping jagged light blue and lavender mountains, an ancient railway viaduct thrust high in the broken sapphire ice shelf at center, with minuscule amber warning lamps. Only a few tall spars of metal suggesting a lost polar city. Spectacular but subtle lighting and restrained deep atmospheric layers, great sense of immense scale. Blue ambient moonlight from left, navy sky, translucent silvery mist across the distant mountains. No visible sun, planets or moon. No near objects, low horizon."
+    },
+    {
+      "file": "silex.png",
+      "generation_id": "exec-483fb875-8309-48ef-9178-f621f83cbc8e",
+      "sha256": "1d9afc02832d0e72b52505562d1c7b6027fea78c137f95c5714e783a74d26277",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": "Silex, Port des Cendres, présentation et horizon de l’ascenseur orbital",
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. FAR PORT OF SILEX. Dusk, a vast flat charcoal volcanic plain beneath a luminous night sky, a distant sprawling vertical spaceport built into basalt crags, bustling industrial city like a magical glittering harbor. Faraway high towers built from stacked circular terraced decks of dark gunmetal and pale ivory, glittering with very many pinprick warm windows, vertical bands of saturated persimmon and turquoise running lights. Far center an impossibly slender pencil-like white sky elevator ribbon extends from a shimmering bell of silvery metallic tiers up into the distance. A gigantic rust ringed planet arc to the upper right shines above the harbor in rose burgundy pink fading to deep indigo, thin streaks of soft dark violet cloud. Low layers of glowing orange steam tinted by thin horizontal distant fissures. Reflected light in wet black obsidian stone plain. Stunning contrast of periwinkle starfield, jet-black graphite and orange atmosphere. No foreground lava, no ships, no vehicles, clean detailed far silhouettes. Horizon 74% down."
+    },
+    {
+      "file": "si_west.png",
+      "generation_id": "exec-d8664161-7f32-4345-bb9e-76b19894d5c0",
+      "sha256": "f6088ea7bfb04e172a500990caac4eaf0a209968bcc356153b8f77c007f83d9e",
+      "dimensions": [
+        1983,
+        793
+      ],
+      "tileable": false,
+      "usage": "Silex, contrechamp volcanique et reflet du ciel sur l’obsidienne",
+      "prompt": "Use case: original cinematic game environment art for MECHA OVERDRIVE, an original interstellar rally. Premium high-contrast naturalistic sci-fi production design, grounded physical scale and atmospheric depth, elegant asymmetry, gorgeous clean high-end wide anamorphic digital cinematography, richly textured materials, identifiable monumental silhouettes in layers of air, restrained orange safety marks and slender luminous cyan details. Design language of ancient climate-engineering infrastructure, industrial art deco meets weather-eroded geology. No recognisable existing franchise designs, no existing characters, no logos, NO text, glyphs, interface, lettering, symbols, wordmarks, typography, watermarks, borders or vignette. No transparency. A full bleed image. Output a 2.5:1 ultra-wide landscape, target 2048 × 820 px. This will be the distant backdrop of a race world, used on its horizontal sky and its full-screen destination selector. Compose a single vast panorama of a faraway landscape, from a wide flat basin with the horizon 69% down, natural ground-level perspective looking out into the distance. No near objects, no people or vehicles, no racing circuit, no foreground props. Keep ALL details on the FAR horizon, the most interesting silhouette slightly to the right of center. Leave soft open sky, smooth tonal gradients and clouds on the top half and make both far left and far right edges similar colors for wrapping. Keep the lower 18% visually quiet for titles. This is a new image showing the opposite side of the valley. Keep both edges open, low detail and at similar brightness to each other. The horizon is at y=73%, not at mid-height. The volcanic planet Silex, looking away from the luminous far port into the volcanic continental outback. Dusk, a vast flat charcoal volcanic plain beneath a luminous night sky. Faraway high stacks of dark basalt terraces cut in splendidly sharp triangular slabs above the plateau. A single solitary distant volcano with one line of glowing orange lava running down the flank and smoke billowing up in thin dark purple threads, rimlit by the setting sun. Fit it all in the middle distance. A clean violet rose burgundy sky fading to deep indigo, a few soft streaks of dark purple cloud, pinprick stars directly above. Low layers of glowing orange steam tinted by thin horizontal distant fissures. Reflected light in wet black obsidian stone plain. Stunning contrast of periwinkle starfield, jet-black graphite and orange atmosphere. No foreground lava, no ships, no vehicles. No visible sun, planets or moon. Horizon at 74% down."
+    },
+    {
+      "file": "si_strand.png",
+      "generation_id": "exec-debe89b0-9196-429f-846c-cc6aa6c4d012",
+      "sha256": "ab9bdc99a1c353ce1a975b0c9ec171697ec135fc1339b51ef99f1acafb3b3ca2",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Silex, albédo du basalte et braises des failles",
+      "prompt": "Use case: game material albedo texture for a sci-fi rally across a volcanic moon. Create a square, perfectly tileable, orthographic, seamless, premium PBR base color of dark graphite grey natural cooled basalt slabs and weathered obsidian, scale 4 metres by 4 metres, sharp and in focus throughout. Frame filled edge to edge, top down. A subtle, fine angular hairline network of rusty oxidized cracks, mineral deposits with scattered tiny bright ember orange specks inside a few deep cracks. Mixture of smaller chips, smooth dark oval recent cooling flows and irregular broken surfaces, charcoal gray with subtle silvery, indigo and hematite color variations. Detailed realistic photography of the surface, dry stone, uniform illumination, natural diffuse values, no specular lighting or directional shadow, no horizon, no labels, no writing, no vignetting, no interface, no 3D sphere, no man-made objects, no characters, no typography, no border. Not a flowing lava river and not molten magma, most rock is cool grey. Make a natural texture that wraps seamlessly on all edges, no single focal point."
+    },
+    {
+      "file": "kh_log.png",
+      "generation_id": "exec-e20a275f-e8f5-422c-9a43-9a46c7a35a52",
+      "sha256": "aaf12538cde223e23a8f68e590aed3161df0c861888ebcc59b4b84d56959c404",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Journal de bord de Kharis · six transmissions illustrées, atlas 2 × 3.",
+      "prompt": "Production asset, six distinct illustrations for the gallery of the original sci fi rally game Mecha Overdrive. Deliver ONE square texture atlas. Exactly 6 EDGE TO EDGE landscape panels arranged in a precise regular GRID of 2 EQUAL WIDTH COLUMNS and 3 EQUAL HEIGHT ROWS. The grid must fill every pixel. Coordinates: full bleed to edges. Each tile exactly 50% width, 33.333% height. No gaps, gutters, frames, margins, dividing lines or separators. Each tile depicts a completely different unique view in the SAME world. Do not let objects cross over into adjacent cells. Every panel is its own cinematic landscape at aspect ratio 3:2 composed for a center crop. All six are equally important, full color. Absolutely NO text, glyphs, typography, UI, logos, numerals, watermarks or labels in any panel. No recognizable characters or franchise designs. Art direction: sumptuous realistic sci-fi production art, premium film stills full of scale, depth, dramatic lighting, stunning light shafts in atmospheric haze, lived-in detail, weathered utility hardware, crisp focal subjects with clean silhouettes and rich color contrast, varied time of day, environmental storytelling. Setting is Kharis, red wind-sculpted sandstone pinnacles and amber flats with a giant broken solar collection ring, cyan sky, copper oxide and cream enamel. Strict row-major grid order from top left: TOP LEFT — A scorched ochre salvage skiff nose down in the sand, glowing leaked cells. TOP RIGHT — A gigantic solar heliostat angled towards the sun, a glass furnace in a canyon, billowing heat. MIDDLE LEFT — The giant snapped anchor chain of an orbital ring embedded in a mesa. MIDDLE RIGHT — The deep shaded well of lost voices, a lonely radio dish on the lip. BOTTOM LEFT — A solar smelter, mirrors focusing a beam into a glowing crucible, mechanic on catwalk. BOTTOM RIGHT — The salt flats at twilight, blue tents, raised race signals at the first handmade starting grid. A square image of six pictures, 2 columns and 3 rows. No empty pixels or borders."
+    },
+    {
+      "file": "na_log.png",
+      "generation_id": "exec-36a77395-8493-46c2-a152-47ac9d94d59b",
+      "sha256": "30c6b6a53e11d4bd76163ea021c6ce6932728df94fc7e572f599791b8cf7c7bd",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Journal de bord de Nacre · six transmissions illustrées, atlas 2 × 3.",
+      "prompt": "Production asset, six distinct illustrations for the gallery of the original sci fi rally game Mecha Overdrive. Deliver ONE square texture atlas. Exactly 6 EDGE TO EDGE landscape panels arranged in a precise regular GRID of 2 EQUAL WIDTH COLUMNS and 3 EQUAL HEIGHT ROWS. The grid must fill every pixel. Coordinates: full bleed to edges. Each tile exactly 50% width, 33.333% height. No gaps, gutters, frames, margins, dividing lines or separators. Each tile depicts a completely different unique view in the SAME world. Do not let objects cross over into adjacent cells. Every panel is its own cinematic landscape at aspect ratio 3:2 composed for a center crop. All six are equally important, full color. Absolutely NO text, glyphs, typography, UI, logos, numerals, watermarks or labels in any panel. No recognizable characters or franchise designs. Art direction: sumptuous realistic sci-fi production art, premium film stills full of scale, depth, dramatic lighting, stunning light shafts in atmospheric haze, lived-in detail, weathered utility hardware, crisp focal subjects with clean silhouettes and rich color contrast, varied time of day, environmental storytelling. Setting is Nacre, turquoise alien lagoon and glowing coral mangroves, rainy mountains, seafoam and golden yellow industrial details. Strict row-major grid order from top left: TOP LEFT — Pink baby corals growing on a wrecked interstellar ferry hull emerging from shallow water. TOP RIGHT — Three monumental white tide turbines at a seawall, fragile rainbows. MIDDLE LEFT — Torrential waterfalls from suspended aqueducts seen from a stormy wet balcony. MIDDLE RIGHT — A floating archipelago of round diving huts, white paired jet tanks at waterline. BOTTOM LEFT — Submerged view of giant root filters in crystal clear water and glowing kelp fronds. BOTTOM RIGHT — The old jetty of Nym, derelict racing lights sticking out of a golden algae reef at sunset. A square image of six pictures, 2 columns and 3 rows. No empty pixels or borders."
+    },
+    {
+      "file": "ve_log.png",
+      "generation_id": "exec-cf48334f-0b44-4843-8023-2037bc0cb8ef",
+      "sha256": "a2a57e89f4f587da3600b7ce3beb0f0a86c7c710de962d8aa798afbbc1c27be4",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Journal de bord de Vesper · six transmissions illustrées, atlas 2 × 3.",
+      "prompt": "Production asset, six distinct illustrations for the gallery of the original sci fi rally game Mecha Overdrive. Deliver ONE square texture atlas. Exactly 6 EDGE TO EDGE landscape panels arranged in a precise regular GRID of 2 EQUAL WIDTH COLUMNS and 3 EQUAL HEIGHT ROWS. The grid must fill every pixel. Coordinates: full bleed to edges. Each tile exactly 50% width, 33.333% height. No gaps, gutters, frames, margins, dividing lines or separators. Each tile depicts a completely different unique view in the SAME world. Do not let objects cross over into adjacent cells. Every panel is its own cinematic landscape at aspect ratio 3:2 composed for a center crop. All six are equally important, full color. Absolutely NO text, glyphs, typography, UI, logos, numerals, watermarks or labels in any panel. No recognizable characters or franchise designs. Art direction: sumptuous realistic sci-fi production art, premium film stills full of scale, depth, dramatic lighting, stunning light shafts in atmospheric haze, lived-in detail, weathered utility hardware, crisp focal subjects with clean silhouettes and rich color contrast, varied time of day, environmental storytelling. Setting is Vesper, a sapphire ice lake and periwinkle icy spires, tangerine boilers and conduits, polar aurora, lavender gas giant. Strict row-major grid order from top left: TOP LEFT — A circular armored airlock open a crack, frosted floor and teal gas beyond. TOP RIGHT — An abandoned streamlined freight train far under fractured clear sapphire ice, one headlight lit. MIDDLE LEFT — A silver lighthouse on a glacier cliff, a distant planet reflecting with lightning in the lake. MIDDLE RIGHT — Cluster of tiny smoking furnace chimneys outside a warm rescue lodge in a blizzard. BOTTOM LEFT — Razor sharp edge of a newly risen ridge of ice cutting through an abandoned finish line. BOTTOM RIGHT — A crystal radio telescope array reflecting the aurora, wide desolate blue white sea of ice. A square image of six pictures, 2 columns and 3 rows. No empty pixels or borders."
+    },
+    {
+      "file": "si_log.png",
+      "generation_id": "exec-0ec24c47-92b2-442b-acbc-104f10de3de2",
+      "sha256": "c51192fcab47e14196a03520e8908059d18e6d7d855a66973b569454bf4a5ea4",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Journal de bord de Silex · six transmissions illustrées, atlas 2 × 3.",
+      "prompt": "Production asset, six distinct illustrations for the gallery of the original sci fi rally game Mecha Overdrive. Deliver ONE square texture atlas. Exactly 6 EDGE TO EDGE landscape panels arranged in a precise regular GRID of 2 EQUAL WIDTH COLUMNS and 3 EQUAL HEIGHT ROWS. The grid must fill every pixel. Coordinates: full bleed to edges. Each tile exactly 50% width, 33.333% height. No gaps, gutters, frames, margins, dividing lines or separators. Each tile depicts a completely different unique view in the SAME world. Do not let objects cross over into adjacent cells. Every panel is its own cinematic landscape at aspect ratio 3:2 composed for a center crop. All six are equally important, full color. Absolutely NO text, glyphs, typography, UI, logos, numerals, watermarks or labels in any panel. No recognizable characters or franchise designs. Art direction: sumptuous realistic sci-fi production art, premium film stills full of scale, depth, dramatic lighting, stunning light shafts in atmospheric haze, lived-in detail, weathered utility hardware, crisp focal subjects with clean silhouettes and rich color contrast, varied time of day, environmental storytelling. Setting is Silex, cooling lava, violet and ember sky, basalt spires, industrial volcano port, orange fires and glowing warning lights with mint accents. Strict row-major grid order from top left: TOP LEFT — A broken black obsidian gate, tiny crowds of mine workers escaping on foot. TOP RIGHT — A steep cable car hauling supplies up a mountainside, fiery red sunset. MIDDLE LEFT — A red cargo barge at a pier with a great dredge hauling a red hot glowing stone. MIDDLE RIGHT — A huge glass kiln in a shipyard, slabs of molten orange glass on a conveyor. BOTTOM LEFT — The lava surge rising through a volcanic vent, watch tower with green warning lights. BOTTOM RIGHT — A maintenance worker on the edge of a night shift dock, white-hot engine on a gantry awaiting an incoming freight convoy. A square image of six pictures, 2 columns and 3 rows. No empty pixels or borders."
+    },
+    {
+      "file": "flightdeck.png",
+      "generation_id": "exec-78d4ef6d-04ee-4482-a27f-c40f5479943b",
+      "sha256": "ac42bf0b19bc218e0ca814b5acff529812bc0e52f2597fe4f6c34cd829e22e54",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Habitacles des sept châssis pilotés. Montants, consoles, commandes, gants et tissu des manches en vue intérieure.",
+      "prompt": "Original game-ready material atlas for a next-generation science-fiction racing cockpit. Single square front elevation 1:1, exact full bleed grid of FOUR FLAT horizontal 4:1 BANDS stacked vertically, each exactly 25% of image height. NO spaces or gutters. Four perfectly horizontal parallel bands, all same width and height, perfectly orthographic texture scan. Each band is flat albedo of an entirely different manufactured material. Designed for UV mapping onto a model in a game; not a picture of the vehicle interior. Razor sharp photoreal finish, fine tactile grain at realistic scale, tight mechanical tolerances, no perspective, no shadows outside surface grooves, no vignette. No lettering, numbers, watermarks or logos anywhere.\nTOP ROW first 25%: long dark graphite satin anodized titanium *structural aircraft cockpit strut*, horizontal blue-black industrial metal inset ribs and inset runners, slender gunmetal highlights along the machined edges, small countersunk Torx screws to either side and slim muted yellow-orange hazard chevrons at one end. Moderately weathered, utilitarian, tight layering and tiny etched details.\nSECOND ROW y25-50%: a long horizontal sophisticated driver console panel of matte steel black ceramic with rows of aircraft toggle switches, few cyan, amber and cool white backlit squares, little recessed bolted panels, two tiny displays with thin aqua abstract dials, red emergency switch cover. Balanced detail.\nTHIRD ROW y50-75%: close-up physically accurate black racing rubber with tiny inset triangular grippy dimples, twin white-gray rows of stitching along middle with narrow diagonal woven carbon-fibre braid above and below. Rich mid dark tones, small scale natural wear. Continuous full width.\nBOTTOM ROW y75-100%: light neutral grey textured woven high-tech Kevlar fabric for tinting. Fine synthetic diagonal ribbing, soft textile detail. Completely seamless continuous, uniform cloth material across width, no accessories, badges or graphics. All rows are exact horizontal strips touching edges."
+    },
+    {
+      "file": "kh_wall.png",
+      "generation_id": "exec-15c4f1dd-6330-4e11-a845-769bc8283b3e",
+      "sha256": "8b08039e46a0dd4b69b372afff1c3ea58ef394fcb5ace2fe49493141ae3890b4",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Parois striées des arches et buttes de Kharis, projection triplanaire",
+      "prompt": "Use case: original high-resolution PBR game material for real-time 3D environment MECHA OVERDRIVE. Generate a square full bleed seamless dry DIFFUSE ALBEDO TEXTURE 1408x1408. Straight on, perpendicular to a vertical CLIFF face, a strictly orthographic rectangular patch of about 14 metres by 14 metres with NO perspective, NO surroundings, the detailed surface entirely filling every pixel. Perfectly diffuse open-shade illumination with no directional or cast shadow. Very crisp realistic photogrammetric look, well-distributed mineral grains, fine fluted detail, tactile erosion. Interesting geological bands across all scales, continuous, believable, irregular, natural yet polished. All regions in sharp focus. Avoid highlights or huge isolated features. Edges should tile on every side or join seamlessly. No sky, horizon, plants, people, frames, typography, watermarks or signs. One single continuous texture no grid. Amber Kharis. Upper Triassic sun-bleached copper vermilion and butterscotch sandstone. Fine horizontal rippling sedimentary strata banked in broad flowing arcs over several metres, terra rossa, thin ivory quartz veins, porous dusty pockets and eroded scallops in much smaller detail, some soft curving vertical joints crosscutting through. Rich red-orange hue lightened by sun-bleached areas."
+    },
+    {
+      "file": "na_wall.png",
+      "generation_id": "exec-06defb9a-3dfa-4409-a1e0-8ad0eb71d2d4",
+      "sha256": "6ea549c899c6f1ee70f73979766150f72b0428debecacc5b550c96dbaf07f82b",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Karst du delta de Nacre, polypes et mousse des récifs sur les parois",
+      "prompt": "Use case: original high-resolution PBR game material for real-time 3D environment MECHA OVERDRIVE. Generate a square full bleed seamless dry DIFFUSE ALBEDO TEXTURE 1408x1408. Straight on, perpendicular to a vertical CLIFF face, a strictly orthographic rectangular patch of about 14 metres by 14 metres with NO perspective, NO surroundings, the detailed surface entirely filling every pixel. Perfectly diffuse open-shade illumination with no directional or cast shadow. Very crisp realistic photogrammetric look, well-distributed mineral grains, fine fluted detail, tactile erosion. Interesting geological bands across all scales, continuous, believable, irregular, natural yet polished. All regions in sharp focus. Avoid highlights or huge isolated features. Edges should tile on every side or join seamlessly. No sky, horizon, plants, people, frames, typography, watermarks or signs. One single continuous texture no grid. Ancient uplifted coral karst cliff from a tropical megadelta. Blue petrol dark turquoise stone, striated and broken into knobby larger columns pocked with a very detailed skin of shell fossils, lace-like limestone coral, tiny tide hollows. Sporadic shaggy dark emerald and chartreuse algae and bright mint-green lichen growing in organic clumps along flowing erosion shelves. Occasional groups of small vivid salmon stippled fan polyps. Still feels mineral, cool, verdant and lush."
+    },
+    {
+      "file": "ve_wall.png",
+      "generation_id": "exec-27df7ffd-220c-4274-82de-73a783ffcbfc",
+      "sha256": "9d2b7ad75231322de4ce3e12bd81ed946d8f4b21669db96b37466467e31d537d",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Strates de glace et séracs de Vesper, projection triplanaire",
+      "prompt": "Use case: original high-resolution PBR game material for real-time 3D environment MECHA OVERDRIVE. Generate a square full bleed seamless dry DIFFUSE ALBEDO TEXTURE 1408x1408. Straight on, perpendicular to a vertical CLIFF face, a strictly orthographic rectangular patch of about 14 metres by 14 metres with NO perspective, NO surroundings, the detailed surface entirely filling every pixel. Perfectly diffuse open-shade illumination with no directional or cast shadow. Very crisp realistic photogrammetric look, well-distributed mineral grains, fine fluted detail, tactile erosion. Interesting geological bands across all scales, continuous, believable, irregular, natural yet polished. All regions in sharp focus. Avoid highlights or huge isolated features. Edges should tile on every side or join seamlessly. No sky, horizon, plants, people, frames, typography, watermarks or signs. One single continuous texture no grid. Blue Hour planet Vesper. A fractured but solid vertical wall of glacial ice with very deep blue and gorgeous teal crystalline depths, wide irregular faceted planes, ribbons of soft milk-white rime, narrow splintering shards, frozen horizontal snow lines and sparse fine air bubbles. No black. Tones of deep sapphire and rich azure alternating with glowing cyan veins of compressed ice. Mid-value and richly pigmented."
+    },
+    {
+      "file": "si_wall.png",
+      "generation_id": "exec-8955a5e2-ae32-423a-90a1-46f037c46208",
+      "sha256": "e8b23341441b0aac41b26bed7db01856dd7559de4443092f537bb90ed59c784d",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "tileable": false,
+      "usage": "Basalte incandescent de Silex, masque thermique des fissures sur les parois",
+      "prompt": "Use case: original high-resolution PBR game material for real-time 3D environment MECHA OVERDRIVE. Generate a square full bleed seamless dry DIFFUSE ALBEDO TEXTURE 1408x1408. Straight on, perpendicular to a vertical CLIFF face, a strictly orthographic rectangular patch of about 14 metres by 14 metres with NO perspective, NO surroundings, the detailed surface entirely filling every pixel. Perfectly diffuse open-shade illumination with no directional or cast shadow. Very crisp realistic photogrammetric look, well-distributed mineral grains, fine fluted detail, tactile erosion. Interesting geological bands across all scales, continuous, believable, irregular, natural yet polished. All regions in sharp focus. Avoid highlights or huge isolated features. Edges should tile on every side or join seamlessly. No sky, horizon, plants, people, frames, typography, watermarks or signs. One single continuous texture no grid. The fiery scarps of Silex. Rugged scorched rugged basalt jointed in vertical columns and broken charcoal-black glass plates, maroons, slate and muted blue-grey. Sparse sharp and very thin electric vermilion orange incandescent magma veins through some deep fissures, hint of hot golden orange in the very centers, just 3 percent of the surface area is hot glow. Richly detailed silver crusts of cooling brittle lava, frothy wrinkles and scorched rock. Rest is dark graphite with beautiful cobalt tinted mineral patina."
     }
   ]
 }

@@ -9,6 +9,7 @@ export const GODOT_WEB_ROOT = join(ROOT, 'godot3d');
 
 export const GODOT_WEB_ARTIFACTS = [
   'mecha-overdrive.html',
+  'offline.js',
   'mecha-overdrive.js',
   'mecha-overdrive.wasm',
   'mecha-overdrive.pck',
@@ -19,7 +20,7 @@ export const GODOT_WEB_ARTIFACTS = [
   'mecha-overdrive.apple-touch-icon.png',
 ];
 
-const SOURCE_ROOTS = ['project.godot', 'export_presets.cfg', 'assets', 'scenes', 'scripts'];
+const SOURCE_ROOTS = ['project.godot', 'export_presets.cfg', 'assets', 'scenes', 'scripts', 'web'];
 const EXCLUDED_DIRECTORIES = new Set(['.godot', 'export', 'tests']);
 const EXCLUDED_FILE_SUFFIXES = ['.rej'];
 
@@ -40,7 +41,7 @@ function collect(path) {
 }
 
 const TEXT_EXTENSIONS = new Set([
-  '.cfg', '.gd', '.gdshader', '.godot', '.json', '.md',
+  '.html', '.js', '.cfg', '.gd', '.gdshader', '.gdshaderinc', '.godot', '.json', '.md',
   '.shader', '.svg', '.tres', '.tscn', '.txt', '.uid', '.import',
 ]);
 

@@ -1,219 +1,164 @@
-<!DOCTYPE html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>MECHA OVERDRIVE: Circuit Zero</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="mecha-overdrive.icon.png" />
+<!doctype html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#070e19">
+	<title>MECHA OVERDRIVE: Circuit Zero</title>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="mecha-overdrive.icon.png" />
 <link rel="apple-touch-icon" href="mecha-overdrive.apple-touch-icon.png"/>
 <meta name="description" content="MECHA OVERDRIVE: Circuit Zero — Grand Tour intergalactique de méchas en Godot 3D.">
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="mecha-overdrive.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
+	<style>
+		:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #070e19; color: #fff; }
+		* { box-sizing: border-box; }
+		body, #canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; }
+		#canvas { outline: none; touch-action: none; }
+		#status {
+			position: absolute; inset: 0; isolation: isolate; overflow-y: auto;
+			background: linear-gradient(90deg, #030c1cf2 0%, #06133848 65%, transparent),
+				linear-gradient(0deg,#010713 0%,transparent 65%), #101e2d;
+			display: flex; flex-direction: column; justify-content: space-between;
+			padding: max(6vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(7vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+		}
+		#status-splash { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 65% center; }
+		#status::before { content:""; position: absolute; inset:0; z-index:-1;
+			background: linear-gradient(97deg,#020915e0 0%,#02091580 31%,transparent 67%),linear-gradient(0deg,#020915f7 0%,#020915b0 13%,transparent 43%); }
+		header, footer { display: flex; align-items: center; justify-content: space-between; gap: .9rem; }
+		header, aside, footer { font-size: clamp(.67rem,1.3vw,1.15rem); font-weight: 720; letter-spacing: .12em; text-transform: uppercase; }
+		header span { background: #07142dd9; padding: .5em .8em; letter-spacing: .05em; }
+		.mark { display: inline-block; transform: skew(-20deg); background: #5aedff; width: .44em; height: 1em;
+			box-shadow: .71em 0 #5aedff, 1.42em 0 #5aedff; vertical-align: middle; margin-right: 2.3em; }
+		main { margin-bottom: 5vh; text-shadow: 0 2px 24px #020e2470; }
+		h1 { margin: 0; font: italic 1000 clamp(2.2rem,7.8vw,15vh)/.89 'Arial Black',Arial,sans-serif; letter-spacing: -.06em; }
+		h1 strong { display: block; color: #ffda58; margin-left: -.08em; }
+		aside { letter-spacing:.34em; font-weight:800; margin-top:1.55em; color:#c3f6ff; }
+		footer { font-variant-numeric: tabular-nums; align-items: end; }
+		progress { width:100%; height:6px; border:0; overflow:hidden; background:#869fb699; accent-color:#5aedff; display:block; margin-top:.85rem; }
+		progress::-webkit-progress-bar { background:#869fb644; }
+		progress::-webkit-progress-value { background:#5aedff; transition:width .16s; }
+		progress::-moz-progress-bar { background:#5aedff; }
+		button, a { color:#081322; background:#ffda58; padding: .8em 1.6em; border:0; cursor:pointer; font:inherit; font-weight:750; text-decoration:none; }
+		#failure { max-width:42rem; background:#060f20f2; padding:1.25rem; border-left:.3rem solid #ffda58; }
+		#failure p { margin:0 0 1.5rem; overflow-wrap:anywhere; }
+		#failure div { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; }
+		#failure a { color:#abf4ff; background:#102544; }
+		#count { white-space:nowrap; color:#8cf0ff; }
+		@media (max-aspect-ratio: 1/1) {
+			h1 {font-size:11.5vw}
+			header {letter-spacing:.04em}
+			main { margin-bottom: 28vh; }
+			#status::before { background:linear-gradient(0deg,#020915fa,transparent 58%,#020915d0); }
+		}
+		@media (max-height:430px) { #status {padding-top:4vh; padding-bottom:5vh} aside{margin-top:1em} main{margin:0} }
+		@media (prefers-reduced-motion: reduce) { progress::-webkit-progress-value{transition:none} }
+	</style>
+</head>
+<body>
+	<canvas id="canvas" tabindex="0" aria-label="MECHA OVERDRIVE">Le jeu nécessite WebGL 2.</canvas>
+	<section id="status">
+		<img id="status-splash" src="mecha-overdrive.png" fetchpriority="high" alt="">
+		<header><div><i class="mark"></i>Circuit Zero</div><span>Terres libres &nbsp; / &nbsp; 2.18.0</span></header>
+		<main><h1>MECHA<strong>OVERDRIVE</strong></h1><aside>Kharis &nbsp; / &nbsp; Bassin des héliostats</aside></main>
+		<div id="transfer">
+			<footer><span id="phase" role="status">Ouverture de la Ligue</span><span id="count"></span></footer>
+			<progress id="status-progress" aria-label="Chargement du jeu"></progress>
 		</div>
+		<div id="failure" hidden role="alert">
+			<p id="status-notice"></p>
+			<div><button id="retry">Réessayer</button><a id="local" href="?horsligne=1" hidden>Copie hors ligne</a><a href="../">Édition légère</a></div>
+		</div>
+	</section>
+	<script src="mecha-overdrive.js"></script>
+	<script>
+	'use strict'
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":37694812,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}
+	const GODOT_THREADS_ENABLED = false
+	const localMode = new URL(location.href).searchParams.has('horsligne')
+	const launch = document.querySelector('#status')
+	const phase = document.querySelector('#phase')
+	const count = document.querySelector('#count')
+	const bar = document.querySelector('#status-progress')
 
-		<script src="mecha-overdrive.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":21499520,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
+	// Bridge data contains only a status and display strings. Store no player
+	// details in Cache Storage. Save files remain in Godot's own filesystem.
+	const copy = window.frontierCopy = {
+		available: false, version: '', text: 'Recherche de la copie locale…', busy: false, local: localMode,
+		request() {}, remove() {},
+		launch() { location.assign(location.pathname + (localMode ? '' : '?horsligne=1')) },
 	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
+	async function offline() {
+		if (!('serviceWorker' in navigator) || !isSecureContext) {
+			copy.text = 'Copie indisponible sur ce navigateur ou hors connexion sécurisée.'
+			return
 		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+		try {
+			const reg = await navigator.serviceWorker.getRegistration('./')
+			const current = reg?.scope === new URL('./', location.href).href && reg.active
+			const installed = current || (await navigator.serviceWorker.register('./offline.js', { scope: './', updateViaCache: 'none' }))
+			if (current && !localMode) reg.update().catch(() => {})
+			const target = current || installed.active || installed.waiting || installed.installing
+			if (target.state !== 'activated') await new Promise((resolve, reject) => {
+				target.addEventListener('statechange', () => {
+					if (target.state === 'activated') resolve()
+					if (target.state === 'redundant') reject()
+				})
+			})
+			function send(action) {
+				if (copy.busy) return
+				copy.busy = true
+				const channel = new MessageChannel()
+				let timer
+				const expire = () => {
+					channel.port1.close()
+					copy.busy = false
+					copy.text = 'Opération interrompue. Vérifiez votre connexion puis réessayez.'
 				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
+				channel.port1.onmessage = ({ data }) => {
+					clearTimeout(timer)
+					copy.busy = !data.done
+					copy.text = data.text
+					copy.available = data.available !== false
+					if (data.done) {
+						copy.version = data.version || ''
+						document.querySelector('#local')?.toggleAttribute('hidden', !copy.version || localMode)
+						channel.port1.close()
+					} else timer = setTimeout(expire, 100000)
+				}
+				timer = setTimeout(expire, 100000)
+				target.postMessage({ action }, [channel.port2])
+			}
+			copy.request = () => send('save')
+			copy.remove = () => { if (!localMode) send('remove') }
+			send('state')
+		} catch {
+			copy.available = false
+			copy.busy = false
+			copy.text = 'Stockage hors ligne inaccessible. Le jeu reste disponible en ligne.'
+		}
 	}
-}());
-		</script>
-	</body>
+	offline()
+	document.querySelector('#retry').onclick = () => location.replace(location.pathname)
+	function fail(error) {
+		console.error(error)
+		document.querySelector('#status-notice').textContent = error instanceof Error
+			? 'Le jeu n’a pas pu démarrer. Vérifiez votre connexion et la prise en charge de WebGL 2. ' + error.message
+			: String(error)
+		document.querySelector('#transfer').hidden = true
+		document.querySelector('#failure').hidden = false
+	}
+	function onProgress(current, total) {
+		if (!total) return
+		bar.max = total
+		bar.value = current
+		const done = current >= total
+		phase.textContent = done ? 'Initialisation du hangar' : localMode ? 'Lecture de la copie hors ligne' : 'Chargement du jeu'
+		count.textContent = Math.floor(Math.min(1, current / total) * 100) + ' %'
+	}
+	try {
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED })
+		if (missing.length) fail('Fonctions manquantes pour lancer le jeu 3D. ' + missing.join(' · '))
+		else new Engine(GODOT_CONFIG).startGame({ onProgress }).then(() => launch.remove(), fail)
+	} catch (error) { fail(error) }
+	</script>
+</body>
 </html>

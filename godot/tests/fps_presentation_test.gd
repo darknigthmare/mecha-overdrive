@@ -123,6 +123,12 @@ func _test_chassis_and_factory_contract() -> void:
 
 
 func _check_instruments(visual: RacerVisual, chassis_id: String) -> void:
+	var dial := visual.get_meta("cockpit_live_mfd") as ShaderMaterial
+	visual.set_motion(0.61,0.5,true,0.0)
+	visual.set_module_inputs(0.77,0.82,false)
+	CockpitVisuals.drive_instruments(visual,{})
+	var q: Vector3 = dial.get_shader_parameter("readings")
+	_expect(q.is_equal_approx(Vector3(0.61,0.82,1.0)),chassis_id+" display speed, heat and boost")
 	var lamps: Array = visual.get_meta("cockpit_lamps", [])
 	_expect(lamps.size() == 5, chassis_id + " lacks independent physical instruments")
 	if lamps.size() != 5:

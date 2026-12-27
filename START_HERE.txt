@@ -1,4 +1,20 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.17.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.18.0
+
+TERRES LIBRES
+Dans l’édition Windows, lancez MechaOverdrive.exe à côté de son fichier .pck.
+Dans l’édition Web, ouvrez le jeu 3D puis Hors ligne pour une copie facultative.
+Gardez le même profil de navigateur pour retrouver votre carrière.
+
+Depuis l’accueil, choisissez Terres libres puis Kharis ou Nacre.
+Essayez Exploration libre ou un sprint, puis une Ruée en ordre libre.
+Sur la carte, M ou Select ouvre le journal et les missions de courrier.
+En exploration, Espace ou A change la cible et lance la course dans l’aire verte.
+Sur le terrain, gardez le frein enfoncé pour reculer.
+Cyan pour les balises, or pour les recharges, violet pour les sauts et rose pour les voies hautes.
+La pause en exploration donne accès au studio photo et à la carte.
+Les cinq raids relient chacun les quatre territoires en quatre manches.
+Pour reprendre un raid, ouvrez Terres libres. La Coupe reste disponible depuis l’accueil.
+Options > Commandes pour réaffecter le clavier ou la manette.
 
 ÉCURIES EN PISTE
 Hangar > Mes plans ou P pour garder six configurations par châssis.
@@ -81,7 +97,7 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.17.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.18.0.md présente la revue des écrans et les limites observées.
 - docs/audits/2.14.0-grilles.md détaille les 100 courses simulées à huit pilotes.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

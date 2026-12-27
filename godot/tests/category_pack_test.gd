@@ -1,12 +1,16 @@
 extends SceneTree
 
 ## Default: all 80 class/track pairs. --quick: two seconds per class.
-## --endurance: three laps per class. Add --control to disable items.
+## --endurance: three laps per class. --season: all 80 grids at three laps.
+## Add --control to disable items.
 ## --shard=0/2 and --shard=1/2 run disjoint parts of any matrix.
 const ROSTER := [3423, 3617, 3811]
 const OFFSETS := [0, 73, 733]
 var failures := 0
 var session: GameSessionService
+
+
+const Grid := preload("res://tests/frontier_pack_test.gd").Grid
 
 
 func _initialize() -> void:
@@ -41,6 +45,7 @@ func _run() -> void:
 		push_error("Expected 10 classes, 8 circuits and a valid shard")
 		quit(1)
 		return
+	_distribution()
 	var started := Time.get_ticks_msec()
 	for i in range(shard, chassis.size(), parts):
 		_passing(chassis[i].id)
@@ -48,13 +53,47 @@ func _run() -> void:
 		for i in range(shard, chassis.size(), parts):
 			var track := tracks[(i + pass_id) % tracks.size()]
 			var variant := pass_id % ROSTER.size()
-			_race(chassis[i].id, track.id, variant, quick, 3 if endurance else 1, items)
+			if args.has("--orbital") and track.id!="orbital":
+				continue
+			_race(chassis[i].id, track.id, variant, quick, 3 if endurance or args.has("--season") else 1, items)
 			await process_frame
 	await process_frame
-	# Flush the final engine playback on the audio thread before shutdown.
-	await create_timer(0.25, true, false, true).timeout
 	print("GRID %d/%d %d failures in %d ms" % [shard, parts, failures, Time.get_ticks_msec() - started])
 	quit(0 if failures == 0 else 1)
+
+
+func _distribution() -> void:
+	var race := RaceController.new()
+	race._config = {"seed":3423,"track_id":"orbital"}
+	var twin := RaceController.new()
+	twin._config = race._config.duplicate()
+	var racer := RacerState.new().configure({"racer_id":"tao"})
+	var rival := RacerState.new().configure({"racer_id":"iris"})
+	var other := RacerState.new().configure({"racer_id":"tao"})
+	var previous := ""
+	var distinct := false
+	var seen := {}
+	for i in 80:
+		if i%GameDatabase.ITEMS.size()==0:
+			seen.clear()
+		race._collect_cell(rival)
+		race._collect_cell(racer)
+		twin._collect_cell(other)
+		if racer.item!=rival.item:
+			distinct = true
+		if racer.item==previous or racer.item in seen or racer.item!=other.item or race._collect_cell(racer):
+			push_error("Cell draw repeated, consumed while full, or dependent on rival order")
+			failures += 1
+			break
+		seen[racer.item] = true
+		previous = racer.use_item()
+		rival.use_item()
+		other.use_item()
+	if not distinct:
+		push_error("Each driver needs an independent bag")
+		failures += 1
+	race.free()
+	twin.free()
 
 
 func _passing(chassis: String) -> void:
@@ -109,7 +148,7 @@ func _race(chassis: String, track: String, variant: int, quick: bool, laps: int,
 	})
 	if not items:
 		config.items_enabled = false
-	var race := RaceController.new()
+	var race := Grid.new()
 	root.add_child(race)
 	race.start(config)
 	race.set_process(false)
@@ -152,6 +191,7 @@ func _race(chassis: String, track: String, variant: int, quick: bool, laps: int,
 	for r: RacerState in race._racers:
 		if r.dnf:
 			dnf += 1
+			print("RETIRE,%s,%s,%d,%s,%s,%.2f,%.2f" % [chassis,track,ROSTER[variant],r.racer_id,r.reason,r.armor,r.distance])
 		if r.finished:
 			times += r.finish_time
 			count += 1
@@ -178,5 +218,4 @@ func _race(chassis: String, track: String, variant: int, quick: bool, laps: int,
 		if not race._contact_cooldowns.has(race._contact_pair_key(first.racer_id, second.racer_id)):
 			push_error("Missing physical contact on %s" % chassis)
 			failures += 1
-	race._audio._player.stop()
 	race.queue_free()

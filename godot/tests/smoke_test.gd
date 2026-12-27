@@ -219,6 +219,11 @@ func _test_asset_manifest_contract() -> void:
 		"mecha_detail_panels.png", "track_infrastructure_detail.png",
 		"shell.png", "optics.png", "servo.png", "thermal.png", "paddock.png", "gliders.png", "walkers.png", "worlds_inner.png", "worlds_outer.png", "rivals.png", "powerups.png",
 		"sky_meridian.png", "sky_frontier.png", "circuit_deck.png", "league_strip.png", "strata.png", "stratos.png",
+		"kharis.png", "nacre.png", "vesper.png", "outlands.png", "kh_strand.png", "na_strand.png", "ve_strand.png",
+		"kh_west.png", "na_west.png", "ve_west.png",
+		"silex.png", "si_west.png", "si_strand.png",
+		"kh_wall.png", "na_wall.png", "ve_wall.png", "si_wall.png",
+		"kh_log.png", "na_log.png", "ve_log.png", "si_log.png", "flightdeck.png",
 	]
 	var assets: Array = manifest.get("assets", [])
 	var seen: Dictionary = {}

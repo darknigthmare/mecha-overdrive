@@ -97,6 +97,8 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/staged_start_test.gd
       - name: Check overtaking and race completion on dedicated grids
         run: .godot-bin/godot --headless --path godot --script res://tests/category_pack_test.gd -- --quick
+      - name: Pass at speed in three wide lanes with a chase camera and cockpit
+        run: .godot-bin/godot --headless --path godot --script res://tests/passing_clearance_test.gd
       - name: Verify independent impacts, repair and reduced motion
         run: .godot-bin/godot --headless --path godot --script res://tests/impact_rig_test.gd
       - name: Drive all K-17 contracts and verify one-time rewards
@@ -127,6 +129,38 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/graphics_test.gd
       - name: Pilot faces, uniforms, cockpit and sensor displays
         run: .godot-bin/godot --headless --path godot --script res://tests/pilot_presence_test.gd
+      - name: Elevated crossings, takeovers and altitude in archived replays
+        run: .godot-bin/godot --headless --path godot --script res://tests/skyway_test.gd
+      - name: Sheltered passages, weather transitions, headroom and reflections
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_gallery_test.gd
+      - name: Frontier deliveries, ten classes, bonus rules and recovery
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_mail_test.gd -- --full
+      - name: Exploration photography, frozen courier, weather and return to cockpit
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_photo_test.gd
+      - name: Surface trails, bounded history, resets and playback
+        run: .godot-bin/godot --headless --path godot --script res://tests/surface_trails_test.gd
+      - name: Twelve adaptive stereo wakes, pause and effects
+        run: .godot-bin/godot --headless --path godot --script res://tests/surface_wake_test.gd
+      - name: Remapping, analog axes, collisions, cancellation and profile recovery
+        run: .godot-bin/godot --headless --path godot --script res://tests/pilot_bindings_test.gd
+      - name: Open terrain, steering, shortcuts and all 200 combinations and 96 free orders
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_drive_test.gd
+      - name: Jump gates, in-flight contacts, 240 takeoffs and records
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_flight_test.gd
+      - name: Verify the stock time-trial benchmark against three driving styles
+        run: .godot-bin/godot --headless --path godot --script res://tests/trial_pace_test.gd
+      - name: Territory lighting, terrain, weather and cockpit
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_world_test.gd
+      - name: Exploration, navigation, discoveries, rewards and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_flow_test.gd
+      - name: Live homologation, 1500 class and mount combinations
+        run: .godot-bin/godot --headless --path godot --script res://tests/race_rules_test.gd
+      - name: Five raids, countback, independent series, failure and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_raid_test.gd
+      - name: Analog start to podium and restored spectator cameras
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_tour_test.gd
+      - name: Eight-pilot sprint grids, quick sample
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_pack_test.gd -- --quick
       - name: Dynamic branches, AI, lap clocks and legacy archives
         run: .godot-bin/godot --headless --path godot --script res://tests/world_routes_test.gd
       - name: Foundry junction, AI and lap timing

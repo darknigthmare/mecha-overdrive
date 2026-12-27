@@ -31,6 +31,8 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 	# do not change physics. Reduced motion is the selectable driving aid.
 	var settings: Dictionary = profile.get("settings", {})
 	var rules := String(config.get("ruleset_id", "division_locked"))
+	if not config.has("k17_id") and GameDatabase.get_track(String(config.get("track_id",""))).has("legacy_width"):
+		rules += "+wide2"
 	if FoundryJunction.enabled(config):
 		rules += "+junction1"
 	if config.get("mode") in ["quick", "elimination", "grand_prix"] and not config.has("k17_id"):

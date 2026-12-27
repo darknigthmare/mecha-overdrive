@@ -6,6 +6,7 @@ signal session_configured(config_data: Dictionary)
 signal race_completed(result_data: Dictionary)
 signal championship_changed(championship_data: Dictionary)
 
+const Purse := preload("res://scripts/systems/race_purse.gd")
 const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"]
 # Legacy wrapper for callers/tests. The authoritative list lives in
 # GameDatabase.CHAMPIONSHIPS[command_cup].track_ids.
@@ -18,7 +19,20 @@ const Season := preload("res://scripts/systems/league_season.gd")
 
 var config: Dictionary = {}
 var last_result: Dictionary = {}
-var championship: Dictionary = {}
+const RaceRules := preload("res://scripts/systems/race_rules.gd")
+const Table := preload("res://scripts/systems/league_table.gd")
+# RaceController owns a single active run. Both series survive switching
+# modes and have independent slots in the same profile transaction.
+var cup: Dictionary = {}
+var raid: Dictionary = {}
+var _in_raid := false
+var championship: Dictionary:
+	get: return raid if _in_raid else cup
+	set(value):
+		if _in_raid:
+			raid = value
+		else:
+			cup = value
 var _result_committed := false
 var _pending_result: Dictionary = {}
 var _pending_championship: Dictionary = {}
@@ -32,6 +46,8 @@ func _ready() -> void:
 
 
 func restore_championship() -> Dictionary:
+	_in_raid = false
+	raid = Dictionary(_profile().get("raid",{})).duplicate(true)
 	championship = {}
 	var save_system := _save_system()
 	if save_system == null or not save_system.has_method(&"get_championship"):
@@ -99,6 +115,12 @@ func configure(request: Dictionary) -> Dictionary:
 		performance_class_id = "tuned"
 
 	if mode == "grand_prix":
+		var series_id := String(request.get("championship_id",request.get("cup_id","")))
+		_in_raid = series_id.begins_with("raid/")
+		if _in_raid and GameDatabase.get_championship(series_id).is_empty():
+			return {}
+		if _in_raid and not request.get("new_championship",false) and championship.get("active",false) and series_id!=championship.championship_id:
+			return {}
 		if bool(request.get("new_championship", false)) or championship.is_empty() or not bool(championship.get("active", false)):
 			if not _start_championship(request, difficulty, profile_data):
 				config = {}
@@ -118,10 +140,17 @@ func configure(request: Dictionary) -> Dictionary:
 		performance_class_id = String(championship.get("performance_class_id", "tuned"))
 
 	var track := GameDatabase.get_track(track_id)
+	var frontier := track.has("frontier")
+	if frontier and mode != "quick" and not (mode=="grand_prix" and _in_raid):
+		return {}
+	var roam := frontier and mode=="quick" and bool(request.get("roam", false))
 	var laps := clampi(int(request.get("laps", track.get("default_laps", 3))), 1, 9)
 	# Championship standings are homologated for eight stable entrants. A
 	# request-level racer_count may never desynchronise the race from its table.
 	var racer_count := 1 if mode == "time_trial" else (MAX_RACERS if mode == "grand_prix" else clampi(int(request.get("racer_count", MAX_RACERS)), 2, MAX_RACERS))
+	if frontier:
+		laps = 1
+		racer_count = 1 if roam else MAX_RACERS
 	_session_counter += 1
 	var session_seed := int(request.get("seed", int(track.get("seed", 1)) + _session_counter * 97))
 	var roster: Array = Array(championship.get("entrants", [])).duplicate(true) if mode == "grand_prix" else _build_roster(profile_data, racer_count, division_id, grid_policy, session_seed, performance_class_id, category_chassis_id)
@@ -154,8 +183,25 @@ func configure(request: Dictionary) -> Dictionary:
 		"time_limit": clampf(float(request.get("time_limit", 900.0)), 60.0, 1800.0),
 		"seed": session_seed,
 	}
+	if mode == "time_trial":
+		config["trial_target"] = Purse.target(track_id, roster[0].chassis_id, laps)
 	config["record_key"] = Echo.bracket(config, profile_data)
-	if mode == "grand_prix":
+	if frontier:
+		config["roam"] = roam
+		var visit: Variant = request.get("visit",-1)
+		var order: Variant = request.get("mail","")
+		var zone: String = GameDatabase.Atlas.ROUTES[track_id][0]
+		if roam and order is String and not GameDatabase.Atlas.mail_item(zone,order).is_empty():
+			config["mail"]=order
+		elif roam and visit is int and int(visit)>=0 and int(visit)<6:
+			config["visit"] = int(visit)
+		config["items_enabled"] = false
+		config["drive_damage"] = false
+		config["record_key"] = "" if roam else Echo.bracket(config, profile_data) + "+rally1"
+	if mode=="grand_prix" and frontier:
+		config["raid"] = GameDatabase.Atlas.raid_key(championship.championship_id)
+		config["stage"] = int(championship.round_index)+1
+	elif mode == "grand_prix":
 		var dossier := Season.briefing(profile_data.get("season", {}), championship)
 		if not dossier.is_empty():
 			config["season"] = dossier
@@ -175,6 +221,8 @@ func current_config() -> Dictionary:
 
 
 func complete_race(raw_result: Dictionary) -> Dictionary:
+	if config.get("roam", false):
+		return {}
 	if _result_committed:
 		return last_result.duplicate(true)
 	if config.is_empty():
@@ -191,6 +239,9 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 	var track := GameDatabase.get_track(track_id)
 	var racer_count := int(config.get("racer_count", MAX_RACERS))
 	var save_system := _save_system()
+	var purse := Purse.quote(track_id, config.roster[0].chassis_id, config.laps, mode, config.difficulty, position)
+	var pays := finished and elapsed > 0.0
+	var bonus := int(purse.bonus) if pays and roundi(elapsed * 1000.0) <= roundi(purse.target * 1000.0) else 0
 	var result := {
 		"session_id": int(config.get("session_id", 0)),
 		"mode": mode,
@@ -206,10 +257,20 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"position": position,
 		"elapsed": elapsed,
 		"laps_completed": laps_completed,
-		"reward": _calculate_reward(position, finished, elapsed),
-		"record_valid": finished and elapsed > 0.0,
+		"reward": int(purse.base) + bonus if pays else 0,
+		"record_valid": pays,
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
 	}
+	if mode == "time_trial":
+		result["trial_target"] = purse.target
+		result["trial_bonus"] = bonus
+	if track.has("frontier"):
+		result["frontier"] = track.frontier
+		if config.has("raid"):
+			result["raid"] = config.raid
+		result["badges"] = 0 if not finished else 3 if position == 1 else 2 if position <= 3 else 1
+		result["gates"] = maxi(int(raw_result.get("gate",1))-1,0)
+		result["metres"] = float(raw_result.get("travelled",0.0))
 	if config.get("drive_damage", false):
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
 		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)
@@ -245,6 +306,9 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 			result["championship_standings"] = championship_result.get("standings", [])
 			result["championship_complete"] = bool(championship_result.get("complete", false))
 			result["can_continue"] = bool(championship_result.get("can_continue", false))
+			if config.has("raid") and result.championship_won:
+				var trophies: Dictionary = _profile().get("raid_titles",{})
+				result["raid_prize"] = "" if trophies.has(config.raid) else GameDatabase.Atlas.RAIDS[config.raid].prize
 			if config.has("season"):
 				result["season"] = Season.score(_profile().season, championship_snapshot, result)
 
@@ -309,10 +373,13 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	failure["save_failed"] = true
 	failure.erase("echo")
 	failure.erase("season")
+	failure.erase("raid_prize")
+	failure.erase("badges")
 	failure["result_homologated"] = false
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."
 	failure["reward"] = 0
+	failure.erase("trial_bonus")
 	if failure.has("k17_id"):
 		failure["k17_success"] = false
 	failure["new_record"] = false
@@ -366,6 +433,10 @@ func _clear_pending_persistence() -> void:
 
 
 func abort_race(reason: String = "abandoned") -> Dictionary:
+	# Leave the current championship stage unscored. The grid was saved
+	# before the start. Only an official finish/DNF can advance the table.
+	if config.get("mode")=="grand_prix" and reason=="abandoned":
+		return {}
 	return complete_race({
 		"finished": false,
 		"dnf": true,
@@ -432,10 +503,12 @@ func _start_championship(request: Dictionary, difficulty: String, profile_data: 
 	var performance_class_id := String(definition.get("performance_class_id", "tuned"))
 	var roster_seed := int(request.get("seed", championship_id.hash()))
 	var entrants := _build_roster(profile_data, MAX_RACERS, division_id, grid_policy, roster_seed, performance_class_id, category_chassis_id)
-	Season.seed_rival(profile_data.get("season", {}), entrants, championship_id == "nexus_open")
+	if not definition.has("raid"):
+		Season.seed_rival(profile_data.get("season", {}), entrants, championship_id == "nexus_open")
 	for entrant_index in range(entrants.size()):
 		var entrant: Dictionary = entrants[entrant_index]
 		entrant["points"] = 0
+		entrant["finishes"] = []
 		entrants[entrant_index] = entrant
 	var championship_snapshot := championship.duplicate(true)
 	championship = {
@@ -458,6 +531,8 @@ func _start_championship(request: Dictionary, difficulty: String, profile_data: 
 		"entrants": entrants,
 		"champion_id": "",
 	}
+	if definition.has("raid"):
+		championship["raid"] = definition.raid
 	if not _persist_championship():
 		championship = championship_snapshot
 		return false
@@ -475,29 +550,8 @@ func _apply_championship_result(result: Dictionary) -> bool:
 		classification = _fallback_classification(int(result.get("position", MAX_RACERS)))
 		if config.has("season"):
 			result["classification"] = classification
-	var awarded: Dictionary = {}
-	var player_points := 0
 	result["championship_won"] = false
-	var points_rank := 0
-	for rank in range(classification.size()):
-		var entry: Dictionary = classification[rank]
-		if bool(entry.get("dnf", false)) or bool(entry.get("eliminated", false)):
-			continue
-		var racer_id := String(entry.get("racer_id", ""))
-		if racer_id.is_empty() or awarded.has(racer_id):
-			continue
-		awarded[racer_id] = true
-		var points := GameDatabase.CHAMPIONSHIP_POINTS[points_rank] if points_rank < GameDatabase.CHAMPIONSHIP_POINTS.size() else 0
-		points_rank += 1
-		if racer_id == "player":
-			player_points = points
-		for entrant_index in range(entrants.size()):
-			var entrant: Dictionary = entrants[entrant_index]
-			if String(entrant.get("id", "")) == racer_id:
-				entrant["points"] = maxi(0, int(entrant.get("points", 0))) + points
-				entrants[entrant_index] = entrant
-				break
-
+	var player_points := Table.score(entrants,classification,int(championship.get("round_index",0)),bool(result.get("dnf",false)))
 	championship["entrants"] = entrants
 	result["points"] = player_points
 	result["championship_points"] = player_points
@@ -507,8 +561,7 @@ func _apply_championship_result(result: Dictionary) -> bool:
 	championship["round_index"] = int(championship.get("round_index", 0)) + 1
 	if int(championship["round_index"]) >= _championship_tracks().size():
 		championship["active"] = false
-		var sorted_entrants := entrants.duplicate(true)
-		sorted_entrants.sort_custom(Callable(self, "_championship_entry_precedes"))
+		var sorted_entrants := Table.ordered(entrants)
 		var champion_id := ""
 		if not sorted_entrants.is_empty():
 			var champion: Dictionary = sorted_entrants[0]
@@ -545,8 +598,7 @@ func _championship_result() -> Dictionary:
 	var completed_rounds := clampi(int(championship.get("round_index", 0)), 0, total_rounds)
 	var complete := completed_rounds >= total_rounds and not bool(championship.get("active", false)) and not bool(championship.get("abandoned", false))
 	var entrants: Array = championship.get("entrants", [])
-	var sorted_entrants := entrants.duplicate(true)
-	sorted_entrants.sort_custom(Callable(self, "_championship_entry_precedes"))
+	var sorted_entrants := Table.ordered(entrants)
 	var standings: Array[Dictionary] = []
 	for index in range(sorted_entrants.size()):
 		var entrant: Dictionary = sorted_entrants[index]
@@ -558,6 +610,7 @@ func _championship_result() -> Dictionary:
 			"pilot": entrant_name,
 			"name": entrant_name,
 			"points": maxi(0, int(entrant.get("points", 0))),
+			"finishes": Array(entrant.get("finishes",[])).duplicate(),
 			"position": index + 1,
 			"player": entrant_id == "player",
 		})
@@ -615,7 +668,7 @@ func _build_roster(profile_data: Dictionary, racer_count: int, division_id: Stri
 	if grid_policy == "division" and selected_id != category_chassis_id:
 		selected_id = category_chassis_id
 	var paints: Dictionary = profile_data.get("paints", {}) if profile_data.get("paints", {}) is Dictionary else {}
-	var loadouts: Dictionary = profile_data.get("loadouts", {}) if profile_data.get("loadouts", {}) is Dictionary else {}
+	var preview := RaceRules.report(profile_data,selected_id,performance_class_id)
 	var pilots := GameDatabase.get_all_pilots()
 	var roster: Array[Dictionary] = []
 	for index in range(clampi(racer_count, 1, MAX_RACERS)):
@@ -623,10 +676,13 @@ func _build_roster(profile_data: Dictionary, racer_count: int, division_id: Stri
 		var chassis: Dictionary = GameDatabase.get_chassis(selected_id) if is_player else pool[(index + abs(seed_value)) % pool.size()]
 		var chassis_id := String(chassis.get("id", "biped"))
 		var category := GameDatabase.get_race_category_for_chassis(chassis_id)
-		var locomotion_id := _roster_locomotion(profile_data, chassis, is_player, index + abs(seed_value), performance_class_id)
+		var locomotion_id := String(preview.locomotion_id) if is_player else _roster_locomotion(chassis, index + abs(seed_value), performance_class_id)
 		var pilot: Dictionary = pilots[(index - 1 + abs(seed_value)) % pilots.size()] if not is_player else {}
 		var racer_id := "player" if is_player else String(pilot.get("id", "rival_%02d" % index))
-		var loadout := _sanitize_loadout(loadouts.get(chassis_id, {}), chassis_id, performance_class_id) if is_player else _variant_loadout(index + abs(seed_value), chassis_id, performance_class_id)
+		var loadout: Dictionary = preview.loadout if is_player else _variant_loadout(index + abs(seed_value), chassis_id, performance_class_id)
+		if not is_player:
+			var mount := LocomotionCatalog.get_configuration(locomotion_id)
+			loadout = RaceRules.modules(loadout,chassis_id,performance_class_id,int(mount.get("power_draw",0)))
 		var paint := String(paints.get(chassis_id, chassis.get("paint", "#5EE7FF"))) if is_player else String(pilot.get("paint", chassis.get("paint", "#5EE7FF")))
 		if not Color.html_is_valid(paint):
 			paint = String(chassis.get("paint", "#5EE7FF"))
@@ -646,11 +702,8 @@ func _build_roster(profile_data: Dictionary, racer_count: int, division_id: Stri
 	return roster
 
 
-func _roster_locomotion(profile_data: Dictionary, chassis: Dictionary, is_player: bool, variant_seed: int, performance_class_id: String) -> String:
-	var chassis_id := String(chassis.get("id", "biped"))
-	if is_player:
-		var locomotions: Dictionary = profile_data.get("locomotions", {}) if profile_data.get("locomotions", {}) is Dictionary else {}
-		return String(locomotions.get(chassis_id, LocomotionCatalog.get_default_configuration_id(chassis_id)))
+func _roster_locomotion(chassis: Dictionary, variant_seed: int, performance_class_id: String) -> String:
+	var chassis_id := String(chassis.get("id","biped"))
 	var configurations := LocomotionCatalog.get_configurations_for_chassis(chassis_id)
 	var performance_class := GameDatabase.get_performance_class(performance_class_id)
 	var allowed: Array[Dictionary] = []
@@ -663,31 +716,7 @@ func _roster_locomotion(profile_data: Dictionary, chassis: Dictionary, is_player
 
 
 func _default_loadout(chassis_id: String = "") -> Dictionary:
-	var output: Dictionary = {}
-	var chassis := GameDatabase.get_chassis(chassis_id)
-	var authored: Dictionary = chassis.get("default_loadout", {}) if chassis.get("default_loadout", {}) is Dictionary else {}
-	for slot: Dictionary in GameDatabase.MODULE_SLOTS:
-		var slot_id := String(slot.get("id", ""))
-		var option_id := String(authored.get(slot_id, slot.get("default_option_id", "")))
-		if not slot_id.is_empty() and not GameDatabase.get_module_option(slot_id, option_id).is_empty():
-			output[slot_id] = option_id
-	return output
-
-
-func _sanitize_loadout(value: Variant, chassis_id: String = "", performance_class_id: String = "tuned") -> Dictionary:
-	var performance_class := GameDatabase.get_performance_class(performance_class_id)
-	var output := _default_loadout(chassis_id)
-	if String(performance_class.get("module_policy", "all")) == "defaults_only":
-		return output
-	var source: Dictionary = value if value is Dictionary else {}
-	var division_id := String(GameDatabase.get_chassis(chassis_id).get("division_id", ""))
-	var max_tier := int(performance_class.get("max_module_tier", 1))
-	for slot_id: String in output.keys():
-		var option_id := String(source.get(slot_id, output[slot_id]))
-		var option := GameDatabase.get_module_option(slot_id, option_id)
-		if not option.is_empty() and int(option.get("tier", 0)) <= max_tier and GameDatabase.is_module_allowed_for_division(option_id, division_id):
-			output[slot_id] = option_id
-	return output
+	return RaceRules.defaults(chassis_id)
 
 
 func _variant_loadout(variant_index: int, chassis_id: String = "", performance_class_id: String = "tuned") -> Dictionary:
@@ -711,18 +740,12 @@ func _variant_loadout(variant_index: int, chassis_id: String = "", performance_c
 	return output
 
 
-func _championship_entry_precedes(a: Dictionary, b: Dictionary) -> bool:
-	var a_points := int(a.get("points", 0))
-	var b_points := int(b.get("points", 0))
-	if a_points == b_points:
-		return String(a.get("id", "")) < String(b.get("id", ""))
-	return a_points > b_points
-
-
 func _persist_championship() -> bool:
 	var save_system := _save_system()
 	if save_system == null:
 		return not is_inside_tree()
+	if _in_raid:
+		return save_system.has_method(&"save_raid") and bool(save_system.call(&"save_raid",championship.duplicate(true)))
 	if bool(championship.get("active", false)):
 		if not save_system.has_method(&"save_championship"):
 			return false
@@ -793,19 +816,3 @@ func _sanitize_classification(value: Variant) -> Array[Dictionary]:
 			"eliminated": bool(entry.get("eliminated", false)),
 		})
 	return output
-
-
-func _calculate_reward(position: int, finished: bool, elapsed: float) -> int:
-	if not finished or elapsed <= 0.0:
-		return 0
-	var base_by_position: Array[int] = [950, 720, 560, 430, 340, 270, 210, 160]
-	var base := base_by_position[clampi(position - 1, 0, base_by_position.size() - 1)]
-	var difficulty := GameDatabase.get_difficulty(String(config.get("difficulty", "pilot")))
-	var multiplier := float(difficulty.get("reward", 1.0))
-	if String(config.get("mode", "quick")) == "time_trial":
-		var track := GameDatabase.get_track(String(config.get("track_id", "foundry")))
-		var par_total := float(track.get("par_time", 80.0)) * int(config.get("laps", 3))
-		base = 700 + (250 if elapsed <= par_total else 0)
-	elif String(config.get("mode", "quick")) == "grand_prix":
-		base += 180
-	return roundi(base * multiplier)

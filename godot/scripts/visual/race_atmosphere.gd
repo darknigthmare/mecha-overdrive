@@ -47,10 +47,11 @@ func configure(world: String, mobile: bool) -> void:
 	visible = false
 
 
-func present(elapsed: float, state: Dictionary, cockpit: bool, front := 0.0, quality := 2) -> void:
-	visible = true
+func present(elapsed: float, state: Dictionary, cockpit: bool, front := 0.0, quality := 2, shelter := 0.0) -> void:
+	visible = shelter<0.999
+	front *= 1.0-shelter
 	var budget := 0.42 if quality == 0 else 0.75 if quality == 1 else 1.0
-	multimesh.visible_instance_count = roundi(multimesh.instance_count * budget * (0.50 + front * 0.50))
+	multimesh.visible_instance_count = roundi(multimesh.instance_count * budget * (0.50 + front * 0.50) * (1.0-shelter))
 	_material.set_shader_parameter("squall", front)
 	if _canopy:
 		_rain_duration += clampf(elapsed - _last_time, 0.0, 0.1) * front

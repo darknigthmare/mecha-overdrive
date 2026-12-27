@@ -1,5 +1,6 @@
 extends RefCounted
 ## Stable IDs keep artwork independent of the order of the race catalogue.
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const ROOT := "res://assets/textures/openai/"
 const TRACKS := ["foundry", "dunes", "glacier", "orbital", "canopy", "tempest", "abyss", "caldera"]
 const PILOTS := ["vex", "k17", "rook", "nyx", "tao", "sable", "brakk", "iris", "echo"]
@@ -26,9 +27,19 @@ static func _slice(sheet: String, area: Rect2) -> AtlasTexture:
 	part.filter_clip = true
 	return part
 
+static func transmission(zone: String,index: int) -> AtlasTexture:
+	if not zone in Atlas.WORLDS or index<0 or index>=6:
+		return null
+	var sheet: String = {"kharis":"kh_log","nacre":"na_log","vesper":"ve_log","silex":"si_log"}[zone]
+	# Four 1254 px atlases. Inset the region for mip-safe edges.
+	return _slice(sheet,Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406))
+
+
 static func picture(section: StringName, id: String) -> Texture2D:
 	match section:
 		&"tracks":
+			if id in Atlas.ROUTES:
+				return load(ROOT + Atlas.ROUTES[id][0] + ".png") as Texture2D
 			var i := TRACKS.find(id)
 			if i >= 0:
 				return _slice("worlds_inner" if i < 4 else "worlds_outer", Rect2((i % 2) * 836 + 3, 473 if i % 4 >= 2 else 3, 830, 464))

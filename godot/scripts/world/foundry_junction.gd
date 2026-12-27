@@ -200,8 +200,8 @@ func notice(distance: float, lane: float) -> String:
 		return ""
 	if offset < entry_at:
 		if not _sector.is_empty():
-			return "← %s    /    RACCOURCI →" % reward(gate)
-		return "← RECHARGE    /    RACCOURCI →"
+			return "‹ %s    /    RACCOURCI ›" % reward(gate)
+		return "‹ RECHARGE    /    RACCOURCI ›"
 	if offset > merge_at - 19.0:
 		return "JONCTION   ·   GARDEZ VOTRE LIGNE"
 	if lane >= 0.0:

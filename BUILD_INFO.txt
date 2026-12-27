@@ -1,4 +1,14 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.18.0 · Godot 4.7.2 · 27 décembre 2026
+Source 52cde9ccf8eafebec97de58eb20b1909080d7e1c3f68e402e59519332c0bb281
+Export WebGL 2 monothread · godot3d/build.json · 10 artefacts
+Données 37 694 812 octets · moteur WASM 39 514 754 octets
+Windows x64 · MechaOverdrive.exe et MechaOverdrive.pck · non signé
+4 territoires · 16 sprints · 4 Ruées · 5 raids · 12 livraisons
+208 grilles en terrain libre · 80 grilles sur circuit · 6 400 dépassements
+Bilan de la bible 46/54 · 77 captures · docs/audits/2.18.0.md
+La publication se vérifie séparément sur le serveur avec le manifeste et les empreintes.
+
 Version 2.17.0 · Godot 4.7.2 · 27 décembre 2026
 Source 46d8722a79c6ea2e803fbd20a2b32d2ca940a2bf2de178ae83a16a58549c41b4
 Export WebGL 2 monothread · godot3d/build.json

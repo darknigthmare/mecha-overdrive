@@ -3,6 +3,7 @@ class_name CodexScreen
 
 signal back_requested
 
+const Purse := preload("res://scripts/systems/race_purse.gd")
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
 const LoreData = preload("res://scripts/data/lore_database.gd")
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
@@ -177,8 +178,10 @@ func _show_track(entry: Dictionary) -> void:
 	for hazard: String in hazards:
 		warnings.append(names.get(hazard, hazard))
 	feature_description.text = "Sur la piste    /    " + " et ".join(warnings)
-	telemetry_label.text = "TOURS STANDARD  %d\nTEMPS DE RÉFÉRENCE  %s\nPROTOCOLES  RAPIDE • CHRONO • ÉLIMINATION • GRAND PRIX" % [
-		int(entry.get("default_laps", 3)), _format_time(float(entry.get("par_time", 0.0))),
+	var craft := String(_profile().get("selected_chassis", "biped"))
+	var laps := int(entry.get("default_laps", 3))
+	telemetry_label.text = "TOURS STANDARD  %d\nCIBLE  %s   /   %s\nPROTOCOLES  RAPIDE • CHRONO • ÉLIMINATION • GRAND PRIX" % [
+		laps, _format_time(Purse.target(entry.id,craft,laps)), String(GameDatabase.get_chassis(craft).name).to_upper(),
 	]
 
 

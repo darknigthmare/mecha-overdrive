@@ -5,6 +5,20 @@ signal race_requested(config: Dictionary)
 signal screen_requested(screen_id: StringName)
 signal quit_requested
 
+const Purse := preload("res://scripts/systems/race_purse.gd")
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const MapView := preload("res://scripts/ui/frontier_map.gd")
+const OUTLANDS := preload("res://assets/textures/openai/outlands.png")
+const Table := preload("res://scripts/systems/league_table.gd")
+var _raid := ""
+var _land := false
+var _roam := false
+var _visit := -1
+var _mail := ""
+var _entry := 0
+var _zone := "kharis"
+var _world_from := "home"
+var return_course := {}
 const Art = preload("res://scripts/ui/league_art.gd")
 const UI = preload("res://scripts/ui/ui_theme.gd")
 const COVER = preload("res://assets/textures/openai/paddock.png")
@@ -22,6 +36,9 @@ var return_focus := ""
 var _page := "home"
 var _mode := "quick"
 var _craft := "biped"
+const RaceRules := preload("res://scripts/systems/race_rules.gd")
+var _class_id := "tuned"
+var _preview_class := "tuned"
 var _track := "foundry"
 var _level := "pilot"
 var _show_ghost := true
@@ -46,6 +63,10 @@ var _save: SaveSystemService
 var _session: GameSessionService
 var _surface: Control
 var _initial := ""
+const Bindings := preload("res://scripts/input/pilot_bindings.gd")
+var _binding_plan := {}
+var _pad := false
+var _listening := ""
 var _note: Label
 var _display_font := FontVariation.new()
 var _bold_font := FontVariation.new()
@@ -58,14 +79,29 @@ func _ready() -> void:
 	_display_font.variation_embolden = 1.15
 	_bold_font.base_font = ThemeDB.fallback_font
 	_bold_font.variation_embolden = 0.65
-	_show("home", return_focus)
+	if return_course.get("track_id","") in Atlas.ROUTES:
+		_track = return_course.track_id
+		_zone = Atlas.ROUTES[_track][0]
+		_roam = return_course.get("roam",false)
+		_level = return_course.get("difficulty","pilot")
+		_class_id = return_course.get("performance_class_id","tuned") if not return_course.has("raid") else "tuned"
+		_craft = return_course.get("category_chassis_id","biped")
+		if return_course.has("raid"):
+			_raid = return_course.raid
+			_show("raids")
+		else:
+			_show("routes")
+	else:
+		_show("home", return_focus)
 
 func _profile() -> Dictionary:
 	return _save.profile if _save else {}
 
 func _active() -> Dictionary:
-	if _session and _session.championship.get("active", false):
-		return _session.championship
+	if _session:
+		var slot := _session.raid if _raid!="" else _session.cup
+		if slot.get("active",false):
+			return slot
 	return {}
 
 func _access(id: String) -> Dictionary:
@@ -80,27 +116,41 @@ func restore_focus() -> void:
 		target.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event.is_action_pressed(&"ui_cancel"):
+	var pad := event as InputEventJoypadButton
+	if is_visible_in_tree() and (event.is_action_pressed(&"ui_cancel") or (pad!=null and pad.pressed and pad.button_index==JOY_BUTTON_B)):
 		get_viewport().set_input_as_handled()
 		_back()
 
 func _back() -> void:
 	match _page:
+		"worlds": _show(_world_from, "Frontier")
+		"raids": _show("worlds","Raids")
+		"routes": _show("worlds", "Zone_"+_zone)
+		"archives": _show("routes","Journal")
+		"mail": _show("routes","Mail")
 		"contracts": _show(_contract_from, "Contracts")
 		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
 		"categories":
-			if _from_season: _show("career", "SeasonRace")
+			if _raid!="": _show("raids")
+			elif _land and _mail!="": _show("mail","Job_"+_mail)
+			elif _land and _visit>=0: _show("archives","Visit")
+			elif _land: _show("routes")
+			elif _from_season: _show("career", "SeasonRace")
 			else: _show("modes", "Mode_" + _mode)
 		"tracks": _show("categories", "Open" if _mixed else "Craft_" + _craft)
 		"brief":
-			if _from_masteries: _show("masteries", "Master_" + _craft)
+			if _raid!="" and _resume_home: _show("worlds","ResumeRaid")
+			elif _land: _show("categories", "Open" if _mixed else "Craft_"+_craft)
+			elif _from_masteries: _show("masteries", "Master_" + _craft)
 			elif _resume_home and _from_season: _show("career", "SeasonRace")
 			elif _resume_home: _show("home", "GrandPrixButton")
 			elif _mode == "grand_prix": _show("categories", "Open" if _mixed else "Craft_" + _craft)
 			else: _show("tracks", "Track_" + _track)
 		"replace": _show("brief")
+		"inspect": _show("brief","Regulations")
 		"options": _show("home", "Options")
+		"offline": _show("home","Offline")
 		"controls": _show("options", "Controls")
 		"career": _show("home", "Career")
 		"history": _show("career", "History")
@@ -116,6 +166,13 @@ func _show(page: String, preferred: String = "") -> void:
 		remove_child(_surface)
 		_surface.queue_free()
 	_page = page
+	if page in ["home","modes","worlds","routes"]:
+		_mail = ""
+		_land = false
+		_raid = ""
+	if page in ["worlds","routes","raids"]:
+		_mode = "quick"
+		_land = false
 	# Delay background work until the player enters race selection.
 	if page in ["modes", "categories", "tracks", "brief"] and (OS.has_feature("web") or OS.has_feature("mobile")):
 		preload("res://scripts/visual/grid_warmup.gd").request(self)
@@ -126,25 +183,36 @@ func _show(page: String, preferred: String = "") -> void:
 	_surface = Control.new()
 	add_child(_surface)
 	_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_image(COVER, Rect2(0, 0, 1920, 1080))
+	var art := OUTLANDS if page in ["worlds","raids"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail"] else COVER
+	_image(art, Rect2(0, 0, 1920, 1080)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var contrast := bool(_settings.get("high_contrast", false))
 	var shade := Gradient.new()
 	shade.colors = PackedColorArray([Color(INK, 0.98 if contrast else 0.92), Color(INK, 0.08 if page == "home" else 0.94 if contrast else 0.8)])
 	shade.offsets = PackedFloat32Array([0.16, 0.6])
 	var shadow := GradientTexture2D.new()
+	shadow.width = 256
+	shadow.height = 2
 	shadow.gradient = shade
 	_image(shadow, Rect2(0, 0, 1920, 1080))
 	if page != "home":
 		_action("Back", "‹   RETOUR", Rect2(80, 56, 240, 80), _back)
 		_label("MECHA  /  OVERDRIVE", Rect2(1370, 53, 460, 84), 28, ICE, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	match page:
+		"worlds": _worlds()
+		"raids": _raids()
+		"routes": _routes()
+		"archives": _archives()
+		"mail": _dispatches()
 		"contracts": _contracts()
 		"contract": _contract_brief()
 		"home": _home()
 		"modes": _modes()
 		"categories": _categories()
 		"tracks": _tracks()
-		"brief": _brief()
+		"brief":
+			_brief()
+			_inspection_button()
+		"inspect": _inspection()
 		"replace", "quit": _confirm()
 		"career": _career()
 		"history": _history()
@@ -152,6 +220,7 @@ func _show(page: String, preferred: String = "") -> void:
 		"sponsors": _sponsors()
 		"sign": _signature()
 		"options": _options()
+		"offline": _offline()
 		"controls": _controls()
 	if preferred != "" and _surface.find_child(preferred, true, false):
 		_initial = preferred
@@ -227,7 +296,13 @@ func _action(id: String, title: String, rect: Rect2, handler: Callable, primary:
 
 func _title(words: String, step: String) -> void:
 	_label(step, Rect2(362, 58, 980, 80), 27, ICE)
-	_label(" " + words, Rect2(66, 156, 1790, 114), 69, WHITE, true)
+	var wide := 1215 if _page=="brief" else 1790
+	var title := _label(" " + words, Rect2(66, 156, wide, 114), 69, WHITE, true)
+	if _page=="brief":
+		var pixels := 69
+		while pixels>39 and _display_font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>wide-18:
+			pixels -= 2
+		title.add_theme_font_size_override("font_size",pixels)
 
 func _home() -> void:
 	_from_season = false
@@ -252,9 +327,12 @@ func _home() -> void:
 	_action("Career", "CARRIÈRE", Rect2(104, y + 212, 318, 88), _show.bind("career"))
 	_action("CodexButton", "CODEX", Rect2(438, y + 212, 318, 88), screen_requested.emit.bind(&"codex"))
 	var web := OS.has_feature("web")
-	_action("Options", "OPTIONS", Rect2(104, y + 316, 652 if web else 318, 88), _show.bind("options"))
-	if not web:
+	_action("Options", "OPTIONS", Rect2(104, y + 316, 318, 88), _show.bind("options"))
+	if web:
+		_action("Offline", "HORS LIGNE", Rect2(438, y + 316, 318, 88), _show.bind("offline"),false,false,27)
+	else:
 		_action("Quit", "QUITTER", Rect2(438, y + 316, 318, 88), _show.bind("quit"))
+	_explore_card()
 	if has_recording:
 		_action("NexusTV", "NEXUS TV    /    DERNIÈRE COURSE     ›", Rect2(1124, 883, 700, 106), screen_requested.emit.bind(&"nexus"), false, false, 29)
 
@@ -299,7 +377,9 @@ func _modes() -> void:
 		var entry: Array = MODES[key]
 		_card("Mode_" + key, entry[0], Art.picture(&"tracks", entry[2]), Rect2(80 + index * 446, 335, 420, 570), _choose_mode.bind(key), entry[1], 308, entry[1])
 		index += 1
-	_contract_link(Rect2(80, 935, 1758, 96))
+	_contract_link(Rect2(80, 935, 856, 96))
+	var link := _action("Frontier","TERRES LIBRES    /    20 ÉPREUVES     ›",Rect2(970,935,868,96),_enter_worlds,false,false,27)
+	_image(OUTLANDS,Rect2(10,8,122,80),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 
 func _contract_link(rect: Rect2) -> void:
 	var label := "CONTRATS DE K-17     /     %d SUR 3" % int(_profile().get("k17_completed", 0))
@@ -368,6 +448,461 @@ func _launch_contract() -> void:
 		return
 	race_requested.emit(config)
 
+
+func _enter_worlds() -> void:
+	_world_from = _page
+	_mode = "quick"
+	_from_masteries = false
+	_from_season = false
+	_resume = false
+	_resume_home = false
+	_mixed = false
+	_craft = String(_profile().get("selected_chassis","biped"))
+	_show("worlds")
+
+
+func _explore_card() -> void:
+	var link := _action("Frontier","",Rect2(1124,648,700,208),_enter_worlds,false,true)
+	link.accessibility_name = "Terres libres"
+	link.accessibility_description = "Quatre territoires à explorer, seize sprints de point à point et quatre ruées"
+	_image(OUTLANDS,Rect2(6,6,688,196),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_scrim(Rect2(6,6,688,196),link)
+	_label("4 TERRITOIRES   /   20 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
+	_label(" TERRES LIBRES",Rect2(23,65,620,74),49,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,link)
+	_label("Explorer     ›",Rect2(37,141,612,43),26,GOLD,false,HORIZONTAL_ALIGNMENT_LEFT,link).add_theme_font_override("font",_bold_font)
+
+
+func _scrim(area: Rect2, parent: Control, down := false) -> void:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(INK,0.98),Color(INK,0.66),Color(INK,0.06)])
+	gradient.offsets = PackedFloat32Array([0.0,0.42,1.0])
+	var tex := GradientTexture2D.new()
+	tex.width = 2 if down else 256
+	tex.height = 256 if down else 2
+	tex.gradient = gradient
+	if down:
+		tex.fill_from = Vector2.DOWN
+		tex.fill_to = Vector2.ZERO
+	_image(tex,area,parent)
+
+
+func _jumps(zone: String) -> int:
+	return Atlas.marks(zone,Dictionary(_profile().get("jump_records",{})).get(zone,{}))
+
+
+func _finds(zone: String) -> Array:
+	return Dictionary(_profile().get("relays",{})).get(zone,[])
+
+
+func _worlds() -> void:
+	_title("TERRES LIBRES","01    /    CHOISIR UN TERRITOIRE")
+	_initial = "Zone_" + _zone
+	var has_raid: bool = _session!=null and _session.raid.get("active",false)
+	_action("Raids","5 RAIDS     ›",Rect2(1390 if not has_raid else 966,169,450 if not has_raid else 330,87),_open_raids,false,false,28)
+	if has_raid:
+		_action("ResumeRaid","SUITE DU RAID    /    %d SUR 4"%(int(_session.raid.round_index)+1),Rect2(1321,169,519,87),_resume_raid,true,false,26)
+	var index := 0
+	var badges: Dictionary = _profile().get("rally_badges",{})
+	for zone: String in Atlas.WORLDS:
+		var world: Dictionary = Atlas.WORLDS[zone]
+		var accent := Color(world.accent)
+		var total := 0
+		for id in Atlas.routes_for(zone):
+			total += int(badges.get(id,0))
+		var card := _action("Zone_"+zone,"",Rect2(80+index*446,310,421,636),_select_world.bind(zone),false,true)
+		card.accessibility_name = world.name
+		card.accessibility_description = world.intro
+		var art := Rect2(7,7,407,404)
+		var image := _image(Art.picture(&"tracks",Atlas.routes_for(zone)[0]),art,card)
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_scrim(art,card,true)
+		_label("%02d    /    %s" % [index+1,world.region],Rect2(22,263,387,44),20,accent,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		_label(" "+String(world.name).to_upper(),Rect2(13,306,394,86),56,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,card)
+		var sub := _label(world.surface,Rect2(22,414,380,95),25,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		var crossed := Array(Dictionary(_profile().get("skyways",{})).get(zone,[])).size()
+		var counters := ["RELAIS  %d/6" % _finds(zone).size(),"SAUTS  %d/6" % _jumps(zone),"VOIES  %d/4" % crossed,"INSIGNES  %d/15" % total]
+		var colors := [accent,MapView.VIOLET,MapView.HIGH,GOLD]
+		for k in counters.size():
+			var left := k%2==0
+			var rect := Rect2(21 if left else 188,516+floori(k*0.5)*50,165 if left else 212,50)
+			_label(counters[k],rect,20,colors[k],false,HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT,card)
+		card.accessibility_description += "    "+", ".join(counters)
+		index += 1
+	_label("Sprint   •   Ruée en ordre libre   •   Exploration sans chrono",Rect2(80,967,1760,62),26,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _resume_raid() -> void:
+	_raid = _session.raid.raid
+	_land = true
+	_roam = false
+	_resume_saved()
+
+
+func _open_raids() -> void:
+	_from_masteries = false
+	_from_season = false
+	_raid = String(_session.raid.get("raid",_raid)) if _session else _raid
+	if _raid not in Atlas.RAIDS:
+		_raid = "pioneers"
+	_show("raids")
+
+
+func _raids() -> void:
+	_title("RAIDS","02    /    TERRES LIBRES")
+	_label("4 ÉTAPES    /    UNE SEULE CATÉGORIE",Rect2(875,162,952,91),28,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var titles: Dictionary = _profile().get("raid_titles",{})
+	var active := _active()
+	var idx := 0
+	_initial = "Raid_"+_raid
+	for key: String in Atlas.RAIDS:
+		var raid: Dictionary = Atlas.RAIDS[key]
+		var frame := _action("Raid_"+key,"",Rect2(80,295+idx*135,838,119),_take_raid.bind(key),false,true)
+		var count := Array(titles.get(key,[])).size()
+		var progress := "%d / 10" % count
+		var resumed: bool = key==active.get("raid")
+		var tier := String(GameDatabase.get_performance_class(raid["class"]).name).to_upper()
+		var sub := ("REPRENDRE   •   ÉTAPE %d / 4"%(int(active.round_index)+1)) if resumed else tier+("    /    4 RUÉES" if key=="blackout" else "    /    4 SPRINTS")
+		frame.accessibility_name = raid.name
+		frame.accessibility_description = sub+"    /    "+String(raid.intro)
+		_label("%02d"%(idx+1),Rect2(22,16,75,80),40,Color(raid.paint),true,HORIZONTAL_ALIGNMENT_CENTER,frame)
+		_label(raid.name,Rect2(121,8,563,55),31,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,frame).add_theme_font_override("font",_bold_font)
+		_label(sub,Rect2(121,60,555,47),23,GOLD if resumed else ICE,false,HORIZONTAL_ALIGNMENT_LEFT,frame)
+		_label(progress,Rect2(648,24,164,72),25,GOLD if count else UI.MUTED,false,HORIZONTAL_ALIGNMENT_RIGHT,frame)
+		idx += 1
+	var board := Control.new()
+	board.name = "Preview"
+	_put(board,Rect2(968,295,872,675))
+	for key: String in Atlas.RAIDS:
+		var frame := _surface.find_child("Raid_"+key,true,false) as Button
+		var view := _preview_raid.bind(key,board)
+		frame.focus_entered.connect(view)
+		frame.mouse_entered.connect(view)
+		frame.mouse_exited.connect(_focus_raid.bind(board))
+	_label("Un titre par catégorie. La première victoire du raid débloque sa peinture au hangar.",Rect2(85,976,1760,70),25,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _focus_raid(board: Control) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused and String(focused.name).begins_with("Raid_"):
+		_preview_raid(String(focused.name).trim_prefix("Raid_"),board)
+
+
+func _preview_raid(key: String, board: Control) -> void:
+	if not is_instance_valid(board) or not board.is_inside_tree() or board.get_meta("raid","")==key:
+		return
+	board.set_meta("raid",key)
+	for child in board.get_children():
+		board.remove_child(child)
+		child.queue_free()
+	var raid: Dictionary = Atlas.RAIDS[key]
+	var km := 0.0
+	for i in 4:
+		var id: String = raid.routes[i]
+		var world: Dictionary = Atlas.WORLDS[Atlas.ROUTES[id][0]]
+		var rect := Rect2(i%2*442,floori(i/2.0)*204,431,192)
+		_image(Art.picture(&"tracks",id),rect,board).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_scrim(rect,board,true)
+		_label("%02d   /   %s"%[i+1,String(world.name).to_upper()],Rect2(rect.position+Vector2(12,89),Vector2(400,41)),22,Color(world.accent),false,HORIZONTAL_ALIGNMENT_LEFT,board)
+		_label(Atlas.ROUTES[id][1],Rect2(rect.position+Vector2(12,129),Vector2(415,50)),28,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,board)
+		km += Atlas.length_for(id)*0.001
+	var story := _label(raid.intro,Rect2(0,421,868,139),27,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,board)
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var paint := ColorRect.new()
+	paint.color = Color(raid.paint)
+	_put(paint,Rect2(0,589,74,54),board)
+	_label("PEINTURE   /   "+String(raid.prize).to_upper(),Rect2(99,578,559,71),24,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,board)
+	_label("%.1f KM%s"%[km," MIN." if key=="blackout" else ""],Rect2(650,578,219,71),27,GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT,board)
+
+
+func _take_raid(key: String) -> void:
+	_raid = key
+	_mode = "grand_prix"
+	_roam = false
+	_land = true
+	_mixed = false
+	_visit = -1
+	_resume_home = false
+	_resume = false
+	_track = Atlas.RAIDS[key].routes[0]
+	_zone = Atlas.ROUTES[_track][0]
+	if _active().get("raid")==key:
+		_craft = _active().category_chassis_id
+	_show("categories")
+
+
+func _reward_heading() -> String:
+	var level := String(_active().difficulty) if _resume else _level
+	var amount := Purse.quote(_track, _craft, GameDatabase.get_track(_track).default_laps, _mode, level)
+	var label := "VICTOIRE D’ÉTAPE" if _mode == "grand_prix" else "VICTOIRE"
+	return ("NIVEAU    /    " if not _resume else "") + "%s   +%d CR" % [label, amount.base]
+
+
+func _raid_brief() -> void:
+	var raid: Dictionary = Atlas.RAIDS[_raid]
+	var active := _active()
+	var stage := int(active.round_index) if _resume else 0
+	_title(String(raid.name).to_upper(),"RAID   /   "+_grid_name()+"   /   ÉTAPE %d SUR 4"%(stage+1))
+	for i in 4:
+		var id: String = raid.routes[i]
+		var world: Dictionary = Atlas.WORLDS[Atlas.ROUTES[id][0]]
+		var at := Vector2(80,289+i*146)
+		var bar := ColorRect.new()
+		bar.color = Color(world.accent) if i==stage else Color("#37537077")
+		_put(bar,Rect2(at,Vector2(8,128)))
+		_image(Art.picture(&"tracks",id),Rect2(at+Vector2(14,0),Vector2(308,128))).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var detail := "   /   TERMINÉ" if i<stage else "   /   DÉPART" if i==stage else ""
+		_label("%02d   /   %s%s"%[i+1,String(world.name).to_upper(),detail],Rect2(at+Vector2(347,10),Vector2(571,49)),23,GOLD if i==stage else ICE)
+		_label(Atlas.ROUTES[id][1],Rect2(at+Vector2(347,53),Vector2(594,63)),31,WHITE)
+	var status := "Peinture à gagner    /    "+String(raid.prize)
+	if _resume and stage==0:
+		status = "Classement après la première étape"
+	elif _resume:
+		var table := Table.ordered(active.entrants)
+		for i in table.size():
+			if table[i].id=="player":
+				status = "Votre place    %d / 8     •     %d pts     /     %s"%[i+1,table[i].points,Table.details(table[i])]
+	_label(status,Rect2(80,895,956,77),27,GOLD)
+	var level := String(GameDatabase.get_performance_class(raid["class"]).name)
+	_label("CLASSE "+level.to_upper()+"    /    8 PILOTES",Rect2(1060,291,782,67),30,GOLD)
+	_label(Table.POINTS,Rect2(1060,370,775,65),26,WHITE)
+	var rules := _label(Table.RULE,Rect2(1060,444,772,127),26,WHITE)
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label("Sauvegarde distincte de la Coupe",Rect2(1060,575,776,64),25,ICE)
+	if _resume:
+		_label(_reward_heading(),Rect2(1060,660,780,52),25,GOLD)
+		_label("Grille et points conservés   /   "+String(GameDatabase.get_difficulty(active.difficulty).name),Rect2(1060,713,780,80),28,ICE)
+	else:
+		_label(_reward_heading(),Rect2(1060,660,780,52),25,ICE)
+		for i in GameDatabase.DIFFICULTIES.size():
+			var d: Dictionary = GameDatabase.DIFFICULTIES[i]
+			_action("Level_"+d.id,d.name,Rect2(1060+i*266,729,248,84),_select_level.bind(d.id),_level==d.id)
+	_initial = "Start"
+	_action("Start","REPRENDRE LE RAID    ›" if _resume else "LANCER LE RAID    ›",Rect2(1060,854,780,106),_request_start,true)
+	_note = _label("",Rect2(1060,973,782,75),24,UI.RED)
+
+
+func _select_world(zone: String) -> void:
+	_zone = zone
+	_track = Atlas.routes_for(zone)[0]
+	_roam = false
+	_show("routes")
+
+
+func _archives() -> void:
+	var world: Dictionary = Atlas.WORLDS[_zone]
+	var found := _finds(_zone)
+	var slide: Array = world.sites[_entry]
+	var known := _entry in found
+	var story: Array = Atlas.TRANSMISSIONS[_zone][_entry]
+	_title(String(slide[1]).to_upper(),"JOURNAL    /    %s    /    %02d SUR 06" % [String(world.name).to_upper(),_entry+1])
+	_image(Art.transmission(_zone,_entry) if known else Art.picture(&"tracks",_track),Rect2(80,302,909,606)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_label(story[0] if known else "SIGNAL    /    EN ATTENTE",Rect2(1055,292,780,57),31,Color(world.accent))
+	var body := _label("« %s »" % story[1] if known else "Suivez le signal en exploration libre. Entrez dans le cercle doré pour décoder la transmission et révéler son image.",Rect2(1055,380,775,337),32,WHITE)
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_action("Visit","RETOURNER SUR PLACE" if known else "GUIDER VERS CE RELAIS",Rect2(1055,792,778,107),_plan_visit,true)
+	_action("Previous","‹    PRÉCÉDENT",Rect2(80,940,396,87),_read_relay.bind(-1),false,false,26)
+	_action("Next","SUIVANT    ›",Rect2(594,940,395,87),_read_relay.bind(1),false,false,26)
+	for i in 6:
+		var dot := ColorRect.new()
+		dot.color = GOLD if i==_entry else UI.GREEN if i in found else Color("374964")
+		_put(dot,Rect2(1055+i*130,966,114,10),_surface)
+	_label("TRANSMISSIONS    %d / 6" % found.size(),Rect2(1055,985,760,50),23,ICE)
+	_initial = "Next" if known else "Visit"
+
+
+func _open_archives() -> void:
+	var found := _finds(_zone)
+	_entry = found[-1] if not found.is_empty() else 0
+	_show("archives")
+
+
+func _read_relay(delta: int) -> void:
+	_entry = posmod(_entry+delta,6)
+	_show("archives","Previous" if delta<0 else "Next")
+
+
+func _plan_visit() -> void:
+	_visit = _entry
+	_land = true
+	_roam = true
+	_mixed = false
+	_mode = "quick"
+	_show("categories")
+
+
+func _dispatches() -> void:
+	var scores: Dictionary = _profile().get("mail",{})
+	var area: Dictionary = Atlas.WORLDS[_zone]
+	var tally := preload("res://scripts/race/frontier_mail.gd").total(scores)
+	_title("COURRIER DES DOUZE","02    /    "+String(area.name).to_upper()+"    /    MISSIONS")
+	_label("%d / 12 LIVRAISONS     •     %d / 12 SCEAUX"%[tally.x,tally.y],Rect2(1060,177,767,77),27,MapView.MINT,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var map := MapView.new()
+	map.name="PostalMap"
+	_put(map,Rect2(80,300,644,644))
+	map.set_chart(MapView.Course.new(_track),true,_finds(_zone))
+	map.draw_legend=true
+	var copy := _label("",Rect2(808,599,1020,155),26)
+	copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	copy.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	var detail := _label("",Rect2(808,724,1023,99),24,MapView.MINT)
+	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var pay := _label("",Rect2(808,842,1015,94),23,GOLD)
+	pay.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_label("12 livraisons   /   Malachite       •       12 sceaux   /   Cuivre",Rect2(808,948,1020,69),23,ICE)
+	var jobs: Array = Atlas.MAIL[_zone]
+	_initial="Job_"+String(jobs[0].id)
+	for i in jobs.size():
+		var job: Dictionary = jobs[i]
+		var status: String = ["À FAIRE","LIVRÉ","SCELLÉ"][int(scores.get(job.id,0))]
+		var card := _action("Job_"+job.id,"",Rect2(800,299+i*91,1038,78),_take_dispatch.bind(job.id),false,true)
+		var heading := "%02d    %s"%[i+1,job.name]
+		_label(heading,Rect2(24,2,662,75),29,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		var spec := "%.1f km    /    %s"%[Atlas.mail_distance(_zone,job)*0.001,status]
+		_label(spec,Rect2(668,2,348,74),23,MapView.MINT if scores.has(job.id) else GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT,card)
+		card.accessibility_name = job.name+"    "+spec
+		card.accessibility_description = job.brief+"    "+Atlas.seal(job)
+		var focus := _plot_dispatch.bind(job,map,copy,detail,pay)
+		card.focus_entered.connect(focus)
+		card.mouse_entered.connect(focus)
+		card.mouse_exited.connect(_restore_chart)
+		if i==0:
+			focus.call()
+
+
+func _plot_dispatch(job: Dictionary, map: MapView, copy: Label, detail: Label, pay: Label) -> void:
+	if not is_instance_valid(map):
+		return
+	map.show_delivery(job)
+	var world: Dictionary=Atlas.WORLDS[_zone]
+	var score := int(Dictionary(_profile().get("mail",{})).get(job.id,0))
+	copy.text=job.client+"    /    "+(String(job.end).split("   /   ")[-1] if score==2 else job.brief)
+	detail.text="Dépôt   %s     ›     %s\nSceau    /    %s"%[world.sites[job.sites[0]][1],world.sites[job.sites[-1]][1],Atlas.seal(job)]
+	pay.text=["400 CR à la première livraison. +350 CR au premier sceau.","Livraison réglée. Le premier sceau vaut encore 350 CR.","Colis livré et scellé. Rejouer sans prime."][score]
+	pay.text+="\nDistances à vol d’oiseau. Le trajet est libre."
+
+
+func _take_dispatch(id: String) -> void:
+	_mail=id
+	_visit=-1
+	_land=true
+	_roam=true
+	_mixed=false
+	_show("categories")
+
+
+func _routes() -> void:
+	_visit = -1
+	var world: Dictionary = Atlas.WORLDS[_zone]
+	var accent := Color(world.accent)
+	_label("02    /    ITINÉRAIRES",Rect2(362,58,980,80),27,ICE)
+	_label(" "+String(world.name).to_upper(),Rect2(66,152,824,113),75,WHITE,true)
+	var stamps := Atlas.mail_progress(_zone,_profile().get("mail",{}))
+	_action("Mail","COURRIER    /    %d SUR 3"%stamps.x,Rect2(941,160,424,89),_show.bind("mail"),false,false,24)
+	_action("Journal","JOURNAL    /    %d SUR 6" % _finds(_zone).size(),Rect2(1408,160,430,89),_open_archives,false,false,24)
+	var available := Atlas.routes_for(_zone)
+	if not _track in available:
+		_track = available[0]
+	_initial = "Roam" if _roam else "Route_"+_track
+	var badges: Dictionary = _profile().get("rally_badges",{})
+	var map := MapView.new()
+	map.name = "TerritoryMap"
+	_put(map,Rect2(83,305,646,646))
+	var note := _label("",Rect2(800,808,1032,116),26,ICE)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	map.draw_legend = true
+	for i in available.size()+1:
+		var roam := i == available.size()
+		var id := _track if roam else available[i]
+		var line: Array = Atlas.ROUTES[id]
+		var b := _action("Roam" if roam else "Route_"+id,"",Rect2(794,292+i*83,1046,74),_confirm_route.bind(id,roam),false,true)
+		var rush := Atlas.rush(id) and not roam
+		var label := "Exploration libre" if roam else String(line[1]) if rush else "%02d      %s" % [i+1,line[1]]
+		b.accessibility_name = label
+		b.accessibility_description = world.intro if roam else line[2]
+		_label(label,Rect2(25,3,530,68),28,accent if roam else GOLD if rush else WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,b).add_theme_font_override("font",_bold_font)
+		var detail := "%d / 6 relais" % _finds(_zone).size() if roam else "4 signaux libres" if rush else "%.2f km     •     %d balises" % [Atlas.length_for(id)/1000.0,Array(line[4]).size()-1]
+		_label(detail,Rect2(535,0,308,73),23,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT,b)
+		if roam:
+			_label("SOLO",Rect2(859,4,167,73),23,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER,b)
+		else:
+			var grade := int(badges.get(id,0))
+			for j in 3:
+				var dash := ColorRect.new()
+				dash.color = GOLD if grade > j else Color("304356")
+				_put(dash,Rect2(891+j*38,36,31,9),b)
+		var select := _plot_route.bind(id,roam,map,note)
+		b.focus_entered.connect(select)
+		b.mouse_entered.connect(select)
+		b.mouse_exited.connect(_restore_chart)
+	_label("1 insigne à l’arrivée   •   2 au podium   •   3 pour la victoire",Rect2(800,920,1030,46),23,GOLD)
+	_label("6 relais trouvés    /    Peinture "+String(world.beacon),Rect2(800,969,1030,46),23,accent)
+
+
+func _restore_chart() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus) and _page in ["routes","mail"] and focus != _surface.find_child("Back",true,false):
+		focus.focus_entered.emit()
+
+
+func _plot_route(id: String, roam: bool, map: MapView, note: Label) -> void:
+	if not is_instance_valid(map):
+		return
+	map.car = {"jump_records":Dictionary(_profile().get("jump_records",{})).get(_zone,{}),
+		"skyways":Dictionary(_profile().get("skyways",{})).get(_zone,[])} if roam else {}
+	map.set_chart(MapView.Course.new(id),roam,_finds(_zone))
+	note.text = Atlas.WORLDS[_zone].intro if roam else Atlas.ROUTES[id][2]
+
+
+func _confirm_route(id: String, free: bool) -> void:
+	_track = id
+	_roam = free
+	_land = true
+	_mixed = false
+	_show("categories")
+
+
+func _rally_brief() -> void:
+	var track := GameDatabase.get_track(_track)
+	var world: Dictionary = Atlas.WORLDS[_zone]
+	var slots := Array(Atlas.ROUTES[_track][4]).size()-1
+	_title("EXPLORATION LIBRE" if _roam else String(track.name).to_upper(),"04    /    "+String(world.name).to_upper()+"     /     "+_grid_name())
+	_image(Art.picture(&"tracks",_track),Rect2(80,292,930,499)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_label(world.surface,Rect2(80,818,931,66),31,Color(world.accent))
+	var weather := preload("res://scripts/visual/weather_front.gd").new(world.climate,"quick",false)
+	weather.advance(8.5)
+	_label("PRÉVISION     /     "+weather.traction_label(),Rect2(80,897,940,66),25,WHITE)
+	var machine := String(GameDatabase.get_chassis(_craft).name).to_upper()
+	_label(machine + ("   •   SOLO" if _roam else "    /    8 PILOTES"),Rect2(1060,291,782,67),30,GOLD)
+	var text := "Trouvez les six relais dorés pour gagner la peinture %s. Visez les sauts violets et les voies hautes roses.\n\n%s pour cibler le relais suivant ou lancer la course dans un départ vert." % [world.beacon,Bindings.prompt(_settings.get("bindings",{}),"item")] if _roam else "Passez les %d balises cyan dans l’ordre. Or pour le boost, violet pour sauter dès 87 km/h. Les voies roses rechargent le réacteur en sortie.\n\n%.2f km    /    Record    %s" % [slots,Atlas.length_for(_track)/1000.0,_record(_track,"quick")]
+	var rush := not _roam and Atlas.rush(_track)
+	if rush:
+		text = "Prenez les quatre signaux dans l’ordre de votre choix. Le dernier ouvre l’arrivée verte. Guidage    /    %s ou Cible\n\nRecord    %s" % [Bindings.prompt(_settings.get("bindings",{}),"item"),_record(_track,"quick")]
+	var order := Atlas.mail_item(_zone,_mail)
+	if not order.is_empty():
+		text = "%s    /    %s\nSuivez le faisceau vert pâle. Au sol, passez à moins de %d m du relais.\n\nSceau    /    %s"%[order.client,order.cargo,Atlas.RELAY_RANGE,Atlas.seal(order)]
+	var copy := _label(text,Rect2(1060,382,779,271),27)
+	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	copy.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	if _roam:
+		var goal := "CIBLE   /   "+String(world.sites[_visit][1]).to_upper() if _visit>=0 else "FREIN MAINTENU   /   MARCHE ARRIÈRE"
+		if not order.is_empty():
+			goal="DÉPÔT    /    "+String(world.sites[order.sites[0]][1]).to_upper()
+		_label(goal,Rect2(1060,690,778,62),25,ICE)
+		_label("%d / 6 relais     •     %d / 6 sauts     •     %d / 4 voies hautes"%[_finds(_zone).size(),_jumps(_zone),Array(Dictionary(_profile().get("skyways",{})).get(_zone,[])).size()],Rect2(1060,752,784,56),27,WHITE)
+	else:
+		_label(_reward_heading(),Rect2(1060,660,780,52),25,ICE)
+		for i in GameDatabase.DIFFICULTIES.size():
+			var difficulty: Dictionary = GameDatabase.DIFFICULTIES[i]
+			_action("Level_"+difficulty.id,difficulty.name,Rect2(1060+i*266,729,248,84),_select_level.bind(difficulty.id),_level==difficulty.id)
+	_initial = "Start"
+	_action("Start","PRENDRE LA MISSION    ›" if _mail!="" else "PARTIR EXPLORER    ›" if _roam else "LANCER LA RUÉE    ›" if rush else "LANCER LE SPRINT    ›",Rect2(1060,854,780,106),_launch,true)
+	_note = _label("",Rect2(1060,973,782,75),24,UI.RED)
+
+
 func _choose_mode(key: String) -> void:
 	_mode = key
 	_resume_home = false
@@ -377,17 +912,24 @@ func _choose_mode(key: String) -> void:
 
 func _categories() -> void:
 	var gp := _mode == "grand_prix"
-	_title("COUPE DE CATÉGORIE" if gp else "CATÉGORIE", "02    /    " + String(MODES[_mode][0]).to_upper())
+	_title(String(Atlas.RAIDS[_raid].name).to_upper() if _raid!="" else "COUPE DE CATÉGORIE" if gp else "CATÉGORIE", "03    /    TERRES LIBRES" if _land else "02    /    " + String(MODES[_mode][0]).to_upper())
 	_initial = "Craft_" + _craft
 	_note = _label("", Rect2(80, 837, 1758, 72), 28, ICE, false, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in GameDatabase.RACE_CATEGORIES.size():
 		var category: Dictionary = GameDatabase.RACE_CATEGORIES[i]
 		var key := String(category.chassis_id)
 		var heading := String(category.name)
-		if gp and _access(GameDatabase.get_championship_for_chassis(key).id).resume:
+		if _raid!="" and _active().get("championship_id")==Atlas.raid_id(_raid,key):
+			heading += "  •  Suite"
+		elif _raid!="" and key in Dictionary(_profile().get("raid_titles",{})).get(_raid,[]):
+			heading += "  •  Titre"
+		elif gp and _access(GameDatabase.get_championship_for_chassis(key).id).resume:
 			heading += "  •  Suite"
 		_card("Craft_" + key, heading, Art.picture(&"chassis", key), Rect2(80 + i % 5 * 356, 280 + floori(i / 5.0) * 280, 336, 258), _choose_craft.bind(key), String(category.feel), 182)
-	if _mode == "time_trial":
+	if _raid!="":
+		_label("Une seule architecture pour les quatre étapes. Grille et points conservés entre les départs.",Rect2(80,919,1760,85),28,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	if _mode == "time_trial" or (_land and _roam):
 		return
 	var current := String(_profile().get("selected_chassis", "biped"))
 	var invitation := _access("nexus_open")
@@ -407,7 +949,7 @@ func _categories() -> void:
 
 func _choose_craft(id: String, mixed: bool = false) -> void:
 	if _mode == "grand_prix":
-		var cup_id := "nexus_open" if mixed else String(GameDatabase.get_championship_for_chassis(id).id)
+		var cup_id := Atlas.raid_id(_raid,id) if _raid!="" else "nexus_open" if mixed else String(GameDatabase.get_championship_for_chassis(id).id)
 		var access := _access(cup_id)
 		if not access.available:
 			_hint(access.locked_tooltip)
@@ -421,7 +963,7 @@ func _choose_craft(id: String, mixed: bool = false) -> void:
 	_resume_home = false
 	_craft = id
 	_mixed = mixed
-	_show("brief" if _mode == "grand_prix" else "tracks")
+	_show("brief" if _mode == "grand_prix" or _land else "tracks")
 
 func _resume_saved(from_home: bool = true) -> void:
 	var active := _active()
@@ -431,6 +973,8 @@ func _resume_saved(from_home: bool = true) -> void:
 	_mode = "grand_prix"
 	_cup = active.championship_id
 	_track = active.tracks[int(active.round_index)]
+	if _raid!="":
+		_zone = Atlas.ROUTES[_track][0]
 	_mixed = bool(GameDatabase.get_championship(_cup).mixed_divisions)
 	var entrants: Array = active.get("entrants", [])
 	_craft = String(entrants[0].chassis_id) if not entrants.is_empty() else String(active.get("category_chassis_id", "biped"))
@@ -444,6 +988,10 @@ func _record(id: String, mode: String) -> String:
 		seconds = float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(mode, 0.0))
 	if seconds <= 0.0:
 		return "—"
+	return _clock(seconds)
+
+
+func _clock(seconds: float) -> String:
 	var ms := roundi(seconds * 1000)
 	return "%02d:%02d.%03d" % [floori(ms / 60000.0), floori(ms / 1000.0) % 60, ms % 1000]
 
@@ -471,8 +1019,8 @@ func _key_for(id: String, mode: String) -> String:
 	var track := GameDatabase.get_track(id)
 	var rules := "open_mixed" if _mixed else "division_locked"
 	return Echo.bracket({"track_id": id, "mode": mode, "category_chassis_id": _craft,
-		"ruleset_id": rules, "drive_damage": _drive_damage and DriveCondition.allowed(mode),
-		"laps": track.get("default_laps", 3)}, _profile())
+		"ruleset_id": rules, "performance_class_id":_class_for_grid(), "drive_damage": not _land and _drive_damage and DriveCondition.allowed(mode),
+		"laps": track.get("default_laps", 3)}, _profile()) + ("+rally1" if _land else "")
 
 
 func _toggle_ghost() -> void:
@@ -484,7 +1032,100 @@ func _toggle_damage() -> void:
 	_drive_damage = not _drive_damage
 	_show("brief", "DriveDamage")
 
+func _class_for_grid() -> String:
+	if _mode=="grand_prix":
+		return String(GameDatabase.get_championship(_cup).get("performance_class_id","tuned"))
+	return _class_id
+
+
+func _preflight(tier: String) -> Dictionary:
+	var entered := {}
+	if _resume and _mode=="grand_prix":
+		for row: Dictionary in _active().get("entrants",[]):
+			if row.id=="player":
+				entered = row
+				break
+	return RaceRules.report(_profile(),_craft,tier,entered)
+
+
+func _inspection_button() -> void:
+	var tier := _class_for_grid()
+	var chosen := GameDatabase.get_performance_class(tier)
+	var report := _preflight(tier)
+	var label := String(chosen.name).to_upper()
+	var count := int(report.changes)
+	if count>0:
+		label += "    /    %d AJUST."%count
+	var key := _action("Regulations",label+"     ›",Rect2(1310,164,530,91),_open_inspection,false,false,27)
+	key.accessibility_name = "Classe "+String(chosen.name)+". Contrôler les pièces avant le départ."
+	key.tooltip_text = key.accessibility_name
+	if count>0:
+		key.add_theme_color_override("font_color",GOLD)
+
+
+func _open_inspection() -> void:
+	_preview_class = _class_for_grid()
+	_show("inspect")
+
+
+func _preview_tier(id: String) -> void:
+	if _mode=="grand_prix":
+		return
+	_preview_class = id
+	_show("inspect","Tier_"+id)
+
+
+func _confirm_class() -> void:
+	if _mode!="grand_prix":
+		_class_id = _preview_class
+	_show("brief","Regulations")
+
+
+func _inspection() -> void:
+	var fixed := _mode=="grand_prix"
+	var tier := GameDatabase.get_performance_class(_preview_class)
+	var check := _preflight(_preview_class)
+	_title("HOMOLOGATION","AVANT-COURSE    /    "+String(GameDatabase.get_chassis(_craft).name).to_upper())
+	if fixed:
+		_label("CLASSE IMPOSÉE    /    "+String(tier.name).to_upper(),Rect2(932,162,904,105),32,GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		for i in GameDatabase.PERFORMANCE_CLASSES.size():
+			var option: Dictionary = GameDatabase.PERFORMANCE_CLASSES[i]
+			_action("Tier_"+option.id,option.name,Rect2(962+i*298,171,282,84),_preview_tier.bind(option.id),_preview_class==option.id,false,29)
+	var constraints := "Montage constructeur intégral" if _preview_class=="stock" else "Puissance    %d / %d    •    Modules jusqu’au rang %d    •    Améliorations jusqu’au niveau %d"%[check.total,tier.module_power_budget,tier.max_module_tier,tier.max_upgrade_level]
+	_label(constraints,Rect2(82,279,1755,61),28,ICE)
+	var heads := ["ÉLÉMENT","AU HANGAR","EN COURSE","DÉCISION"]
+	var cols := [104,466,1008,1556,1841]
+	for i in 4:
+		_label(heads[i],Rect2(cols[i],352,cols[i+1]-cols[i],51),23,UI.MUTED)
+	for i in Array(check.rows).size():
+		var detail: Dictionary = check.rows[i]
+		var y := 413+i*62
+		var strip := ColorRect.new()
+		strip.color = Color("342915e0" if detail.changed else "10263ad9" if i%2==0 else "0b1725dc")
+		_put(strip,Rect2(80,y,1760,58))
+		var values := [detail.name,detail.before,detail.after,detail.why]
+		for k in 4:
+			var tone := UI.MUTED if k==1 else GOLD if detail.changed and k>=2 else ICE if k==3 else WHITE
+			var cell := _label(values[k],Rect2(cols[k],y+1,cols[k+1]-cols[k]-9,56),25,tone)
+			cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cell.accessibility_name = heads[k]+"   "+String(values[k])
+	var label := "Le hangar reste intact. Les réglages s’appliquent à ce départ."
+	if _resume:
+		label = "Le montage de départ est conservé. Les améliorations restent plafonnées."
+	var note := _label(label,Rect2(82,928,1056,100),26,ICE)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_initial = "ApplyTier" if fixed else "Tier_"+_preview_class
+	_action("ApplyTier","RETOUR AU DÉPART    ›" if fixed else "VALIDER LA CLASSE    ›",Rect2(1190,934,651,91),_confirm_class,true,false,29)
+
+
 func _brief() -> void:
+	if _raid!="":
+		_raid_brief()
+		return
+	if _land:
+		_rally_brief()
+		return
 	var gp := _mode == "grand_prix"
 	var title := String(GameDatabase.get_championship(_cup).name) if gp else String(MODES[_mode][0])
 	var track := GameDatabase.get_track(_track)
@@ -508,7 +1149,11 @@ func _brief() -> void:
 		copy = "MANCHE %d/%d\n%s" % [stage + 1, calendar.size(), "   ›   ".join(names)]
 	else:
 		copy += ("\n" if DriveCondition.allowed(_mode) else "\n\n") + "Record personnel    " + _record(_track, _mode)
-	var info := _label(copy, Rect2(1060, 378, 768, 284), 28)
+	var info := _label(copy, Rect2(1060, 378, 768, 284), 25 if gp else 28)
+	if gp:
+		var countback := _label(Table.RULE,Rect2(1060,562,774,98),23,ICE)
+		countback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.size.y = 182
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	if DriveCondition.allowed(_mode):
@@ -519,13 +1164,18 @@ func _brief() -> void:
 		info.add_theme_font_size_override(&"font_size", _font_size(25))
 		info.size.y = 160.0
 	if _mode != "time_trial" and not _resume:
-		_label("NIVEAU DES RIVAUX", Rect2(1060, 667, 744, 52), 25, ICE)
+		_label(_reward_heading(), Rect2(1060, 667, 780, 52), 25, ICE)
 		for i in GameDatabase.DIFFICULTIES.size():
 			var difficulty: Dictionary = GameDatabase.DIFFICULTIES[i]
 			_action("Level_" + difficulty.id, difficulty.name, Rect2(1060 + i * 266, 729, 248, 84), _select_level.bind(difficulty.id), _level == difficulty.id)
 	elif _resume:
+		_label(_reward_heading(),Rect2(1060,660,780,52),25,GOLD)
 		_label("Grille et points conservés   /   " + String(GameDatabase.get_difficulty(_active().difficulty).name), Rect2(1060, 730, 780, 80), 30, ICE)
 	else:
+		info.size.y = 191.0
+		var payout := Purse.quote(_track, _craft, track.default_laps, _mode, _level)
+		_label("ARRIVÉE   +%d CR" % payout.base, Rect2(1060,581,780,54),25,ICE)
+		_label("CIBLE   %s     /     +%d CR" % [_clock(payout.target),payout.bonus], Rect2(1060,637,780,60),32,GOLD)
 		var echoes: Dictionary = _profile().get("echoes", {})
 		if echoes.has(_key_for(_track, _mode)):
 			_action("Ghost", "FANTÔME PERSONNEL    /    " + ("OUI" if _show_ghost else "NON"), Rect2(1060, 715, 780, 94), _toggle_ghost, false, false, 29)
@@ -550,8 +1200,10 @@ func _request_start() -> void:
 
 func _confirm() -> void:
 	var leaving := _page == "quit"
-	_title("QUITTER LE JEU ?" if leaving else "REMPLACER LA COUPE ?", "CONFIRMATION")
+	_title("QUITTER LE JEU ?" if leaving else "REMPLACER LE RAID ?" if _raid!="" else "REMPLACER LA COUPE ?", "CONFIRMATION")
 	var message := "Fermer MECHA OVERDRIVE ?" if leaving else "La nouvelle coupe effacera la progression en cours.\n\n%s    /    Manche %d sur %d" % [_active().name, int(_active().round_index) + 1, Array(_active().tracks).size()]
+	if not leaving and _raid!="":
+		message = "Le nouveau raid remplacera le raid en cours. Votre Coupe reste enregistrée.\n\n%s    /    Étape %d sur 4" % [_active().name,int(_active().round_index)+1]
 	_label(message, Rect2(88, 339, 1740, 295), 40)
 	_initial = "Cancel"
 	_action("Cancel", "ANNULER", Rect2(88, 734, 635, 108), _back, true)
@@ -566,6 +1218,10 @@ func _launch() -> void:
 	var config := _session.configure({
 		"mode": _mode, "track_id": _track, "category_chassis_id": _craft,
 		"show_ghost": _show_ghost,
+		"performance_class_id":_class_for_grid(),
+		"roam": _land and _roam,
+		"visit": _visit if _land and _roam else -1,
+		"mail": _mail if _land and _roam else "",
 		"drive_damage": _drive_damage,
 		"division_id": GameDatabase.get_chassis(_craft).get("division_id", "command"),
 		"difficulty": _level, "grid_policy": "mixed" if _mixed else "division",
@@ -736,6 +1392,51 @@ func _history() -> void:
 		_label(_record(track.id, "time_trial"), Rect2(1490, y, 340, 61), 31, GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	_initial = "Back"
 
+
+# Only the Web shell owns the offline copy. No pilot file is accessed by
+# the service worker. Poll while this screen is visible, never in a race.
+func _offline() -> void:
+	_label(" HORS LIGNE",Rect2(356,42,970,98),52,WHITE,true)
+	_image(OUTLANDS,Rect2(80,198,823,469)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_label("TERRES LIBRES",Rect2(80,700,822,93),54,GOLD,true)
+	_label("4 territoires    /    20 épreuves    /    5 raids",Rect2(80,810,814,68),30,ICE)
+	var status := _label("",Rect2(984,192,847,124),34,GOLD)
+	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var help := _label("Installez le jeu complet sur ce navigateur. Sans réseau, rouvrez la même adresse pour jouer.\n\nLa copie utilise environ 80 Mo. Le retrait laisse vos sauvegardes intactes. Le navigateur peut libérer cet espace en cas de besoin.",Rect2(984,320,849,326),29,WHITE)
+	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var bridge := JavaScriptBridge.get_interface("frontierCopy") if OS.has_feature("web") else null
+	var download := _action("Download","INSTALLER",Rect2(984,686,846,98),func() -> void:
+		if bridge: bridge.call(&"request")
+	,true)
+	var launch := _action("Local","JOUER HORS LIGNE",Rect2(984,806,514,94),func() -> void:
+		if bridge: bridge.call(&"launch")
+	,false,false,27)
+	var remove := _action("Remove","RETIRER",Rect2(1518,806,312,94),func() -> void:
+		if bridge: bridge.call(&"remove")
+	,false,false,28)
+	var ticker := Timer.new()
+	ticker.wait_time=0.25
+	_surface.add_child(ticker)
+	var sync := func() -> void:
+		var allowed := bridge and bool(bridge.get("available")) and not bool(bridge.get("busy"))
+		var cached := bridge and String(bridge.get("version"))!=""
+		var active := bridge and bool(bridge.get("local"))
+		status.text=String(bridge.get("text")) if bridge else "La copie hors ligne nécessite le lanceur Web."
+		download.disabled=not allowed or active
+		download.text="COPIE EN COURS D’UTILISATION" if active else "METTRE À JOUR" if cached else "INSTALLER"
+		launch.text="REVENIR EN LIGNE" if active else "JOUER HORS LIGNE"
+		launch.disabled=not active and (not cached or not allowed)
+		remove.disabled=not cached or active or not allowed
+		if not get_viewport().gui_get_focus_owner() and _page=="offline":
+			if download.disabled:
+				_surface.get_node("Back").call(&"grab_focus")
+			else:
+				download.grab_focus()
+	ticker.timeout.connect(sync)
+	sync.call()
+	ticker.start()
+	_initial="Back" if download.disabled else "Download"
+
 func _options() -> void:
 	_label(" OPTIONS", Rect2(360, 43, 970, 96), 49, WHITE, true)
 	_label("QUALITÉ 3D", Rect2(80, 175, 320, 115), 38, ICE, true)
@@ -780,7 +1481,7 @@ func _options() -> void:
 		_label("%s     %d %%" % [volumes[key], roundi(float(_settings.get(key, 0.8)) * 100)], Rect2(1140, y, 565, 110), 34, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
 		_action(key + "_up", "+", Rect2(1722, y, 118, 110), _volume.bind(key, 0.1))
 		index += 1
-	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 830, 110), _show.bind("controls"), true)
+	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 830, 110), _edit_controls, true)
 	var lighting := "Dynamiques" if _settings.get("dynamic_shadows", not OS.has_feature("web")) else "De contact"
 	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 910, 815, 110), _toggle.bind("dynamic_shadows"), false, false, 32)
 	var phase_names := {"cycle": "Cycle", "day": "Jour", "sunset": "Couchant", "night": "Nuit"}
@@ -821,20 +1522,109 @@ func _update_setting(key: String, value: Variant, preferred: String) -> void:
 	else:
 		_hint("Enregistrement impossible. Le réglage précédent est conservé.")
 
+func _edit_controls() -> void:
+	_binding_plan = Dictionary(_settings.get("bindings",{})).duplicate()
+	_pad = false
+	_show("controls")
+
+
 func _controls() -> void:
+	_listening = ""
 	_title("COMMANDES", "OPTIONS    /    PILOTAGE")
-	var rows := [
-		["ACTION", "CLAVIER", "MANETTE"],
-		["Accélérer  /  Freiner", "Z ou W  /  S", "RB  /  LB"],
-		["Direction", "Q ou A  /  D", "Stick gauche"],
-		["Déraper  /  Boost", "Ctrl  /  Maj", "B  /  X"],
-		["Utiliser un objet", "E ou Espace", "A"],
-		["Changer de vue", "V ou Tab", "Y"],
-		["Retour sur piste", "R", "—"],
-		["Pause", "Échap ou P", "Start"],
-	]
-	for i in rows.size():
-		for j in 3:
-			_label(rows[i][j], Rect2(86 + 600 * j, 304 + i * 77, 559, 71), 32, ICE if i == 0 else WHITE)
-	_label("Écran tactile    /    Les commandes apparaissent en course. Jouez en mode paysage.", Rect2(86, 935, 1745, 76), 29, GOLD)
-	_initial = "Back"
+	for pad: bool in [false,true]:
+		_action("Pad" if pad else "Keys", "MANETTE" if pad else "CLAVIER",
+			Rect2(1014 + int(pad)*425,170,402,86), _device.bind(pad), pad==_pad)
+	_label("Choisissez une commande à modifier. Le profil tactile reste disponible en course.",Rect2(86,263,1750,60),28,ICE)
+	var saved: Dictionary = _settings.get("bindings",{})
+	var i := 0
+	for id: String in Bindings.LABELS:
+		var col := 0 if i<6 else 1
+		var point := Vector2(80+902*col,336+(i%6)*92)
+		var changed := Bindings.codes(saved,id,_pad)!=Bindings.codes(_binding_plan,id,_pad)
+		_label(Bindings.LABELS[id],Rect2(point+Vector2(7,0),Vector2(413,74)),28,GOLD if changed else WHITE)
+		var text := Bindings.label(_binding_plan,id,_pad,true)
+		var b := _action("Bind_"+id,text,Rect2(point+Vector2(422,0),Vector2(435,74)),_listen.bind(id),false,false,27)
+		b.accessibility_name = Bindings.LABELS[id]+", "+text
+		i += 1
+	_action("DefaultControls","RÉTABLIR LA MANETTE" if _pad else "RÉTABLIR LE CLAVIER",Rect2(1404,796,435,74),_reset_device,false,false,24)
+	_note = _label("Échap et Start ouvrent toujours la pause. Retour annule les modifications.",Rect2(85,903,1210,132),27,ICE)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_action("ApplyControls","ENREGISTRER",Rect2(1330,917,507,102),_commit_controls,true)
+	_initial = "Bind_accelerate"
+
+
+func _device(pad: bool) -> void:
+	_pad = pad
+	_show("controls","Pad" if pad else "Keys")
+
+
+func _listen(id: String) -> void:
+	_listening = id
+	var button := _surface.find_child("Bind_"+id,true,false) as Button
+	button.grab_focus()
+	button.text = "EN ATTENTE…"
+	_note.add_theme_color_override("font_color",GOLD)
+	var choice := "un bouton ou un axe" if _pad else "une touche"
+	_hint("%s    /    Appuyez sur %s. Échap, Start ou un clic annule." % [Bindings.LABELS[id],choice])
+
+
+func _reset_device() -> void:
+	Bindings.reset(_binding_plan,_pad)
+	_show("controls","DefaultControls")
+	_hint("Réglages d’origine rétablis pour ce périphérique. Enregistrez pour confirmer.")
+
+
+func _commit_controls() -> void:
+	if _save and _save.update_settings({"bindings":_binding_plan}):
+		Bindings.install(_binding_plan)
+		_show("options","Controls")
+	else:
+		_note.add_theme_color_override("font_color",UI.RED)
+		_hint("Échec de l’écriture. Vos anciennes commandes restent actives.")
+
+
+func _input(event: InputEvent) -> void:
+	if _listening.is_empty() or _page!="controls" or not is_visible_in_tree():
+		return
+	if event is InputEventMouseMotion:
+		return
+	# Capture before GUI input so the new key cannot also activate a button.
+	get_viewport().set_input_as_handled()
+	if event.is_echo():
+		return
+	var focus := "Bind_"+_listening
+	var motion := event as InputEventJoypadMotion
+	var key := event as InputEventKey
+	var button := event as InputEventJoypadButton
+	if motion:
+		if not _pad or absf(motion.axis_value)<0.72:
+			return
+		_assign(-1-motion.axis*2-int(motion.axis_value>0))
+		return
+	if not event.is_pressed():
+		return
+	if (key and (key.keycode==KEY_ESCAPE or key.physical_keycode==KEY_ESCAPE)) or event is InputEventMouseButton or event is InputEventScreenTouch or (button and button.button_index==JOY_BUTTON_START):
+		_show("controls",focus)
+	elif _pad and button:
+		_assign(button.button_index)
+	elif not _pad and key:
+		_assign(key.keycode if key.keycode!=0 else key.physical_keycode)
+
+
+func _assign(code: int) -> void:
+	var id := _listening
+	var feedback := ""
+	if not Bindings.valid(id,_pad,code):
+		feedback = "Commande indisponible. Pour une action ponctuelle, choisissez un bouton."
+	else:
+		var other := Bindings.conflict(_binding_plan,id,_pad,code)
+		if other!="":
+			feedback = "Déjà attribué à « %s ». Modifiez d’abord cette commande." % Bindings.LABELS[other]
+		else:
+			_binding_plan[Bindings.slot(id,_pad)] = code
+	_show("controls","Bind_"+id)
+	if feedback!="":
+		_note.add_theme_color_override("font_color",GOLD)
+		_hint(feedback)
+	else:
+		_hint("Modification prête. Enregistrez pour l’appliquer en course.")

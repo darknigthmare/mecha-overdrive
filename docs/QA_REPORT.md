@@ -1,4 +1,24 @@
-# Rapport QA — MECHA OVERDRIVE 2.17.0
+# Rapport QA — MECHA OVERDRIVE 2.18.0
+
+## Terres libres · 27 décembre 2026
+
+[Revue en 18 points et captures](audits/2.18.0.md) · [Manifestes de l’export](../godot3d/build.json) · [Progression](progression.html)
+
+La campagne complète comporte 61 scripts Godot dans le [workflow](../.github/workflows/quality.yml). L’exécution locale isole les profils de test et vérifie aussi la sortie d’erreur. Le passage à 50 s de référence sur la Fonderie a révélé une ancienne attente de prime à 49 s dans le test de carrière. Le résultat attendu est désormais 1 029 CR au niveau As. Les victoires et les podiums sont contrôlés séparément. Après un blocage à la fermeture du banc de rendu sans écran, le générateur audio de ce banc est explicitement arrêté. Trois relances consécutives du banc ont terminé avec le code 0.
+
+| Périmètre | Contrôle reproduit |
+|---|---|
+| Terrain | [208 grilles](audits/2.18.0-grilles.csv), 1 664 arrivées et zéro recentrage. En solo, 200 parcours et les quatre fois 24 permutations de signaux. |
+| Circuits | [80 grilles de trois tours](audits/2.18.0-circuits.csv), 640 arrivées, 54 réparations. [3 200 paires de passages](audits/2.18.0-depassements.csv) avec les deux caméras. |
+| Carrière | [240 simulations de chrono](audits/2.18.0-chronos.csv), 50 titres de raid possibles, 1 500 configurations, [120 livraisons](audits/2.18.0-courrier.csv), 320 traversées et 240 vols. |
+| Reprise | Une Coupe et un raid indépendants. Sauvegardes invalides, écritures refusées et nouvelles tentatives contrôlées. Sous Chrome local, départ en Pod, changement de vue, suspension depuis la pause, rechargement, reprise sur la grille puis accélération dans la vue choisie. |
+| Copie Web | Installation d’environ 81 Mo avec empreintes, réseau désactivé dans Chrome et navigation jusqu’à Nacre, conduite, pause. Avec URL propre et manifeste défectueux simulé, conservation de la copie, nouvelle ouverture sans connexion, retour en ligne puis retrait sans toucher aux autres caches. |
+| Exports | Web monothread et Windows x64, Godot 4.7.2. Démarrage du binaire Windows sur la RX 6800 XT dans un profil de test. Lancement de l’export Web dans Chrome avec commandes tactiles simulées. |
+| Limites | Publication distincte des mesures locales. Téléphones réels, budgets mémoire après trois manches, essais avec cinq novices, validation de la boutique et du mix sur haut-parleurs restent ouverts. |
+
+Empreinte des sources de l’export Web `52cde9ccf8eafebec97de58eb20b1909080d7e1c3f68e402e59519332c0bb281`. Un contrôle public doit comparer le manifeste, les données, le lanceur et le gestionnaire hors ligne du site servi. Une réussite locale ou sur GitHub Actions ne suffit pas à prouver la diffusion.
+
+## Historique 2.17.0
 
 ## Écuries en piste · 27 décembre 2026
 

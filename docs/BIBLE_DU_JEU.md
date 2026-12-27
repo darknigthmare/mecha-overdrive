@@ -2,7 +2,9 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.17.0 · Écuries en piste** · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.18.0 · Terres libres** · [Revue 2.18](audits/2.18.0.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+**La course des Douze.** Une voix remonte du fond d’un puits de Kharis. « T’as toujours la plaque de verre ? » Le chronomètre de la Ligue est arrêté. Les feux du port viennent pourtant de passer au vert. La prochaine pilote de relève porte encore sa tenue de mécano. Elle hisse la plaque sur ses genoux, serre les sangles et met le cap sur les lignes de fret.
 
 **Le règlement de la Fonderie.** Au deuxième passage, les mécanos de Nexus guettent le changement des balises sur le viaduc. Un pilote peut viser la recharge ou plonger dans le tunnel pour économiser des mètres. Une fois les voies réunies, la Ligue compare l’avancement sur le même tracé. Les chronos du parcours modifié ont leur propre référence. K-17 garde ses repères d’origine.
 
@@ -79,6 +81,12 @@ Le Hangar 08 conserve sa licence ouverte. Dans **Carrière**, le pilote peut dé
 
 Une nouvelle Coupe réserve une place au rival. Mara Vex prend aussi le départ du Grand Open. Lorsque le pilote signe au milieu d’une Coupe, la grille et ses points restent intacts. Si le rival prévu manque à l’appel, le dossier indique un autre pilote présent sur cette grille. Pour gagner le duel, il faut terminer la manche devant ce concurrent. Le classement général de la Coupe reste indépendant du duel.
 
+### Les convoyeurs et la course des Douze · 2.18.0
+
+Des douze pilotes civils d’un ancien convoi, la Ligue n’a gardé que les temps de passage. K-17 entend les pompes de Nacre sur la même fréquence que les balises du puits de Kharis. À Vesper, un train vide avance encore à chaque passage. À Silex, une plaque de verre porte les noms des disparus. Leur chargement d’oxygène devait atteindre le convoi pris dans la glace. Depuis, les équipages finissent ce trajet par relais. Le dernier envoi de K-17 ouvre une place sur la liste des pilotes de relève.
+
+Ce fil passe par les [24 transmissions et 12 colis](../godot/scripts/data/frontier_atlas.gd). On peut lire les messages dans l’ordre où l’on trouve les sites. Chaque archive donne un repère de conduite ou un témoignage. Le reçu d’un colis raconte ce qui change à destination. Les sept disparus de Khepri, déjà au centre des contrats de rivalité, ont leur propre dossier. La quête des Douze se déroule en parallèle du championnat et laisse la route du Grand Open accessible à qui préfère la compétition.
+
 ## 3. Le parcours du joueur
 
 ### Entrer dans la compétition
@@ -92,8 +100,12 @@ L’accueil sert de point de retour. La préparation distingue l’épreuve, le 
 | Élimination | Huit. La dernière machine active est menacée à 42 s, puis toutes les 32 s. L’arrivée peut écourter la séquence. | Remonter vite sans sacrifier son blindage. |
 | Grand Prix | Huit. Cumuler les points de quatre manches dédiées ou des huit manches du Grand Open. | Vivre la saison et décrocher la Couronne. |
 | Contrats de K-17 | Une machine de série, deux tours par contrat. Réussir la consigne et franchir la ligne. | Secourir un convoi avec Free Relay, apprendre à piloter en avarie et débloquer la teinte Givre. |
+| Sprint | Huit machines. Balises imposées, chemin libre jusqu’à la ligne. | Lire le relief et choisir entre recharge, voie haute et ligne directe. |
+| Ruée | Huit machines. Quatre signaux, puis une arrivée commune. | Préparer son ordre et profiter de la séparation du peloton. |
+| Exploration | Un pilote. Aucune limite de temps hors objectifs de sceau. | Repérer des routes, découvrir les équipages, livrer ou faire des photos. |
+| Raid | Quatre étapes à points, une seule catégorie. | Traverser les quatre territoires avec les mêmes rivaux. |
 
-Le format ordinaire comprend trois tours. La simulation possède des paramètres utiles aux essais plus courts. Ils ne constituent pas une promesse de réglages disponibles dans les menus.
+Sur les circuits, le format ordinaire comprend trois tours. La simulation possède des paramètres utiles aux essais plus courts. Ils ne constituent pas une promesse de réglages disponibles dans les menus.
 
 ### Du briefing au podium
 
@@ -201,6 +213,8 @@ Les cinq divisions ne servent qu’aux affinités d’atelier et aux migrations.
 
 Le montage d’usine est toujours homologué, y compris les nacelles d’origine du Pod en Préparé. Le règlement réserve d’abord la puissance de locomotion puis traite Noyau, Mobilité et Utilitaire. Une option incompatible, trop avancée ou trop gourmande cède sa place à la pièce standard pour la course. Le garage doit conserver l’achat. Exemple en Préparé, si la locomotion consomme deux unités et les deux premiers modules deux chacun, il reste zéro pour l’Utilitaire.
 
+**Vérifier le montage.** En haut du briefing, ouvrir le nom de la classe. [Homologation](../godot/scripts/systems/race_rules.gd) juxtapose le choix du joueur et la configuration autorisée. Huit lignes identifient la locomotion, les trois emplacements et les quatre améliorations. Le budget, les substitutions et les plafonds changent avec la classe. Appliquer le règlement prépare la grille. Les achats restent disponibles au hangar. La classe est imposée en Coupe et en raid.
+
 ### Cinquante configurations par cadre
 
 | Technologie | Intention d’usage | Contrepartie à comparer |
@@ -271,18 +285,18 @@ Les longueurs indiquent l’axe d’un tour, mesuré sur la courbe Godot puis ar
 
 | Manche | Monde · piste | Tour · largeur · grip | Risques | Repère et geste du pilote |
 |---|---|---|---|---|
-| 1 | Meridian · Fonderie Néon | 740 m · 36 m · 1,00 | Évents, débris | Docks-portes. Lever les gaz avant l’évent pour garder du boost en sortie. |
+| 1 | Meridian · Fonderie Néon | 740 m · 39 m · 1,00 | Évents, débris | Docks-portes. Lever les gaz avant l’évent pour garder du boost en sortie. |
 | 2 | Vermillon · Faille Écarlate | 1 011 m · 42 m · 0,91 | Sable, débris | Faille des anciennes ligues clandestines. Conserver la ligne rapide sans couper l’accotement. |
-| 3 | Khepri · Arc Polaire | 865 m · 35 m · 0,82 | Glace, débris | Première Porte stable. Préparer l’épingle avant le verglas. |
-| 4 | Morrigan · Cimetière Orbital | 988 m · 36 m · 0,88 | Gravité, débris | Convois à la dérive. Revenir au centre avant la perturbation. |
-| 5 | Elysia · Canopée d’Azura | 920 m · 36 m · 0,86 | Boue, spores | Racines bioluminescentes. Profiter d’un intervalle libre sans perdre l’appui. |
-| 6 | Stratos · Couronne Tempête | 982 m · 38 m · 0,90 | Pluie, vent latéral | Tours de diffusion. Conserver une voie de correction sous la rafale. |
-| 7 | Néréide · Tranchée Hadale | 945 m · 36 m · 0,84 | Courants, pression | Sas de plongée. Protéger le blindage avant le passage sous pression. |
+| 3 | Khepri · Arc Polaire | 865 m · 40 m · 0,82 | Glace, débris | Première Porte stable. Préparer l’épingle avant le verglas. |
+| 4 | Morrigan · Cimetière Orbital | 988 m · 39 m · 0,88 | Gravité, débris | Convois à la dérive. Revenir au centre avant la perturbation. |
+| 5 | Elysia · Canopée d’Azura | 920 m · 39 m · 0,86 | Boue, spores | Racines bioluminescentes. Profiter d’un intervalle libre sans perdre l’appui. |
+| 6 | Stratos · Couronne Tempête | 982 m · 40 m · 0,90 | Pluie, vent latéral | Tours de diffusion. Conserver une voie de correction sous la rafale. |
+| 7 | Néréide · Tranchée Hadale | 945 m · 39 m · 0,84 | Courants, pression | Sas de plongée. Protéger le blindage avant le passage sous pression. |
 | 8 | Caldeira IX · Circuit Zero | 1 068 m · 40 m · 0,92 | Lave, éruption | Réacteur tellurique. Entrer dans la fenêtre de plasma avec une réserve thermique. |
 
 **Contrat de piste.** Trois secteurs dangereux répartis sur douze secteurs de simulation, trois voies de lecture et deux types de risques par circuit. Les emplacements sont déterministes. Les variations d’adhérence et de poussée sont jouées sur un ruban continu. Une mention de raccourci dans le décor n’implique pas l’existence d’une deuxième route praticable.
 
-Une nouvelle piste doit accueillir trois machines de 9,5 m de front, ménager un dégagement latéral, placer quatre rangées de deux au départ et respecter un minimum de 35 m de chaussée. Le contrôle automatique des empreintes doit être complété par des dépassements en virage, en TPS et en FPS, avec les montages les plus larges. Un décor peut surplomber le circuit si le point de corde et le signal de danger restent visibles.
+Une nouvelle piste doit accueillir trois machines de 9,5 m de front, ménager un dégagement latéral, placer quatre rangées de deux au départ et respecter un minimum de 35 m de chaussée. Les six élargissements de la 2.18 portent les chaussées de la Ligue à 39–42 m. Les 200 montages larges et Endurance sont passés dans les virages dans les deux sens latéraux, en TPS et en FPS. Les anciens enregistrements et les contrats de K-17 gardent leur géométrie. Les meilleurs temps utilisent la nouvelle version du tracé quand sa largeur a changé. Un décor peut surplomber le circuit si le point de corde et le signal de danger restent visibles.
 
 Sources piste · [Construction](../godot/scripts/world/track_factory.gd) · [Largeurs et volumes](../godot/scripts/world/track_safety.gd) · [Dangers](../godot/scripts/world/track_hazard_system.gd) · [Mesures](../godot/tests/career_integrity_test.gd)
 
@@ -332,6 +346,29 @@ Ces variations concernent la course rapide, l’élimination et le Grand Prix. E
 
 [Profils et horloge](../godot/scripts/visual/weather_front.gd) · [Volume nuageux](../godot/scripts/visual/cloud_volume.gdshader) · [Essais des huit fronts](../godot/tests/weather_front_test.gd)
 
+### Les quatre Terres libres · 2.18.0
+
+Les courses des convoyeurs se jouent en dehors des huit circuits de la Ligue. **Accueil → Terres libres** ouvre quatre régions distinctes. Chacune couvre un carré de 1,92 km de côté. On choisit une région pour y entrer. Les trajets à l’intérieur sont continus. Pour changer de planète, on passe par la sélection ou par l’étape suivante d’un raid.
+
+| Territoire | Comment le lire | Sprints du plus accessible au plus long | Ruée et teinte des six relais |
+|---|---|---|---|
+| Kharis · Bassin des héliostats | Le grand anneau indique la sortie du bassin. Les reflets des miroirs découpent les arches de grès. L’intérieur d’une dune coûte de la motricité. | Sillage solaire, Veine d’ocre, Les Forges du vent, Couronne brisée | Ruée des miroirs · Aube solaire |
+| Nacre · Delta des géantes | Les turbines dominent les îles. Chercher la traversée qui coupe le moins de chenaux, surveiller l’écume aux pieds des cascades. | Marée d’or, Jardins suspendus, Contre-courant, La Grande Écluse | Ruée du delta · Écume vive |
+| Vesper · Mer de minuit | Les trains dessinent l’axe des viaducs. Sur les reflets bleus, engager la rotation tôt pour éviter une seconde correction. | Ligne de nuit, Faille bleue, Feux polaires, Dernier convoi | Ruée polaire · Nuit boréale |
+| Silex · Port des cendres | Le mouvement des grues contraste avec les montées de lave. Se placer sur le bon versant avant le puits et repérer le retour de la lèvre violette. | Les Remorqueurs, Verre noir, Le Puits orbital, Dernière éruption | Ruée du port · Émail de braise |
+
+**Orientation.** Quatre sprints partagent les mêmes repères, reliefs et obstacles dans une région. La suite des balises varie avec le départ. La carte de préparation regarde le nord. Le radar embarqué s’oriente avec la machine. Ouvrir la carte suspend la course. En Ruée, on peut comparer les signaux restants et orienter le guidage vers celui qu’on souhaite prendre. La proposition compare les distances à vol d’oiseau. Un pilote peut faire mieux en lisant les obstacles, les réserves et la position des adversaires. Les quatre signaux restent recevables dans les 24 ordres.
+
+**Trajectoire.** Enfoncer le frein jusqu’à l’arrêt pour reculer. Traverser la balise cyan dans son rayon de 48 m. Un détour par la cellule dorée relance la machine. Un anneau violet donne une impulsion au-delà de 87 km/h. Un saut propre rend 12 % d’énergie à la réception. Les voies roses montent à 14 m et se traversent dans les deux sens. La première traversée entière de chaque voie durant l’épreuve rend 38 % de charge. Passer dessous reste possible et un rival en hauteur ne peut pas pousser celui qui roule au sol. Deux galeries par région coupent progressivement la pluie et sa pénalité d’adhérence. Le terrain garde son propre coefficient. Ces épreuves privilégient les trajectoires, sans objets offensifs ni casse moteur.
+
+**Vie libre.** Choisir un relais depuis le journal, aller physiquement au point indiqué, puis lire sa transmission. Espace, A ou le bouton tactile fait passer à la cible suivante. Dans une aire verte, la même commande lance le départ. Depuis une course rapide de terrain, la pause permet de quitter la compétition à cet endroit pour explorer. Le podium propose la même transition après avoir validé le résultat. La vitesse retombe et le chronomètre sportif s’arrête. L’exploration n’ajoute ni victoires ni enregistrement de course. Les records des 24 tremplins et les 16 traversées complètes débloquent les teintes Pulsar et Aurore.
+
+**Courrier.** Les trois missions de chaque territoire se choisissent au port ou dans le journal en exploration. Après collecte au dépôt, passer les un ou deux relais indiqués puis rejoindre le destinataire. Une mission délivre 400 CR à sa première arrivée. Un sceau rapporte 350 CR supplémentaires une seule fois, même s’il est obtenu lors d’un nouvel essai. La consigne concerne le temps après collecte, les impacts contre la roche ou l’usage du boost. Une faute fait perdre le sceau et laisse la livraison possible. Un recentrage replace la cargaison au dépôt. Rentrer au camp quitte la mission. Les douze livraisons ouvrent Malachite et les douze sceaux ouvrent Cuivre.
+
+**Raids.** Chaque série comporte quatre manches. Choisir une des dix catégories pour garder une grille homogène. Chaque premier titre de série donne une teinte. Les cinq séries utilisent chacune un départ par territoire et se partagent les vingt épreuves. La Première Traversée se dispute en Série pour Ambre pâle. La Poste clandestine, Les Brise-lames et Les Veilleurs se courent en Préparé pour Citron acide, Bleu abyssal et Grenat éclipse. Les Veilleurs réunissent les quatre Ruées. Le Méridien rouge propose les quatre longs sprints en Prototype pour Iris stellaire. Les titres sont conservés par catégorie. La qualification de la Ligue reste liée aux Coupes.
+
+Sources de terrain · [Relief et obstacles](../godot/scripts/world/frontier_course.gd) · [Conduite](../godot/scripts/race/frontier_drive.gd) · [Carte](../godot/scripts/ui/frontier_map.gd) · [Courrier](../godot/scripts/race/frontier_mail.gd) · [Traversées et ambiance](../godot/scripts/world/frontier_scenery.gd)
+
 ## 7. Progression sportive et crédits
 
 ### Les calendriers
@@ -358,12 +395,12 @@ Un premier titre au Grand Open demande au minimum douze manches de championnat, 
 | Rang homologué | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Points en championnat | 15 | 12 | 10 | 8 | 6 | 5 | 4 | 3 |
-| Crédits de base | 950 | 720 | 560 | 430 | 340 | 270 | 210 | 160 |
+| CR par minute de référence | 950 | 720 | 560 | 430 | 340 | 270 | 210 | 160 |
 
-- Une arrivée de Grand Prix ajoute 180 CR au barème avant le multiplicateur de difficulté. Recrue applique ×0,8, Pilote ×1 et As ×1,3. L’abandon ou l’élimination ne rapporte aucun point ni crédit.
-- Un résultat de deuxième, premier, troisième et premier en Coupe vaut **52 points** sur 60 et **3 900 CR** en Pilote, hors primes de saison. Il faut encore battre le total des sept rivaux. Un Grand Open parfait vaut 120 points.
-- L’ordre des concurrents encore actifs peut être figé au verdict du joueur. À égalité de points, le tri actuel départage les identifiants. **Cible** — préférer le nombre de victoires, puis les deuxièmes places et enfin le résultat de la finale. Le règlement doit annoncer ce choix avant la première manche.
-- Le chrono rapporte 700 CR, plus 250 si le temps total respecte la référence par tour multipliée par les tours. Il compte comme course et peut donner un record. Il ne crée ni victoire ni podium et la difficulté IA ne change plus le paiement. Les statistiques agrégées historiques sont conservées.
+- Le [barème](../godot/scripts/systems/race_purse.gd) multiplie la prime par les secondes de référence du parcours et du cadre, puis divise par 60. Une arrivée de championnat ajoute d’abord 180 CR au tarif. Recrue applique ×0,8, Pilote ×1 et As ×1,3. L’abandon ou l’élimination ne rapporte aucun point ni crédit. Attendre à l’arrivée ne change jamais le tarif.
+- Une Coupe Bipède terminée deuxième, premier, troisième et premier vaut **52 points** sur 60 et **4 269 CR** en Pilote hors primes, aux références de 50, 78, 70 et 63 secondes. Un Grand Open parfait vaut 120 points.
+- L’ordre d’un concurrent encore actif peut être figé au verdict du joueur. À points égaux, la [Ligue](../godot/scripts/systems/league_table.gd) compare le nombre de victoires, puis les deuxièmes places et ainsi de suite jusqu’aux huitièmes. Si nécessaire, elle remonte les manches depuis la dernière qui les départage. Le classement détaille les places. Une croix indique un retrait et un tiret une manche absente d’un ancien profil. L’ordre d’inscription ne sert que si aucun résultat ne distingue les pilotes.
+- Le chrono rapporte 700 CR par minute de référence. Atteindre la cible à la milliseconde porte le total à 950 CR par minute de référence. Les objectifs proviennent de trois simulations par combinaison, avec un départ arrêté compté une seule fois. Un chrono compte comme course et peut donner un record. Il ne crée ni victoire ni podium. La difficulté des adversaires ne change aucun de ces montants.
 - Le meilleur temps général par piste et mode reste consultable en carrière. La sélection du circuit et le briefing comparent des conditions de course compatibles. Un ancien temps global plus rapide peut donc coexister avec un nouveau record dans une classe donnée.
 
 ### Contre-la-montre et fantôme personnel
@@ -413,15 +450,17 @@ Avec Forges IX, deux podiums, un duel, un titre de Bipède lourd et la Couronne 
 
 ### Ce que finance une saison
 
-Le profil commence avec 1 800 CR, les dix cadres, leurs montages d’origine, les neuf modules de départ et huit couleurs. Les améliorations sont propres au châssis. Le premier niveau de moteur coûte 650 CR, les servomoteurs 600 CR, le refroidissement 700 CR et le blindage 600 CR. Un achat moteur et direction laisse 550 CR. Une première arrivée classée fournit de quoi financer le premier refroidissement en Pilote, même à la huitième place.
+Le profil commence avec 1 800 CR, les dix cadres, leurs montages d’origine, les neuf modules de départ et huit couleurs. Les améliorations sont propres au châssis. Le premier niveau de moteur coûte 650 CR, les servomoteurs 600 CR, le refroidissement 700 CR et le blindage 600 CR. Un achat moteur et direction laisse 550 CR. En Bipède sur la Fonderie, la huitième place en Pilote apporte 133 CR, soit 683 CR en caisse. Une sixième place apporte 225 CR et permet l’achat du refroidissement.
 
-Les quatre séries complètes de niveaux coûtent **27 150 CR** par cadre hors modules et locomotion. Les niveaux supérieurs à deux sont plafonnés en Préparé. **Cible** — chronométrer l’accès à une première configuration personnelle et au Grand Open, puis comparer les crédits par minute du chrono, des Coupes et de l’élimination. Les références actuelles du chrono, de 77 à 91 s par tour, restent à étalonner sur les distances réellement courues.
+Les quatre séries complètes de niveaux coûtent **27 150 CR** par cadre hors modules et locomotion. Les niveaux supérieurs à deux sont plafonnés en Préparé. La [campagne de 240 chronos](audits/2.18.0-chronos.csv) produit des cibles de 31,25 à 75 secondes pour trois tours. À la Fonderie, terminer en Bipède en 45,750 s donne 724 CR, contre 534 CR à 45,751 s. Les 27 150 CR représentent environ 28 min 35 s de victoires au tarif Pilote hors interruptions, achats intermédiaires et primes. Reste à comparer cet ordre de grandeur à des carrières de joueurs.
 
 ### Continuité du profil
 
 Profil local version 6, championnat de schéma 4. Le fichier principal, le temporaire et la copie de secours vivent dans `user://`. Le profil garde notamment achats, réglages, statistiques, records et Coupe active. La reprise porte sur la dernière manche validée et le prochain départ. Les paramètres évoluent avec l’homologation, les migrations doivent conserver la qualification acquise et la finale prévue. Aucun compte n’est requis.
 
 En 2.14, le profil v6 accueille un dossier de saison de version 1. Les anciens profils arrivent sans engagement et gardent leurs titres. La signature, puis chaque résultat de manche avec ses primes, utilisent l’écriture transactionnelle du profil. En cas d’échec, le bilan reste provisoire. Réessayer la sauvegarde permet de valider la manche et son gain une seule fois.
+
+En 2.18, une Coupe et un raid peuvent rester engagés en parallèle. Depuis la pause, la suspension conserve le prochain départ, les sept rivaux et les scores. La reprise se fait depuis la grille de la manche en cours. Les progrès du courrier, les badges, les sites, les records de saut, les traversées et les titres sont conservés sur l’appareil. Les positions en exploration et les colis en cours restent propres à la session.
 
 Sources carrière · [Session](../godot/scripts/systems/game_session.gd) · [Sauvegarde et migrations](../godot/scripts/systems/save_system.gd) · [Scénarios d’intégrité](../godot/tests/career_integrity_test.gd)
 
@@ -485,9 +524,15 @@ La TPS garde la silhouette et la trajectoire dans le champ. La vue interne suit 
 
 Les contrôles tactiles doivent accepter simultanément direction, accélération et objet, puis relâcher les actions à la perte de contact. Vérifier les paysages étroits, les encoches, une rotation, une interruption de l’application et le retour. Contraste, grands textes et réduction des animations doivent pouvoir se combiner sans cacher le bouton de reprise.
 
+**Commandes personnalisées.** Dans Options → Commandes, sélectionner une des onze actions et utiliser la touche, le bouton ou le demi-axe voulu. Les collisions sont signalées avant enregistrement. Annuler laisse le profil intact. Échap et Start restent disponibles pour la pause. La carte utilise M ou Select par défaut.
+
+**Studio de terrain.** Pendant l’exploration, ouvrir Pause → Studio photo. Composer librement ou choisir Portrait, Flanc, Envol ou Panorama. Les quatre éclairages et trois états du ciel s’appliquent au cliché. H ou Y masque les commandes. Une pression sur l’image les rappelle. P ou Photo PNG enregistre une image sans interface. La sortie restaure la caméra, l’horloge et la météo de la sortie en cours.
+
 ### Bande-son
 
 En 2.14, le souffle du vent suit l’intensité du front. Sur Elysia et Stratos, le bruit de pluie s’y ajoute. Sur Stratos, le tonnerre accompagne les décharges électriques. Ces sons suivent le volume des effets. Le canal radio des cinématiques présente le texte et le portrait de l’interlocuteur, sans doublage.
+
+En 2.18, douze [signatures de contact](../godot/scripts/audio/surface_wake.gd) réagissent au terrain, à la vitesse, à la dérive et à la vue. La couverture d’une galerie module les réflexions du moteur et du sillage.
 
 Le moteur audio local synthétise notamment propulsion, accélération et signaux de course. Sur le Web, vérifier l’activation lors d’une interaction du joueur, puis la pause et la reprise. **Cible** — hiérarchiser l’alerte de danger et le décompte au-dessus des impacts, puis des moteurs et de la musique. Différencier les dix cadres avec un rythme de pas, de roue ou de poussée que l’on reconnaît les yeux fermés. Doubler les indices essentiels par des formes ou des textes. Prévoir des ambiances propres aux huit mondes et une musique originale évolutive, avec mixage testé en haut-parleur de téléphone et au casque.
 

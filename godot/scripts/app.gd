@@ -16,6 +16,8 @@ const ReplayArchive := preload("res://scripts/race/replay_archive.gd")
 const FinishTape := preload("res://scripts/race/finish_tape.gd")
 const SEASON_INTRO_SETTING := "season_intro_arc_2_seen"
 
+const Bindings := preload("res://scripts/input/pilot_bindings.gd")
+var _applied_controls := {}
 var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
@@ -29,6 +31,9 @@ func _ready() -> void:
 	_register_input_defaults()
 	_render_quality = RenderQuality.new(get_viewport())
 	var save := get_node("/root/SaveSystem") as SaveSystemService
+	_load_controls(save.profile)
+	save.profile_changed.connect(_load_controls)
+	save.profile_loaded.connect(_load_controls)
 	_render_quality.configure(save.profile)
 	save.profile_changed.connect(_render_quality.configure)
 	save.profile_loaded.connect(_render_quality.configure)
@@ -82,7 +87,12 @@ func _replace_screen(next_screen: Node) -> void:
 	add_child(next_screen)
 
 
-func _show_main_menu() -> void:
+func _back_from_track() -> void:
+	var previous := _last_config.duplicate()
+	_show_main_menu(previous if previous.get("track_id","") in GameDatabase.Atlas.ROUTES else {})
+
+
+func _show_main_menu(previous: Dictionary = {}) -> void:
 	_end_race_node()
 	var menu := MAIN_MENU_SCENE.instantiate() as MainMenuScreen
 	if menu == null:
@@ -92,6 +102,7 @@ func _show_main_menu() -> void:
 	menu.screen_requested.connect(_show_secondary_screen)
 	menu.quit_requested.connect(_quit_game)
 	menu.return_focus = _menu_focus
+	menu.return_course = previous
 	menu.has_recording = FileAccess.file_exists(_archive_path)
 	_menu_focus = ""
 	_replace_screen(menu)
@@ -153,7 +164,7 @@ func _start_race(config: Dictionary, recording: FinishTape = null) -> void:
 		return
 	_race = race
 	race.race_finished.connect(_show_results)
-	race.menu_requested.connect(_show_main_menu)
+	race.menu_requested.connect(_back_from_track)
 	race.retry_requested.connect(_start_race)
 	add_child(race)
 	if OS.has_feature("web") or OS.has_feature("mobile"):
@@ -200,6 +211,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var circuit := GameDatabase.get_track(track_id)
 	var title := String(circuit.get("name", track_id)).to_upper()
+	if config.get("roam",false):
+		title = "EXPLORATION LIBRE"
 	var label_font := FontVariation.new()
 	label_font.base_font = ThemeDB.fallback_font
 	label_font.variation_embolden = 1.15
@@ -246,11 +259,13 @@ func _show_results(result: Dictionary) -> void:
 		return
 	results.retry_requested.connect(_retry_last_race)
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
-	results.menu_requested.connect(_show_main_menu)
+	results.menu_requested.connect(_back_from_track)
 	results.career_requested.connect(_return_to_career)
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
 	if can_replay:
+		if result.has("frontier") and result.get("mode")=="quick":
+			results.explore_requested.connect(_race.explore_here)
 		results.recording_saved = archived
 		results.replay_requested.connect(_open_replay.bind(results))
 	_replace_screen(results)
@@ -323,50 +338,11 @@ func _quit_game() -> void:
 
 
 func _register_input_defaults() -> void:
-	_add_key_action(&"race_accelerate", [KEY_W, KEY_Z, KEY_UP])
-	_add_key_action(&"race_brake", [KEY_S, KEY_DOWN])
-	_add_key_action(&"race_left", [KEY_A, KEY_Q, KEY_LEFT])
-	_add_key_action(&"race_right", [KEY_D, KEY_RIGHT])
-	_add_key_action(&"race_drift", [KEY_CTRL, KEY_C])
-	_add_key_action(&"race_boost", [KEY_SHIFT, KEY_X])
-	_add_key_action(&"race_item", [KEY_SPACE, KEY_E, KEY_ENTER])
-	_add_key_action(&"race_reset", [KEY_R])
-	_add_key_action(&"race_camera", [KEY_V, KEY_TAB])
-	_add_key_action(&"race_pause", [KEY_ESCAPE, KEY_P])
-	_add_joy_button(&"race_accelerate", JOY_BUTTON_RIGHT_SHOULDER)
-	_add_joy_button(&"race_brake", JOY_BUTTON_LEFT_SHOULDER)
-	_add_joy_button(&"race_drift", JOY_BUTTON_B)
-	_add_joy_button(&"race_boost", JOY_BUTTON_X)
-	_add_joy_button(&"race_item", JOY_BUTTON_A)
-	_add_joy_button(&"race_camera", JOY_BUTTON_Y)
-	_add_joy_button(&"race_pause", JOY_BUTTON_START)
-	_add_joy_axis(&"race_left", JOY_AXIS_LEFT_X, -0.22)
-	_add_joy_axis(&"race_right", JOY_AXIS_LEFT_X, 0.22)
+	Bindings.install({})
 
 
-func _add_key_action(action: StringName, keys: Array[int]) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action, 0.18)
-	if not InputMap.action_get_events(action).is_empty():
-		return
-	for keycode in keys:
-		var event := InputEventKey.new()
-		event.physical_keycode = keycode
-		InputMap.action_add_event(action, event)
-
-
-func _add_joy_button(action: StringName, button: int) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action, 0.18)
-	var event := InputEventJoypadButton.new()
-	event.button_index = button
-	InputMap.action_add_event(action, event)
-
-
-func _add_joy_axis(action: StringName, axis: int, value: float) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action, 0.18)
-	var event := InputEventJoypadMotion.new()
-	event.axis = axis
-	event.axis_value = value
-	InputMap.action_add_event(action, event)
+func _load_controls(profile: Dictionary) -> void:
+	var plan: Dictionary = Dictionary(profile.get("settings",{})).get("bindings",{})
+	if plan!=_applied_controls:
+		_applied_controls = plan.duplicate()
+		Bindings.install(plan)

@@ -20,7 +20,10 @@ uniform vec2 drift;
 
 varying vec3 direction;
 void vertex() {
-	direction = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz - CAMERA_POSITION_WORLD;
+	// Look through the same shell in a chase camera, a high replay view
+	// and a paused photo. Camera movement never reaches the sphere edge.
+	direction = VERTEX;
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX)*direction,1.0);
 }
 
 float density(vec3 p) {

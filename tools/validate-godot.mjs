@@ -174,6 +174,11 @@ const textures = [
   'mecha_detail_panels.png', 'track_infrastructure_detail.png',
   'shell.png', 'optics.png', 'servo.png', 'thermal.png', 'paddock.png', 'gliders.png', 'walkers.png', 'worlds_inner.png', 'worlds_outer.png', 'rivals.png', 'powerups.png',
   'sky_meridian.png', 'sky_frontier.png', 'circuit_deck.png', 'league_strip.png', 'strata.png', 'stratos.png',
+  'kh_wall.png', 'na_wall.png', 've_wall.png', 'si_wall.png',
+  'kh_log.png', 'na_log.png', 've_log.png', 'si_log.png', 'flightdeck.png',
+  'kharis.png', 'nacre.png', 'vesper.png', 'outlands.png', 'kh_strand.png', 'na_strand.png', 've_strand.png',
+  'kh_west.png', 'na_west.png', 've_west.png',
+  'silex.png', 'si_west.png', 'si_strand.png',
 ];
 const textureDir = resolve(root, 'godot/assets/textures/openai');
 for (const texture of textures) {
@@ -251,5 +256,5 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log('Godot static validation: PASS');
-  console.log('10 catégories · 500 locomotions · 8 pistes homologuées · 18 modules · 10 coupes fermées + 1 Grand Open · 38 assets OpenAI · détails production · garage plein écran · mobile · Grand Tour · save v6');
+  console.log(`10 catégories · 500 locomotions · 8 pistes homologuées · 4 territoires · 16 sprints · 4 ruées · 18 modules · 10 coupes fermées + 1 Grand Open · ${textures.length} assets OpenAI · garage plein écran · mobile · Grand Tour · save v6`);
 }

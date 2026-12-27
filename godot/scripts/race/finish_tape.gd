@@ -1,7 +1,8 @@
 extends RefCounted
 
 ## Sample the fixed race clock at 12 Hz. Keep the final ten seconds for
-## instant review and pack up to GameSession's 30-minute cap (10.72 MiB).
+## instant review and pack up to GameSession's 30-minute cap (up to 13.36 MiB).
+const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const INTERVAL := 1.0 / 12.0
 const LIMIT := 121
 const MAX_SECONDS := 1800
@@ -9,6 +10,7 @@ const MAX_SAMPLES := MAX_SECONDS * 12 + 2
 const CONTINUOUS := [&"distance", &"lane", &"speed", &"speed_ratio", &"steer", &"brake", &"armor_ratio", &"heat", &"throttle", &"shield_time", &"emp_time"]
 const FLAGS := [&"drifting", &"drive_repaired", &"boosting", &"drafting"]
 const STRIDE := 16 # Continuous channels, two Vector2s, presence and flags.
+const WORLD_STRIDE := STRIDE + 4 # XZ, yaw, and packed gate/charge indices.
 var times := PackedFloat64Array()
 var frames: Array[Dictionary] = []
 var clock := PackedFloat64Array()
@@ -18,6 +20,10 @@ var config := {}
 var moments: Array[Dictionary] = []
 var _rank := 0
 var _lap := 1
+
+
+static func stride_for(request: Dictionary) -> int:
+	return WORLD_STRIDE if request.get("track_id","") in Atlas.ROUTES else STRIDE
 
 
 func record(time: float, entries: Array[Dictionary], final := false) -> void:
@@ -46,6 +52,15 @@ func record(time: float, entries: Array[Dictionary], final := false) -> void:
 			pose[key] = entry[key]
 		for key: StringName in FLAGS:
 			pose[key] = entry[key]
+		if entry.has("xz"):
+			pose.deck = entry.get("deck",-1)
+			pose.lift = entry.get("lift",0.0)
+			pose.vertical = entry.get("vertical",0.0)
+			if entry.has("rush_mask"):
+				pose.rush_mask = entry.rush_mask
+				pose.rush_target = entry.rush_target
+			for key: String in ["xz","heading","gate","pad"]:
+				pose[key] = entry[key]
 		pose.eliminated = false
 		frame[entry.racer_id] = pose
 	if not frame.has("player") or player.is_empty():
@@ -77,7 +92,13 @@ func _highlight(time: float, player: Dictionary, final: bool) -> void:
 		_mark(time, "TOUR %d" % lap)
 	elif time - float(moments[-1].time) > 3.0:
 		var before: Dictionary = frames[-1].player
-		if rank > 0 and rank < _rank:
+		if player.get("deck",-1)>=0 and before.get("deck",-1)<0:
+			_mark(time, "VOIE HAUTE")
+		elif player.get("lift",0.0) > 0.05 and before.get("lift",0.0)<=0.05:
+			_mark(time, "TREMPLIN")
+		elif player.has("gate") and player.gate > before.gate:
+			_mark(time, "BALISE %02d" % (player.gate-1))
+		elif rank > 0 and rank < _rank:
 			_mark(time, "EN TÊTE" if rank == 1 else "DÉPASSEMENT")
 		elif player.drive_repaired and not before.drive_repaired:
 			_mark(time, "RÉPARATION")
@@ -96,7 +117,8 @@ func _mark(time: float, title: String) -> void:
 func _pack(frame: Dictionary) -> void:
 	# Snapshot order changes on overtakes. Columns always follow the grid.
 	var offset := samples.size()
-	samples.resize(offset + STRIDE * grid.size())
+	var stride := stride_for(config)
+	samples.resize(offset + stride * grid.size())
 	for entrant in grid:
 		var pose: Dictionary = frame.get(entrant.racer_id, {})
 		if not pose.is_empty():
@@ -111,12 +133,27 @@ func _pack(frame: Dictionary) -> void:
 				if pose[FLAGS[i]]:
 					flags |= 2 << i
 			samples[offset + 15] = flags
-		offset += STRIDE
+			if stride == WORLD_STRIDE:
+				# Damage is disabled in this class. Use the dormant wear
+				# channels so the file size and circuit layout stay unchanged.
+				samples[offset + 11] = pose.lift
+				samples[offset + 12] = pose.vertical
+				samples[offset + 13] = int(pose.deck)+1
+				samples[offset + 14] = 0
+				samples[offset + 16] = pose.xz.x
+				samples[offset + 17] = pose.xz.y
+				samples[offset + 18] = pose.heading
+				var marker := int(pose.pad)
+				if pose.has("rush_mask"):
+					marker = int(pose.rush_mask) | (int(pose.rush_target)<<4)
+				samples[offset + 19] = int(pose.gate) + (marker<<5)
+		offset += stride
 
 
 func _unpack(index: int) -> Dictionary:
 	var frame := {}
-	var offset := index * STRIDE * grid.size()
+	var stride := stride_for(config)
+	var offset := index * stride * grid.size()
 	for entrant in grid:
 		var flags := int(samples[offset + 15])
 		if flags & 1:
@@ -127,9 +164,23 @@ func _unpack(index: int) -> Dictionary:
 			pose.drive_heat = Vector2(samples[offset + 13], samples[offset + 14])
 			for i in FLAGS.size():
 				pose[FLAGS[i]] = (flags & (2 << i)) != 0
+			if stride == WORLD_STRIDE:
+				pose.lift = samples[offset+11]
+				pose.vertical = samples[offset+12]
+				pose.deck = int(samples[offset+13])-1
+				pose.drive_heat = Vector2.ZERO
+				pose.drive_wear = Vector2.ZERO
+				pose.xz = Vector2(samples[offset+16],samples[offset+17])
+				pose.heading = samples[offset+18]
+				pose.gate = int(samples[offset+19]) & 31
+				pose.pad = int(samples[offset+19]) >> 5
+				if Atlas.rush(config.track_id):
+					pose.rush_mask = int(pose.pad) & 15
+					pose.rush_target = int(pose.pad) >> 4
+					pose.pad = 0
 			pose.eliminated = false
 			frame[entrant.racer_id] = pose
-		offset += STRIDE
+		offset += stride
 	return frame
 
 
@@ -162,12 +213,17 @@ func at(time: float) -> Dictionary:
 		var a: Dictionary = previous[id]
 		var b: Dictionary = next.get(id, a)
 		# A checkpoint reset is a cut. Never drive through the intervening wall.
-		if float(b.distance) < float(a.distance) - 5.0:
+		if (Vector2(a.xz).distance_to(b.xz) > 24.0 if a.has("xz") else float(b.distance) < float(a.distance) - 5.0):
 			result[id] = a
 			continue
 		var pose := a.duplicate()
 		for key: StringName in CONTINUOUS:
 			pose[key] = lerpf(float(a[key]), float(b[key]), weight)
+		if a.has("xz"):
+			pose.xz = Vector2(a.xz).lerp(b.xz,weight)
+			pose.heading = lerp_angle(a.heading,b.heading,weight)
+			pose.lift = lerpf(a.lift,b.lift,weight)
+			pose.vertical = lerpf(a.vertical,b.vertical,weight)
 		pose.drive_wear = Vector2(a.drive_wear).lerp(b.drive_wear, weight)
 		pose.drive_heat = Vector2(a.drive_heat).lerp(b.drive_heat, weight)
 		result[id] = pose

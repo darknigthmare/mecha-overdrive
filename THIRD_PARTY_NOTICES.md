@@ -1,6 +1,6 @@
 # Third-party notices
 
-MECHA OVERDRIVE — Circuit Zero includes a Web export produced with Godot Engine 4.7.2.
+MECHA OVERDRIVE — Circuit Zero includes Web and Windows exports produced with Godot Engine 4.7.2.
 
 ## Godot Engine
 

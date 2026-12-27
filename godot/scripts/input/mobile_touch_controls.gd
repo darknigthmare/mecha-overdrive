@@ -104,7 +104,29 @@ func update_context(snapshot: Dictionary) -> void:
 	if not _built:
 		return
 	var item_id := String(snapshot.get("item", ""))
-	_set_button_available(&"race_item", not item_id.is_empty())
+	if snapshot.has("launch"):
+		var start := String(snapshot.launch) != ""
+		var action := _buttons[&"race_item"]
+		var complete := bool(snapshot.get("all_relays",false))
+		action.text = "DÉPART" if start else "PISTES" if complete else "RELAIS"
+		action.tooltip_text = "Lancer cette course" if start else "Départ suivant" if complete else "Viser le relais suivant"
+		if snapshot.has("mail"):
+			action.text="COLIS"
+			action.tooltip_text="Ouvrir la feuille de route"
+		elif snapshot.has("receipt"):
+			action.text="REÇU"
+			action.tooltip_text="Lire la réponse du destinataire"
+		elif not start and snapshot.get("skyway",-1)>=0:
+			action.text="VOIE"
+			action.tooltip_text="Voie haute suivante"
+		elif not start and snapshot.get("ramp",-1)>=0:
+			action.text="SAUT"
+			action.tooltip_text="Tremplin suivant"
+	if snapshot.has("rush_mask"):
+		var cursor := _buttons[&"race_item"]
+		cursor.text = "CIBLE"
+		cursor.tooltip_text = "Guider vers un autre signal"
+	_set_button_available(&"race_item", snapshot.has("launch") or (snapshot.has("rush_mask") and snapshot.gate<4) or not item_id.is_empty())
 	_set_button_available(&"race_reset", bool(snapshot.get("can_reset", false)))
 	var boost_available := float(snapshot.get("boost_energy", 0.0)) > 0.015 and float(snapshot.get("heat", 0.0)) < 0.96
 	_set_button_available(&"race_boost", boost_available)

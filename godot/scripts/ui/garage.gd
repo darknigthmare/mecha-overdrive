@@ -899,9 +899,26 @@ func _populate_divisions() -> void:
 func _populate_paints() -> void:
 	paint_option.clear()
 	_palette = _read_profile().get("unlocked_paints", GameDatabase.DEFAULT_PAINTS)
-	var names := ["CYAN ION", "CORAIL", "VERT NEXUS", "JAUNE SOLAIRE", "VIOLET PHASE", "MAGENTA", "BLANC CÉRAMIQUE", "GRAPHITE", "GIVRE  /  K-17"]
+	var names := ["CYAN ION", "CORAIL", "VERT NEXUS", "JAUNE SOLAIRE", "VIOLET PHASE", "MAGENTA", "BLANC CÉRAMIQUE", "GRAPHITE"]
 	for index in _palette.size():
-		paint_option.add_item(names[index] if index < names.size() else "PEINTURE %02d" % (index + 1))
+		var label: String = names[index] if index < names.size() else "PEINTURE %02d" % (index + 1)
+		if _palette[index] == SaveSystemService.K17.FROST:
+			label = "GIVRE  /  K-17"
+		elif _palette[index] == GameDatabase.Atlas.MAIL_PAINT:
+			label = "MALACHITE  /  12 LIVRAISONS"
+		elif _palette[index] == GameDatabase.Atlas.SEAL_PAINT:
+			label = "CUIVRE  /  12 SCEAUX"
+		elif _palette[index] == GameDatabase.Atlas.SKY_PAINT:
+			label = "AURORE  /  16 VOIES HAUTES"
+		elif _palette[index] == GameDatabase.Atlas.GLIDE_PAINT:
+			label = "PULSAR  /  24 SAUTS"
+		for world: Dictionary in GameDatabase.Atlas.WORLDS.values():
+			if world.paint == _palette[index]:
+				label = String(world.beacon).to_upper()+"  /  "+String(world.name).to_upper()
+		for raid: Dictionary in GameDatabase.Atlas.RAIDS.values():
+			if raid.paint==_palette[index]:
+				label = String(raid.prize).to_upper()+"  /  RAID"
+		paint_option.add_item(label)
 		paint_option.set_item_metadata(index, _palette[index])
 
 

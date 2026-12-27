@@ -3,10 +3,11 @@ extends RefCounted
 ## Last completed race only. The profile, rewards and session are independent.
 ## Read JSON + fixed-width numeric channels, never objects or resource paths.
 const Tape := preload("res://scripts/race/finish_tape.gd")
+const Rush := preload("res://scripts/race/frontier_rush.gd")
 const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
-const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.STRIDE * 4) + 40
+const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.WORLD_STRIDE * 4) + 40
 const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version"]
 
 
@@ -60,7 +61,8 @@ static func read(path := PATH) -> Tape:
 	if not _valid(meta):
 		return null
 	var count := int(meta.count)
-	if size + count * (8 + Array(meta.grid).size() * Tape.STRIDE * 4) != body.size():
+	var stride := Tape.stride_for(meta.config)
+	if size + count * (8 + Array(meta.grid).size() * stride * 4) != body.size():
 		return null
 	var tape := Tape.new()
 	tape.clock = body.slice(size, size + count * 8).to_float64_array()
@@ -74,12 +76,36 @@ static func read(path := PATH) -> Tape:
 		if not is_finite(tape.clock[i]) or tape.clock[i] <= tape.clock[i - 1]:
 			return null
 	var player := tape.grid.find_custom(func(row: Dictionary) -> bool: return row.racer_id == "player")
+	var rush := Tape.Atlas.rush(tape.config.track_id)
 	for i in tape.samples.size():
 		var value := tape.samples[i]
-		if not is_finite(value) or absf(value) > (1000000.0 if i % Tape.STRIDE == 0 else 1000.0):
+		if not is_finite(value) or absf(value) > (1000000.0 if i % stride == 0 else 3071.0 if rush and i%stride==19 else 1000.0):
 			return null
+		if stride == Tape.WORLD_STRIDE:
+			match i % stride:
+				11:
+					if value < 0 or value > 6.3: return null
+				12:
+					if absf(value)>18.0: return null
+				13:
+					if value!=floorf(value) or value<0 or value>4 or (value>0 and tape.samples[i-2]!=0.0): return null
+				14:
+					if value!=0.0: return null
+				16,17:
+					if absf(value) > Tape.Atlas.LIMIT + 10: return null
+				18:
+					if absf(value) > PI + 0.01: return null
+				19:
+					var gate := int(value) & 31
+					var pad := int(value) >> 5
+					if value!=floorf(value) or gate < 1 or gate > Array(Tape.Atlas.ROUTES[tape.config.track_id][4]).size():
+						return null
+					if rush:
+						if not Rush.valid(pad & 15,pad>>4,gate): return null
+					elif pad < 0 or pad > gate:
+						return null
 	for i in count:
-		if (int(tape.samples[(i * tape.grid.size() + player + 1) * Tape.STRIDE - 1]) & 1) == 0:
+		if (int(tape.samples[(i * tape.grid.size() + player) * stride + 15]) & 1) == 0:
 			return null
 	tape.restore_finish()
 	return tape
@@ -101,9 +127,14 @@ static func _valid(meta: Dictionary) -> bool:
 			return false
 	if not GameDatabase.has_track(config.track_id) or not GameDatabase.has_chassis(config.category_chassis_id):
 		return false
+	if Tape.stride_for(config) == Tape.WORLD_STRIDE:
+		if config.mode=="grand_prix" and (config.grid_policy!="division" or config.get("racer_count")!=8):
+			return false
+		if not config.mode in ["quick","grand_prix"] or config.get("laps") != 1 or config.get("drive_damage",true) or config.has("k17_id"):
+			return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false
-	if config.has("route_version") and not _number(config.route_version, 1, 1):
+	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2)):
 		return false
 	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
 		return false
@@ -138,6 +169,8 @@ static func _valid(meta: Dictionary) -> bool:
 		if id.is_empty() or id != id.validate_node_name() or id != row.get("racer_id") or seen.has(id) or entrant.get("is_player") != (id == "player"):
 			return false
 		seen[id] = true
+		if Tape.stride_for(config)==Tape.WORLD_STRIDE and config.grid_policy=="division" and entrant.chassis_id!=config.category_chassis_id:
+			return false
 		if not GameDatabase.has_chassis(entrant.chassis_id) or not entrant.get("loadout") is Dictionary or not entrant.get("identity") is Dictionary:
 			return false
 		for value: Variant in Dictionary(entrant.loadout).values():
