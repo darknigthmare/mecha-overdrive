@@ -33,6 +33,7 @@ var _photo := Button.new()
 var _studio: Studio
 var _camera: Camera3D
 var _finish := 0.0
+var _stop_at := INF
 
 
 func open(tape: Film, camera: Camera3D, settings: Dictionary, archived: bool) -> void:
@@ -244,7 +245,16 @@ func _speed() -> void:
 	_draw_frame(0.0)
 
 
+func review_incident(seconds: float) -> void:
+	_jump(maxf(0, seconds-5.0))
+	_stop_at = minf(_end,seconds+1.6)
+	speed = 1
+	playing = true
+	_draw_frame(0.0)
+
+
 func _jump(seconds: float) -> void:
+	_stop_at = INF
 	cursor = clampf(seconds, 0.0, _end)
 	if cursor < _start:
 		_start = 0.0
@@ -254,9 +264,11 @@ func _jump(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	if playing:
-		var step := minf(_end - cursor, delta * float(SPEEDS[speed]))
+		var limit := minf(_end,_stop_at)
+		var step := minf(limit - cursor, delta * float(SPEEDS[speed]))
 		cursor += step
-		if cursor >= _end:
+		if cursor >= limit:
+			_stop_at = INF
 			playing = false
 		_draw_frame(step)
 

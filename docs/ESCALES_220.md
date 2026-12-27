@@ -1,5 +1,7 @@
 # Les huit escales du Hangar 08
 
+**Depuis la 2.21.0** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md)
+
 ## De la cabine à la grille
 
 Dans **Hangar à pied**, ouvrez le **Plan** avec M et choisissez **Escales**. Le voyage est gratuit. Vous arrivez devant votre rampe au quai 01. Les vendeurs, les repères lumineux, les installations et les pièces mises en avant changent selon le monde. Les quatre navettes, le poste de course et la rue des ateliers gardent leurs emplacements.

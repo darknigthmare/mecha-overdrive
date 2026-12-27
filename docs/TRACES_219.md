@@ -1,5 +1,7 @@
 # Lire les circuits depuis le paddock
 
+**Depuis la 2.21.0** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md)
+
 **MECHA OVERDRIVE · Circuit Zero · 2.19.0**
 
 [Guide des Convois libres](CONVOIS_LIBRES.md) · [Bible du jeu](BIBLE_DU_JEU.md) · [Étude de conception](INSPIRATIONS_COURSE.md)

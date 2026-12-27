@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.21.0] — 2026-12-27 · Du quai à la piste
+
+- Huit quartiers Est avec dénivelé, belvédères, 32 postes animés et huit comptoirs supplémentaires.
+- Quatre formats par monde, 32 tracés et 96 secteurs accessibles en entraînement. Conservation des records sur le tracé principal.
+- Comparaison de deux passages avec le module actuel puis le prêt du vendeur. Retour à la référence sans engagement.
+- Six spécialistes, deux postes de travail, quatre enseignes, ingénieure de bord et 43 emplacements de trophées.
+- Trois pilotes proposent duel, aspiration, pointe, revanche et prêt du mécha. Confiance conservée par pilote.
+- Quatre incidents horodatés, état du blindage et des propulseurs, ralenti et reprise en solo avec un plan de l’atelier.
+
 ## [2.20.0] — 2026-12-27 · Les huit escales
 
 - Huit paddocks locaux et seize commerçants, avec des remises sur le neuf et un stock de récupération lié au châssis.

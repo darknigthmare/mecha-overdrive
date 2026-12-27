@@ -10,6 +10,12 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.17.0.md)
 
+### 2.21.0 · Du quai à la piste
+
+Depuis **Hangar à pied**, ouvrez le plan avec **M** et choisissez **Belvédère** pour traverser le quartier Est. Au comptoir, essayez une pièce en deux passages. En cabine, sélectionnez le tracé puis **Reconnaissance → Piloter** pour travailler un secteur. Appuyez sur **G** dans votre navette pour recruter un spécialiste, ou près du mécha au sol pour étudier un incident de la dernière course.
+
+[Quartiers](docs/QUARTIERS_221.md) · [32 tracés](docs/TRACES_221.md) · [Écurie](docs/ECURIE_221.md) · [Essais, rivalités et débrief](docs/PADDOCK_221.md)
+
 ### 2.20.0 · Les huit escales
 
 Dans **Hangar à pied → Plan → Escales**, voyagez vers Elysia. Au quai 01, ouvrez la console de bord et choisissez **Reconnaissance**. Repérez la serre, lancez la course, puis ouvrez la grille de droite avec le boost. Les concurrents peuvent emprunter le passage jusqu’à l’arrivée.
@@ -118,7 +124,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.20.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.21.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

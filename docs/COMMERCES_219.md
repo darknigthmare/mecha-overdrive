@@ -1,5 +1,7 @@
 # Hangar 08 · Du comptoir au banc de remise en état
 
+**Depuis la 2.21.0** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md)
+
 Dans le hangar, le pilote peut comparer deux façons de préparer son mécha. Le comptoir propose immédiatement les pièces neuves adaptées au châssis actif. La casse expose seulement deux références récupérées, chacune avec un capteur à recentrer. Le garage classique reste accessible pour ajuster tout le montage.
 
 En 2.20.0, les [commerçants locaux](ESCALES_220.md) appliquent leurs prix au neuf. À la casse, deux [livreurs](VIE_QUAIS_220.md) apportent les références en vente.

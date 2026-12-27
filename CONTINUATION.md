@@ -1,8 +1,8 @@
-# Reprise de MECHA OVERDRIVE 2.20.0 · Les huit escales
+# Reprise de MECHA OVERDRIVE 2.21.0 · Du quai à la piste
 
-[Escales et reconnaissance](docs/ESCALES_220.md) · [Réparations](docs/RETOUR_220.md) · [Rivaux et livraisons](docs/VIE_QUAIS_220.md) · [Raccourcis](docs/RACCOURCIS_220.md)
+[Quartiers](docs/QUARTIERS_221.md) · [32 tracés](docs/TRACES_221.md) · [Écurie](docs/ECURIE_221.md) · [Essais, rivalités et débrief](docs/PADDOCK_221.md)
 
-Les six évolutions sont intégrées. Les contrôles à compléter sur appareil physique concernent la manette et la lisibilité du tableau de bord sur téléphone. [Rapport des essais](docs/QA_REPORT.md).
+La version 2.21.0 intègre les six évolutions dans le projet Godot. Les parcours libres utilisent paddock_run.gd. Leurs essais sont séparés des résultats officiels dans app.gd. Les tests de transition sont dans paddock_activity_test.gd. Le rendu sur appareils physiques reste à vérifier. [Rapport des essais](docs/QA_REPORT.md).
 
 ## Reprise historique de MECHA OVERDRIVE 2.18.0 · Les Convois libres
 

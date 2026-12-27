@@ -6,6 +6,7 @@ extends Node
 
 const MAIN_MENU_SCENE := preload("res://scenes/main_menu.tscn")
 const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
+const Variants := preload("res://scripts/data/track_variants.gd")
 const DockWalk := preload("res://scripts/ui/dock_walk.gd")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const CODEX_SCENE := preload("res://scenes/codex.tscn")
@@ -22,6 +23,7 @@ var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
 var _from_deck := false
+var _dock_card: Dictionary = {}
 var _dock_at := DockWalk.START
 var _preparing_grid := false
 var _render_quality: RenderQuality
@@ -95,6 +97,9 @@ func _open_dock() -> void:
 	dock.back_requested.connect(_show_main_menu)
 	dock.garage_requested.connect(_dock_garage)
 	dock.race_requested.connect(_dock_course)
+	dock.review_requested.connect(_review_at_dock)
+	dock.resume = _dock_card
+	_dock_card = {}
 	_replace_screen(dock)
 
 
@@ -110,7 +115,29 @@ func _dock_garage(at: Vector2) -> void:
 	_replace_screen(garage)
 
 
+func _review_at_dock(stage: Dictionary, at: Vector2) -> void:
+	_dock_at = at
+	_dock_card = stage.duplicate(true)
+	var logbook: Dictionary = (get_node("/root/SaveSystem") as SaveSystemService).profile.debrief
+	var tape := ReplayArchive.read(_archive_path)
+	if tape == null or tape.clock.is_empty() or logbook.is_empty() or tape.config.track_id!=logbook.track or int(tape.config.get("variant",0))!=logbook.variant or absf(tape.clock[-1]-float(logbook.elapsed))>0.05 or int(stage.event)>=Array(logbook.events).size():
+		_dock_card.error = "Le film de cette course est indisponible. La reprise en piste reste accessible."
+		_open_dock()
+		return
+	var cfg := tape.config.duplicate(true)
+	cfg.incident_time = logbook.events[int(stage.event)].at
+	_from_deck = true
+	_start_race(cfg,tape)
+
+
 func _dock_course(config: Dictionary, at: Vector2) -> void:
+	if config.has("outing"):
+		var stage: Dictionary = config.outing
+		if stage.has("rival"):
+			_dock_card = {"kind":"rivals","rival":stage.rival,"track":stage.track,"variant":stage.variant}
+		elif stage.kind in ["sample","incident"]:
+			_dock_card = stage.duplicate(true)
+			_dock_card.erase("baseline")
 	_dock_at = at
 	_from_deck = true
 	_start_race(config)
@@ -238,7 +265,7 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	card.add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var circuit := GameDatabase.get_track(track_id)
+	var circuit := Variants.spec(track_id, int(config.get("variant",0)))
 	var title := String(circuit.get("name", track_id)).to_upper()
 	var label_font := FontVariation.new()
 	label_font.base_font = ThemeDB.fallback_font
@@ -272,6 +299,14 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 
 func _show_results(result: Dictionary) -> void:
+	if result.has("outing"):
+		var stage: Dictionary = Dictionary(result.outing).duplicate(true)
+		stage.report = result.report
+		if stage.kind in ["duel","shadow","speed","rematch"] and not (get_node("/root/SaveSystem") as SaveSystemService).record_challenge(stage,result.report):
+			stage.error = "Défi terminé. La progression n’a pas pu être enregistrée."
+		_dock_card = stage
+		_open_dock.call_deferred()
+		return
 	var can_replay := is_instance_valid(_race) and _race.has_replay()
 	var archived := false
 	if can_replay:

@@ -1,6 +1,7 @@
 extends Control
 
 signal closed
+signal trial(item: Dictionary, scrap: bool)
 
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
@@ -59,6 +60,17 @@ func _input(event: InputEvent) -> void:
 			_cancel()
 		else:
 			_close()
+
+
+func _trial() -> void:
+	hide()
+	trial.emit(_offers[_index].duplicate(true),_scrap)
+
+
+func return_to_offer(scrap: bool, id: String) -> void:
+	open_shop(scrap)
+	var index := _offers.find_custom(func(item: Dictionary)->bool: return item.id==id)
+	if index>=0: _select(index)
 
 
 func _select(index: int, backwards := false) -> void:
@@ -210,7 +222,9 @@ func _render(message: String = "", backwards := false) -> void:
 			_text(_column, "Prochain arrivage après %d CR de gains en course." % remaining, 18, UI.MUTED)
 		if not message.is_empty():
 			_text(_column, message, 20, UI.YELLOW).name = "Receipt"
-		_action(_column, "Leave", "Retour au hangar", _close)
+		var bottom := _row()
+		if item.id != current.id: _action(bottom, "Trial", "Essai sur piste", _trial)
+		_action(bottom, "Leave", "Retour au hangar", _close)
 	var buttons: Array[Control] = []
 	for node: Node in _panel.find_children("*", "Button", true, false):
 		if not (node as Button).disabled:

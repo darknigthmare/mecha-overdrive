@@ -3,12 +3,13 @@ extends Node3D
 ## around both sides of each stall. A walkable route never crosses a counter.
 signal delivery_completed
 
+const District := preload("res://scripts/world/dock_district.gd")
 const Shift := preload("res://scripts/world/dock_shift.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
 const Ship := preload("res://scripts/world/dock_ship.gd")
 const PAD := Vector2(-37,15)
-const BOUNDS := Rect2(-47, -23, 94, 49)
+const BOUNDS := Rect2(-47, -23, 138, 49)
 const SHIPS := [-11, -33, 11, 33]
 const OWNERS := ["HANGAR 08", "ROOK CALDER", "IRIS QUELL", "MARA VEX"]
 const TINT := [Color("64efff"), Color("ffc45c"), Color("ff81da"), Color("ff586c")]
@@ -20,6 +21,7 @@ const PALE := Color("ccdeec")
 const MERCHANTS := ["PIÈCES NEUVES", "PC DE PISTE", "LA CASSE"]
 const COUNTERS := [-21, 0, 21]
 const COLORS := [Color("5af2b9"), Color("86ceff"), Color("ff914f")]
+var district: District
 var shift: Shift
 var port: Dictionary = {}
 var obstacles: Array[Rect2] = []
@@ -86,6 +88,26 @@ func make(quiet: bool) -> void:
 		traffic.append(walker)
 	advance(0.0, Vector2(SHIPS[0], 4))
 
+func add_district() -> void:
+	district = District.new()
+	add_child(district)
+	district.install(port,obstacles,_quiet)
+	locations.append({"pos":District.LOOKOUT,"label":"Belvédère","kind":"lookout","index":0,"tint":port.color})
+	locations.append({"pos":district.counter,"label":"Comptoir Est","kind":"stall","index":0,"tint":port.color})
+	_letter(district.counter_room,"PIÈCES   /   "+String(port.vendor).to_upper(),Vector3(0,0.56,1.67),port.color,0.005)
+	_letter(self,"BELVÉDÈRE   ›",Vector3(42.4,0.043,4.0),port.color,0.009,true)
+	_letter(self,String(port.site).to_upper(),Vector3(48.9,4.57,1.08),port.color,0.008)
+	_letter(district,"ESSAIS    /    "+String(port.name).to_upper(),Vector3(75,0.047,-16.3),port.color,0.009,true)
+
+
+func floor_at(at: Vector2) -> float:
+	return district.floor_at(at) if district else 0.0
+
+
+func frame_district(camera: Camera3D, at: Vector2, high: bool) -> void:
+	if district: district.frame(camera,at,high)
+
+
 func _light() -> void:
 	var sky := WorldEnvironment.new()
 	var env := Environment.new()
@@ -124,6 +146,7 @@ func _hall() -> void:
 		_hull.box(Vector3(x,9,-23.9), Vector3(0.42,5.7,0.21), DARK)
 		_lit.box(Vector3(x,9,-23.76), Vector3(0.12,4.4,0.06), CYAN)
 		_hull.box(Vector3(x,10,-22), Vector3(0.62,10.4,0.69), DARK, Vector3(0.79,0,0))
+		if x > 22: continue
 		var top := 7.0 + 2.7*sin(x)
 		_hull.box(Vector3(x*1.3, -3, -47),Vector3(7,top*2,8),DARK)
 		for k in 5:
@@ -132,8 +155,13 @@ func _hall() -> void:
 		_hull.box(Vector3(0,y,-24.9), Vector3(100,0.94,1.3), DARK)
 		_lit.box(Vector3(0,y,-24.15), Vector3(100,0.082,0.14), CYAN)
 	for s: float in [-1,1]:
-		_hull.box(Vector3(48.9*s,3,1), Vector3(2,6,54), DARK)
+		if s<0:
+			_hull.box(Vector3(48.9*s,3,1), Vector3(2,6,54), DARK)
+		else:
+			_hull.box(Vector3(48.9,3,-12.5),Vector3(2,6,27),DARK)
+			_hull.box(Vector3(48.9,3,18.5),Vector3(2,6,19),DARK)
 		for k in range(-22,27,4):
+			if s>0 and k in [2,6]: continue
 			_hull.box(Vector3(47.8*s,3,k), Vector3(0.5,6.6,0.42), STEEL)
 			_lit.box(Vector3(47.45*s,2.1,k), Vector3(0.1,2.6,0.18), GOLD)
 	_hull.box(Vector3(0,0.3,27.5),Vector3(100,0.6,1),STEEL)
@@ -256,6 +284,7 @@ func delivery_hint() -> String:
 func advance(delta: float, player: Vector2) -> void:
 	_time += delta
 	pad.visible = player.distance_to(PAD)<27.0
+	if district: district.advance(delta,player)
 	if _quiet: return
 	if shift: shift.advance(delta,player)
 	for i in workers.size():

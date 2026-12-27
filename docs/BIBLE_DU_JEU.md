@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.20.0 · Les huit escales** · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.21.0 · Du quai à la piste** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 **Le palan de Rook.** Au quai 02, Rook Calder donne rendez-vous au pilote devant sa navette. Il propose de surveiller la réserve de boost à la Fonderie. Sous le palan, le pilote qui a tout dépensé peut chercher la recharge à gauche. Celui qui a gardé son énergie peut prendre de la vitesse à droite et réserver le boost au dépassement. La décision commence dans le hangar et se vérifie en piste.
 
@@ -194,11 +194,19 @@ Sources sportives · [Déroulement](../godot/scripts/race/race_controller.gd) ·
 
 ### La promenade entre les écuries
 
+Le quartier Est ajoute 44 m aux huit escales. Au-delà des mêmes quatre quais, les passerelles, ateliers et points d’observation suivent le relief local. Les trois machines sur l’anneau sont en démonstration. Au [belvédère](QUARTIERS_221.md), le pilote peut rejoindre la grille du monde visité.
+
+Un choix de pièce se vérifie sur la piste. Le vendeur propose le même secteur deux fois. Les écarts de temps, de pointe, de chauffe, de blindage et de réserve, ainsi que le temps hors piste, permettent de trancher. Les [96 secteurs](TRACES_221.md) servent aussi à la reconnaissance libre. Les 24 itinéraires nouveaux laissent les compétitions existantes et les anciens records sur les huit tracés principaux.
+
+Les deux spécialistes en poste dans [l’écurie](ECURIE_221.md) avancent dans leurs objectifs en course officielle. Le premier recrutement est gratuit. Les défis privés développent la confiance de chacun des trois pilotes. Deux réussites distinctes ouvrent le prêt d’une machine. Un contact donne accès à la revanche.
+
+Après un choc, le [débrief](PADDOCK_221.md) relie le dernier rapport d’avaries au film de course. Le joueur choisit un événement, peut le revoir à demi-vitesse et reprendre 148 m en amont avec le plan de son choix. Les exercices privés conservent le film, les récompenses, l’inventaire et les classements officiels.
+
 Le voyage entre les huit escales est gratuit. Le coût des pièces et la priorité du stock local rendent la préparation différente chez chaque concessionnaire. Les deux commerces puisent dans un inventaire commun. Les épreuves restent accessibles depuis tous les ports.
 
 La [reconnaissance](ESCALES_220.md) montre la bifurcation, la ligne de vitesse et la grille de chaque piste. Sur la Canopée, la grille se rencontre en premier. À la Fonderie, elle arrive en fin de tour. Le pilote choisit où dépenser sa réserve. La [première ouverture](RACCOURCIS_220.md) change la décision pour le peloton entier. Un pilote peut laisser un rival briser la grille puis profiter de la brèche au tour suivant.
 
-Le [hangar à pied](HANGAR_08.md) relie les vaisseaux-ateliers sur une aire de 94 × 49 m. Le pilote porte la combinaison choisie pour le châssis actif. Six agents traversent les quais. À bord de chaque navette, un mécanicien intervient sur un moteur, un chariot déplace une cargaison et une console renseigne le pilote sur les trajectoires. Le plan permet de rejoindre une destination à pied en contournant les obstacles.
+Le [hangar à pied](HANGAR_08.md) relie les vaisseaux-ateliers sur une aire de 138 × 49 m. Le pilote porte la combinaison choisie pour le châssis actif. Six agents traversent les quais. À bord de chaque navette, un mécanicien intervient sur un moteur, un chariot déplace une cargaison et une console renseigne le pilote sur les trajectoires. Le plan permet de rejoindre une destination à pied en contournant les obstacles.
 
 Au quai 01, le responsable de rampe donne accès à l’atelier et la cabine abrite la table de navigation. Rook Calder, Iris Quell et Mara Vex proposent respectivement la Fonderie Néon, la Couronne Tempête et Circuit Zero. Le joueur peut essayer leur conseil, changer de piste ou reprendre ses réglages. Ces rencontres restent indépendantes des duels du championnat.
 

@@ -2,6 +2,7 @@ extends Node3D
 ## Open-roof racers' tenders. Local +Z points down the boarding ramp.
 ## All static paint shares one surface. Unlit trim stays legible at night.
 
+const TeamRoom := preload("res://scripts/world/dock_team_room.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
 const Aero := preload("res://scripts/visual/aero_mesh.gd")
@@ -23,6 +24,7 @@ var _phase := 0.0
 var _head: Node3D
 var _arm: Node3D
 var _hoist: MeshInstance3D
+var _hoist_travel := 1.36
 var _sweep: MeshInstance3D
 
 
@@ -57,7 +59,20 @@ static func build(parent: Node3D, index: int, tint: Color, title: String, reduce
 		if side < 0:
 			wing.position.x = -wing.end.x
 		walls.append(wing)
+	if index == 0:
+		# Two work bays just inside the ramp. No route changes on hiring.
+		for side: int in [-1,1]:
+			walls.append(Rect2(2.39 * side - 0.79, 2.48, 1.58, 1.64))
 	return walls
+
+
+func install_team(save: Node) -> void:
+	# Stop just before the aft edge of the port service bench.
+	_hoist_travel = 1.06
+	var room := TeamRoom.new()
+	room.name = "Ecurie"
+	add_child(room)
+	room.setup(save,not is_processing())
 
 
 func _panel(profile: String, at: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO) -> void:
@@ -261,7 +276,7 @@ func _workshop(index: int, paint: Color, reduced: bool) -> void:
 
 func _process(delta: float) -> void:
 	_phase += delta
-	_hoist.position.z = 0.58 + 1.36 * sin(_phase * 0.59)
+	_hoist.position.z = 0.58 + _hoist_travel * sin(_phase * 0.59)
 	_sweep.position.x = 1.53 * sin(_phase * 0.85)
 	var checking := smoothstep(0.33, 0.76, sin(_phase * 0.91))
 	_head.rotation = Vector3(-0.32 + checking * 0.23, checking * 0.67, 0)

@@ -5,7 +5,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 PORT="${PORT:-8080}"
 
-echo "MECHA OVERDRIVE — Circuit Zero 2.20.0"
+echo "MECHA OVERDRIVE — Circuit Zero 2.21.0"
 echo "Le lanceur choisit un port local disponible et ouvre le jeu."
 echo "Utilisez Ctrl+C pour arrêter le serveur."
 

@@ -1,5 +1,7 @@
 class_name SaveSystemService
 extends Node
+const Team := preload("res://scripts/data/dock_team.gd")
+const Run := preload("res://scripts/race/paddock_run.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const Repair := preload("res://scripts/world/dock_repair.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
@@ -203,6 +205,31 @@ func is_module_owned(module_id: String) -> bool:
 
 
 ## Stock depends on earned credits, never on a purchase or on reopening the stall.
+func manage_team(action: String, id: String) -> bool:
+	var next := Team.change(profile.team,action,id,int(profile.credits))
+	if next.is_empty(): return false
+	var snapshot := profile.duplicate(true)
+	profile.team = next.team
+	profile.credits = next.credits
+	return _commit_profile(snapshot)
+
+
+func record_challenge(stage: Dictionary, report: Dictionary) -> bool:
+	var id := String(stage.get("rival",""))
+	if id not in Run.RIVALS or stage.kind not in ["duel","shadow","speed","rematch"]: return false
+	var current: Dictionary = profile.paddock_rivals[id]
+	if not Run.unlocked(current,stage.kind): return false
+	var snapshot := profile.duplicate(true)
+	if report.get("contact",false): current.pending = true
+	if report.get("success",false) and report.get("done",false):
+		if stage.kind not in current.cleared:
+			var wins: Array = current.cleared
+			wins.append(String(stage.kind))
+		if stage.kind=="rematch": current.pending = false
+	if snapshot==profile: return true
+	return _commit_profile(snapshot)
+
+
 func choose_port(id: String) -> bool:
 	if not Ports.PORTS.has(id): return false
 	if id == profile.port_id: return true
@@ -680,9 +707,11 @@ func record_race_result(result: Dictionary) -> bool:
 	if bool(result.get("record_valid", true)) and elapsed > 0.0 and GameDatabase.has_track(track_id):
 		var records: Dictionary = profile.get("records", {})
 		var track_records: Dictionary = records.get(track_id, {})
-		var previous := float(track_records.get(mode, INF))
+		var layout := clampi(int(result.get("variant",0)),0,3)
+		var board := mode if layout==0 else "%s/v%d" % [mode,layout]
+		var previous := float(track_records.get(board, INF))
 		if elapsed < previous:
-			track_records[mode] = elapsed
+			track_records[board] = elapsed
 			records[track_id] = track_records
 			profile["records"] = records
 		var key := String(result.get("record_key", ""))
@@ -709,6 +738,11 @@ func _arrive(snapshot: Dictionary, result: Dictionary) -> bool:
 		for row: Variant in result.get("classification", []):
 			if row is Dictionary and Dictionary(row).get("racer_id") in ["rook","iris","vex","player"]:
 				places[row.racer_id] = Dictionary(row).get("position")
+		profile.team = Team.after(profile.team,result)
+		profile.debrief = Run.read_log(result.get("debrief"))
+		if result.get("disputes") is Array:
+			for pilot: String in Run.RIVALS:
+				if pilot in result.disputes: profile.paddock_rivals[pilot].pending = true
 		profile.port_id = id
 		profile.dock_visit = {"track":id, "positions":places}
 		if result.has("dock_repair"):
@@ -749,6 +783,9 @@ func _default_profile() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"pilot_name": "PILOTE 01",
+		"team": Team.read(null),
+		"debrief": {},
+		"paddock_rivals": Run.progress(null),
 		"port_id": "foundry",
 		"dock_visit": {},
 		"dock_repair": {},
@@ -790,6 +827,9 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
 	if source.get("port_id") is String and Ports.PORTS.has(source.port_id):
 		clean.port_id = source.port_id
+	clean.team = Team.read(source.get("team"))
+	clean.debrief = Run.read_log(source.get("debrief"))
+	clean.paddock_rivals = Run.progress(source.get("paddock_rivals"))
 	clean.dock_visit = Ports.visit(source.get("dock_visit"), clean.port_id)
 	clean.dock_repair = Repair.read(source.get("dock_repair"))
 	if source.get("deliveries") is Dictionary:

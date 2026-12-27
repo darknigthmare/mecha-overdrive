@@ -1,4 +1,12 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.20.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.21.0
+
+DU QUAI À LA PISTE
+M > Belvédère pour visiter le quartier Est et son commerce.
+G dans la navette pour gérer l’écurie. G près du mécha pour étudier un choc.
+Cabines 02, 03 et 04 > Invitations pour défier le pilote.
+Console > choisir le tracé > Reconnaissance > Piloter pour essayer un secteur.
+Vendeur > Essai sur piste pour comparer deux montages avant achat.
+Guide complet dans docs/guide-circuit-zero.html.
 
 LES HUIT ESCALES
 Hangar à pied > Plan > Escales pour changer de monde.

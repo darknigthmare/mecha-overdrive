@@ -108,11 +108,15 @@ func configure(config: Dictionary) -> void:
 	theme = ThemeFactory.create_theme(_settings())
 	var mode := String(config.get("mode", "quick"))
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
-	var track := GameDatabase.get_track(track_id)
+	var track := RaceBroadcast.Variants.spec(track_id,int(config.get("variant",0)))
 	_mode_label.text = _mode_name(mode)
 	_pause_goal.visible = config.has("k17_id") or config.has("convoy")
 	_retry_button.visible = not config.has("convoy")
 	_menu_button.text = "ABANDONNER L’ÉTAPE" if config.has("convoy") else "ABANDONNER VERS LE MENU"
+	if config.has("outing"):
+		_menu_button.text = "RETOUR AU PADDOCK"
+		_pause_goal.visible = true
+		_pause_goal.text = preload("res://scripts/race/paddock_run.gd").GOALS[config.outing.kind]
 	ThemeFactory.connect_focus_chain([_resume_button, _retry_button, _menu_button])
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
@@ -187,6 +191,19 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_announcer.text = "DIRECT // « %s »" % String(briefing.get("announcer", "Grille scellée."))
 	_briefing_lore.text = String(briefing.get("lore", "Circuit homologué par la Ligue."))
 	_briefing_conditions.text = "%s\n%s" % [String(briefing.get("objective", "OBJECTIF // VICTOIRE")), String(briefing.get("conditions", "CIRCUIT HOMOLOGUÉ"))]
+	if config.has("outing"):
+		var stage: Dictionary = config.outing
+		_briefing_eyebrow.text = "HANGAR 08    /    SESSION PRIVÉE"
+		_briefing_session.text = String(stage.caption).to_upper()
+		_briefing_rules.text = "ESSAI LIBRE    /    AUCUN CRÉDIT NI RECORD"
+		_briefing_announcer.text = preload("res://scripts/race/paddock_run.gd").GOALS[stage.kind]
+		var distance := "2 TOURS" if stage.kind=="rematch" else "1 TOUR"
+		if stage.segment:
+			distance = "%d M    /    %s" % [roundi(float(stage.end)-float(stage.start)),String(stage.get("section","Secteur")).to_upper()]
+		_briefing_conditions.text = distance+"\n"+String(briefing.conditions)
+		_mode_label.text = _briefing_session.text
+		_lap_label.text = "DÉPART LANCÉ" if stage.segment else distance
+		_objective_label.text = "ESSAI LIBRE" if stage.segment else "DÉFI PRIVÉ"
 	if config.has("k17_id"):
 		var job: Dictionary = K17.JOBS[config.k17_id]
 		_briefing_eyebrow.text = "FREE RELAY    /    CONTRAT %02d SUR 03" % (K17.IDS.find(config.k17_id) + 1)
@@ -269,6 +286,10 @@ func update_race(snapshot: Dictionary) -> void:
 			_lap_label.text = "ÉLIM.  %d S" % remaining
 	if _config.has("convoy"):
 		_update_convoy(snapshot)
+	if snapshot.has("run_status"):
+		_mode_label.text = String(_config.outing.caption).to_upper()
+		_lap_label.text = snapshot.run_status
+		_objective_label.text = "ESSAI LIBRE" if _config.outing.segment else "DÉFI PRIVÉ"
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
 	_bottom_panel.update_motion(snapshot)
@@ -297,6 +318,8 @@ func update_race(snapshot: Dictionary) -> void:
 		item_name = "FANTÔME" if snapshot.get("ghost_active", false) else "SOLO"
 	if _config.has("k17_id"):
 		item_name = "K-17"
+	if snapshot.has("run_status"):
+		item_name = String(snapshot.run_status).replace(" restants","").replace("Aspiration","Aspi.")
 	if _config.has("convoy") and not _config.get("items_enabled", false):
 		item_name = "SANS OBJET"
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))

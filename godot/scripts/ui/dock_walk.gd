@@ -1,10 +1,15 @@
 extends Control
 ## Free movement, a tap-to-walk map and interactions use the same deck coordinates.
+signal review_requested(stage: Dictionary, at: Vector2)
 signal back_requested
 signal port_requested
 signal garage_requested(at: Vector2)
 signal race_requested(config: Dictionary, at: Vector2)
 
+const Variants := preload("res://scripts/data/track_variants.gd")
+const Run := preload("res://scripts/race/paddock_run.gd")
+const Activity := preload("res://scripts/ui/dock_activity.gd")
+const TeamUI := preload("res://scripts/ui/dock_team_panel.gd")
 const Repair := preload("res://scripts/world/dock_repair.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const Landmarks := preload("res://scripts/world/dock_landmarks.gd")
@@ -32,6 +37,10 @@ const WORDS := [
 const TEAM := ["HANGAR 08","FREE RELAY","ARGON VECTOR","MERIDIAN APEX"]
 const MAP := [2,0,4,6,8,9,10]
 const SERVICE := Deck.PAD+Vector2(0,6.1)
+var resume: Dictionary = {}
+var _activity: Activity
+var _variant := 0
+var _extra: Button
 var repair: Repair
 var _chart: Recon
 var _save_warning := ""
@@ -70,6 +79,7 @@ func _ready() -> void:
 	add_child(deck)
 	deck.port = Ports.get_port(_save.profile.port_id)
 	deck.make(_quiet)
+	(deck.get_node("Quai1/Tender") as Deck.Ship).install_team(_save)
 	Landmarks.install(deck)
 	var stamp := _save.shipment_stamp()
 	deck.delivery_completed.connect(_receive.bind(stamp))
@@ -101,9 +111,13 @@ func _ready() -> void:
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_shop)
 	_shop.closed.connect(_close)
+	_shop.trial.connect(_trial)
 	_overlay.hide()
 	_build_hud()
 	_refresh()
+	if not resume.is_empty():
+		_variant = int(resume.get("variant",0))
+		_activity_open(resume)
 
 func _receive(stamp: String) -> void:
 	if not _save.receive_shipment(deck.port.id,stamp):
@@ -150,7 +164,7 @@ func _show_mecha() -> void:
 
 
 func _setup_routes() -> void:
-	_grid.region = Rect2i(-93,-45,187,97)
+	_grid.region = Rect2i(-93,-45,275,97)
 	_grid.cell_size = Vector2(0.5,0.5)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -188,7 +202,7 @@ func _go(p: Vector2, dest := -1) -> void:
 	_path = _grid.get_point_path(start, end)
 	_waypoint = 0
 	_target = dest
-	_marker.position = Vector3(end.x*0.5,0,end.y*0.5)
+	_marker.position = Vector3(end.x*0.5,deck.floor_at(Vector2(end)*0.5),end.y*0.5)
 	if _overlay.visible: _close()
 
 func _drive(axis: Vector2, delta: float, run: bool) -> void:
@@ -235,7 +249,7 @@ func _process(delta: float) -> void:
 		repair.advance(dt)
 
 func _refresh() -> void:
-	pilot.position = Vector3(at.x,0.06,at.y)
+	pilot.position = Vector3(at.x,deck.floor_at(at)+0.06,at.y)
 	_marker.visible = not _path.is_empty()
 	var inside := -1
 	for i in 4:
@@ -260,6 +274,7 @@ func _refresh() -> void:
 	camera.position = aim+offset
 	camera.look_at(aim)
 	camera.fov = 55.0
+	deck.frame_district(camera,at,_high)
 	_near = -1
 	var closest := 2.45
 	for i in deck.locations.size():
@@ -269,9 +284,13 @@ func _refresh() -> void:
 			_near = i
 			closest = dist
 	var region := "QUAIS DE COURSE" if at.y<9.0 else "RUE DES ATELIERS"
+	var service := at.distance_to(Deck.PAD)<9.0 and not Array(Dictionary(_save.profile.debrief).get("events",[])).is_empty()
+	_extra.visible = inside==0 or service
+	_extra.text = "G   /   Débrief mécanique" if service else "G   /   Mon écurie"
+	if at.x>47: region = String(deck.port.site).to_upper()
 	if inside >= 0:
 		region = ("CABINE" if at.y < -15 else "SOUTE") + "   /   " + Deck.OWNERS[inside]
-	_zone.text = region if inside>=0 else String(deck.port.name).to_upper()+"   /   "+region
+	_zone.text = region if inside>=0 or at.x>47 else String(deck.port.name).to_upper()+"   /   "+region
 	_sub.text = "%s     /     %s CR" % [GameDatabase.get_chassis(_save.profile.selected_chassis).name,_save.profile.credits]
 	_prompt.visible = _near>=0 and not _marker.visible
 	if _prompt.visible:
@@ -303,6 +322,10 @@ func _gui_input(event: InputEvent) -> void:
 	if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = mouse.position
 		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
+		for i in 3:
+			if hit==null: break
+			var height := deck.floor_at(Vector2(hit.x,hit.z))
+			hit = Plane(Vector3.UP,height).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
 		if hit != null: _go(Vector2(hit.x,hit.z))
 		accept_event()
 
@@ -311,12 +334,16 @@ func _input(event: InputEvent) -> void:
 	if _shop.visible: return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if is_instance_valid(_chart) and _chart.is_inside_tree(): _brief()
+		if is_instance_valid(_activity): _activity.back()
+		elif is_instance_valid(_chart) and _chart.is_inside_tree(): _brief()
 		elif _overlay.visible: _close()
 		else: back_requested.emit()
 		return
 	if _overlay.visible: return
-	if event.is_action_pressed("race_item") or event.is_action_pressed("ui_accept"):
+	if key and key.pressed and not key.echo and key.keycode==KEY_G and _extra.visible:
+		_context()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("race_item") or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		if _prompt.visible: _interact()
 		elif _path.is_empty(): _map()
@@ -371,6 +398,7 @@ func _build_hud() -> void:
 	_panel(Rect2(36,32,6,113),_hud,CYAN)
 	_zone = _label("",Rect2(64,39,650,55),_hud,31,CYAN)
 	_sub = _label("",Rect2(64,91,640,43),_hud,25)
+	_extra = _btn("Context","",Rect2(741,34,431,86),_hud,_context,CYAN)
 	_btn("View","V   /   Vue",Rect2(1192,34,182,86),_hud,_elevate)
 	_btn("Map","M   /   Plan",Rect2(1390,34,238,86),_hud,_map,GOLD)
 	_btn("Exit","‹   Retour",Rect2(1644,34,240,86),_hud,back_requested.emit)
@@ -380,6 +408,7 @@ func _build_hud() -> void:
 	_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _clear_overlay() -> void:
+	_activity = null
 	_chart = null
 	for child in _overlay.get_children():
 		_overlay.remove_child(child)
@@ -423,8 +452,9 @@ func _map() -> void:
 			distance=meters
 			best=button
 	_panel(Rect2(316,585,1288,3),_overlay,Color("35566e"))
-	_btn("Bench","Atelier de la rampe",Rect2(316,842,634,76),_overlay,_go.bind(deck.locations[1].pos,1),GOLD)
-	_btn("Showcase","Voir mon mécha au sol",Rect2(974,842,630,76),_overlay,_go.bind(deck.locations[11].pos,11),GOLD)
+	_btn("Bench","Atelier",Rect2(316,842,298,76),_overlay,_go.bind(deck.locations[1].pos,1),GOLD)
+	_btn("Showcase","Voir mon mécha au sol",Rect2(629,842,530,76),_overlay,_go.bind(deck.locations[11].pos,11),GOLD)
+	_btn("Stop12","Belvédère   ›",Rect2(1174,842,430,76),_overlay,_go.bind(deck.locations[12].pos,12),deck.port.color)
 	best.grab_focus()
 
 func _interact() -> void:
@@ -438,7 +468,7 @@ func _interact() -> void:
 	elif loc.kind == "pad" or (loc.kind == "ramp" and loc.index==0):
 		garage_requested.emit(at)
 	else:
-		_speaker = -1 if loc.kind=="stall" else int(loc.index)
+		_speaker = -1 if loc.kind in ["stall","lookout"] else int(loc.index)
 		_track_idx = 0
 		if _speaker<=0:
 			_track_idx = _tracks.find_custom(func(t: Dictionary)->bool: return t.id == deck.port.id)
@@ -452,7 +482,7 @@ func _cycle(step: int) -> void:
 
 func _brief() -> void:
 	_show_sheet()
-	var track := _tracks[_track_idx]
+	var track := Variants.spec(_tracks[_track_idx].id,_variant)
 	var title: String = "PC DE PISTE" if _speaker < 0 else Deck.OWNERS[_speaker]+"    /    "+TEAM[_speaker]
 	if _speaker==0: title = "HANGAR 08    /    TABLE DE NAVIGATION"
 	_label(title,Rect2(315,161,1072,78),_overlay,36,CYAN)
@@ -461,11 +491,19 @@ func _brief() -> void:
 	_label(phrase,Rect2(315,252,1278,114),_overlay,29)
 	_btn("Prev","‹",Rect2(316,404,103,114),_overlay,_cycle.bind(-1))
 	_label(track.name,Rect2(425,374,1070,98),_overlay,43,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	_label("%02d / 08    •    %s    •    Difficulté %d/5" % [_track_idx+1,track.region,track.difficulty],Rect2(425,468,1070,57),_overlay,24).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var board := "quick" if _variant==0 else "quick/v%d" % _variant
+	var best := float(Dictionary(Dictionary(_save.profile.records).get(track.id,{})).get(board,0.0))
+	var summary := "%02d / 08    •    %s    /    %s    •    Difficulté %d/5" % [_track_idx+1,track.region,track.tags[2],track.difficulty]
+	if best>0.0: summary += "    •    Record rapide   %.3f s" % best
+	_label(summary,Rect2(425,468,1070,57),_overlay,24).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_btn("Next","›",Rect2(1501,404,103,114),_overlay,_cycle.bind(1))
 	_label(Lines.briefing(track.id),Rect2(315,546,1280,118),_overlay,31,CYAN)
-	var chassis := GameDatabase.get_chassis(_save.profile.selected_chassis)
-	_label("Course rapide    /    Grille mixte    /    "+String(chassis.name),Rect2(315,697,1280,60),_overlay,27)
+	var step := 324 if _speaker<0 else 248
+	for i in 4:
+		var words := ("•  " if _variant==i else "")+String(Variants.TITLES[i])
+		_btn("Layout%d"%i,words,Rect2(316+i*step,681,step-10,85),_overlay,_layout_choice.bind(i),GOLD if _variant==i else Color.WHITE)
+	if _speaker>=0:
+		_btn("Visit","Écurie" if _speaker==0 else "Invitations",Rect2(1308,681,296,85),_overlay,_team if _speaker==0 else _rivals,CYAN)
 	_btn("Garage","Atelier",Rect2(316,798,202,100),_overlay,garage_requested.emit.bind(at))
 	_btn("Recon","Reconnaissance",Rect2(534,798,354,100),_overlay,_recon,CYAN)
 	var here: bool = track.id==deck.port.id
@@ -498,8 +536,9 @@ func _travel(id: String) -> void:
 
 func _recon() -> void:
 	_show_sheet()
-	var track := _tracks[_track_idx]
-	_label("RECONNAISSANCE    /    "+String(track.name),Rect2(315,161,1072,78),_overlay,37,CYAN)
+	var track := Variants.spec(_tracks[_track_idx].id,_variant)
+	_label("RECO    /    "+String(track.name),Rect2(315,161,849,78),_overlay,32,CYAN)
+	_btn("Practice","Piloter",Rect2(1175,161,210,77),_overlay,_run_sector,GOLD)
 	_label("Touchez un secteur ou la ligne jaune pour le parcourir. Le bleu indique l’assistance.",Rect2(315,244,1290,60),_overlay,25)
 	var close := _overlay.get_node("Close") as Button
 	close.pressed.disconnect(_close)
@@ -522,7 +561,58 @@ func _play() -> void:
 
 func _launch() -> void:
 	var config := (get_node("/root/GameSession") as GameSessionService).configure({
-		"mode":"quick","track_id":_tracks[_track_idx].id, "category_chassis_id":_save.profile.selected_chassis,
+		"mode":"quick","track_id":_tracks[_track_idx].id,"variant":_variant, "category_chassis_id":_save.profile.selected_chassis,
 		"grid_policy":"mixed","drive_damage":true,"difficulty":"pilot",
 	})
 	if not config.is_empty(): race_requested.emit(config,at)
+
+func _layout_choice(i: int) -> void:
+	_variant=i
+	_brief()
+	(_overlay.get_node("Layout%d"%i) as Button).grab_focus()
+
+func _run_sector() -> void:
+	var sector: Dictionary = _chart.sectors[_chart.sector]
+	var stage := {"kind":"sector","track":_tracks[_track_idx].id,"variant":_variant,"section":sector.title,
+		"start":maxf(0,float(sector.start)-112.0),"end":float(sector.end)+70.0}
+	_drive_practice(Run.configure(_save.profile,stage))
+
+func _drive_practice(config: Dictionary) -> void:
+	if not config.is_empty(): race_requested.emit(config,at)
+
+func _trial(item: Dictionary,scrap: bool) -> void:
+	_activity_open({"kind":"sample","part":item.id,"slot":item.slot,"scrap":scrap,"track":deck.port.id,"variant":_variant})
+
+func _rivals() -> void:
+	_activity_open({"kind":"rivals","rival":Run.RIVALS[_speaker-1],"track":_tracks[_track_idx].id,"variant":_variant})
+
+func _activity_open(data: Dictionary) -> void:
+	_clear_overlay()
+	_hud.hide()
+	_overlay.show()
+	_activity = Activity.new()
+	_overlay.add_child(_activity)
+	_activity.launch.connect(_drive_practice)
+	_activity.review.connect(func(stage: Dictionary)->void: review_requested.emit(stage,at))
+	_activity.shop.connect(_reopen_offer)
+	_activity.leave.connect(_close)
+	_activity.open(_save,data)
+
+func _reopen_offer(scrap: bool,part: String) -> void:
+	_clear_overlay()
+	_overlay.hide()
+	_hud.hide()
+	_shop.return_to_offer(scrap,part)
+
+func _context() -> void:
+	if at.distance_to(Deck.PAD)<9.0:
+		_activity_open({"kind":"incident","event":0})
+	else: _team()
+
+func _team() -> void:
+	_clear_overlay()
+	_hud.hide()
+	_overlay.show()
+	var panel := TeamUI.new()
+	_overlay.add_child(panel)
+	panel.closed.connect(_close)

@@ -8,6 +8,7 @@ const STEEL := Color("637790")
 const DARK := Color("172331")
 
 static func install(deck: Deck) -> void:
+	deck.add_district()
 	var port := deck.port
 	var color: Color = port.color
 	var shells := Batch.new()

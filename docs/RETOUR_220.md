@@ -1,5 +1,7 @@
 # Retour de course au hangar
 
+**Depuis la 2.21.0** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md)
+
 Après une course mouvementée, rejoignez **Mon mécha**. La plate-forme présente la machine dans son état à l’arrivée. À moins de neuf mètres du centre de la plate-forme, vous déclenchez dix secondes d’intervention. Le travail se met en pause si vous vous éloignez ou ouvrez le plan. Vous pouvez faire le tour du mécha pour suivre les gestes des mécaniciens.
 
 | État à l’arrivée | Sur la plate-forme |

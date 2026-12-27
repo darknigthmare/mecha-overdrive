@@ -157,3 +157,13 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/dock_ports_test.gd
       - name: Follow a cabin departure through the podium and repair platform
         run: .godot-bin/godot --headless --path godot --script res://tests/dock_return_test.gd
+      - name: 32 race routes and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/track_variants_test.gd
+      - name: Walkways, markets and practice rings
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_district_test.gd
+      - name: Team, trophies and specialist contracts
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_team_test.gd
+      - name: Private events and rival trust
+        run: .godot-bin/godot --headless --path godot --script res://tests/paddock_rivals_test.gd
+      - name: Trial A/B, incident playback and practice
+        run: .godot-bin/godot --headless --path godot --script res://tests/paddock_activity_test.gd

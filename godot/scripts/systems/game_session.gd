@@ -13,6 +13,7 @@ const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbi
 const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const Variants := preload("res://scripts/data/track_variants.gd")
 const DockRepair := preload("res://scripts/world/dock_repair.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
 const Convoy := preload("res://scripts/systems/convoy.gd")
@@ -141,7 +142,10 @@ func configure(request: Dictionary) -> Dictionary:
 		ruleset = GameDatabase.get_ruleset(ruleset_id)
 		performance_class_id = String(championship.get("performance_class_id", "tuned"))
 
-	var track := GameDatabase.get_track(track_id)
+	var variant := 0
+	if mode=="quick" and job_id.is_empty() and convoy.is_empty() and request.get("variant") is int:
+		variant = clampi(int(request.variant),0,3)
+	var track := Variants.spec(track_id,variant)
 	var laps := clampi(int(request.get("laps", track.get("default_laps", 3))), 1, 9)
 	# Championship standings are homologated for eight stable entrants. A
 	# request-level racer_count may never desynchronise the race from its table.
@@ -178,6 +182,8 @@ func configure(request: Dictionary) -> Dictionary:
 		"time_limit": clampf(float(request.get("time_limit", 900.0)), 60.0, 1800.0),
 		"seed": session_seed,
 	}
+	config["variant"] = variant
+	config["track_name"] = track.name
 	config["record_key"] = Echo.bracket(config, profile_data)
 	if mode == "grand_prix":
 		var dossier := Season.briefing(profile_data.get("season", {}), championship)
@@ -226,7 +232,7 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 	var laps_completed := clampi(int(raw_result.get("laps_completed", 0)), 0, int(config.get("laps", 3)))
 	var mode := String(config.get("mode", "quick"))
 	var track_id := String(config.get("track_id", "foundry"))
-	var track := GameDatabase.get_track(track_id)
+	var track := Variants.spec(track_id,int(config.get("variant",0)))
 	var racer_count := int(config.get("racer_count", MAX_RACERS))
 	var save_system := _save_system()
 	var result := {
@@ -248,6 +254,9 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"record_valid": finished and elapsed > 0.0,
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
 		"dock_repair": DockRepair.capture(raw_result, config),
+		"variant": int(config.get("variant",0)),
+		"debrief": raw_result.get("debrief",{}),
+		"disputes": raw_result.get("disputes",[]),
 	}
 	if config.get("drive_damage", false):
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)

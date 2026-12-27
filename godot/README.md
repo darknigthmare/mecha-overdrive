@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.20.0 · Les huit escales** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.21.0 · Du quai à la piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,12 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.21.0 · Du quai à la piste
+
+[Quartiers](../docs/QUARTIERS_221.md) · [32 tracés](../docs/TRACES_221.md) · [Écurie](../docs/ECURIE_221.md) · [Essais, rivalités et débrief](../docs/PADDOCK_221.md)
+
+Les essais privés utilisent la simulation de course et reviennent au point de départ. Le classement, les coupes, le dernier film et les crédits restent séparés de ces séances.
 
 ## 2.20.0 · Les huit escales
 

@@ -1,10 +1,14 @@
 # Hangar 08 · Du quai à la grille
 
-**MECHA OVERDRIVE · Circuit Zero · Édition Godot 3D · 2.20.0**
+**MECHA OVERDRIVE · Circuit Zero · Édition Godot 3D · 2.21.0**
 
 [Bible du jeu](BIBLE_DU_JEU.md) · [Commerce et remise en état](COMMERCES_219.md) · [Les huit choix de trajectoire](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md)
 
 ## Première visite
+
+Depuis **Hangar à pied**, ouvrez le plan avec **M** et choisissez **Belvédère** pour traverser le quartier Est. Au comptoir, essayez une pièce en deux passages. En cabine, sélectionnez le tracé puis **Reconnaissance → Piloter** pour travailler un secteur. Appuyez sur **G** dans votre navette pour recruter un spécialiste, ou près du mécha au sol pour étudier un incident de la dernière course.
+
+[Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md)
 
 Depuis l’accueil, choisissez **Hangar à pied**. Vous apparaissez devant le quai 01, dans la combinaison du pilote associé à votre mécha. Un cercle jaune vous repère au sol. À gauche, Rook Calder prépare ses moteurs. Derrière vous, la rue des ateliers dessert deux commerces et le PC de piste.
 
@@ -14,7 +18,7 @@ Au premier tour, dépensez le boost avant le palan et cherchez le losange bleu �
 
 ## Circuler dans le hangar
 
-La zone à pied mesure **94 × 49 m**. Les quais, les soutes, les cabines et la rue des ateliers communiquent sans changement de scène. Les courses et l’atelier de réglage s’ouvrent séparément. L’atelier vous ramène au même point. Après une course lancée des quais, vous revenez devant le mécha endommagé ou devant votre rampe. Quitter les quais pour l’accueil réinitialise la position de visite.
+La zone à pied mesure **138 × 49 m**. Les quais, les soutes, les cabines et la rue des ateliers communiquent sans changement de scène. Les courses et l’atelier de réglage s’ouvrent séparément. L’atelier vous ramène au même point. Après une course lancée des quais, vous revenez devant le mécha endommagé ou devant votre rampe. Quitter les quais pour l’accueil réinitialise la position de visite.
 
 | Action | Commande |
 |---|---|
@@ -60,4 +64,4 @@ Le classement modifie le comportement des pilotes. Le rapport de dégâts place 
 
 L’[étude de conception](INSPIRATIONS_COURSE.md) rapproche la préparation dans le paddock de *Galactic Racer* et l’atelier de récupération d’*Episode I Racer*. Les [références G1, G2 et P1](INSPIRATIONS_COURSE.md#sources-de-conception) documentent ces principes. La promenade à pied entre les quatre navettes et le recentrage des capteurs sont propres à Circuit Zero.
 
-[Essai des 132 trajets](../godot/tests/dock_walk_test.gd) · [Déplacement et plan](../godot/scripts/ui/dock_walk.gd) · [Agencement des quais](../godot/scripts/world/dock_deck.gd) · [Vaisseaux](../godot/scripts/world/dock_ship.gd) · [Essai des quatre soutes](../godot/tests/dock_ship_test.gd) · [Essai des commerces](../godot/tests/dock_shop_test.gd) · [Essai des trajectoires](../godot/tests/track_lines_test.gd)
+[Essai des 182 trajets](../godot/tests/dock_walk_test.gd) · [Déplacement et plan](../godot/scripts/ui/dock_walk.gd) · [Agencement des quais](../godot/scripts/world/dock_deck.gd) · [Vaisseaux](../godot/scripts/world/dock_ship.gd) · [Essai des quatre soutes](../godot/tests/dock_ship_test.gd) · [Essai des commerces](../godot/tests/dock_shop_test.gd) · [Essai des trajectoires](../godot/tests/track_lines_test.gd)

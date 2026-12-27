@@ -9,6 +9,9 @@ signal race_finished(result: Dictionary)
 signal menu_requested
 signal retry_requested(config: Dictionary)
 
+const Run := preload("res://scripts/race/paddock_run.gd")
+const Variants := preload("res://scripts/data/track_variants.gd")
+var telemetry := Run.new()
 const TrackFactoryType := preload("res://scripts/world/track_factory.gd")
 const TrackShortcut := preload("res://scripts/world/shortcut.gd")
 const TrackLines := preload("res://scripts/world/track_lines.gd")
@@ -166,8 +169,10 @@ func start_staged(request: Dictionary, progress: Callable) -> void:
 
 func _prepare(request: Dictionary) -> void:
 	_film_roster.clear()
+	telemetry = Run.new()
 	_config = request.duplicate(true)
 	_config["track_id"] = request.get("track_id", "foundry")
+	_config["track_name"] = Variants.spec(_config.track_id,int(_config.get("variant",0))).name
 	_config["drive_damage"] = DriveCondition.allowed(String(_config.get("mode", "quick"))) and bool(request.get("drive_damage", false))
 	var profile := _profile()
 	var settings: Dictionary = profile.get("settings", {}) if profile.get("settings", {}) is Dictionary else {}
@@ -190,6 +195,17 @@ func _prepare(request: Dictionary) -> void:
 
 
 func _finish_grid() -> void:
+	if _player != null and _config.has("outing"):
+		var stage: Dictionary = _config.outing
+		var driver := _player as RacerState
+		if stage.segment:
+			driver.distance = float(stage.start)
+			driver.lane = 0.0
+			driver.speed = 18.0
+		elif stage.kind=="shadow":
+			driver.distance = (_racers[1] as RacerState).distance - 10.5
+			driver.lane = (_racers[1] as RacerState).lane
+		_briefing_remaining = 2.8
 	if _player != null:
 		var player_state: Dictionary = _player.call(&"snapshot")
 		_config["chassis_id"] = String(player_state.get("chassis_id", "biped"))
@@ -212,6 +228,7 @@ func _finish_grid() -> void:
 		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 3 if _shortcut else 2,
 		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
 	}
+	if int(_config.get("variant",0))>0: _tape.config["variant"] = _config.variant
 	if _config.has("k17_id"):
 		_tape.config["k17_id"] = _config.k17_id
 	# Record the grid without altering the first physics tick's context.
@@ -356,6 +373,13 @@ func _step_simulation(delta: float) -> void:
 			_service_approach(before, context)
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
 		var after: Dictionary = racer.call(&"step", delta, controls, context)
+		if racer == _player:
+			var driver := racer as RacerState
+			telemetry.observe(driver,delta)
+			if context.has("deflected"):
+				telemetry.impact("gate",driver,_elapsed,"",signf(racer_lane))
+			elif float(before.armor_ratio)>float(after.armor_ratio) and context.hazard!="":
+				telemetry.impact("hazard",driver,_elapsed,"",0.0,float(before.armor_ratio)-float(after.armor_ratio))
 		if context.has("shattered") and _tape:
 			_tape.config["cut_at"] = _shortcut.opened_at
 		if racer == _player and (context.has("shattered") or context.has("deflected")):
@@ -368,6 +392,8 @@ func _step_simulation(delta: float) -> void:
 		# Trigger once on reaching the rail, never on every tick of a scrape.
 		var edge := float(after.lane_limit) - 0.001
 		if absf(float(before.lane)) < edge and absf(float(after.lane)) >= edge and float(after.speed) > 15.0:
+			if racer == _player:
+				telemetry.impact("rail",racer as RacerState,_elapsed,"",signf(float(after.lane)))
 			var visual: RacerVisual = _visuals.get(String(after.racer_id))
 			if visual != null:
 				visual.notify_impact(0.52, -signf(float(after.lane)))
@@ -643,6 +669,8 @@ func _weapon_impulse(target: Dictionary, source_lane: float, magnitude: float) -
 
 
 func _signal_hit(state: Dictionary, impulse: float, severity: float) -> void:
+	if state.get("is_player",false) and _player is RacerState:
+		telemetry.impact("weapon",_player as RacerState,_elapsed,"",-signf(impulse))
 	var visual: RacerVisual = _visuals.get(String(state.racer_id))
 	if visual != null:
 		visual.notify_impact(severity * (0.15 if state.shielded else 1.0), signf(impulse))
@@ -793,6 +821,10 @@ func _resolve_close_contacts() -> void:
 			var second_strength := second.contact_damage_multiplier()
 			first.apply_hit(base_damage * second_strength, first_direction * shove * second_strength, true)
 			second.apply_hit(base_damage * first_strength, -first_direction * shove * first_strength, true)
+			if first==_player or second==_player:
+				var guest := second if first==_player else first
+				var side := -first_direction if first==_player else first_direction
+				telemetry.impact("traffic",_player as RacerState,_elapsed,guest.racer_id,side)
 			first_visual.notify_impact(clampf(base_damage / 2.2, 0.18, 1.0), first_direction)
 			second_visual.notify_impact(clampf(base_damage / 2.2, 0.18, 1.0), -first_direction)
 			_contact_cooldowns[pair_key] = 0.10
@@ -898,6 +930,9 @@ func _check_end_conditions() -> void:
 	if _player == null:
 		return
 	var player_state: Dictionary = _player.call(&"snapshot")
+	if _config.has("outing") and _config.outing.segment and float(player_state.distance)>=float(_config.outing.end):
+		_finish_race(player_state)
+		return
 	var active_count := 0
 	for racer in _racers:
 		var state: Dictionary = racer.call(&"snapshot")
@@ -990,6 +1025,13 @@ func _finish_race(player_state: Dictionary) -> void:
 	if _finished:
 		return
 	_finished = true
+	if _config.has("outing"):
+		_running = false
+		_release_mobile_controls()
+		var result_card := telemetry.outcome(_player as RacerState,_config.outing,_elapsed,_player_position())
+		# Never call complete_race or overwrite the user's TV film for free trials.
+		race_finished.emit({"outing":_config.outing,"report":result_card})
+		return
 	if _tape:
 		_tape.record(_elapsed, _snapshots, true)
 	if _atmosphere != null:
@@ -1005,6 +1047,8 @@ func _finish_race(player_state: Dictionary) -> void:
 	_release_mobile_controls()
 	_prepare_official_classification(player_state)
 	var result := player_state.duplicate(true)
+	result["debrief"] = telemetry.logbook(_player as RacerState,_config,_elapsed,_track_length)
+	result["disputes"] = telemetry.disputes.duplicate()
 	if _contract != null:
 		result["k17_report"] = _contract.report()
 	var run := (_player as RacerState).convoy
@@ -1125,7 +1169,7 @@ func _hazard_sample(distance: float, lane: float) -> Dictionary:
 	if _hazard_track_id != id or _hazard_length != _track_length:
 		_hazard_track_id = id
 		_hazard_length = _track_length
-		_hazards = TrackHazardSystemType.zones(GameDatabase.get_track(id), _track_length)
+		_hazards = TrackHazardSystemType.zones(Variants.spec(id,int(_config.get("variant",0))), _track_length)
 	return TrackHazardSystemType.sample_zones(_hazards, _track_length, distance, lane)
 
 
@@ -1137,7 +1181,7 @@ func _hazard_at(distance: float, lane: float = INF) -> String:
 
 
 func _track_spec() -> Dictionary:
-	var spec := GameDatabase.get_track(String(_config.get("track_id", "foundry")))
+	var spec := Variants.spec(String(_config.get("track_id", "foundry")),int(_config.get("variant",0)))
 	spec["junction"] = FoundryJunction.enabled(_config)
 	spec["reduced_motion"] = _reduced_motion
 	var options: Dictionary = _profile().get("settings", {})
@@ -1295,7 +1339,7 @@ func _build_racers(only_index: int = -1) -> void:
 			"track_length": _track_length,
 			"track_width": _track_width,
 			"total_laps": int(_config.get("laps", 3)),
-			"upgrades": _player_upgrades(profile, chassis_id, performance_class_id) if is_player else {},
+			"upgrades": _player_upgrades(profile, chassis_id, performance_class_id) if is_player and Dictionary(_config.get("outing",{})).get("kind")!="loan" else {},
 			"module_stats": tuning_stats,
 			"drive_damage": _config.get("drive_damage", false),
 			"locomotion_id": locomotion_id,
@@ -1495,7 +1539,8 @@ func _build_camera() -> void:
 func _update_grid_camera(delta: float) -> void:
 	if _camera == null or _track == null:
 		return
-	var pose := TrackFactoryType.sample_pose(_track, 0.0, 0.0)
+	var origin := float(Dictionary(_config.get("outing",{})).get("start",0.0))
+	var pose := TrackFactoryType.sample_pose(_track, origin, 0.0)
 	var forward := -pose.basis.z.normalized()
 	var side := pose.basis.x.normalized()
 	var progress := 0.5 if _reduced_motion else clampf(1.0 - _briefing_remaining / GRID_BRIEFING_SECONDS, 0.0, 1.0)
@@ -1633,6 +1678,9 @@ func _release_mobile_controls() -> void:
 
 
 func _request_retry() -> void:
+	if _config.has("outing"):
+		retry_requested.emit(_config.duplicate(true))
+		return
 	if _config.has("convoy"):
 		return
 	var next_config := _config.duplicate(true)
@@ -1645,6 +1693,10 @@ func _request_retry() -> void:
 
 
 func _request_menu() -> void:
+	if _config.has("outing"):
+		_on_hud_pause(false)
+		menu_requested.emit()
+		return
 	if _config.has("convoy"):
 		# Resolve the loss on the usual results screen, including save retries.
 		_on_hud_pause(false)
@@ -1859,6 +1911,8 @@ func _update_feedback() -> void:
 			hud_snapshot["warning"] = "PÉNALITÉ FAUX DÉPART // PROPULSEURS %.1f S" % _start_penalty_remaining
 		if _running and _contract == null:
 			hud_snapshot["tv"] = _commentary.update(hud_snapshot)
+		if _config.has("outing"):
+			hud_snapshot["run_status"] = telemetry.indicator(_config.outing,player_state.distance)
 		_hud.call(&"update_race", hud_snapshot)
 	_audio.drive_power = player_state.drive_output
 	_audio.set_motion(float(player_state.get("speed_ratio", 0.0)), bool(player_state.get("boosting", false)), 1.0 - float(player_state.get("armor_ratio", 1.0)), AudioDirectorType.chassis_pitch(String(player_state.get("chassis_id", "biped"))))
@@ -1949,6 +2003,8 @@ func open_replay(return_to_board: Callable, archived := false) -> void:
 	_replay.seek.connect(_seek_replay)
 	_replay.closed.connect(_close_replay.bind(return_to_board))
 	_replay.open(_tape, _camera, _profile().get("settings", {}), archived)
+	if archived and _config.has("incident_time"):
+		_replay.review_incident(float(_config.incident_time))
 
 
 func _seek_replay(time: float, angle: int, delta: float) -> void:
@@ -1976,6 +2032,7 @@ func _seek_replay(time: float, angle: int, delta: float) -> void:
 
 
 func _close_replay(return_to_board: Callable) -> void:
+	_replay.set_process(false)
 	_replay = null
 	if _atmosphere:
 		_atmosphere.hide()

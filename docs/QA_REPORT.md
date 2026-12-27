@@ -1,4 +1,26 @@
-# Rapport QA — MECHA OVERDRIVE 2.20.0
+# Rapport QA — MECHA OVERDRIVE 2.21.0
+
+## Du quai à la piste · 27 décembre 2026
+
+Les 61 suites définies dans [Quality](../.github/workflows/quality.yml) ont été exécutées avec Godot 4.7.2 en mode sans affichage et un profil isolé par test. Les vérifications Node comprennent 115 contrôles, 12 essais moteur, 21 essais d’intégration, la structure Godot et le tableau de progression. Les scénarios d’écriture en échec utilisent des fichiers temporaires pour contrôler la restauration du profil.
+
+| Parcours | Contrôle exercé |
+|---|---|
+| [Quartiers](../godot/tests/dock_district_test.gd) | 192 trajets entre navettes, commerces et belvédères, 32 postes, huit comptoirs Est et 24 méchas de démonstration. La suite [à pied](../godot/tests/dock_walk_test.gd) couvre les 182 liaisons orientées entre 14 destinations. |
+| [Tracés](../godot/tests/track_variants_test.gd) | 32 géométries, portions communes, longueur, dégagement des décors, 112 dangers et 96 secteurs. Relecture d’une course sur le tracé Endurance. |
+| [Écurie](../godot/tests/dock_team_test.gd) | Six contrats, deux postes, primes, vitrines, échec de sauvegarde et interface en grands caractères. |
+| [Rivaux](../godot/tests/paddock_rivals_test.gd) | Conditions des huit types de session, défis réussis ou manqués, doublons, persistance de la confiance, prêts et grilles réelles. |
+| [Essais et débrief](../godot/tests/paddock_activity_test.gd) | Deux passages simulés à l’accélérateur, comparaison et retour au même article. Départ sur une variante, contact avec une glissière par les commandes, puis injection d’un contact nommé et d’une fin de course pour vérifier la sauvegarde, le ralenti, le changement de plan et la reprise. Accès sans film vérifié. |
+
+La visite dans Chromium utilise le fichier autonome avec WebGL 2 logiciel. Le contrôle a porté sur la cabine 01, le recrutement, les questions à Noor, la vitrine, les Lacets des creusets et la passerelle d’Elysia. Une incohérence du briefing a été corrigée après la première capture. Le test d’intégration vérifie désormais le nom, les 614 m de la Cour des presses et la mention de séance privée.
+
+Le passage A de la Cour des presses a été lancé dans Chromium. La visite a également couvert les invitations de Rook, le retour chez le vendeur et le sélecteur d’essai. Un débordement des libellés a conduit à ajouter des contrôles de taille pour les panneaux d’activité. Le guide autonome a été ouvert aux largeurs de 393 et 1 270 pixels. Les liens internes et les trois entrées du guide de quai ont été testés.
+
+La vidéo est une visite accélérée avec des pauses sur les menus. Les essais automatisés ne constituent pas une mesure de fluidité sur téléphone ou console. Aucun test physique de manette ou de téléphone dans cette passe.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 728 220 octets. L’empreinte des sources est `acf238ceedf529284764416b546b73f108e46151e85eb8f418c4c8d8abdfa61c`.
+
+## Archives 2.20.0
 
 ## Les huit escales · 27 décembre 2026
 

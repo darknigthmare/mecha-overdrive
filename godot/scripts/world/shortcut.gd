@@ -2,6 +2,7 @@ extends Node3D
 
 ## A breakable shutter on the inside of a bend. Every entrant shares its
 ## state. The clock of the first breach is sufficient to rewind the scenery.
+const Variants := preload("res://scripts/data/track_variants.gd")
 const PROFILES := {
 	"foundry": {"name":"La trémie", "fraction":0.880, "span":62.0, "lane":0.55, "minimum":0.82},
 	"dunes":   {"name":"Le silo", "fraction":0.831, "span":61.0, "lane":0.55, "minimum":0.84},
@@ -38,10 +39,16 @@ var _open_lights := MaterialLibrary.emissive(OPEN)
 var _green := false
 
 
-static func briefing(track_id: String) -> Dictionary:
+static func briefing(track_id: String, variant := 0) -> Dictionary:
 	if not PROFILES.has(track_id):
 		return {}
 	var data: Dictionary = (PROFILES[track_id] as Dictionary).duplicate()
+	if variant > 0 and variant < Variants.TITLES.size():
+		var route: Dictionary = Variants.ROUTES[track_id][variant-1]
+		data.metres = absf(route.gate)
+		data.fraction = float(data.metres) / float(route.metres)
+		data.span = Variants.CUT_SPAN
+		data.lane = signf(route.gate) * 0.55
 	data["width"] = WIDTH
 	var side := "gauche" if float(data.lane) < 0 else "droite"
 	data["hint"] = "À %s, boost ou %d %% de vitesse pour briser la grille. Suis les balises vertes. Le passage reste ouvert à tous." % [side, roundi(float(data.minimum) * 100)]
@@ -56,11 +63,11 @@ func install(track: Node3D, breach := -1.0) -> void:
 	name = "Shortcut"
 	track.add_child(self)
 	var spec: Dictionary = track.get_meta("spec")
-	profile = briefing(spec.id)
+	profile = briefing(spec.id, int(spec.get("variant",0)))
 	_reduced = spec.get("reduced_motion", false)
 	_length = TrackFactory.track_length(track)
 	_lane = profile.lane
-	gate = _length * float(profile.fraction)
+	gate = float(profile.get("metres", _length * float(profile.fraction)))
 	exit_at = gate + float(profile.span)
 	opened_at = breach
 	_build(track)
@@ -165,11 +172,14 @@ func _build(track: Node3D) -> void:
 	var span := road_width * 0.5 - (absf(_lane) - WIDTH) * scale_m
 	_panel_width = span / PANELS
 	_panel_offset = signf(_lane) * (span * 0.5 - WIDTH * scale_m)
-	var paint := MaterialLibrary.infrastructure(Color(track.get_meta("spec").palette.primary).lightened(0.46))
+	# High-contrast safety chequers keep the closed gate readable in
+	# shadow, after dusk and under strongly coloured biome lighting.
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.vertex_color_use_as_albedo = true
 	_setup(_shutter, PANELS * 2, paint)
 	for i in PANELS * 2:
-		_shutter.multimesh.set_instance_color(i, Color.WHITE if (i + int(i >= PANELS)) % 2 == 0 else CLOSED)
+		_shutter.multimesh.set_instance_color(i, Color("162130") if (i + int(i >= PANELS)) % 2 == 0 else CLOSED)
 	_sign.text = _closed_text()
 	_sign.position = Vector3(0, 6.7, 0.45)
 	_sign.font_size = 74
@@ -198,13 +208,21 @@ func _setup(node: MultiMeshInstance3D, count: int, material: Material) -> void:
 
 func _panels(t: float) -> void:
 	for i in PANELS * 2:
-		var x := float(i % PANELS) - (PANELS - 1) * 0.5
-		var point := Vector3(x * _panel_width + _panel_offset, 1.3 if i < PANELS else 3.9, 0.0)
-		var velocity := Vector3(x * 5.0, 9.0 + i % 4 * 3.0, -8.0 - i % 5 * 4.0)
-		point += velocity * t + Vector3.DOWN * 22.0 * t * t
-		var size := Vector3(_panel_width * 0.91, 2.5, 0.42) * (1.0 - smoothstep(0.32, BURST, t))
-		var basis := Basis(Vector3(0.5, x, 1.0).normalized(), t * (6 + i % 5))
-		_shutter.multimesh.set_instance_transform(i, Transform3D(basis.scaled_local(size), point))
+		_shutter.multimesh.set_instance_transform(i, _fragment(i,t))
+
+
+func _fragment(i: int, t: float) -> Transform3D:
+	var x := float(i % PANELS) - (PANELS - 1) * 0.5
+	var point := Vector3(x * _panel_width + _panel_offset, 1.3 if i < PANELS else 3.9, 0.0)
+	# Eject each half away from the driving line before the chase camera
+	# reaches the shutter. A time-based pose stays identical on rewind.
+	var side := 1.0 if point.x >= 0 else -1.0
+	point.x += side * 5.0 * smoothstep(0.0,0.07,t)
+	var velocity := Vector3(side * (6.0 + absf(x) * 3.0), 9.0 + i % 4 * 3.0, -8.0 - i % 5 * 4.0)
+	point += velocity * t + Vector3.DOWN * 22.0 * t * t
+	var size := Vector3(_panel_width * 0.91, 2.5, 0.42) * (1.0 - smoothstep(0.32, BURST, t))
+	var basis := Basis(Vector3(0.5, x, 1.0).normalized(), t * (6 + i % 5))
+	return Transform3D(basis.scaled_local(size), point)
 
 
 func present(time: float) -> void:

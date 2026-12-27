@@ -7,6 +7,7 @@ const Cut := preload("res://scripts/world/shortcut.gd")
 const GOLD := Color("ffdb54")
 const LIGHT := Color("a4c6df")
 const BLUE := Color("68eeff")
+const DANGER := Color("ff8948")
 const INK := Color("0d2032")
 const CHART := Rect2(0,0,586,430)
 const ROAD := Rect2(645,265,580,105)
@@ -18,6 +19,7 @@ var fraction := 0.0
 var playing := false
 var _center: Vector2
 var _scale: float
+var _hazards: Array[Dictionary] = []
 var _loop := PackedVector2Array()
 var _path := Vector4()
 var _offset := Vector4()
@@ -25,10 +27,15 @@ var _text_scale := 0
 
 func survey(track: Dictionary, large: bool) -> void:
 	_text_scale = 2 if large else 0
+	sector = 0
+	fraction = 0.0
+	playing = false
+	_loop.clear()
 	var root := TrackFactory.begin_track(track)
 	curve = root.get_meta("curve")
 	length = TrackFactory.track_length(root)
 	root.free()
+	_hazards = TrackHazardSystem.zones(track,length)
 	var bounds := Rect2(_xz(0), Vector2.ZERO)
 	for n in 361:
 		bounds = bounds.expand(_xz(n*length/360.0))
@@ -37,15 +44,16 @@ func survey(track: Dictionary, large: bool) -> void:
 	for n in 361:
 		_loop.append(_point(n*length/360.0))
 	var fork: Dictionary = Fork.SECTORS.get(track.id,{"name":"LE PONT","split":Fork.SPLIT,"span":Fork.MERGE-Fork.SPLIT,"odd":"CHARGE","even":"CHARGE"})
-	var cut := Cut.briefing(track.id)
+	var split := Fork.split_for(track)
+	var cut := Cut.briefing(track.id,int(track.get("variant",0)))
 	var line: Dictionary = Lines.PROFILES[track.id]
 	_path = line.path
 	_offset = Lines.FINAL_OFFSET if track.id=="caldera" else Lines.OFFSET
-	var entrance := float(cut.fraction)*length
+	var entrance := float(cut.get("metres",float(cut.fraction)*length))
 	var service: float = _offset.z if track.id=="caldera" else _offset.y
 	sectors = [
-		{"title":fork.name,"kind":"BIFURCATION","start":fork.split,"end":float(fork.split)+float(fork.span),"lane":Fork.CENTRE,
-			"tip":"À droite, le pont coupe le virage. À gauche, la plaque donne %s aux tours impairs et %s aux tours pairs." % [fork.odd,fork.even]},
+		{"title":fork.name,"kind":"BIFURCATION","start":split,"end":split+float(fork.span),"lane":Fork.CENTRE,
+			"tip":"À droite, coupe le virage. Sur le pont à gauche, tu reçois %s aux tours impairs et %s aux tours pairs." % [fork.odd,fork.even]},
 		{"title":line.name,"kind":"TRAJECTOIRE","start":_offset.x*length,"end":_offset.w*length,"lane":0.0,"tip":line.hint,"aid":service},
 		{"title":cut.name,"kind":"GRILLE","start":entrance,"end":entrance+float(cut.span),"lane":cut.lane,"tip":cut.hint},
 	]
@@ -103,6 +111,13 @@ func _spot(t: float, lane: float) -> Vector2:
 func _caption(pos: Vector2, words: String, px: int, color: Color) -> void:
 	draw_string(get_theme_default_font(),pos,words,HORIZONTAL_ALIGNMENT_LEFT,-1,px+_text_scale,color)
 
+func _danger_icon(pos: Vector2) -> void:
+	var shape := PackedVector2Array([pos+Vector2(0,-10),pos+Vector2(-10,8),pos+Vector2(10,8)])
+	draw_colored_polygon(shape,DANGER)
+	draw_line(pos+Vector2(0,-4),pos+Vector2(0,2),INK,2)
+	draw_circle(pos+Vector2(0,5),1.3,INK)
+
+
 func _draw() -> void:
 	if sectors.is_empty(): return
 	var s := sectors[sector]
@@ -121,6 +136,10 @@ func _draw() -> void:
 			points.append(_point(lerpf(item.start,item.end,i/60.0)))
 		draw_polyline(points,GOLD if item==s else BLUE,10,true)
 		draw_circle(points[0],8,GOLD if item==s else BLUE)
+	for zone in _hazards:
+		_danger_icon(_point(zone.center_distance))
+	_danger_icon(Vector2(24,411))
+	_caption(Vector2(42,418),"%d zones de danger" % _hazards.size(),18,DANGER)
 	var m := lerpf(s.start,s.end,fraction)
 	draw_circle(_point(m),13,Color("091522"))
 	draw_circle(_point(m),8,Color.WHITE)

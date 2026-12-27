@@ -7,7 +7,7 @@ const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
 const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.STRIDE * 4) + 40
-const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at"]
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at", "variant"]
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:
@@ -72,6 +72,7 @@ static func read(path := PATH) -> Tape:
 	tape.clock = body.slice(size, size + count * 8).to_float64_array()
 	tape.samples = body.slice(size + count * 8).to_float32_array()
 	tape.config = meta.config
+	if tape.config.has("variant"): tape.config.variant = int(tape.config.variant)
 	tape.grid.assign(meta.grid)
 	tape.moments.assign(meta.moments)
 	if tape.clock[0] != 0.0 or tape.clock[-1] < 0.5 or tape.clock[-1] > Tape.MAX_SECONDS + 1:
@@ -109,6 +110,11 @@ static func _valid(meta: Dictionary) -> bool:
 		return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false
+	if config.has("variant"):
+		if not _number(config.variant, 0, 3) or int(config.variant) != config.variant:
+			return false
+		if config.variant != 0 and config.has("k17_id"):
+			return false
 	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2) or _number(config.route_version, 3, 3)):
 		return false
 	if config.has("cut_at") and (config.get("route_version") != 3 or config.mode == "time_trial" or config.has("k17_id") or not _number(config.cut_at, 0, Tape.MAX_SECONDS)):

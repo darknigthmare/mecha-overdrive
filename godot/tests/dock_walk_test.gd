@@ -37,7 +37,7 @@ func _exercise() -> void:
 	dock.race_requested.connect(func(cfg: Dictionary,_point: Vector2)->void: launched = cfg)
 	dock.garage_requested.connect(func(point: Vector2)->void: garage = point)
 	await process_frame
-	_check(dock.deck.locations.size()==12,"Douze points de contact")
+	_check(dock.deck.locations.size()==14,"Quatorze points de contact")
 	dock._map()
 	await process_frame
 	_layout(dock._overlay)
@@ -59,7 +59,7 @@ func _exercise() -> void:
 		dock._interact()
 		if i in [1,11]:
 			_check(garage==origin,"Retour à l’atelier")
-		elif i in [8,10]:
+		elif i in [8,10,13]:
 			_check(dock._shop.visible and dock._shop._scrap==(i==10),"Commerce %d"%i)
 			dock._shop._close()
 		else:
@@ -86,5 +86,5 @@ func _exercise() -> void:
 	_check(dock._walkable(dock.at) and dock.at.y > -21.0,"La console arrête la traversée")
 	dock.queue_free()
 	await process_frame
-	print("DOCK WALK ", "PASS" if fails==0 else "FAIL", " • 132 trajets, 12 interactions, 8 circuits, grands caractères")
+	print("DOCK WALK ", "PASS" if fails==0 else "FAIL", " • 182 trajets, 14 interactions, 8 circuits, grands caractères")
 	quit(1 if fails else 0)
