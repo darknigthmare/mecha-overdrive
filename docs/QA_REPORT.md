@@ -1,4 +1,29 @@
-# Rapport QA — MECHA OVERDRIVE 2.18.0
+# Rapport QA — MECHA OVERDRIVE 2.23.0
+
+## Grand Tour et Terres libres · 27 décembre 2026
+
+[Guide jouable](guide-circuit-zero.html) · [Manifeste](../godot3d/build.json) · [Suivi](PROGRESSION.md) · [Suites](../.github/workflows/quality.yml)
+
+Cette version réunit le Grand Tour de la 2.22 et les quatre territoires publiés en parallèle sous le numéro 2.18. Les deux historiques sont conservés ci-dessous. Le profil de sauvegarde commun porte le numéro 6.
+
+### Contrôles de la version intégrée
+
+| Domaine | Contrôles locaux |
+|---|---|
+| Jeu | 85 suites exécutées sous Godot 4.7.2 en mode sans écran, avec un répertoire propre à chaque suite. Les codes de retour et les messages d’erreur sont vérifiés. |
+| [Carrière partagée](../godot/tests/grand_tour_frontier_test.gd) | Passage de profils des deux branches au format commun, conservation des améliorations, des vols, du courrier et des voies hautes. Une coupe, un raid et un week-end restent distincts. Un échec d’écriture simulé suivi d’une nouvelle tentative ne paie le résultat qu’une fois. |
+| [Défis privés](../godot/tests/paddock_rivals_test.gd) | Le contrôle initial avait détecté que le premier enregistrement ajoutait des listes de relais et de voies et des tables de sauts vides. Un profil neuf initialise ces trois champs pour les quatre territoires. Le test compare toujours le profil intégral en dehors des défis. |
+| Course | Les variantes, arrêts, débris, rivaux et films des circuits fermés coexistent avec les 16 sprints et les 4 Ruées. Les épreuves de terrain libre gardent leurs propres règles. |
+| Version web | `npm run qa` et `npm run progress`. L’export contient 13 fragments de données, soit 38 120 276 octets au total. L’empreinte des sources est `48e28bc6415f61efa2548db9f6078a2d4c16aeecab977d245774d1773d99cd99`. |
+| HTML autonome | Ouverture depuis le disque dans Chromium avec WebGL 2 logiciel, puis accueil, hangar à pied, plan et première manche du Grand Tour. |
+| Hors ligne | Sur serveur local, installation de la copie 2.23.0, coupure du réseau dans Chromium, nouvelle navigation et retour à l’accueil avec indication de la copie locale. |
+| Guide | À 390 et 1 280 pixels de large, aucune image ni ancre manquante, aucun débordement horizontal. |
+
+Les tests de carrière injectent des résultats d’arrivée pour parcourir les huit manches et vérifier leur comptabilité. Pendant les qualifications, les sept chronos adverses sont calculés. En course, les sept autres méchas se déplacent en temps réel. Les villes et le vaisseau se visitent par zones reliées. Les huit séries de collection emploient des châssis existants.
+
+Le film de démonstration montre la 2.22 avant la réunion des branches. Aucun essai sur téléphone physique ni sur manette, aucune nouvelle compilation Windows et aucune mesure de performances en production pour cette livraison.
+
+## Archives 2.18.0 · Terres libres
 
 ## Terres libres · 27 décembre 2026
 
@@ -18,7 +43,105 @@ La campagne complète comporte 61 scripts Godot dans le [workflow](../.github/wo
 
 Empreinte des sources de l’export Web `52cde9ccf8eafebec97de58eb20b1909080d7e1c3f68e402e59519332c0bb281`. Un contrôle public doit comparer le manifeste, les données, le lanceur et le gestionnaire hors ligne du site servi. Une réussite locale ou sur GitHub Actions ne suffit pas à prouver la diffusion.
 
-## Historique 2.17.0
+## Archives 2.22.0 · Grand Tour
+
+## Le Grand Tour · 27 décembre 2026
+
+Les 67 scripts Godot de [Quality](../.github/workflows/quality.yml) ont été lancés en mode sans affichage avec Godot 4.7.2 et des profils isolés. Le contrôle du week-end vérifie également les intitulés distincts des essais et de la qualification.
+
+| Domaine | Contrôles |
+|---|---|
+| [Évolution des circuits](../godot/tests/race_changes_test.gd) | 32 sites, chronologie, avertissements, trajectoires IA, débris, archivage et lecture arrière. Les essais de bifurcations vérifient les deux voies après le monte-charge et les bobines. |
+| [Villes](../godot/tests/dock_town_test.gd) | Huit quartiers, 880 trajets, activités, horaires, économie, rencontres et arrivée des sprints à trois pilotes. |
+| [Casse](../godot/tests/salvage_test.gd) | 40 emplacements, huit restaurations et ventes, seize départs comparés, profils incomplets et annulation de dépense sur erreur d’écriture. |
+| [Stands](../godot/tests/pit_lane_test.gd) | Implantation sur 32 tracés, trois services joueur et adversaires, file d’attente, durée, spécialistes, commandes, journal et relecture. |
+| [Vaisseau](../godot/tests/ship_walk_test.gd) | 168 trajets, huit pièces, trois coques, extensions, voyages, présentation du mécha et sauvegarde. |
+| [Grand Tour](../godot/tests/weekend_test.gd) | Première restauration depuis le plan, navigation complète jusqu’au podium, classement de huit manches, refus des doubles primes, changement de montage, abandon et renouvellement. Le test injecte des arrivées simulées. Les adversaires en qualification ont des chronos de référence. |
+
+La visite dans Chromium utilise le fichier autonome avec WebGL 2 logiciel. Le contrôle interactif porte sur le plan, la restauration de la Raptor 09, la coursive, la vue orbitale, le portique des Forges, le choix du sponsor, les essais, le contrôle et l’accès à la qualification. Le guide est aussi vérifié à 390 et 1 280 pixels de largeur.
+
+Le film est un montage muet de captures de développement de la 2.22.0 avec des pauses sur les menus. Il ne couvre pas huit courses complètes. La fluidité sur GPU dédié, le tactile sur téléphone physique et les manettes matérielles restent à mesurer.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 910 168 octets. L’empreinte des sources est `8dae6e65c3c69704b0d241728fd5963210606011cc194f5c653d2a398790391a`.
+
+## Archives 2.21.0
+
+## Du quai à la piste · 27 décembre 2026
+
+Les 61 suites définies dans [Quality](../.github/workflows/quality.yml) ont été exécutées avec Godot 4.7.2 en mode sans affichage et un profil isolé par test. Les vérifications Node comprennent 115 contrôles, 12 essais moteur, 21 essais d’intégration, la structure Godot et le tableau de progression. Les scénarios d’écriture en échec utilisent des fichiers temporaires pour contrôler la restauration du profil.
+
+| Parcours | Contrôle exercé |
+|---|---|
+| [Quartiers](../godot/tests/dock_district_test.gd) | 192 trajets entre navettes, commerces et belvédères, 32 postes, huit comptoirs Est et 24 méchas de démonstration. La suite [à pied](../godot/tests/dock_walk_test.gd) couvre les 182 liaisons orientées entre 14 destinations. |
+| [Tracés](../godot/tests/track_variants_test.gd) | 32 géométries, portions communes, longueur, dégagement des décors, 112 dangers et 96 secteurs. Relecture d’une course sur le tracé Endurance. |
+| [Écurie](../godot/tests/dock_team_test.gd) | Six contrats, deux postes, primes, vitrines, échec de sauvegarde et interface en grands caractères. |
+| [Rivaux](../godot/tests/paddock_rivals_test.gd) | Conditions des huit types de session, défis réussis ou manqués, doublons, persistance de la confiance, prêts et grilles réelles. |
+| [Essais et débrief](../godot/tests/paddock_activity_test.gd) | Deux passages simulés à l’accélérateur, comparaison et retour au même article. Départ sur une variante, contact avec une glissière par les commandes, puis injection d’un contact nommé et d’une fin de course pour vérifier la sauvegarde, le ralenti, le changement de plan et la reprise. Accès sans film vérifié. |
+
+La visite dans Chromium utilise le fichier autonome avec WebGL 2 logiciel. Le contrôle a porté sur la cabine 01, le recrutement, les questions à Noor, la vitrine, les Lacets des creusets et la passerelle d’Elysia. Une incohérence du briefing a été corrigée après la première capture. Le test d’intégration vérifie désormais le nom, les 614 m de la Cour des presses et la mention de séance privée.
+
+Le passage A de la Cour des presses a été lancé dans Chromium. La visite a également couvert les invitations de Rook, le retour chez le vendeur et le sélecteur d’essai. Un débordement des libellés a conduit à ajouter des contrôles de taille pour les panneaux d’activité. Le guide autonome a été ouvert aux largeurs de 393 et 1 270 pixels. Les liens internes et les trois entrées du guide de quai ont été testés.
+
+La vidéo est une visite accélérée avec des pauses sur les menus. Les essais automatisés ne constituent pas une mesure de fluidité sur téléphone ou console. Aucun test physique de manette ou de téléphone dans cette passe.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 728 220 octets. L’empreinte des sources est `acf238ceedf529284764416b546b73f108e46151e85eb8f418c4c8d8abdfa61c`.
+
+## Archives 2.20.0
+
+## Les huit escales · 27 décembre 2026
+
+Les 56 suites Godot 4.7.2 ont réussi localement. Les 55 suites du premier passage ont été relancées après correction du comparateur de prix. La dernière vérifie la transition complète avec une arrivée simulée. La [procédure de qualification](../.github/workflows/quality.yml) contient les mêmes 56 commandes.
+
+| Essai | Résultat et portée |
+|---|---|
+| [Ports](../godot/tests/dock_ports_test.gd) | 8 escales, 10 châssis par escale, 24 secteurs ordonnés et bornés par la longueur du tour. Une remise locale affecte la caisse. Un échec de sauvegarde annule le voyage. |
+| [Retour](../godot/tests/dock_return_test.gd) | Depuis la cabine, départ sur Canopée d’Azura, injection d’un état final avec 78 % d’usure à gauche et 32 % de blindage perdu, résultat, retour devant le mécha et clôture de l’intervention. |
+| [Réparations](../godot/tests/dock_repair_test.gd) | Dix châssis, coque, flanc gauche, flanc droit, double intervention, interruption et crédits inchangés. |
+| [Équipes](../godot/tests/dock_life_test.gd) | Références et ordre des colis, fin de déchargement, routines et classement des trois pilotes. |
+| [Grilles](../godot/tests/shortcut_test.gd) | Huit virages, vitesse d’ouverture, rebond, accès partagé, franchissement et archives. Les gains sont des mètres de trajectoire. Les chronos en conditions de compétition restent à mesurer. |
+
+La visite dans Chromium utilise le HTML autonome en WebGL 2 logiciel. Le contrôle a couvert le plan, Meridian, Elysia, la navigation à bord, les trois secteurs de la Canopée, la casse et Khepri. À Elysia, le Rail Gyrovectoriel est affiché à 1 085 CR face à 1 395 CR chez Jade. Le vendeur compare le prix de l’occasion au neuf de son escale, même en cas de remise sur le neuf.
+
+Le test de retour et les essais des huit grilles sont exécutés sans écran. La validation visuelle des réparations et des collisions en course sur appareil physique, les mesures de performance, la manette et le téléphone restent à faire.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 639 656 octets. L’empreinte des sources est `b7e937ea6bd02dfdd9f212367362b7a829ec6124cc0d9c9fe45c5226089b94d3`.
+
+## Archives 2.19.0
+
+## Du quai à la grille · 27 décembre 2026
+
+[Plan et commandes](HANGAR_08.md) · [Principes de conduite et mesures](TRACES_219.md) · [Empreintes](../godot3d/build.json)
+
+Les 51 suites Godot ont réussi localement avec le moteur officiel 4.7.2. La visite du navigateur utilise Chromium avec rendu WebGL 2 logiciel. Le contrôle automatisé couvre les cas ci-dessous.
+
+| Zone | Contrôle |
+|---|---|
+| [Déplacement](../godot/tests/dock_walk_test.gd) | Les 12 points sont accessibles dans les deux sens, soit 132 trajets dirigés. La marche manuelle interrompt le guidage. La position reste dans les limites du quai. Les dix châssis sont assemblés sur la plate-forme. |
+| [Vaisseaux](../godot/tests/dock_ship_test.gd) | Les quatre axes de circulation relient la rampe à la cabine. Les mécanismes de chargement, l’équipage et la réduction des animations sont contrôlés. |
+| [Commerce](../godot/tests/dock_shop_test.gd) | Compatibilité, remise, inspection, solde, achat unique, échec d’écriture et reprise. |
+| [Circuits](../godot/tests/track_lines_test.gd) | Huit lignes de vitesse, effets de service, compatibilité des modes et comparaison de deux passages du Pod à commandes équivalentes. |
+| Navigateur | Accueil, plan, entrée dans le vaisseau, briefing, comptoir et casse. La première visite a révélé un débordement des textes. Le guide de navigation et le briefing ont été corrigés puis revus. |
+
+La distribution Web reconstitue un paquet de 21 587 944 octets. L’empreinte des sources est `16af0b17b0cd317922b75ea9e8089b891aa536c03a2470601996ecaacf0a8ef6`. Le fichier autonome réunit toutes les données et le moteur dans le HTML. Les tests de laboratoire ne qualifient ni les téléphones physiques, ni la manette réelle, ni les performances en production.
+
+## Archives 2.18.0
+
+## Les Convois libres · 27 décembre 2026
+
+[Règles et pilotage](CONVOIS_LIBRES.md) · [Étude de conception](INSPIRATIONS_COURSE.md) · [Empreintes de l’export](../godot3d/build.json)
+
+L’édition Godot 4.7.2 utilise WebGL 2 en mode monothread. Le paquet de données contient 21 521 072 octets. L’empreinte des sources de jeu est `8bfaf7024d2c4082aaff8b6f0a0ed843d51890dfe0af1f8d02e6766a7c612481`.
+
+| Vérification | Résultat et limites |
+|---|---|
+| 47 suites Godot | 47 réussites. Les trois nouvelles suites couvrent le menu, les règles de tournée et la conduite. Un défaut d’écriture est simulé pour vérifier la reprise. |
+| 16 courses avec commandes simulées | Le Pod a réussi trois parcours de quatre étapes. Le parcours avec Echo utilise un profil ayant déjà livré une caisse. Le Bipède réussit trois étapes puis échoue en finissant cinquième sur Circuit Zero. |
+| Ordinateur, Chromium avec WebGL 2 logiciel | Ouverture via serveur local puis essai du fichier autonome directement sur disque. Le menu, les choix de mission et de châssis, le chargement de la grille et le départ du Pod avec F et J ont été vérifiés. |
+| Vérifications complémentaires | Les contrôles Node, la structure Godot et le rapprochement du manifeste avec les fichiers de l’export passent. |
+
+L’essai du navigateur s’arrête en course. Il ne valide ni le rendu sonore sur haut-parleurs ni la persistance entre navigateurs. La manette physique, le tactile sur appareil réel, les performances sur GPU mobile et l’équilibrage avec des joueurs restent à vérifier. Le fichier autonome et le site public utilisent des stockages distincts. Aucune mise en production n’a été effectuée pendant cet essai.
+
+---
 
 ## Écuries en piste · 27 décembre 2026
 

@@ -37,6 +37,7 @@ var _batches := {}
 
 # Physical measurements, not fractions of laps. Both mouths must be clear
 # of the service strips and the bend must favour the right-hand line.
+const Variants := preload("res://scripts/data/track_variants.gd")
 const SECTORS := {
 	"dunes":   {"split":376, "span":84, "lift":4.2, "name":"HÉLIOSTAT", "odd":"CHARGE", "even":"FROID", "tint":"ffcc54"},
 	"glacier": {"split":316, "span":66, "lift":3.0, "name":"SÉRAC", "odd":"FROID", "even":"BOUCLIER", "tint":"77ddff"},
@@ -56,6 +57,13 @@ var _world := ""
 var _sector: Dictionary
 var _mechanism: Node3D
 var _reduced_motion := false
+
+
+static func split_for(spec: Dictionary) -> float:
+	var variant := int(spec.get("variant", 0))
+	if variant > 0:
+		return float(Variants.ROUTES[spec.id][variant-1].split)
+	return SPLIT if spec.id == "foundry" else float(SECTORS[spec.id].split)
 
 
 static func enabled(config: Dictionary) -> bool:
@@ -98,14 +106,13 @@ func install(track: Node3D) -> void:
 	var spec: Dictionary = track.get_meta("spec")
 	_world = spec.id
 	_sector = SECTORS.get(_world, {})
-	if not _sector.is_empty():
-		split_at = _sector.split
-		entry_at = split_at - 16.0
-		merge_at = split_at + _sector.span
-		lift = _sector.lift
-		_early_at = split_at + 10.0
-		_late_at = split_at + _sector.span * 0.55
-		_reduced_motion = spec.get("reduced_motion", false)
+	split_at = split_for(spec)
+	entry_at = split_at - (SPLIT - ENTRY)
+	merge_at = split_at + float(_sector.get("span", MERGE - SPLIT))
+	lift = _sector.get("lift", LIFT)
+	_early_at = split_at + (EARLY - SPLIT)
+	_late_at = split_at + (LATE - SPLIT if _sector.is_empty() else float(_sector.span) * 0.55)
+	_reduced_motion = spec.get("reduced_motion", false)
 	_inside = _travel_ratio(CENTRE)
 	_outside = _travel_ratio(-CENTRE)
 	_build_bridge(track)
@@ -118,7 +125,7 @@ func install(track: Node3D) -> void:
 	_late = _plate(_late_at)
 	var middle := float(spec.width) * 0.25
 	_sign = _label(-middle, "", MINT)
-	_label(middle + 0.8, "TUNNEL  /  64 M" if _sector.is_empty() else "COURT  /  %d M" % roundi((merge_at-split_at)/_inside), GOLD)
+	_label(middle + 0.8, ("TUNNEL" if _sector.is_empty() else "COURT") + "  /  %d M" % roundi((merge_at-split_at)/_inside), GOLD)
 	_flush()
 	present(0.0)
 

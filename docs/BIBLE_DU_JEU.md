@@ -2,7 +2,26 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.18.0 · Terres libres** · [Revue 2.18](audits/2.18.0.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.23.0 · Grand Tour et Terres libres** · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+Depuis **Hangar à pied → Plan**, explorez les villes, visitez votre vaisseau, réparez les épaves ou inscrivez-vous au **Championnat**. Depuis **Terres libres**, rejoignez les quatre régions ouvertes et les raids. Une coupe, un raid et un week-end du Grand Tour peuvent être repris séparément.
+
+Les versions 2.18.0 à 2.22.0 de la branche du Grand Tour rejoignent les Terres libres de la branche principale. Les trois parcours de carrière conservent leurs données dans le profil v6. Les circuits de la Ligue ont quatre variantes. Les pistes de terrain gardent leur règlement et leur carte. Les enregistrements restent distingués par version de parcours. Le chargeur hors ligne vérifie aussi chaque morceau du paquet du jeu.
+
+**La grille de Meridian.** À la casse de Joss, le pilote peut remonter la Raptor 09 pour 437 CR. Au premier week-end, il passe au contrôle avec cette machine. Sa qualification détermine sa ligne de départ. Le sponsor Bastion exige 75 % de blindage à l’arrivée. Un passage au box avant le dernier tour peut sauver le contrat et coûter une place au classement.
+
+- Un secteur évolutif sur chacun des 32 tracés. Les modifications et les débris des contacts importants sont rejoués dans le film de course.
+- Huit villes à parcourir à pied, onze destinations par ville, marché de nuit, deux jeux d’arcade et sprints observables depuis les tribunes.
+- Huit séries exclusives restaurables. Dépose, pièces en soute, pose, engagement, revente et démantèlement.
+- Arrêts en course avec trois services chronométrés, spécialistes actifs, arbitrage du box et choix autonomes des adversaires.
+- Trois vaisseaux, huit pièces par pont, hangar extensible, exposition des restaurations, jardin, équipage et vue orbitale.
+- Huit week-ends avec essais libres, contrôle technique, chronos, grille, épreuve, podium, contrats et réactions de la presse.
+
+Les villes sont des quartiers délimités et accessibles depuis les quais. Le passage entre le hangar, la ville et le vaisseau change de scène. Les séries restaurées utilisent les familles de châssis existantes et leurs locomotions. Les temps des adversaires en qualification sont calculés par tracé. Le départ officiel utilise les sept pilotes de la grille en simulation temps réel.
+
+**Le palan de Rook.** Au quai 02, Rook Calder donne rendez-vous au pilote devant sa navette. Il propose de surveiller la réserve de boost à la Fonderie. Sous le palan, le pilote qui a tout dépensé peut chercher la recharge à gauche. Celui qui a gardé son énergie peut prendre de la vitesse à droite et réserver le boost au dépassement. La décision commence dans le hangar et se vérifie en piste.
+
+**La dixième caisse.** Le Conseil voit les vainqueurs du Grand Open. Les petits ateliers voient ce qui reste dans les caisses. Rook propose donc au Hangar 08 de faire circuler des outils entre les mondes, pendant les courses. L’équipage obtient en chemin trois pièces qui disparaîtront à la livraison. Le pilote reste libre de passer d’une machine à l’autre. Son dernier défi consiste à précéder Mara Vex sur Circuit Zero avec une combinaison qu’elle n’a pas choisie.
 
 **La course des Douze.** Une voix remonte du fond d’un puits de Kharis. « T’as toujours la plaque de verre ? » Le chronomètre de la Ligue est arrêté. Les feux du port viennent pourtant de passer au vert. La prochaine pilote de relève porte encore sa tenue de mécano. Elle hisse la plaque sur ses genoux, serre les sangles et met le cap sur les lignes de fret.
 
@@ -91,6 +110,8 @@ Ce fil passe par les [24 transmissions et 12 colis](../godot/scripts/data/fronti
 
 ### Entrer dans la compétition
 
+Depuis l’accueil, **Hangar à pied** donne accès aux quatre navettes et à la rue des ateliers. **Atelier** ouvre directement la préparation du mécha. Le PC de piste et les consoles des navettes permettent de partir en course rapide sur les huit mondes. Le retour de course ramène alors le pilote sur les quais. Pour choisir une autre épreuve, ouvrir **Jouer** depuis l’accueil.
+
 L’accueil sert de point de retour. La préparation distingue l’épreuve, le règlement et le circuit, en conservant la machine choisie au hangar. Un championnat fournit sa propre suite de pistes. Une reprise doit indiquer quelle manche est engagée. Remplacer la Coupe active demande une confirmation. Les options, la carrière et le Codex se lisent séparément de la grille de départ.
 
 | Épreuve | Partants et règle de victoire | Pourquoi la choisir |
@@ -99,6 +120,7 @@ L’accueil sert de point de retour. La préparation distingue l’épreuve, le 
 | Contre-la-montre | Une seule machine. Réduire le temps total. | Comparer chaque tiers du tour à son meilleur essai local. La difficulté IA est neutralisée. |
 | Élimination | Huit. La dernière machine active est menacée à 42 s, puis toutes les 32 s. L’arrivée peut écourter la séquence. | Remonter vite sans sacrifier son blindage. |
 | Grand Prix | Huit. Cumuler les points de quatre manches dédiées ou des huit manches du Grand Open. | Vivre la saison et décrocher la Couronne. |
+| [Les Convois libres](CONVOIS_LIBRES.md) | Huit partants en grille mixte. Quatre étapes, deux secours, une première victoire qui ouvre la route d’Echo. | Composer un montage de tournée et gagner des crédits sans modifier la Coupe en cours. |
 | Contrats de K-17 | Une machine de série, deux tours par contrat. Réussir la consigne et franchir la ligne. | Secourir un convoi avec Free Relay, apprendre à piloter en avarie et débloquer la teinte Givre. |
 | Sprint | Huit machines. Balises imposées, chemin libre jusqu’à la ligne. | Lire le relief et choisir entre recharge, voie haute et ligne directe. |
 | Ruée | Huit machines. Quatre signaux, puis une arrivée commune. | Préparer son ordre et profiter de la séparation du peloton. |
@@ -142,6 +164,12 @@ La direction agit sur la position latérale le long d’une courbe. L’accélé
 | Hover · Wraith V0 | Cockpit | Prévoir une longue glisse et ménager le champ porteur | La montée en chaleur pénalise les boosts successifs |
 | Land Speeder · Skimmer LS9 | Sensorium | Garder de la vitesse dans une grande courbe, freiner avant la cassure | Une entrée tardive élargit la sortie |
 
+### Deux leviers et une réparation en mouvement
+
+Dans un convoi, le Pod Aether Lance P2 peut se conduire avec deux commandes de poussée. Maintenez F et J ou pressez les deux gâchettes LT et RT. En relâchant le côté droit, la poussée gauche entraîne le Pod à droite. Les gaz ordinaires et la direction reprennent à la libération des deux commandes. Ce raccourci de pilotage réutilise le modèle de poussée et de braquage, avec ses avaries et ses limites de vitesse.
+
+Tous les cadres de la tournée peuvent rétablir leurs moteurs en roue libre après une avarie. Une réparation active coûte 12 % de vitesse. La purge rapide gagnée à Néréide divise le délai par deux. Les ateliers en piste restent accessibles.
+
 ### Énergie et intégrité
 
 Le boost puise dans l’énergie et génère de la chaleur. Il demande plus de 1,5 % de réserve et moins de 96 % de chaleur. À partir de 98,5 % de chaleur, la limite de vitesse est pénalisée. Relâcher les gaz accélère le refroidissement. Dériver en braquant et franchir une plaque d’énergie offrent deux autres façons de gérer le réacteur. Un blindage vide entraîne l’abandon. Un retour en piste est possible en bordure ou après blocage, avec délai de réutilisation.
@@ -168,7 +196,7 @@ Sur Vermillon, les équipes du Hangar 08 ont obtenu deux passages d’assistance
 
 Les rivaux peuvent lever le pied, éviter le boost, utiliser le drone plus tôt et se décaler vers un atelier accessible. Chaque pilote dispose de son propre délai de réactivation de 2,4 s pour chaque plaque. Le HUD signale le côté et la perte en pourcentage, puis l’atelier à moins de 95 m et la réparation. Un danger immédiat de piste garde la priorité. Les étincelles, la fumée et le son du moteur affecté donnent un repère spatial. Le mode de mouvement réduit conserve les informations sans les particules. À l’arrivée, le bilan indique la perte maximale de chaque côté et les réparations effectuées.
 
-**Protocole au banc.** Ouvrir **Hangar → Essais → Pannes**, déclencher **Choc gauche**, tenir **Plein gaz**, puis **Relâcher** et **Réparer**. Répéter à droite. Les jauges de puissance montrent la capacité disponible. Revenir aux essais ordinaires pour mesurer la poussée instantanée. Le banc partage le [modèle de la course](../godot/scripts/race/drive_condition.gd) et ne débite aucun crédit.
+**Protocole au banc.** Ouvrir **Atelier → Essais → Pannes**, déclencher **Choc gauche**, tenir **Plein gaz**, puis **Relâcher** et **Réparer**. Répéter à droite. Les jauges de puissance montrent la capacité disponible. Revenir aux essais ordinaires pour mesurer la poussée instantanée. Le banc partage le [modèle de la course](../godot/scripts/race/drive_condition.gd) et ne débite aucun crédit.
 
 ### Huit systèmes de course
 
@@ -190,6 +218,26 @@ Les profils IA modulent agressivité, précision, risque de surchauffe et réact
 Sources sportives · [Déroulement](../godot/scripts/race/race_controller.gd) · [Simulation](../godot/scripts/race/racer_state.gd) · [Collisions](../godot/scripts/race/race_collision_system.gd) · [Classes et concurrents](../godot/scripts/data/game_database.gd)
 
 ## 5. Le Hangar 08
+
+### La promenade entre les écuries
+
+Le quartier Est ajoute 44 m aux huit escales. Au-delà des mêmes quatre quais, les passerelles, ateliers et points d’observation suivent le relief local. Les trois machines sur l’anneau sont en démonstration. Au [belvédère](QUARTIERS_221.md), le pilote peut rejoindre la grille du monde visité.
+
+Un choix de pièce se vérifie sur la piste. Le vendeur propose le même secteur deux fois. Les écarts de temps, de pointe, de chauffe, de blindage et de réserve, ainsi que le temps hors piste, permettent de trancher. Les [96 secteurs](TRACES_221.md) servent aussi à la reconnaissance libre. Les 24 itinéraires nouveaux laissent les compétitions existantes et les anciens records sur les huit tracés principaux.
+
+Les deux spécialistes en poste dans [l’écurie](ECURIE_221.md) avancent dans leurs objectifs en course officielle. Le premier recrutement est gratuit. Les défis privés développent la confiance de chacun des trois pilotes. Deux réussites distinctes ouvrent le prêt d’une machine. Un contact donne accès à la revanche.
+
+Après un choc, le [débrief](PADDOCK_221.md) relie le dernier rapport d’avaries au film de course. Le joueur choisit un événement, peut le revoir à demi-vitesse et reprendre 148 m en amont avec le plan de son choix. Les exercices privés conservent le film, les récompenses, l’inventaire et les classements officiels.
+
+Le voyage entre les huit escales est gratuit. Le coût des pièces et la priorité du stock local rendent la préparation différente chez chaque concessionnaire. Les deux commerces puisent dans un inventaire commun. Les épreuves restent accessibles depuis tous les ports.
+
+La [reconnaissance](ESCALES_220.md) montre la bifurcation, la ligne de vitesse et la grille de chaque piste. Sur la Canopée, la grille se rencontre en premier. À la Fonderie, elle arrive en fin de tour. Le pilote choisit où dépenser sa réserve. La [première ouverture](RACCOURCIS_220.md) change la décision pour le peloton entier. Un pilote peut laisser un rival briser la grille puis profiter de la brèche au tour suivant.
+
+Le [hangar à pied](HANGAR_08.md) relie les vaisseaux-ateliers sur une aire de 138 × 49 m. Le pilote porte la combinaison choisie pour le châssis actif. Six agents traversent les quais. À bord de chaque navette, un mécanicien intervient sur un moteur, un chariot déplace une cargaison et une console renseigne le pilote sur les trajectoires. Le plan permet de rejoindre une destination à pied en contournant les obstacles.
+
+Au quai 01, le responsable de rampe donne accès à l’atelier et la cabine abrite la table de navigation. Rook Calder, Iris Quell et Mara Vex proposent respectivement la Fonderie Néon, la Couronne Tempête et Circuit Zero. Le joueur peut essayer leur conseil, changer de piste ou reprendre ses réglages. Ces rencontres restent indépendantes des duels du championnat.
+
+Dans la rue des ateliers, le vendeur de neuf compare les pièces compatibles avec le montage. La casse présente deux références à chaque arrivage. Un capteur recentré donne droit à 30 % de remise et la pièce conserve les performances du neuf. Le stock évolue tous les 500 CR de gains cumulés. [L’achat et la pose](COMMERCES_219.md) sont deux décisions séparées. La pièce rejoint l’inventaire commun dès le paiement. Le pilote peut la monter après avoir consulté le règlement de sa prochaine course.
 
 ### Deux départs pour une même machine
 
@@ -244,7 +292,7 @@ Chaque technologie existe en **Compact**, **Équilibré**, **Voie large**, **End
 
 ### Dans le hangar, du banc à la piste
 
-Le pilote du Pod Aether Lance P2 peut observer un décalage entre les deux nacelles avant même de quitter la grille. Sélectionner **Hangar → Essais**, puis **Dérive G**. La nacelle extérieure prend le relais. Avec **Choc D**, la nacelle droite cède sur sa suspension et retrouve son régime. Observer les tuyères et les valeurs de poussée, puis répéter en regardant le montage de près. En course, ces réactions suivent les commandes, les impacts et les états de la machine.
+Le pilote du Pod Aether Lance P2 peut observer un décalage entre les deux nacelles avant même de quitter la grille. Sélectionner **Atelier → Essais**, puis **Dérive G**. La nacelle extérieure prend le relais. Avec **Choc D**, la nacelle droite cède sur sa suspension et retrouve son régime. Observer les tuyères et les valeurs de poussée, puis répéter en regardant le montage de près. En course, ces réactions suivent les commandes, les impacts et les états de la machine.
 
 Le banc propose **Gaz, Boost, Freinage, Dérive G, Dérive D, Chaleur, Bouclier, Choc G, Choc D et IEM**. Le cycle automatique passe 2,4 secondes sur chaque essai. Arrêt permet de revenir au repos. Le sélecteur soulève une pièce pour l’inspecter. Les trois jauges indiquent l’activité du noyau, de la mobilité et de l’utilitaire. Les deux valeurs de poussée sont normalisées. Un essai ne consomme ni crédits ni objet.
 
@@ -261,6 +309,12 @@ Les montages à double nacelle, turbines carénées ou patins de sustentation aj
 Sources atelier · [Catalogue](../godot/scripts/data/locomotion_catalog.gd) · [Garage](../godot/scripts/ui/garage.gd) · [Aperçu](../godot/scripts/ui/garage_preview.gd) · [Assemblage des modèles](../godot/scripts/mecha/mecha_factory.gd)
 
 ## 6. Les huit mondes
+
+### Une seconde décision après la bifurcation
+
+Sur les huit circuits, le pilote retrouve un [secteur de trajectoires](TRACES_219.md) après la jonction des voies. Les chevrons jaunes augmentent la poussée et la vitesse de pointe tant que la machine suit la ligne en accélérant sans frein ni boost. Le losange bleu apporte une recharge, du froid, un bouclier ou une réparation selon le circuit. La plaque fonctionne une fois par pilote et par tour.
+
+La Fonderie guide le regard avec le palan. Le Cimetière Orbital impose de lire une succession d’anneaux. Dans la Canopée, la ligne rapide longe les racines tandis que la plaque à droite soigne aussi la coque. Le peloton peut quitter la bande pour défendre sa place ou contourner un danger. Le contre-la-montre, les contrats K-17 et les anciennes rediffusions conservent leurs tracés de référence.
 
 ### Le choix du tour
 
@@ -428,7 +482,7 @@ Depuis **Jouer** ou **Carrière**, ouvrir **Contrats de K-17**. La première mis
 | 02 · Les voix de l’épave | Aether Lance P2 · Cimetière Orbital | Chaque atelier capte le convoi sous un angle différent. Passer sur la bande gauche et la bande droite, dans l’ordre choisi. Les antennes répondent même si les moteurs sont intacts. | 900 CR |
 | 03 · Sept feux dans l’orage | Skimmer LS9 · Couronne Tempête | Donner une trajectoire de retour aux pilotes perdus. K-17 relève trois temps au premier tour. Au deuxième, gagner au moins 0,05 s dans deux des trois secteurs correspondants. | 1 200 CR et teinte Givre |
 
-Il faut finir les deux tours. Une condition remplie avant un abandon ne rapporte rien. Une réussite enregistrée ouvre le contrat suivant, directement depuis le bilan ou depuis le carnet de Free Relay. Les trois primes totalisent **2 700 CR**. À la fin du sauvetage, **Hangar → Peinture → Givre / K-17** permet de choisir la nouvelle teinte. Le joueur garde sa peinture actuelle jusqu’à ce qu’il confirme ce choix.
+Il faut finir les deux tours. Une condition remplie avant un abandon ne rapporte rien. Une réussite enregistrée ouvre le contrat suivant, directement depuis le bilan ou depuis le carnet de Free Relay. Les trois primes totalisent **2 700 CR**. À la fin du sauvetage, la teinte **Givre / K-17** devient disponible dans l’atelier. Le joueur garde sa peinture actuelle jusqu’à ce qu’il confirme ce choix.
 
 Le profil enregistre ensemble la progression et les crédits. En cas d’échec d’écriture, le bilan propose de réessayer la sauvegarde. Rejouer un contrat validé ne verse aucune nouvelle prime. Ces missions laissent les records de course, les fantômes personnels et les podiums intacts. Le [scénario jouable](../godot/scripts/race/k17_contract.gd) et le [test des trois contrats](../godot/tests/k17_contract_test.gd) fixent les conditions de réussite.
 
@@ -541,6 +595,8 @@ Le moteur audio local synthétise notamment propulsion, accélération et signau
 ## 9. Extensions proposées pour la prochaine saison
 
 Ces idées prolongent les choix existants. Elles restent à prototyper et ne figurent pas dans le catalogue jouable.
+
+Les [interventions des mécaniciens](RETOUR_220.md) et les [activités des équipes](VIE_QUAIS_220.md) répondent à la dernière course. Les rencontres sur les quais constituent le point de départ du carnet décrit ci-dessous.
 
 ### Premier prototype — Le tour de K-17
 

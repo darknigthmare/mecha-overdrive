@@ -1,6 +1,10 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.18.0 · Terres libres** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.23.0 · Grand Tour et Terres libres** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.23.0 · Grand Tour et Terres libres
+
+Les versions 2.18.0 à 2.22.0 de la branche du Grand Tour rejoignent les Terres libres de la branche principale. Les trois parcours de carrière conservent leurs données dans le profil v6. Les circuits de la Ligue ont quatre variantes. Les pistes de terrain gardent leur règlement et leur carte. Les enregistrements restent distingués par version de parcours. Le chargeur hors ligne vérifie aussi chaque morceau du paquet du jeu.
 
 ## 2.18.0 · Terres libres
 
@@ -60,9 +64,40 @@ godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
 
+## 2.22.0 · Le Grand Tour
+
+[Circuits évolutifs](../docs/PISTES_222.md) · [Villes](../docs/VILLES_222.md) · [Épaves](../docs/CASSE_222.md) · [Arrêts aux stands](../docs/STANDS_222.md) · [Vaisseau](../docs/VAISSEAU_222.md) · [Championnat](../docs/GRAND_TOUR_222.md)
+
+- Un secteur évolutif sur chacun des 32 tracés. Les modifications et les débris des contacts importants sont rejoués dans le film de course.
+- Huit villes à parcourir à pied, onze destinations par ville, marché de nuit, deux jeux d’arcade et sprints observables depuis les tribunes.
+- Huit séries exclusives restaurables. Dépose, pièces en soute, pose, engagement, revente et démantèlement.
+- Arrêts en course avec trois services chronométrés, spécialistes actifs, arbitrage du box et choix autonomes des adversaires.
+- Trois vaisseaux, huit pièces par pont, hangar extensible, exposition des restaurations, jardin, équipage et vue orbitale.
+- Huit week-ends avec essais libres, contrôle technique, chronos, grille, épreuve, podium, contrats et réactions de la presse.
+
+## 2.21.0 · Du quai à la piste
+
+[Quartiers](../docs/QUARTIERS_221.md) · [32 tracés](../docs/TRACES_221.md) · [Écurie](../docs/ECURIE_221.md) · [Essais, rivalités et débrief](../docs/PADDOCK_221.md)
+
+Les essais privés utilisent la simulation de course et reviennent au point de départ. Le classement, les coupes, le dernier film et les crédits restent séparés de ces séances.
+
+## 2.20.0 · Les huit escales
+
+[Escales et reconnaissance](../docs/ESCALES_220.md) · [Réparations](../docs/RETOUR_220.md) · [Rivaux et livraisons](../docs/VIE_QUAIS_220.md) · [Raccourcis](../docs/RACCOURCIS_220.md)
+
+Les essais dock_ports, dock_repair, dock_life et shortcut contrôlent la lecture des secteurs, les échanges avec le profil, les interventions et les passages ouverts aux autres pilotes.
+
+## 2.19.0 · Hangar à pied
+
+[Visite guidée](../docs/HANGAR_08.md) · [Commerces](../docs/COMMERCES_219.md) · [Trajectoires](../docs/TRACES_219.md). Le plan M déplace le pilote sur le même sol que la marche manuelle. Chaque obstacle sert également au calcul du chemin. Les quatre suites dock_walk, dock_ship, dock_shop et track_lines vérifient les trajets, les volumes, les achats et les règles sportives.
+
+## 2.18.0 · Les Convois libres
+
+[Huit missions du Hangar 08](../docs/CONVOIS_LIBRES.md) et [références de conception](../docs/INSPIRATIONS_COURSE.md). Les tests convoy_menu, convoy_drive et convoy_season vérifient le parcours de sélection, les leviers du Pod, les avaries, les six portes, les primes et la reprise.
+
 ## 2.17.0 · Écuries en piste
 
-**Hangar → Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
+**Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
 
 **Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
 
@@ -72,7 +107,7 @@ godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_
 
 ## 2.16.0 · Signatures de piste
 
-Dans **Hangar → Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
+Dans le volet de personnalisation de l’**Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
 
 Dans **Jouer → Course rapide → Fonderie Néon**, comparez le tunnel de droite et le viaduc de gauche. À l’arrivée, ouvrez la rediffusion puis **Intégrale**. Le bouton **Nexus TV** à l’accueil permet de rouvrir la dernière course. La touche **P** ouvre le studio photo.
 
@@ -99,7 +134,7 @@ Les [huit fronts](scripts/visual/weather_front.gd) apparaissent dans les huit ci
 
 Dans **Options**, les paliers **Éco**, **Équilibré** et **Ultra** règlent l’échelle de rendu 3D à 70 %, 85 % et 100 %, avec un plafond respectif de 3, 7 et 14 échantillons pour les nuages volumétriques. [Auto](scripts/visual/render_quality.gd) adapte ces paliers en course. L’interface et les zones tactiles gardent leur taille. Le réglage des ombres reste indépendant.
 
-Dans **Hangar → Essais → Pannes**, provoquez des chocs sur le même flanc. À 60 % d’usure, le [carénage](scripts/mecha/breakaway_panel.gd) peut se détacher, tourner puis rebondir pendant 1,65 s au maximum. Ce fragment visuel ne gêne aucun pilote. La réparation repose le panneau. Le mouvement réduit désactive l’éjection.
+Dans **Atelier → Essais → Pannes**, provoquez des chocs sur le même flanc. À 60 % d’usure, le [carénage](scripts/mecha/breakaway_panel.gd) peut se détacher, tourner puis rebondir pendant 1,65 s au maximum. Ce fragment visuel ne gêne aucun pilote. La réparation repose le panneau. Le mouvement réduit désactive l’éjection.
 
 ### Reproduire les essais
 
@@ -118,7 +153,7 @@ Le dernier essai produit les captures du parcours dans `.tmp/career14/`. La carr
 ## 2.13.0 · Le relais de K-17
 
 - **Jouer ou Carrière → Contrats de K-17** ouvre trois missions solo de deux tours. Le profil v6 conserve leur progression. Les primes uniques totalisent 2 700 CR et la dernière mission débloque la teinte Givre.
-- **Hangar → Essais → Pannes** permet de comparer les deux côtés après un choc puis de suivre la remise en place des pièces en 0,96 s.
+- **Atelier → Essais → Pannes** permet de comparer les deux côtés après un choc puis de suivre la remise en place des pièces en 0,96 s.
 - **Options → Ombres en piste** permet de changer le réglage par défaut. Le Web utilise les ombres de contact et le natif les ombres dynamiques. La [revue 2.13.0](../docs/audits/2.13.0.md) détaille les mesures de préparation par étapes.
 
 Depuis la racine du dépôt, ces trois commandes vérifient les contrats, les animations des avaries et les deux premières secondes d’une grille par catégorie.

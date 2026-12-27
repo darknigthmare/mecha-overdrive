@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -72,8 +73,69 @@ export function computeGodotSourceDigest() {
   return hash.digest('hex');
 }
 
-export function artifactContract() {
+export const PACK = 'mecha-overdrive.pck';
+export const PART_SIZE = 3_000_000;
+const partName = index => index === 0 ? PACK : PACK + '.' + index;
+const fingerprint = data => ({ bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') });
+
+export function packParts(pack) {
+  const parts = [];
+  for (let offset = 0; offset < pack.length; offset += PART_SIZE) {
+    parts.push({ file: partName(parts.length), ...fingerprint(pack.subarray(offset, offset + PART_SIZE)) });
+  }
+  return parts;
+}
+
+// The Godot file is one logical artifact. Its numbered transport pieces are independently verifiable.
+export function readWebPack(build = JSON.parse(readFileSync(join(GODOT_WEB_ROOT, 'build.json'), 'utf8'))) {
+  const expected = build.artifacts[PACK];
+  assert.equal(build.packParts.length, Math.ceil(expected.bytes / PART_SIZE), 'Nombre de fragments PCK');
+  const chunks = build.packParts.map((part, i) => {
+    const file = partName(i);
+    const bytes = readFileSync(join(GODOT_WEB_ROOT, file));
+    assert.deepEqual(part, { file, ...fingerprint(bytes) }, 'Fragment PCK invalide ' + file);
+    assert.equal(bytes.length, Math.min(PART_SIZE, expected.bytes - i * PART_SIZE), 'Découpage PCK');
+    return bytes;
+  });
+  const pack = Buffer.concat(chunks);
+  assert.deepEqual(fingerprint(pack), expected, 'Paquet PCK complet invalide');
+  return pack;
+}
+
+// Embedded only in the public HTML. Use the engine's own byte-buffer preload API.
+function mountPack(engine, packName, parts, expected) {
+  const preload = engine.preloadFile.bind(engine);
+  const verify = async (data, spec) => {
+    if (data.byteLength !== spec.bytes) throw new Error('Données incomplètes pour ' + (spec.file || packName));
+    if (globalThis.crypto?.subtle) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+      const hex = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('');
+      if (hex !== spec.sha256) throw new Error('Données endommagées pour ' + (spec.file || packName));
+    }
+  };
+  engine.preloadFile = async (file, path) => {
+    if (file !== packName) return preload(file, path);
+    const pack = new Uint8Array(expected.bytes);
+    await Promise.all(parts.map(async (part, index) => {
+      const response = await fetch(part.file + '?v=' + part.sha256);
+      if (!response.ok) throw new Error('Chargement impossible de ' + part.file);
+      const data = await response.arrayBuffer();
+      await verify(data, part);
+      pack.set(new Uint8Array(data), index * parts[0].bytes);
+    }));
+    await verify(pack, expected);
+    return preload(pack.buffer, path);
+  };
+}
+
+export function packLoader(parts, expected) {
+  const args = [PACK, parts, expected].map(value => JSON.stringify(value)).join(', ');
+  return ('\n(' + mountPack.toString() + ')(engine, ' + args + ');\n').replaceAll('\r\n', '\n');
+}
+
+export function artifactContract(pack = readWebPack()) {
   return Object.fromEntries(GODOT_WEB_ARTIFACTS.map((name) => {
+    if (name === PACK) return [name, fingerprint(pack)];
     const path = join(GODOT_WEB_ROOT, name);
     return [name, { bytes: statSync(path).size, sha256: sha256File(path) }];
   }));

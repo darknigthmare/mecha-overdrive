@@ -47,6 +47,9 @@ const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
+const Convoy := preload("res://scripts/systems/convoy.gd")
+var _leg: Dictionary
+var _risk := false
 var _team := ""
 var _sponsor := ""
 var _from_season := false
@@ -128,6 +131,10 @@ func _back() -> void:
 		"routes": _show("worlds", "Zone_"+_zone)
 		"archives": _show("routes","Journal")
 		"mail": _show("routes","Mail")
+		"convoy": _show("modes", "Convoy")
+		"convoy_brief": _show("convoy", "Leg_" + _leg.id)
+		"convoy_craft": _show("convoy_brief", "ChangeCraft")
+		"convoy_reset": _show("convoy", "ResetConvoy")
 		"contracts": _show(_contract_from, "Contracts")
 		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
@@ -203,11 +210,14 @@ func _show(page: String, preferred: String = "") -> void:
 		"routes": _routes()
 		"archives": _archives()
 		"mail": _dispatches()
+		"convoy": _convoy_routes()
+		"convoy_brief": _convoy_brief()
+		"convoy_reset": _convoy_reset()
 		"contracts": _contracts()
 		"contract": _contract_brief()
 		"home": _home()
 		"modes": _modes()
-		"categories": _categories()
+		"categories", "convoy_craft": _categories()
 		"tracks": _tracks()
 		"brief":
 			_brief()
@@ -323,7 +333,8 @@ func _home() -> void:
 		resume.tooltip_text = String(active.get("name", "Championnat")) + " • grille et points sauvegardés"
 		y = 576
 	_action("Play", "JOUER     ›", Rect2(104, y, 652, 92), _show.bind("modes"), active.is_empty())
-	_action("GarageButton", "HANGAR", Rect2(104, y + 108, 652, 88), screen_requested.emit.bind(&"garage"))
+	_action("WalkButton", "HANGAR À PIED", Rect2(104, y + 108, 318, 88), screen_requested.emit.bind(&"dock"), false, false, 27)
+	_action("GarageButton", "ATELIER", Rect2(438, y + 108, 318, 88), screen_requested.emit.bind(&"garage"))
 	_action("Career", "CARRIÈRE", Rect2(104, y + 212, 318, 88), _show.bind("career"))
 	_action("CodexButton", "CODEX", Rect2(438, y + 212, 318, 88), screen_requested.emit.bind(&"codex"))
 	var web := OS.has_feature("web")
@@ -377,13 +388,17 @@ func _modes() -> void:
 		var entry: Array = MODES[key]
 		_card("Mode_" + key, entry[0], Art.picture(&"tracks", entry[2]), Rect2(80 + index * 446, 335, 420, 570), _choose_mode.bind(key), entry[1], 308, entry[1])
 		index += 1
-	_contract_link(Rect2(80, 935, 856, 96))
-	var link := _action("Frontier","TERRES LIBRES    /    20 ÉPREUVES     ›",Rect2(970,935,868,96),_enter_worlds,false,false,27)
-	_image(OUTLANDS,Rect2(10,8,122,80),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_contract_link(Rect2(80, 935, 568, 96))
+	var link := _action("Frontier","TERRES LIBRES    ›",Rect2(676,935,568,96),_enter_worlds,false,false,27)
+	_image(OUTLANDS,Rect2(10,8,105,80),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var state := Convoy.read(_profile().get("convoy"))
+	var label := "CONVOIS LIBRES   /   %d sur 4" % (state.step + 1)
+	var convoy_link := _action("Convoy", label, Rect2(1272, 935, 568, 96), open_convoy, false, false, 23)
+	_image(Art.picture(&"pilots", Convoy.offers(state)[0].pilot), Rect2(12, 8, 80, 80), convoy_link)
 
 func _contract_link(rect: Rect2) -> void:
-	var label := "CONTRATS DE K-17     /     %d SUR 3" % int(_profile().get("k17_completed", 0))
-	var link := _action("Contracts", label, rect, _open_contracts, false, false, 27)
+	var label := "CONTRATS K-17   /   %d sur 3" % int(_profile().get("k17_completed", 0))
+	var link := _action("Contracts", label, rect, _open_contracts, false, false, 23 if rect.size.x<600 else 27)
 	_image(Art.picture(&"pilots", "k17"), Rect2(12, 8, 80, 80), link)
 
 func _open_contracts() -> void:
@@ -903,7 +918,131 @@ func _rally_brief() -> void:
 	_note = _label("",Rect2(1060,973,782,75),24,UI.RED)
 
 
+
+func open_convoy() -> void:
+	_show("convoy")
+
+func _convoy_routes() -> void:
+	var state := Convoy.read(_profile().get("convoy"))
+	var locked: bool = state.locked != ""
+	_title("LES CONVOIS LIBRES", "ÉTAPE %d SUR 4     /     %d SECOURS     /     VICTOIRES   %d" % [state.step + 1, state.spares, state.clears])
+	if locked or state.step > 0:
+		_action("ResetConvoy", "ABANDONNER LA TOURNÉE", Rect2(1300, 170, 540, 84), _show.bind("convoy_reset"), false, false, 26)
+	var x := 80
+	for leg: Dictionary in Convoy.offers(state):
+		var id := "Leg_" + String(leg.id)
+		if _initial.is_empty(): _initial = id
+		var card := _action(id, "", Rect2(x, 294, 864, 548), _select_leg.bind(leg), false, true)
+		var place := "%s    /    %s" % [GameDatabase.get_track(leg.track).name, GameDatabase.get_pilot(leg.pilot).name]
+		var part: Dictionary = Convoy.PARTS.get(leg.part, {})
+		var prize := "%s    /    %d CR de base" % [part.get("name", "Finale"), leg.bounty]
+		var detail := String(part.get("detail", "Victoire en finale • Echo proposera le Cimetière Orbital après la Canopée lors d’une prochaine tournée."))
+		card.accessibility_name = "%s. %s" % [leg.title, place]
+		card.accessibility_description = "%s. %s. %s" % [leg.goal, prize, detail]
+		_image(Art.picture(&"tracks", leg.track), Rect2(8, 8, 848, 204), card).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_image(Art.picture(&"pilots", leg.pilot), Rect2(24, 178, 148, 148), card)
+		_label(leg.title + "    ›", Rect2(194, 215, 648, 63), 36, WHITE, true, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(place, Rect2(194, 275, 648, 48), 25, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(leg.goal, Rect2(28, 330, 808, 84), 26, WHITE, false, HORIZONTAL_ALIGNMENT_LEFT, card).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_label(prize, Rect2(28, 416, 808, 50), 27, GOLD, false, HORIZONTAL_ALIGNMENT_LEFT, card)
+		_label(detail, Rect2(28, 463, 808, 76), 23, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		x += 896
+	if locked or state.step == 3:
+		var caption := "ÉTAPE ENGAGÉE" if locked else "DERNIÈRE ÉTAPE"
+		_label(caption, Rect2(1030, 320, 810, 70), 40, GOLD, true)
+		var briefing := "Reprenez la même route avec le châssis et la prime du départ." if locked else "Choisissez votre dernier châssis. Les trois pièces de la tournée vous accompagnent."
+		_label(briefing, Rect2(1030, 404, 800, 136), 29).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		for i in Array(state.parts).size():
+			var part: Dictionary = Convoy.PARTS[state.parts[i]]
+			_label("%s  /  %s" % [part.name, part.detail], Rect2(1030, 548 + 95 * i, 800, 90), 24, ICE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		var kit := PackedStringArray()
+		for key: String in state.parts:
+			kit.append(Convoy.PARTS[key].name)
+		var text := "Livrez les outils du Hangar 08. Chaque route fournit une pièce pour la suite." if kit.is_empty() else "À bord    /    " + "    •    ".join(kit)
+		if state.clears > 0 and state.step == 1:
+			text += "     •     Passez par la Canopée pour retrouver Echo."
+		_label(text, Rect2(80, 857, 1760, 74), 29, ICE)
+	_label("Chaque échec coûte un secours. À zéro, la tournée recommence sans les pièces.", Rect2(80, 941, 1760, 78), 28)
+
+func _select_leg(leg: Dictionary) -> void:
+	var state := Convoy.read(_profile().get("convoy"))
+	_leg = leg
+	_risk = state.locked != "" and state.risk
+	_craft = state.craft if state.locked != "" else _profile().get("selected_chassis", "biped")
+	_show("convoy_brief")
+
+func _convoy_brief() -> void:
+	var state := Convoy.read(_profile().get("convoy"))
+	var locked: bool = state.locked != ""
+	_title(String(_leg.title).to_upper(), "LES CONVOIS LIBRES     /     ÉTAPE %d SUR 4     /     %d SECOURS" % [state.step + 1, state.spares])
+	_image(Art.picture(&"pilots", _leg.pilot), Rect2(80, 300, 128, 128))
+	_label(GameDatabase.get_pilot(_leg.pilot).name, Rect2(236, 300, 705, 62), 37, GOLD, true)
+	var laps := "1 tour" if _leg.laps == 1 else "%d tours" % _leg.laps
+	_label("%s    /    %s    /    Grille mixte" % [GameDatabase.get_track(_leg.track).name, laps], Rect2(236, 369, 710, 54), 26, ICE)
+	_label("« %s »" % _leg.line, Rect2(80, 438, 858, 170), 28).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label("OBJECTIF", Rect2(80, 635, 858, 52), 27, GOLD)
+	_label(_leg.goal, Rect2(80, 698, 858, 128), 30).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var tip := "Avarie ? Relâchez gaz et boost en roulant pour réparer. La vitesse baisse de 12 %."
+	if _craft == "tracked":
+		var plan: Dictionary = _settings.get("bindings",{})
+		var keys := Bindings.pod_pair(plan,false)
+		var pad := Bindings.pod_pair(plan,true)
+		tip += "\nPod à deux leviers. Gauche   %s ou %s    /    Droite   %s ou %s. Poussez les deux pour filer droit." % [
+			Bindings.title(keys[0],false),Bindings.title(pad[0],true),Bindings.title(keys[1],false),Bindings.title(pad[1],true)]
+	_label(tip, Rect2(80, 802, 858, 226), 25, ICE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_image(Art.picture(&"chassis", _craft), Rect2(1000, 275, 840, 204)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var machine := "%s    /    %s" % [GameDatabase.get_race_category_for_chassis(_craft).name, GameDatabase.get_chassis(_craft).name]
+	if locked:
+		_label(machine, Rect2(1000, 488, 840, 85), 30, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_action("ChangeCraft", machine + "    /    CHANGER", Rect2(1000, 488, 840, 85), _show.bind("convoy_craft"), false, false, 26)
+	var paid := int(Dictionary(state.best).get(_leg.id, 0))
+	_label("PRIME    /    %d CR DÉJÀ REÇUS" % paid, Rect2(1000, 595, 840, 53), 25, ICE)
+	for risk: bool in [false, true]:
+		if locked and risk != _risk: continue
+		var id := "Podium" if risk else "Standard"
+		var gain := Convoy.gain(state, _leg, risk, 1)
+		var text := "%s\n+%d CR" % ["Objectif + podium" if risk else "Objectif validé", gain]
+		if locked:
+			_label(text, Rect2(1000, 656, 840, 93), 30, GOLD)
+		else:
+			var choice := _action(id, text, Rect2(1000 + int(risk) * 431, 656, 409, 93), _choose_bounty.bind(risk), risk == _risk, false, 24)
+			choice.accessibility_name = text + (", sélectionné" if risk == _risk else "")
+	var hint := "Prime majorée de 50 % sur le podium, 0 CR sinon." if _risk else "La prime dépend uniquement de l’objectif."
+	hint += " Seul le complément est versé." if paid > 0 else ""
+	_label(hint, Rect2(1000, 755, 840, 95), 24).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_initial = "StartConvoy"
+	_action(_initial, "REPRENDRE L’ÉTAPE     ›" if locked else "CONFIRMER ET COURIR     ›", Rect2(1000, 870, 840, 100), _launch_convoy, true)
+	_note = _label("Route, châssis et prime fixés au départ.", Rect2(1000, 971, 840, 70), 24, ICE)
+
+func _choose_bounty(risk: bool) -> void:
+	_risk = risk
+	_show("convoy_brief", "Podium" if risk else "Standard")
+
+func _launch_convoy() -> void:
+	var config := _session.configure({"convoy_id": _leg.id, "risk": _risk, "category_chassis_id": _craft})
+	if config.is_empty():
+		_hint("Départ refusé. Vérifiez la sauvegarde et la route.")
+		return
+	race_requested.emit(config)
+
+func _convoy_reset() -> void:
+	_title("ABANDONNER LA TOURNÉE ?", "LES CONVOIS LIBRES")
+	_label("Retour à la première étape. Les pièces de la tournée seront perdues.\nVous garderez vos crédits et vos victoires en finale.", Rect2(80, 355, 1760, 215), 36)
+	_initial = "Cancel"
+	_action("Cancel", "ANNULER", Rect2(80, 700, 630, 107), _back, true)
+	_action("Confirm", "ABANDONNER LA TOURNÉE", Rect2(740, 700, 780, 107), _reset_convoy)
+	_note = _label("", Rect2(80, 831, 1760, 96), 28, UI.RED)
+
+func _reset_convoy() -> void:
+	if _save.reset_convoy():
+		open_convoy()
+	else:
+		_hint("Impossible d’enregistrer. Votre tournée est conservée.")
+
 func _choose_mode(key: String) -> void:
+	if _track in Atlas.ROUTES: _track = "foundry"
 	_mode = key
 	_resume_home = false
 	_resume = false
@@ -911,8 +1050,11 @@ func _choose_mode(key: String) -> void:
 	_show("categories")
 
 func _categories() -> void:
-	var gp := _mode == "grand_prix"
-	_title(String(Atlas.RAIDS[_raid].name).to_upper() if _raid!="" else "COUPE DE CATÉGORIE" if gp else "CATÉGORIE", "03    /    TERRES LIBRES" if _land else "02    /    " + String(MODES[_mode][0]).to_upper())
+	var convoy := _page == "convoy_craft"
+	var gp := not convoy and _mode == "grand_prix"
+	var title := String(Atlas.RAIDS[_raid].name).to_upper() if _raid!="" else "COUPE DE CATÉGORIE" if gp else "CATÉGORIE"
+	var step := "LES CONVOIS LIBRES" if convoy else "03    /    TERRES LIBRES" if _land else "02    /    " + String(MODES[_mode][0]).to_upper()
+	_title(title,step)
 	_initial = "Craft_" + _craft
 	_note = _label("", Rect2(80, 837, 1758, 72), 28, ICE, false, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in GameDatabase.RACE_CATEGORIES.size():
@@ -929,7 +1071,7 @@ func _categories() -> void:
 	if _raid!="":
 		_label("Une seule architecture pour les quatre étapes. Grille et points conservés entre les départs.",Rect2(80,919,1760,85),28,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	if _mode == "time_trial" or (_land and _roam):
+	if convoy or _mode == "time_trial" or (_land and _roam):
 		return
 	var current := String(_profile().get("selected_chassis", "biped"))
 	var invitation := _access("nexus_open")
@@ -948,6 +1090,10 @@ func _categories() -> void:
 	open.focus_entered.connect(_hint.bind(open.accessibility_description))
 
 func _choose_craft(id: String, mixed: bool = false) -> void:
+	if _page == "convoy_craft":
+		_craft = id
+		_show("convoy_brief", "ChangeCraft")
+		return
 	if _mode == "grand_prix":
 		var cup_id := Atlas.raid_id(_raid,id) if _raid!="" else "nexus_open" if mixed else String(GameDatabase.get_championship_for_chassis(id).id)
 		var access := _access(cup_id)
@@ -1546,6 +1692,8 @@ func _controls() -> void:
 		var b := _action("Bind_"+id,text,Rect2(point+Vector2(422,0),Vector2(435,74)),_listen.bind(id),false,false,27)
 		b.accessibility_name = Bindings.LABELS[id]+", "+text
 		i += 1
+	var pod := Bindings.pod_pair(_binding_plan,_pad)
+	_label("Pod G / D    •    %s / %s"%[Bindings.title(pod[0],_pad), Bindings.title(pod[1],_pad)],Rect2(989,796,402,74),23,ICE).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_action("DefaultControls","RÉTABLIR LA MANETTE" if _pad else "RÉTABLIR LE CLAVIER",Rect2(1404,796,435,74),_reset_device,false,false,24)
 	_note = _label("Échap et Start ouvrent toujours la pause. Retour annule les modifications.",Rect2(85,903,1210,132),27,ICE)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

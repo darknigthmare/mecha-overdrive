@@ -57,7 +57,7 @@
 	<canvas id="canvas" tabindex="0" aria-label="MECHA OVERDRIVE">Le jeu nécessite WebGL 2.</canvas>
 	<section id="status">
 		<img id="status-splash" src="mecha-overdrive.png" fetchpriority="high" alt="">
-		<header><div><i class="mark"></i>Circuit Zero</div><span>Terres libres &nbsp; / &nbsp; 2.18.0</span></header>
+		<header><div><i class="mark"></i>Circuit Zero</div><span>Grand Tour &nbsp; + &nbsp; Terres libres &nbsp; / &nbsp; 2.23.0</span></header>
 		<main><h1>MECHA<strong>OVERDRIVE</strong></h1><aside>Kharis &nbsp; / &nbsp; Bassin des héliostats</aside></main>
 		<div id="transfer">
 			<footer><span id="phase" role="status">Ouverture de la Ligue</span><span id="count"></span></footer>
@@ -71,7 +71,7 @@
 	<script src="mecha-overdrive.js"></script>
 	<script>
 	'use strict'
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":37694812,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"mecha-overdrive","experimentalVK":false,"fileSizes":{"mecha-overdrive.pck":38120276,"mecha-overdrive.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false
 	const localMode = new URL(location.href).searchParams.has('horsligne')
 	const launch = document.querySelector('#status')
@@ -157,7 +157,35 @@
 	try {
 		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED })
 		if (missing.length) fail('Fonctions manquantes pour lancer le jeu 3D. ' + missing.join(' · '))
-		else new Engine(GODOT_CONFIG).startGame({ onProgress }).then(() => launch.remove(), fail)
+		else {
+			const engine = new Engine(GODOT_CONFIG);
+(function mountPack(engine, packName, parts, expected) {
+  const preload = engine.preloadFile.bind(engine);
+  const verify = async (data, spec) => {
+    if (data.byteLength !== spec.bytes) throw new Error('Données incomplètes pour ' + (spec.file || packName));
+    if (globalThis.crypto?.subtle) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+      const hex = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('');
+      if (hex !== spec.sha256) throw new Error('Données endommagées pour ' + (spec.file || packName));
+    }
+  };
+  engine.preloadFile = async (file, path) => {
+    if (file !== packName) return preload(file, path);
+    const pack = new Uint8Array(expected.bytes);
+    await Promise.all(parts.map(async (part, index) => {
+      const response = await fetch(part.file + '?v=' + part.sha256);
+      if (!response.ok) throw new Error('Chargement impossible de ' + part.file);
+      const data = await response.arrayBuffer();
+      await verify(data, part);
+      pack.set(new Uint8Array(data), index * parts[0].bytes);
+    }));
+    await verify(pack, expected);
+    return preload(pack.buffer, path);
+  };
+})(engine, "mecha-overdrive.pck", [{"file":"mecha-overdrive.pck","bytes":3000000,"sha256":"b16de3c9c518d3722d59a5023d9e113f00f6a160b766341203e16668f517c470"},{"file":"mecha-overdrive.pck.1","bytes":3000000,"sha256":"6f65d4b34b32cdf94f0543eb713334ba2590f153e73f2ffec7227c5922d466c4"},{"file":"mecha-overdrive.pck.2","bytes":3000000,"sha256":"c27101c6f7a971fdc0f18ec82b53a8456fb06cb8ebfbce4168eb6d8fa158a5a6"},{"file":"mecha-overdrive.pck.3","bytes":3000000,"sha256":"d322fef0f32f1f03858fc7e3dc2aee6d91ba547e03faf4fc731a94f65582d83b"},{"file":"mecha-overdrive.pck.4","bytes":3000000,"sha256":"bd4cb0e236dd02d51a71c81028485736cab2fcfefa08fda6cf17af0efaafe01e"},{"file":"mecha-overdrive.pck.5","bytes":3000000,"sha256":"a92fa2d8c4224d01e8c8bb01fec15fc8dc2a830a0ec6efbc4b9832f0fa8cbd15"},{"file":"mecha-overdrive.pck.6","bytes":3000000,"sha256":"fc595047b58969d0808a4dee215b8621c4e3db39c4e968c58cf1965632c78fdc"},{"file":"mecha-overdrive.pck.7","bytes":3000000,"sha256":"7fb5b6cdf0120ad33aaef5f60e60df76a9f4cbb9af33333702ac655b385db517"},{"file":"mecha-overdrive.pck.8","bytes":3000000,"sha256":"a7ef47d69853b93a2556cb54fbaf13a3a50e646f53307be744cc240201c11e4f"},{"file":"mecha-overdrive.pck.9","bytes":3000000,"sha256":"2295122260153d9a3f71b02fd3adb573d6ac0a3c646dc875861cb1111c656933"},{"file":"mecha-overdrive.pck.10","bytes":3000000,"sha256":"3a8e36081694df237832d3070575e28da49b54c36fd03ae78dce189f0d3c07fc"},{"file":"mecha-overdrive.pck.11","bytes":3000000,"sha256":"f76f1770928931a237dedc5b3dd0958f5628c4d486bac2d25098f07b0b54e21d"},{"file":"mecha-overdrive.pck.12","bytes":2120276,"sha256":"58bc605e85c113eb4be37638325c4c277621e136ad964d4c22db518d640a2d74"}], {"bytes":38120276,"sha256":"57b45e9e8823567e6731f3251eb4385859ee7ec275530f53c5c38043f789684c"});
+
+			engine.startGame({ onProgress }).then(() => launch.remove(), fail)
+		}
 	} catch (error) { fail(error) }
 	</script>
 </body>

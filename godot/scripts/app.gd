@@ -6,6 +6,12 @@ extends Node
 
 const MAIN_MENU_SCENE := preload("res://scenes/main_menu.tscn")
 const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
+const Variants := preload("res://scripts/data/track_variants.gd")
+const Office := preload("res://scripts/ui/paddock_office.gd")
+const Ship := preload("res://scripts/ui/ship_walk.gd")
+const Town := preload("res://scripts/ui/dock_town.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
+const DockWalk := preload("res://scripts/ui/dock_walk.gd")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const CODEX_SCENE := preload("res://scenes/codex.tscn")
 const RESULTS_SCENE := preload("res://scenes/results.tscn")
@@ -22,6 +28,13 @@ var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
+var _from_deck := false
+var _meeting := false
+var _news := ""
+var _office_return: Callable
+var _boarded_at := ""
+var _dock_card: Dictionary = {}
+var _dock_at := DockWalk.START
 var _preparing_grid := false
 var _render_quality: RenderQuality
 var _archive_path := ReplayArchive.PATH
@@ -92,7 +105,127 @@ func _back_from_track() -> void:
 	_show_main_menu(previous if previous.get("track_id","") in GameDatabase.Atlas.ROUTES else {})
 
 
+func _open_dock() -> void:
+	_end_race_node()
+	_from_deck = false
+	_menu_focus = "WalkButton"
+	var dock := DockWalk.new()
+	dock.at = _dock_at
+	dock.port_requested.connect(_travel)
+	dock.ship_requested.connect(_board)
+	dock.town_requested.connect(_visit)
+	dock.office_requested.connect(_office)
+	dock.back_requested.connect(_show_main_menu)
+	dock.garage_requested.connect(_dock_garage)
+	dock.race_requested.connect(_dock_course)
+	dock.review_requested.connect(_review_at_dock)
+	dock.resume = _dock_card
+	_dock_card = {}
+	_replace_screen(dock)
+
+
+func _visit(at: Vector2) -> void:
+	_dock_at=at
+	var town := Town.new()
+	town.closed.connect(_open_dock)
+	town.salvage_requested.connect(_office.bind("salvage",at,_visit.bind(at)))
+	_replace_screen(town)
+
+
+func _board(at: Vector2) -> void:
+	_dock_at=at
+	_boarded_at=(get_node("/root/SaveSystem") as SaveSystemService).profile.port_id
+	_ship(Vector2.ZERO)
+
+
+func _ship(pos: Vector2) -> void:
+	var ship := Ship.new()
+	ship.at=pos
+	ship.closed.connect(func()->void:
+		if _boarded_at!=(get_node("/root/SaveSystem") as SaveSystemService).profile.port_id: _dock_at=DockWalk.START
+		_open_dock())
+	ship.garage_requested.connect(func(point: Vector2)->void: _garage_return(_ship.bind(point)))
+	ship.salvage_requested.connect(func(point: Vector2)->void: _office("salvage",_dock_at,_ship.bind(point)))
+	ship.weekend_requested.connect(func()->void: _office("weekend",_dock_at,_ship.bind(ship.at)))
+	_replace_screen(ship)
+
+
+func _garage_return(back: Callable) -> void:
+	var garage := GARAGE_SCENE.instantiate() as GarageScreen
+	garage.back_requested.connect(back)
+	_replace_screen(garage)
+
+
+func _office(page: String,at: Vector2,back := Callable()) -> void:
+	_dock_at=at
+	_office_return=back if back.is_valid() else _open_dock
+	var office := Office.new()
+	office.page=page
+	office.notice=_news
+	_news=""
+	office.closed.connect(_office_return)
+	office.garage.connect(_garage_return.bind(_office.bind(page,at,_office_return)))
+	office.launch.connect(_start_meeting)
+	_replace_screen(office)
+
+
+func _start_meeting(config: Dictionary) -> void:
+	_meeting=true
+	_from_deck=true
+	_start_race(config)
+
+
+func _travel() -> void:
+	_dock_at = DockWalk.START
+	_open_dock()
+
+
+func _dock_garage(at: Vector2) -> void:
+	_dock_at = at
+	var garage := GARAGE_SCENE.instantiate() as GarageScreen
+	garage.back_requested.connect(_open_dock)
+	_replace_screen(garage)
+
+
+func _review_at_dock(stage: Dictionary, at: Vector2) -> void:
+	_dock_at = at
+	_dock_card = stage.duplicate(true)
+	var logbook: Dictionary = (get_node("/root/SaveSystem") as SaveSystemService).profile.debrief
+	var tape := ReplayArchive.read(_archive_path)
+	if tape == null or tape.clock.is_empty() or logbook.is_empty() or tape.config.track_id!=logbook.track or int(tape.config.get("variant",0))!=logbook.variant or absf(tape.clock[-1]-float(logbook.elapsed))>0.05 or int(stage.event)>=Array(logbook.events).size():
+		_dock_card.error = "Le film de cette course est indisponible. La reprise en piste reste accessible."
+		_open_dock()
+		return
+	var cfg := tape.config.duplicate(true)
+	cfg.incident_time = logbook.events[int(stage.event)].at
+	_from_deck = true
+	_start_race(cfg,tape)
+
+
+func _dock_course(config: Dictionary, at: Vector2) -> void:
+	if config.has("outing"):
+		var stage: Dictionary = config.outing
+		if stage.has("rival"):
+			_dock_card = {"kind":"rivals","rival":stage.rival,"track":stage.track,"variant":stage.variant}
+		elif stage.kind in ["sample","incident"]:
+			_dock_card = stage.duplicate(true)
+			_dock_card.erase("baseline")
+	_dock_at = at
+	_from_deck = true
+	_start_race(config)
+
+
 func _show_main_menu(previous: Dictionary = {}) -> void:
+	if _meeting:
+		_meeting=false
+		_from_deck=false
+		_end_race_node()
+		_office("weekend",_dock_at,_office_return)
+		return
+	if _from_deck:
+		_open_dock()
+		return
+	_dock_at = DockWalk.START
 	_end_race_node()
 	var menu := MAIN_MENU_SCENE.instantiate() as MainMenuScreen
 	if menu == null:
@@ -111,6 +244,8 @@ func _show_main_menu(previous: Dictionary = {}) -> void:
 func _show_secondary_screen(screen_id: StringName) -> void:
 	_menu_focus = "GarageButton" if screen_id == &"garage" else "CodexButton"
 	match screen_id:
+		&"dock":
+			_open_dock()
 		&"nexus":
 			_menu_focus = "NexusTV"
 			var tape := ReplayArchive.read(_archive_path)
@@ -209,7 +344,7 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	card.add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var circuit := GameDatabase.get_track(track_id)
+	var circuit := GameDatabase.get_track(track_id) if track_id in GameDatabase.Atlas.ROUTES else Variants.spec(track_id, int(config.get("variant",0)))
 	var title := String(circuit.get("name", track_id)).to_upper()
 	if config.get("roam",false):
 		title = "EXPLORATION LIBRE"
@@ -235,6 +370,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	meter.size = Vector2(0, 9)
 	var hint := Label.new()
 	hint.text = "Moteur touché ? Coupez le boost ou suivez la clé verte vers l’atelier." if config.get("drive_damage", false) else "Levez le pied avant le virage puis accélérez dès la sortie."
+	if config.has("convoy"):
+		hint.text = "Hangar 08   /   " + String(config.convoy.goal) + "   •   " + ("Prime au podium" if config.convoy.risk else "Prime à l’objectif")
 	hint.add_theme_font_size_override("font_size", 32)
 	hint.add_theme_color_override("font_color", Color("e1ecf5"))
 	hint.position = Vector2(108, 802)
@@ -243,6 +380,22 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 
 func _show_results(result: Dictionary) -> void:
+	if result.has("outing"):
+		var stage: Dictionary = Dictionary(result.outing).duplicate(true)
+		stage.report = result.report
+		if stage.kind in ["practice","qualify"]:
+			var save := get_node("/root/SaveSystem") as SaveSystemService
+			var snapshot := save.profile.duplicate(true)
+			_news="Tour incomplet. Tu peux reprendre la séance."
+			if Weekend.timed(save.profile,stage,result.report):
+				_news="Temps enregistré   •   %.3f s"%result.report.elapsed if save._commit_profile(snapshot) else "Échec de sauvegarde. Séance à reprendre."
+			_show_main_menu.call_deferred()
+			return
+		if stage.kind in ["duel","shadow","speed","rematch"] and not (get_node("/root/SaveSystem") as SaveSystemService).record_challenge(stage,result.report):
+			stage.error = "Défi terminé. La progression n’a pas pu être enregistrée."
+		_dock_card = stage
+		_open_dock.call_deferred()
+		return
 	var can_replay := is_instance_valid(_race) and _race.has_replay()
 	var archived := false
 	if can_replay:
@@ -257,10 +410,14 @@ func _show_results(result: Dictionary) -> void:
 		push_error("Results scene root must use ResultsScreen.")
 		_show_main_menu()
 		return
+	if _from_deck:
+		results.return_to_dock = true
+		_dock_at = DockWalk.SERVICE if not Dictionary(result.get("dock_repair",{})).is_empty() else DockWalk.START
 	results.retry_requested.connect(_retry_last_race)
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
 	results.menu_requested.connect(_back_from_track)
 	results.career_requested.connect(_return_to_career)
+	results.convoy_requested.connect(_return_to_convoy)
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
 	if can_replay:
@@ -276,6 +433,11 @@ func _open_replay(results: ResultsScreen) -> void:
 	if is_instance_valid(_race) and _race.has_replay() and results.visible:
 		results.hide()
 		_race.open_replay(results.return_from_replay)
+
+
+func _return_to_convoy() -> void:
+	_show_main_menu()
+	(_active_screen as MainMenuScreen).open_convoy()
 
 
 func _return_to_career() -> void:

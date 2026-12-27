@@ -5,6 +5,7 @@ extends RefCounted
 ## Keeping it outside GameDatabase prevents presentation lore from changing
 ## simulation contracts or save migrations.
 
+const Variants := preload("res://scripts/data/track_variants.gd")
 const TRACK_LORE := {
 	"foundry": "Les docks-portes de Meridian relient la piste aux ateliers où chaque mécha reçoit son sceau intergalactique.",
 	"dunes": "Vermillon a révélé Mara Vex dans ses ligues clandestines. La Faille réclame toujours le même courage à pleine vitesse.",
@@ -26,7 +27,7 @@ const ANNOUNCER_OPENERS := {
 
 static func briefing(config: Dictionary) -> Dictionary:
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
-	var track := GameDatabase.get_track(track_id)
+	var track := Variants.spec(track_id,int(config.get("variant",0)))
 	var mode := String(config.get("mode", "quick"))
 	var championship_id := String(config.get("championship_id", config.get("cup_id", "")))
 	var ruleset_id := String(config.get("ruleset_id", "division_locked"))
@@ -64,7 +65,7 @@ static func finish_call(result: Dictionary) -> Dictionary:
 	var mode := String(result.get("mode", "quick"))
 	var new_record := bool(result.get("new_record", result.get("record", false)))
 	var track_id := String(result.get("track_id", "foundry"))
-	var track := GameDatabase.get_track(track_id)
+	var track := Variants.spec(track_id,int(result.get("variant",0)))
 	if result.get("save_failed", false):
 		return {
 			"title": "SAUVEGARDE EN ATTENTE", "position": "EN ATTENTE",

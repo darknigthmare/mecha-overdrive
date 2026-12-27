@@ -33,10 +33,14 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 	var rules := String(config.get("ruleset_id", "division_locked"))
 	if not config.has("k17_id") and GameDatabase.get_track(String(config.get("track_id",""))).has("legacy_width"):
 		rules += "+wide2"
+	if int(config.get("variant",0))>0:
+		rules += "+v%d" % int(config.variant)
 	if FoundryJunction.enabled(config):
 		rules += "+junction1"
 	if config.get("mode") in ["quick", "elimination", "grand_prix"] and not config.has("k17_id"):
 		rules += "+front1"
+	if config.get("mode")=="quick" and config.get("drive_damage",false) and not config.has("k17_id"):
+		rules += "+evolution2"
 	if config.get("drive_damage", false) and config.get("mode") in ["quick", "elimination"]:
 		rules += "+drive1"
 	return "%s/%s/%s/%s/%s/%d/%s/%s" % [

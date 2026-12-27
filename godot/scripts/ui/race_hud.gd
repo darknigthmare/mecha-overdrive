@@ -2,6 +2,7 @@ extends Control
 class_name RaceHUD
 
 signal pause_requested(paused: bool)
+signal pit_requested
 signal retry_requested
 signal explore_requested
 signal field_photo_requested
@@ -32,6 +33,7 @@ var photo_button: Button
 var radar: Radar
 const K17 := preload("res://scripts/race/k17_contract.gd")
 var _paused := false
+var _pit := Button.new()
 var _built := false
 var _countdown_revision := 0
 var _focus_before_pause: Control
@@ -141,14 +143,21 @@ func configure(config: Dictionary) -> void:
 	theme = ThemeFactory.create_theme(_settings())
 	var mode := String(config.get("mode", "quick"))
 	var track_id := String(config.get("track_id", config.get("track", "foundry")))
-	var track := GameDatabase.get_track(track_id)
+	var track := GameDatabase.get_track(track_id) if track_id in Atlas.ROUTES else RaceBroadcast.Variants.spec(track_id,int(config.get("variant",0)))
 	_mode_label.text = _mode_name(mode)
-	_pause_goal.visible = config.has("k17_id") or config.has("trial_target")
+	_pause_goal.visible = config.has("k17_id") or config.has("convoy") or config.has("trial_target")
+	_retry_button.visible = not config.has("convoy")
+	_menu_button.text = "ABANDONNER L’ÉTAPE" if config.has("convoy") else "ABANDONNER VERS LE MENU"
 	if config.has("trial_target"):
 		_pause_goal.text = "CONTRE-LA-MONTRE    /    CIBLE   " + _format_time(config.trial_target)
 	if mode=="grand_prix":
 		_menu_button.text = "REPRENDRE PLUS TARD"
 		_pause_subtitle.text = "La manche reprendra sur la grille. Classement conservé."
+	if config.has("outing"):
+		_menu_button.text = "RETOUR AU PADDOCK"
+		_pause_goal.visible = true
+		_pause_goal.text = preload("res://scripts/race/paddock_run.gd").GOALS[config.outing.kind]
+	ThemeFactory.connect_focus_chain([_resume_button, _retry_button, _menu_button])
 	_track_label.text = String(config.get("track_name", track.get("name", track_id))).to_upper()
 	_lap_label.text = "TOUR 1 / %d" % int(config.get("laps", track.get("default_laps", 3)))
 	_objective_label.text = _objective(mode, config)
@@ -158,11 +167,19 @@ func configure(config: Dictionary) -> void:
 		_mode_label.text = "K-17 SOL   /   FREE RELAY"
 		_position_label.text = "SOLO"
 		_objective_label.text = "CONTRAT   %02d / 03" % (K17.IDS.find(config.k17_id) + 1)
+	if config.has("convoy"):
+		var stage: Dictionary = config.convoy
+		_mode_label.text = "CONVOIS LIBRES"
+		_objective_label.text = String(stage.get("goal", "")).to_upper()
+		_pause_goal.text = _objective_label.text + "\nUn abandon compte comme une défaite."
+	_time_label.add_theme_color_override("font_color", Color.WHITE)
 	_time_label.text = "00:00.000"
 	_bottom_panel.heat = 0.0
 	_bottom_panel.armor = 100.0
 	_bottom_panel.update_motion({})
 	_item_label.text = "SOLO" if mode == "time_trial" else "MODULE VIDE"
+	if config.has("convoy") and not config.get("items_enabled", false):
+		_item_label.text = "SANS OBJET"
 	_mobile_status_item_name = _item_label.text
 	_shown_item = ""
 	_item_sprite.hide()
@@ -267,6 +284,12 @@ func _close_chart() -> void:
 	journal_button.grab_focus()
 
 
+func _outing_objective(stage: Dictionary) -> String:
+	if stage.kind=="qualify": return "PLACE SUR LA GRILLE"
+	if stage.kind=="practice": return "TOUR LIBRE"
+	return "ESSAI LIBRE" if stage.segment else "DÉFI PRIVÉ"
+
+
 func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	if not is_node_ready() or not _built:
 		return
@@ -294,6 +317,26 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_announcer.text = "DIRECT // « %s »" % String(briefing.get("announcer", "Grille scellée."))
 	_briefing_lore.text = String(briefing.get("lore", "Circuit homologué par la Ligue."))
 	_briefing_conditions.text = "%s\n%s" % [String(briefing.get("objective", "OBJECTIF // VICTOIRE")), String(briefing.get("conditions", "CIRCUIT HOMOLOGUÉ"))]
+	if config.has("weekend"):
+		_briefing_eyebrow.text="GRAND TOUR    /    MANCHE %d SUR 8"%(int(config.weekend)+1)
+		_briefing_session.text="DÉPART P%d    /    %d TOURS"%[int(config.roster[0].grid_slot)+1,config.laps]
+		_briefing_rules.text="PISTE ÉVOLUTIVE    /    AVARIES ACTIVES\nP ou Stands pour choisir un service avant la ligne."
+	if config.has("outing"):
+		var stage: Dictionary = config.outing
+		_briefing_eyebrow.text = "HANGAR 08    /    SESSION PRIVÉE"
+		_briefing_session.text = String(stage.caption).to_upper()
+		_briefing_rules.text = "ESSAI LIBRE    /    AUCUN CRÉDIT NI RECORD"
+		_briefing_announcer.text = preload("res://scripts/race/paddock_run.gd").GOALS[stage.kind]
+		var distance := "2 TOURS" if stage.kind=="rematch" else "1 TOUR"
+		if stage.segment:
+			distance = "%d M    /    %s" % [roundi(float(stage.end)-float(stage.start)),String(stage.get("section","Secteur")).to_upper()]
+		_briefing_conditions.text = distance+"\n"+String(briefing.conditions)
+		_mode_label.text = _briefing_session.text
+		_lap_label.text = "DÉPART LANCÉ" if stage.segment else distance
+		_objective_label.text = _outing_objective(stage)
+		if stage.kind in ["practice","qualify"]:
+			_briefing_eyebrow.text = "GRAND TOUR    /    CHRONOMÉTRAGE"
+			_briefing_rules.text = "QUALIFICATION    /    POSITION SUR LA GRILLE" if stage.kind=="qualify" else "TOUR LIBRE    /    MEILLEUR TEMPS DE LA SÉANCE"
 	if config.has("k17_id"):
 		var job: Dictionary = K17.JOBS[config.k17_id]
 		_briefing_eyebrow.text = "FREE RELAY    /    CONTRAT %02d SUR 03" % (K17.IDS.find(config.k17_id) + 1)
@@ -320,6 +363,16 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 			_briefing_conditions.text = _item_hint+" ou Cible    /    Changer le guidage\n"+String(region.surface)
 		if config.has("raid"):
 			_briefing_eyebrow.text = "%s    /    ÉTAPE %d SUR 4"%[String(Atlas.RAIDS[config.raid].name).to_upper(),config.stage]
+	if config.has("convoy"):
+		var stage: Dictionary = config.convoy
+		_briefing_eyebrow.text = "LES CONVOIS LIBRES    /    " + String(stage.get("title", "")).to_upper()
+		var laps := int(config.get("laps", 2))
+		_briefing_session.text = "%d TOUR%s    /    %02d PARTANTS    /    %s" % [laps, "S" if laps > 1 else "", int(config.get("racer_count", 8)), "AVEC OBJETS" if config.get("items_enabled", false) else "SANS OBJETS"]
+		_briefing_announcer.text = String(stage.get("goal", "")).to_upper()
+		_briefing_lore.text = "Moteur touché ? Relâchez les gaz et le boost en roulant. La réparation coûte 12 % de vitesse."
+		_briefing_conditions.text = "3 PORTES PAR TOUR   /   BONUS DE TEMPS AUX PORTES INTERMÉDIAIRES" if stage.get("objective") == "relay" else "AVARIES ACTIVES    /    HORS CLASSEMENT"
+		if config.get("homologation_notice", "") != "":
+			_briefing_conditions.text += "\n" + String(config.homologation_notice)
 	_briefing_overlay.visible = true
 	_finish_overlay.visible = false
 	_countdown_panel.visible = false
@@ -360,7 +413,8 @@ func update_race(snapshot: Dictionary) -> void:
 	_position_label.text = "%02d / %02d" % [maxi(position, 1), maxi(racers, 1)]
 	if not snapshot.has("k17_goal"):
 		var bulletin := String(snapshot.get("weather", ""))
-		_mode_label.text = _mode_name(String(_config.get("mode", "quick"))) if bulletin.is_empty() else bulletin
+		var mode_title := "CONVOIS LIBRES" if _config.has("convoy") else _mode_name(String(_config.get("mode", "quick")))
+		_mode_label.text = mode_title if bulletin.is_empty() else bulletin
 	if _config.has("trial_target"):
 		_mode_label.text = "CIBLE    " + _format_time(_config.trial_target)
 	if snapshot.has("sector_label"):
@@ -379,6 +433,14 @@ func update_race(snapshot: Dictionary) -> void:
 		_objective_label.text = "ÉLIMINATION   ·   %d S" % remaining
 		if not _objective_label.visible and remaining <= 10:
 			_lap_label.text = "ÉLIM.  %d S" % remaining
+	if _config.has("convoy"):
+		_update_convoy(snapshot)
+	if snapshot.has("run_status"):
+		_mode_label.text = String(_config.outing.caption).to_upper()
+		_lap_label.text = snapshot.run_status
+		_objective_label.text = _outing_objective(_config.outing)
+	_pit.text=String(snapshot.get("pit_label",""))
+	_pit.visible=not _pit.text.is_empty() and not _paused and _race_layout.visible
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
 	_bottom_panel.update_motion(snapshot)
@@ -468,6 +530,10 @@ func update_race(snapshot: Dictionary) -> void:
 			_track_label.text += "    /    %02d" % (radar.chart.route.size()-1) if snapshot.trip_label != "ARRIVÉE" else ""
 		if _config.has("raid") and snapshot.get("weather","")=="":
 			_mode_label.text = "RAID %d/4    /    "%_config.stage+String(radar.chart.world.name).to_upper()
+	if snapshot.has("run_status"):
+		item_name = String(snapshot.run_status).replace(" restants","").replace("Aspiration","Aspi.")
+	if _config.has("convoy") and not _config.get("items_enabled", false):
+		item_name = "SANS OBJET"
 	var charges := int(snapshot.get("item_charges", snapshot.get("charges", 1)))
 	var view_name := _view_name(_active_camera_view)
 	_item_label.text = "%s%s\nVUE %s  [%s]" % [item_name, "  ×%d" % charges if item_name != "VIDE" and charges > 1 else "", view_name,_view_hint]
@@ -479,8 +545,12 @@ func update_race(snapshot: Dictionary) -> void:
 	# One warning slot. A route instruction or a grid penalty takes precedence.
 	var faults := FirstPersonOverlayType.drive_faults(snapshot) if warning.is_empty() else Vector2i.ZERO
 	var repaired := warning.is_empty() and faults == Vector2i.ZERO and bool(snapshot.get("drive_repaired", false))
-	_drive_label.visible = repaired or faults != Vector2i.ZERO
-	if repaired:
+	var repair := float(snapshot.get("convoy_repair", 0.0))
+	_drive_label.visible = repaired or faults != Vector2i.ZERO or (repair > 0.0 and warning.is_empty())
+	if repair > 0.0 and warning.is_empty():
+		_drive_label.text = "RÉPARATION   %d %%    ·    VITESSE −12 %%" % floori(repair * 100.0)
+		_style_drive_warning(Vector2i.ONE, ThemeFactory.GREEN)
+	elif repaired:
 		_drive_label.text = "MOTEURS RÉPARÉS"
 		_style_drive_warning(Vector2i.ONE, ThemeFactory.GREEN)
 	elif _drive_label.visible:
@@ -502,6 +572,29 @@ func update_race(snapshot: Dictionary) -> void:
 		show_countdown(snapshot.countdown)
 	if _mobile_controls != null:
 		_mobile_controls.update_context(snapshot)
+
+
+func _update_convoy(snapshot: Dictionary) -> void:
+	var stage: Dictionary = _config.convoy
+	if snapshot.has("convoy_left"):
+		var left := float(snapshot.convoy_left)
+		_time_label.text = "%.1f s" % left
+		_time_label.add_theme_color_override("font_color", ThemeFactory.ORANGE if left <= 3.0 else ThemeFactory.YELLOW)
+		var gate := "PORTE %d/%d  ·  %d m" % [snapshot.convoy_gate, snapshot.convoy_total, snapshot.convoy_metres]
+		if float(snapshot.convoy_bonus) > 0.0:
+			gate = "RELAIS   +%.1f s" % snapshot.convoy_bonus
+		_objective_label.text = gate
+		if not _objective_label.visible:
+			_lap_label.text = gate
+	elif stage.get("objective") in ["clean", "contact"]:
+		var hits := int(snapshot.get("convoy_hits", 0))
+		var clean := String(stage.objective) == "clean"
+		var score := "CHOCS  %d / 2" % hits if clean else "CHOCS  %d" % hits
+		if clean and hits > 2:
+			score = "LIMITE DÉPASSÉE"
+		_lap_label.text += "  ·  " + score
+	elif snapshot.has("convoy_rival"):
+		_lap_label.text += "  ·  %s  %d/8" % [String(stage.pilot).to_upper(), snapshot.convoy_rival]
 
 
 func _show_drive_warning(snapshot: Dictionary, faults: Vector2i, can_repair: bool) -> void:
@@ -580,6 +673,7 @@ func show_finish(result: Dictionary) -> void:
 	var call: Dictionary = RaceBroadcast.finish_call(result)
 	if radar:
 		radar.hide()
+	_pit.hide()
 	_race_layout.visible = false
 	_briefing_overlay.visible = false
 	_countdown_panel.visible = false
@@ -596,6 +690,19 @@ func show_finish(result: Dictionary) -> void:
 		_finish_position.text = String(job.title).to_upper()
 		_finish_callout.text = "K-17    /    " + String(job.ending if passed else job.hint)
 		_finish_venue.text = "FREE RELAY    /    KHEPRI"
+	if _config.has("convoy") and not result.get("save_failed", false):
+		var stage: Dictionary = _config.convoy
+		_finish_venue.text = "LES CONVOIS LIBRES    /    " + String(stage.get("title", "")).to_upper()
+		if result.get("reason") == "convoy_timeout":
+			_finish_title.text = "TEMPS ÉCOULÉ"
+			_finish_callout.text = "La balise s’est éteinte avant votre passage."
+		elif result.get("reason") == "abandoned":
+			_finish_title.text = "ÉTAPE ABANDONNÉE"
+			_finish_callout.text = "L’équipe a ramené la machine au hangar."
+		elif result.has("convoy_report"):
+			var report: Dictionary = result.convoy_report
+			_finish_title.text = "ÉTAPE VALIDÉE" if report.get("passed", false) else "OBJECTIF MANQUÉ"
+			_finish_callout.text = String(stage.get("goal", ""))
 	_finish_overlay.visible = true
 	if _mobile_controls != null:
 		_mobile_controls.set_suppressed(true)
@@ -629,6 +736,7 @@ func show_pause(paused: bool) -> void:
 	_pause_overlay.visible = paused
 	if journal:
 		journal.hide()
+	if paused: _pit.hide()
 	if _mobile_controls != null:
 		var presentation_blocked := (_briefing_overlay != null and _briefing_overlay.visible) or (_finish_overlay != null and _finish_overlay.visible)
 		_mobile_controls.set_suppressed(paused or presentation_blocked)
@@ -679,6 +787,15 @@ func _build_interface() -> void:
 	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
 		_race_safe_margin.add_theme_constant_override(side, 32)
 	add_child(_race_safe_margin)
+	_pit.name="PitCall"
+	add_child(_pit)
+	_pit.position=Vector2(42,303)
+	_pit.size=Vector2(346,74)
+	_pit.focus_mode=Control.FOCUS_NONE
+	_pit.add_theme_font_size_override("font_size",22)
+	_pit.add_theme_color_override("font_color",Color("66ffd4"))
+	_pit.pressed.connect(pit_requested.emit)
+	_pit.hide()
 
 	var layout := VBoxContainer.new()
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1216,7 +1333,6 @@ func _build_pause_overlay() -> void:
 	_menu_button.custom_minimum_size.y = 54.0
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	stack.add_child(_menu_button)
-	ThemeFactory.connect_focus_chain([_resume_button, _retry_button, _menu_button])
 
 
 func _resume() -> void:

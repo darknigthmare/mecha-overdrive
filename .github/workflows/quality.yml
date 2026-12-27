@@ -11,7 +11,7 @@ permissions:
 jobs:
   web-and-godot-structure:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       GODOT_VERSION: "4.7.2"
       GODOT_DOWNLOAD_URL: "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=4.7.2"
@@ -167,3 +167,51 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/junction_test.gd
       - name: Full replay save, reload, camera and photo mode
         run: .godot-bin/godot --headless --path godot --script res://tests/director_test.gd
+      - name: Verify convoy routes, results, replay prizes and save rollback
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_season_test.gd
+      - name: Verify convoy menus, accessibility and resume
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_menu_test.gd
+      - name: Verify convoy parts, repairs, impacts and relay gates
+        run: .godot-bin/godot --headless --path godot --script res://tests/convoy_drive_test.gd
+      - name: Walk the hangar, interact and read circuit notes
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_walk_test.gd
+      - name: Verify ship cabins, cargo handling and access
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_ship_test.gd
+      - name: Verify parts counter, salvage, credit rollback and installation
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_shop_test.gd
+      - name: Check optional racing lines, services and preserved modes
+        run: .godot-bin/godot --headless --path godot --script res://tests/track_lines_test.gd
+      - name: Check repairs on all chassis after a race
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_repair_test.gd
+      - name: Inspect freight, results and activity on the docks
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_life_test.gd
+      - name: Exercise shared shortcuts and replay compatibility
+        run: .godot-bin/godot --headless --path godot --script res://tests/shortcut_test.gd
+      - name: Travel to eight paddocks and inspect every sector from the cabin
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_ports_test.gd
+      - name: Follow a cabin departure through the podium and repair platform
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_return_test.gd
+      - name: 32 race routes and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/track_variants_test.gd
+      - name: Walkways, markets and practice rings
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_district_test.gd
+      - name: Team, trophies and specialist contracts
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_team_test.gd
+      - name: Private events and rival trust
+        run: .godot-bin/godot --headless --path godot --script res://tests/paddock_rivals_test.gd
+      - name: Trial A/B, incident playback and practice
+        run: .godot-bin/godot --headless --path godot --script res://tests/paddock_activity_test.gd
+      - name: Track changes and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/race_changes_test.gd
+      - name: Walkable ports and stands
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_town_test.gd
+      - name: Restorations and serial numbers
+        run: .godot-bin/godot --headless --path godot --script res://tests/salvage_test.gd
+      - name: Pit service and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/pit_lane_test.gd
+      - name: Pilot ship, compartments and refits
+        run: .godot-bin/godot --headless --path godot --script res://tests/ship_walk_test.gd
+      - name: Race weekend and eight rounds
+        run: .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
+      - name: Grand Tour and frontier save migration
+        run: .godot-bin/godot --headless --path godot --script res://tests/grand_tour_frontier_test.gd

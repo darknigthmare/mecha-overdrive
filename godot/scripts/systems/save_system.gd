@@ -1,6 +1,14 @@
 class_name SaveSystemService
 extends Node
 const RaceRules := preload("res://scripts/systems/race_rules.gd")
+const Fleet := preload("res://scripts/data/ship_fleet.gd")
+const TownData := preload("res://scripts/data/town_life.gd")
+const Salvage := preload("res://scripts/data/salvage.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
+const Team := preload("res://scripts/data/dock_team.gd")
+const Run := preload("res://scripts/race/paddock_run.gd")
+const Ports := preload("res://scripts/data/dock_ports.gd")
+const Repair := preload("res://scripts/world/dock_repair.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 ## Versioned, defensive profile persistence for MECHA OVERDRIVE.
 ##
@@ -20,6 +28,7 @@ const SUN_PHASES := ["cycle", "day", "sunset", "night"]
 const K17 := preload("res://scripts/race/k17_contract.gd")
 const Table := preload("res://scripts/systems/league_table.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const Convoy := preload("res://scripts/systems/convoy.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
 const CHAMPIONSHIP_CANONICAL_RULES_VERSION := 3
@@ -201,6 +210,132 @@ func get_locomotion(chassis_id: String = "") -> String:
 func is_module_owned(module_id: String) -> bool:
 	var owned: Variant = profile.get("owned_modules", [])
 	return owned is Array and module_id in owned
+
+
+## Stock depends on earned credits, never on a purchase or on reopening the stall.
+func manage_team(action: String, id: String) -> bool:
+	var next := Team.change(profile.team,action,id,int(profile.credits))
+	if next.is_empty(): return false
+	var snapshot := profile.duplicate(true)
+	profile.team = next.team
+	profile.credits = next.credits
+	return _commit_profile(snapshot)
+
+
+func manage_ship(action: String, id: String) -> bool:
+	if action=="exhibit" and not Dictionary(Dictionary(profile.salvage.hulls).get(id,{})).get("ready",false): return false
+	if action=="talk":
+		var pair:=id.split("/")
+		if pair.size()!=2 or pair[1]!=profile.port_id: return false
+		if pair[0]!="noor" and pair[0] not in profile.team.active: return false
+	var next := Fleet.change(profile.ship,action,id,int(profile.credits))
+	if next.is_empty(): return false
+	var snapshot := profile.duplicate(true)
+	profile.ship = next.ship
+	profile.credits = next.credits
+	return _commit_profile(snapshot)
+
+
+func port_action(page: String, action: String, id := "", index := 0) -> bool:
+	var snapshot := profile.duplicate(true)
+	var ok := Weekend.transact(profile,action,index) if page=="weekend" else Salvage.transact(profile,id,action,index)
+	if not ok: return false
+	Fleet.arrive(profile.ship,profile.port_id)
+	return _commit_profile(snapshot)
+
+
+func record_challenge(stage: Dictionary, report: Dictionary) -> bool:
+	var id := String(stage.get("rival",""))
+	if id not in Run.RIVALS or stage.kind not in ["duel","shadow","speed","rematch"]: return false
+	var current: Dictionary = profile.paddock_rivals[id]
+	if not Run.unlocked(current,stage.kind): return false
+	var snapshot := profile.duplicate(true)
+	if report.get("contact",false): current.pending = true
+	if report.get("success",false) and report.get("done",false):
+		if stage.kind not in current.cleared:
+			var wins: Array = current.cleared
+			wins.append(String(stage.kind))
+		if stage.kind=="rematch": current.pending = false
+	if snapshot==profile: return true
+	return _commit_profile(snapshot)
+
+
+func choose_port(id: String) -> bool:
+	if not Ports.PORTS.has(id): return false
+	if id == profile.port_id: return true
+	var snapshot := profile.duplicate(true)
+	profile.port_id = id
+	profile.dock_visit = {}
+	return _commit_profile(snapshot)
+
+
+func shipment_stamp() -> String:
+	return "%s/%d" % [profile.selected_chassis, floori(int(profile.stats.credits_earned) / 500.0)]
+
+
+func receive_shipment(id: String, stamp: String) -> bool:
+	if id != profile.port_id or stamp != shipment_stamp(): return false
+	if Dictionary(profile.deliveries).get(id) == stamp: return true
+	var snapshot := profile.duplicate(true)
+	profile.deliveries[id] = stamp
+	return _commit_profile(snapshot)
+
+
+func finish_repairs(report: Dictionary) -> bool:
+	if report.is_empty() or profile.dock_repair != report: return false
+	var snapshot := profile.duplicate(true)
+	profile.dock_repair = {}
+	return _commit_profile(snapshot)
+
+
+func get_dock_offers(scrapyard: bool) -> Array[Dictionary]:
+	var port := Ports.get_port(profile.port_id)
+	var offers: Array[Dictionary] = []
+	var frame := GameDatabase.get_chassis(String(profile.selected_chassis))
+	var shipment := floori(int(profile.stats.credits_earned) / 500.0)
+	for slot: Dictionary in GameDatabase.MODULE_SLOTS:
+		for module: Dictionary in slot.options:
+			if module.id in HISTORIC_MODULE_IDS or frame.get("division_id") not in module.allowed_divisions:
+				continue
+			var item := module.duplicate(true)
+			item.slot = slot.id
+			var rebate := int(port.rebate) if slot.id == port.slot else 0
+			item.discount = 30 if scrapyard else rebate
+			item.new_price = roundi(int(item.cost) * (100 - rebate) / 100.0)
+			item.price = roundi(int(item.cost) * 0.70) if scrapyard else item.new_price
+			item.drift = 0
+			if scrapyard:
+				var sensor := posmod(String(item.id).hash() + shipment, 6)
+				item.drift = sensor - 3 if sensor < 3 else sensor - 2
+			offers.append(item)
+	# Keep catalog order within each family, then rotate over every item.
+	var local: Array[Dictionary] = []
+	for offer: Dictionary in offers:
+		if offer.slot == port.slot: local.append(offer)
+	for offer: Dictionary in offers:
+		if offer.slot != port.slot: local.append(offer)
+	offers = local
+	if scrapyard and offers.size() > 2:
+		var first := shipment % offers.size()
+		return [offers[first], offers[(first + 1) % offers.size()]]
+	return offers
+
+
+func buy_dock_module(chassis_id: String, module_id: String, scrapyard: bool, correction: int = 0) -> bool:
+	if chassis_id != profile.selected_chassis or is_module_owned(module_id):
+		return false
+	for item: Dictionary in get_dock_offers(scrapyard):
+		if item.id != module_id:
+			continue
+		if correction != -int(item.drift) or int(profile.credits) < int(item.price):
+			return false
+		var snapshot := profile.duplicate(true)
+		profile.credits -= int(item.price)
+		var inventory := get_owned_modules()
+		inventory.append(module_id)
+		profile.owned_modules = inventory
+		return _commit_profile(snapshot)
+	return false
 
 
 func get_owned_modules() -> Array[String]:
@@ -590,8 +725,36 @@ func discover_relay(zone: String,index: int) -> bool:
 	return _commit_profile(before)
 
 
+func lock_convoy(id: String, craft: String, risk: bool) -> bool:
+	var state := Convoy.read(profile.get("convoy"))
+	var locked := Convoy.lock(state, id, craft, risk)
+	if locked.is_empty():
+		return false
+	if state == locked:
+		return true
+	var snapshot := profile.duplicate(true)
+	profile.convoy = locked
+	return _commit_profile(snapshot)
+
+
+func reset_convoy() -> bool:
+	var snapshot := profile.duplicate(true)
+	profile.convoy = Convoy.restart(Convoy.read(profile.get("convoy")))
+	return _commit_profile(snapshot)
+
+
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
+	if result.has("weekend") and not Weekend.score(profile,result): return false
+	if result.has("convoy_id"):
+		# Route, parts and credits travel together. No cup, podium or time record.
+		var score := Convoy.score(Convoy.read(profile.get("convoy")), result)
+		if score.is_empty() or score != result.get("convoy_report") or score.reward != result.get("reward"):
+			return false
+		profile.convoy = score.after
+		profile.credits += score.reward
+		profile.stats.credits_earned += score.reward
+		return _arrive(snapshot, result)
 	if result.has("k17_id"):
 		# Training cannot create podiums, records, or repeat payouts. Commit
 		# progress and credits together, including on a failed-write retry.
@@ -607,7 +770,7 @@ func record_race_result(result: Dictionary) -> bool:
 		profile["k17_completed"] = completed + 1
 		profile["credits"] += int(job.credits)
 		profile.stats.credits_earned += int(job.credits)
-		return _commit_profile(snapshot)
+		return _arrive(snapshot, result)
 	var bonus := 0
 	if result.has("raid") and result.has("season"):
 		return false
@@ -664,7 +827,7 @@ func record_race_result(result: Dictionary) -> bool:
 
 	# DNF results deliberately stop here: no credits, no best time, no record.
 	if not finished:
-		return _commit_profile(snapshot)
+		return _arrive(snapshot, result)
 
 	var reward := maxi(0, int(result.get("reward", 0))) + bonus
 	profile["credits"] = maxi(0, int(profile.get("credits", 0))) + reward
@@ -681,9 +844,11 @@ func record_race_result(result: Dictionary) -> bool:
 	if bool(result.get("record_valid", true)) and elapsed > 0.0 and GameDatabase.has_track(track_id):
 		var records: Dictionary = profile.get("records", {})
 		var track_records: Dictionary = records.get(track_id, {})
-		var previous := float(track_records.get(mode, INF))
+		var layout := clampi(int(result.get("variant",0)),0,3)
+		var board := mode if layout==0 else "%s/v%d" % [mode,layout]
+		var previous := float(track_records.get(board, INF))
 		if elapsed < previous:
-			track_records[mode] = elapsed
+			track_records[board] = elapsed
 			records[track_id] = track_records
 			profile["records"] = records
 		var key := String(result.get("record_key", ""))
@@ -700,6 +865,25 @@ func record_race_result(result: Dictionary) -> bool:
 					newest.merge(echoes)
 					echoes = newest
 				profile["echoes"] = echoes
+	return _arrive(snapshot, result)
+
+
+func _arrive(snapshot: Dictionary, result: Dictionary) -> bool:
+	var id := String(result.get("track_id",""))
+	if Ports.PORTS.has(id):
+		var places := {}
+		for row: Variant in result.get("classification", []):
+			if row is Dictionary and Dictionary(row).get("racer_id") in ["rook","iris","vex","player"]:
+				places[row.racer_id] = Dictionary(row).get("position")
+		profile.team = Team.after(profile.team,result)
+		profile.debrief = Run.read_log(result.get("debrief"))
+		if result.get("disputes") is Array:
+			for pilot: String in Run.RIVALS:
+				if pilot in result.disputes: profile.paddock_rivals[pilot].pending = true
+		profile.port_id = id
+		profile.dock_visit = {"track":id, "positions":places}
+		if result.has("dock_repair"):
+			profile.dock_repair = Repair.read(result.dock_repair)
 	return _commit_profile(snapshot)
 
 
@@ -715,6 +899,14 @@ func _commit_profile(snapshot: Dictionary) -> bool:
 
 
 func _default_profile() -> Dictionary:
+	# Un premier enregistrement doit conserver un profil neuf à l'identique.
+	var relays := {}
+	var jump_records := {}
+	var skyways := {}
+	for zone: String in Atlas.WORLDS:
+		relays[zone] = []
+		jump_records[zone] = {}
+		skyways[zone] = []
 	var paints: Dictionary = {}
 	var upgrades: Dictionary = {}
 	var loadouts: Dictionary = {}
@@ -736,6 +928,17 @@ func _default_profile() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"pilot_name": "PILOTE 01",
+		"ship": Fleet.read({"visited":["foundry"],"souvenir":"foundry"}),
+		"town": TownData.read(null),
+		"salvage": Salvage.read(null),
+		"weekend": Weekend.read(null),
+		"team": Team.read(null),
+		"debrief": {},
+		"paddock_rivals": Run.progress(null),
+		"port_id": "foundry",
+		"dock_visit": {},
+		"dock_repair": {},
+		"deliveries": {},
 		"credits": 1800,
 		"selected_chassis": "biped",
 		"owned_chassis": chassis_ids,
@@ -745,16 +948,17 @@ func _default_profile() -> Dictionary:
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
 		"k17_completed": 0,
 		"season": Season.read(null),
+		"convoy": Convoy.read(null),
 		"upgrades": upgrades,
 		"loadouts": loadouts,
 		"locomotions": locomotions,
 		"owned_locomotions": owned_locomotions,
 		"owned_modules": HISTORIC_MODULE_IDS.duplicate(),
 		"records": {},
-		"relays": {},
+		"relays": relays,
 		"rally_badges": {},
-		"jump_records": {},
-		"skyways": {},
+		"jump_records": jump_records,
+		"skyways": skyways,
 		"mail": {},
 		"class_records": {},
 		"echoes": {},
@@ -778,6 +982,23 @@ func _default_profile() -> Dictionary:
 
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
+	if source.get("port_id") is String and Ports.PORTS.has(source.port_id):
+		clean.port_id = source.port_id
+	clean.ship = Fleet.read(source.get("ship"))
+	clean.town = TownData.read(source.get("town"))
+	clean.salvage = Salvage.read(source.get("salvage"))
+	clean.weekend = Weekend.read(source.get("weekend"))
+	clean.team = Team.read(source.get("team"))
+	clean.debrief = Run.read_log(source.get("debrief"))
+	clean.paddock_rivals = Run.progress(source.get("paddock_rivals"))
+	clean.dock_visit = Ports.visit(source.get("dock_visit"), clean.port_id)
+	clean.dock_repair = Repair.read(source.get("dock_repair"))
+	if source.get("deliveries") is Dictionary:
+		for id: String in Ports.PORTS:
+			var stamp: Variant = Dictionary(source.deliveries).get(id)
+			if stamp is String and String(stamp).length() <= 48:
+				clean.deliveries[id] = stamp
+	clean["convoy"] = Convoy.read(source.get("convoy"))
 	clean["season"] = Season.read(source.get("season"))
 	var relays: Variant = source.get("relays")
 	var badges: Variant = source.get("rally_badges")
@@ -998,6 +1219,7 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 	clean["raid"] = _sanitize_championship(source.get("raid"),clean,SAVE_VERSION,true)
 	clean["championship"] = _sanitize_championship(source.get("championship", {}), clean, int(source.get("version", 1)))
 	clean["version"] = SAVE_VERSION
+	Fleet.arrive(clean.ship,clean.port_id)
 	return clean
 
 

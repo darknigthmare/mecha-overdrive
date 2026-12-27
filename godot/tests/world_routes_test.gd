@@ -1,6 +1,8 @@
 extends "res://tests/junction_test.gd"
 
 const Archive := preload("res://scripts/race/replay_archive.gd")
+const Cut := preload("res://scripts/world/shortcut.gd")
+const Lines := preload("res://scripts/world/track_lines.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 const ROUTES := "res://../.tmp/routes217/"
 
@@ -12,6 +14,7 @@ func _run() -> void:
 	var save := root.get_node("SaveSystem") as SaveSystemService
 	save.profile = save._default_profile()
 	save.profile.settings.sun_phase = "day"
+	_geometry_modes()
 	_check(Junction.SECTORS.size() == 7, "Seven new routes")
 	var widths := {}
 	for id: String in LocomotionCatalog.get_family_ids():
@@ -28,6 +31,29 @@ func _run() -> void:
 	await create_timer(0.25, true, false, true).timeout
 	print("WORLD ROUTES ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)
+
+
+func _geometry_modes() -> void:
+	var probe := RaceController.new()
+	var keys := {}
+	for spec: Dictionary in GameDatabase.TRACKS:
+		for variant in 4:
+			var request := {"track_id":spec.id,"mode":"time_trial","variant":variant}
+			probe._prepare(request)
+			var road := probe._track_spec()
+			var key := Echo.bracket(request,{})
+			_check(road.width==spec.width and road.variant==variant,spec.id+" variant geometry")
+			_check(not keys.has(key) and ("+wide2" in key)==spec.has("legacy_width"),spec.id+" variant ghost")
+			keys[key]=true
+		probe._prepare({"track_id":spec.id,"mode":"quick","k17_id":"k17"})
+		_check(probe._track_spec().width==spec.get("legacy_width",spec.width),spec.id+" K17 width")
+	_check(keys.size()==32,"Separate keys for all layouts")
+	for id: String in RaceController.Atlas.ROUTES:
+		probe._prepare({"track_id":id,"mode":"quick","variant":3,"drive_damage":true,"laps":4,"weekend":1})
+		var course := probe._track_spec()
+		_check(course.has("frontier") and course.variant==0 and probe._config.laps==1,id+" atlas only")
+		_check(not RaceController.PitLane.enabled(probe._config) and not RaceController.Changes.enabled(probe._config),id+" no circuit service")
+	probe.free()
 
 
 func _world(id: String, widths: Dictionary) -> void:
@@ -50,10 +76,13 @@ func _world(id: String, widths: Dictionary) -> void:
 	_check(Junction.enabled(race._tape.config), id + " new tape with junction")
 	_check("+junction1" in Echo.bracket({"track_id":id,"mode":"time_trial"}, {}), id + " separate ghost")
 	var spec := GameDatabase.get_track(id)
-	_check(race._track_width==spec.width and race._tape.config.route_version==2, id+" current road")
+	_check(race._track_width==spec.width and race._tape.config.route_version==3, id+" current road")
+	_check(race._shortcut!=null and race._changes!=null and race._pits!=null, id+" evolving course")
 	_check(("+wide2" in Echo.bracket(request,{}))==spec.has("legacy_width"), id+" distinct ghost")
 	var legacy := RaceController.new()
 	legacy._config = race._tape.config.duplicate(true)
+	legacy._config.route_version = 2
+	_check(legacy._track_spec().width==spec.width and not Cut.enabled(legacy._config), id+" 2.18 wide road")
 	legacy._config.route_version = 1
 	_check(legacy._track_spec().width==spec.get("legacy_width",spec.width), id+" 2.17 width")
 	legacy.free()
@@ -169,6 +198,12 @@ func _test_archive(race: RaceController) -> void:
 	_check(saved != null and Junction.enabled(saved.config), "Reload raised route")
 	var original := tape.config
 	tape.config = original.duplicate(true)
+	for option: String in ["cut_at","track_changes","pit_log"]:
+		tape.config.erase(option)
+	tape.config.route_version = 2
+	_check(Archive.write(tape, file), "Save 2.18 tape")
+	saved = Archive.read(file)
+	_check(saved != null and Lines.enabled(saved.config) and not Cut.enabled(saved.config), "Reload v2 road without v3 gate")
 	tape.config.route_version = 1
 	_check(Archive.write(tape, file), "Save 2.17 tape")
 	saved = Archive.read(file)

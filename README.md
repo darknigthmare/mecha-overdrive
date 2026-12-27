@@ -10,6 +10,12 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.18.0.md)
 
+### 2.23.0 · Grand Tour et Terres libres
+
+Depuis **Hangar à pied → Plan**, explorez les villes, visitez votre vaisseau, réparez les épaves ou inscrivez-vous au **Championnat**. Depuis **Terres libres**, rejoignez les quatre régions ouvertes et les raids. Une coupe, un raid et un week-end du Grand Tour peuvent être repris séparément.
+
+[Circuits évolutifs](docs/PISTES_222.md) · [Villes](docs/VILLES_222.md) · [Épaves](docs/CASSE_222.md) · [Arrêts aux stands](docs/STANDS_222.md) · [Vaisseau](docs/VAISSEAU_222.md) · [Championnat](docs/GRAND_TOUR_222.md)
+
 ### 2.18.0 · Terres libres
 
 **Accueil → Terres libres → Kharis → Exploration libre**. Choisissez le Pod, partez entre les miroirs et visez une voie haute rose. La première traversée complète recharge le réacteur. Sur Nacre, prenez de l’élan avant un anneau violet. Sur Vesper, passez sous le train. Sur Silex, cherchez la sortie du puits sans suivre le convoi.
@@ -29,9 +35,47 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [Relevés de 208 courses](docs/audits/2.18.0-grilles.csv) · [Détail des 46 critères acquis sur 54](docs/progression.html) · [Retour au chantier](CONTINUATION.md)
 
+### 2.22.0 · Le Grand Tour
+
+Dans **Hangar à pied**, ouvrez le plan avec **M**. Choisissez **Ville** et suivez le pilote jusqu’au portique ouest. Entrez avec **E**. **Mon vaisseau**, **Épaves** et **Championnat** sont également accessibles depuis le plan.
+
+[Circuits évolutifs](docs/PISTES_222.md) · [Villes](docs/VILLES_222.md) · [Épaves](docs/CASSE_222.md) · [Arrêts aux stands](docs/STANDS_222.md) · [Vaisseau](docs/VAISSEAU_222.md) · [Championnat](docs/GRAND_TOUR_222.md)
+
+Sur le Grand Tour, utilisez **P** avant la ligne pour réserver un arrêt. En course rapide, activez les avaries et choisissez au moins deux tours.
+
+### 2.21.0 · Du quai à la piste
+
+Depuis **Hangar à pied**, ouvrez le plan avec **M** et choisissez **Belvédère** pour traverser le quartier Est. Au comptoir, essayez une pièce en deux passages. En cabine, sélectionnez le tracé puis **Reconnaissance → Piloter** pour travailler un secteur. Appuyez sur **G** dans votre navette pour recruter un spécialiste, ou près du mécha au sol pour étudier un incident de la dernière course.
+
+[Quartiers](docs/QUARTIERS_221.md) · [32 tracés](docs/TRACES_221.md) · [Écurie](docs/ECURIE_221.md) · [Essais, rivalités et débrief](docs/PADDOCK_221.md)
+
+### 2.20.0 · Les huit escales
+
+Dans **Hangar à pied → Plan → Escales**, voyagez vers Elysia. Au quai 01, ouvrez la console de bord et choisissez **Reconnaissance**. Repérez la serre, lancez la course, puis ouvrez la grille de droite avec le boost. Les concurrents peuvent emprunter le passage jusqu’à l’arrivée.
+
+Après la course, revenez voir les mécaniciens, parlez aux pilotes et suivez le déchargement à la casse. Chaque escale a deux marchands et une spécialité.
+
+[Escales et reconnaissance](docs/ESCALES_220.md) · [Réparations](docs/RETOUR_220.md) · [Rivaux et livraisons](docs/VIE_QUAIS_220.md) · [Raccourcis](docs/RACCOURCIS_220.md)
+
+### 2.19.0 · Hangar à pied
+
+**Accueil → Hangar à pied**. Marchez jusqu’au quai 02 avec les flèches ou ZQSD. Suivez la rampe et ouvrez la console avec E. Rook explique où placer le mécha sous le palan de la Fonderie. Essayez ses deux trajectoires depuis la cabine. Pour rejoindre la casse, ouvrez le plan avec M. Pour un réglage immédiat, **Atelier** reste disponible dès l’accueil.
+
+[Guide de visite](docs/HANGAR_08.md) · [Achat et remise en état](docs/COMMERCES_219.md) · [Lecture des huit tracés](docs/TRACES_219.md) · [Guide interactif et simulateur de primes](docs/guide-circuit-zero.html)
+
+L’export Web utilise les huit parties du paquet de jeu. Déployez le dossier `godot3d/` entier. Après un export Godot 4.7.2, `npm run stamp:godot-web` prépare ces parties et leurs empreintes. Pour recréer le fichier autonome hors ligne, lancez `node tools/portable.mjs` avec un chemin de sortie inédit. Les sources du projet et le mode Canvas historique restent distincts.
+
+### 2.18.0 · Les Convois libres
+
+**Jouer → Les Convois libres** met les dix châssis sur une grille mixte. Choisissez une mission, une machine et une prime. Trois pièces empruntées en route changent votre conduite face à Mara Vex. Le Pod accepte deux leviers avec F et J ou LT et RT. Pour réparer en roulant, relâchez les gaz et le boost.
+
+[Guide et huit missions](docs/CONVOIS_LIBRES.md) · [Étude de conception et pistes de développement](docs/INSPIRATIONS_COURSE.md) · [Tests](docs/QA_REPORT.md)
+
+La commande `node tools/portable.mjs` produit un fichier HTML autonome depuis l’export 3D déjà validé. Ouvrez-le sur ordinateur dans un navigateur récent compatible avec WebGL 2. Utilisez le serveur local pour la sauvegarde la plus prévisible.
+
 ### 2.17.0 · Écuries en piste
 
-**Hangar → Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
+**Atelier → Livrée** propose quatre onglets. Sélectionnez la teinte, réglez le motif, la finition et l’accent, puis choisissez vos marques. Le bouton Numéro active les deux chiffres. Pose déplace et redimensionne le groupe sur les flancs. Les sponsors peints sont indépendants du contrat de saison.
 
 **Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
 
@@ -43,7 +87,7 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ### 2.16.0 · Signatures de piste
 
-Dans **Hangar → Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
+Dans le volet de personnalisation de l’**Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
 
 Dans **Jouer → Course rapide → Fonderie Néon**, comparez le tunnel de droite et le viaduc de gauche. À l’arrivée, ouvrez la rediffusion puis **Intégrale**. Le bouton **Nexus TV** à l’accueil permet de rouvrir la dernière course. La touche **P** ouvre le studio photo.
 
@@ -63,7 +107,7 @@ Dans **Options**, choisissez un cycle de 96 secondes ou fixez le soleil au jour,
 
 - **Jouer → Course rapide → Pod vectoriel → Couronne Tempête**. Surveillez la prévision puis le bulletin en haut de l’écran. L’orage arrive après quatre secondes. Les flaques restent visibles après l’averse. V permet de passer derrière la verrière.
 - **Carrière**. Choisissez une écurie parmi trois, lisez les offres de sponsor puis signez pour la saison 03. Affrontez votre rival et visez les dix premières victoires en Coupe de catégorie. Chacune donne 300 CR de maîtrise.
-- **Hangar → Essais → Pannes**. Endommagez un flanc jusqu’à la rupture du panneau puis déclenchez la réparation. En piste, un atelier vert peut remettre la pièce en place.
+- **Atelier → Essais → Pannes**. Endommagez un flanc jusqu’à la rupture du panneau puis déclenchez la réparation. En piste, un atelier vert peut remettre la pièce en place.
 - **Options → Qualité 3D**. Auto ajuste les nuages, les précipitations et la résolution de la scène en course. Les trois modes fixes gardent le rendu choisi et l’interface reste nette.
 
 [Huit événements et leurs effets](docs/audits/2.14.0.md) · [100 courses de contrôle](docs/audits/2.14.0-grilles.md) · [Suivi de la saison](docs/progression.html)
@@ -90,9 +134,9 @@ En **Course rapide** ou en **Élimination**, les avaries moteur sont actives par
 
 ![Aether Lance P2 rejoint l’atelier sur la Faille Écarlate](docs/audits/assets/2.12.0-after/05-atelier.jpg)
 
-Dans **Hangar → Essais → Pannes**, déclenchez **Choc gauche**, puis **Plein gaz**, **Relâcher** et **Réparer**. Observez la déformation du côté touché et le retour des pièces en place en 0,96 s.
+Dans **Atelier → Essais → Pannes**, déclenchez **Choc gauche**, puis **Plein gaz**, **Relâcher** et **Réparer**. Observez la déformation du côté touché et le retour des pièces en place en 0,96 s.
 
-Dans **Hangar → Essais**, sélectionnez le Pod vectoriel et comparez **Dérive G** puis **Choc D**. Les deux moteurs travaillent séparément. Choisissez une pièce dans la liste pour l’observer en gros plan. **Cycle auto** déroule dix essais sans dépenser de crédits. En course, **V** ouvre la vue interne et ses cinq indicateurs.
+Dans **Atelier → Essais**, sélectionnez le Pod vectoriel et comparez **Dérive G** puis **Choc D**. Les deux moteurs travaillent séparément. Choisissez une pièce dans la liste pour l’observer en gros plan. **Cycle auto** déroule dix essais sans dépenser de crédits. En course, **V** ouvre la vue interne et ses cinq indicateurs.
 
 ![Aether Lance P2 en essai de poussée](docs/audits/assets/2.11.0-after/01-banc.jpg)
 
@@ -113,7 +157,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 4 territoires, 20 épreuves supplémentaires, 5 raids, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.18.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.23.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

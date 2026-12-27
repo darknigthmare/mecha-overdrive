@@ -1,4 +1,17 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.18.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.23.0
+
+GRAND TOUR ET TERRES LIBRES
+Depuis Hangar à pied → Plan, explorez les villes, visitez votre vaisseau, réparez les épaves ou inscrivez-vous au Championnat. Depuis Terres libres, rejoignez les quatre régions ouvertes et les raids. Une coupe, un raid et un week-end du Grand Tour peuvent être repris séparément.
+
+
+LE GRAND TOUR
+Hangar à pied > M ouvre le plan. E active le lieu indiqué.
+Ville ouvre un itinéraire vers le portique ouest.
+Mon vaisseau donne accès aux huit pièces et au chantier naval.
+Épaves permet de restaurer un mécha et de piloter sa série.
+Championnat lance les huit week-ends. P ou Stands réserve un arrêt.
+Guide complet dans docs/guide-circuit-zero.html.
+
 
 TERRES LIBRES
 Dans l’édition Windows, lancez MechaOverdrive.exe à côté de son fichier .pck.

@@ -11,6 +11,8 @@ const files = [
   page + '.audio.worklet.js', page + '.audio.position.worklet.js',
   page + '.png', page + '.icon.png', page + '.apple-touch-icon.png',
 ]
+const pack = page + '.pck'
+const isPart = key => /^mecha-overdrive\.pck\.[1-9]\d*$/.test(key)
 const url = name => new URL(name, scope).href
 const slot = url('current')
 const local = 'horsligne'
@@ -28,7 +30,7 @@ async function current() {
   if (!info.name.startsWith(prefix) || !await caches.has(info.name)) return null
   const keys = await (await caches.open(info.name)).keys()
   const present = new Set(keys.map(key => key.url))
-  if (!files.every(name => present.has(url(name)))) return null
+  if (![...files, ...(info.extra || [])].every(name => present.has(url(name)))) return null
   return info
 }
 function snapshot(info) {
@@ -57,13 +59,22 @@ async function installGame(report) {
     await prune(name).catch(() => {})
     return { ...snapshot(info), text: 'La copie est à jour   /   ' + info.version }
   }
+  // The first shard keeps the historical name. Check all fragments before
+  // moving the pointer, preserving existing monolithic offline copies.
+  const parts = manifest.packParts || []
+  if (!Array.isArray(parts) || parts.length > 100 ||
+    parts.some((p, i) => p.file !== (i === 0 ? pack : pack + '.' + i) ||
+      !Number.isSafeInteger(p.bytes) || p.bytes <= 0 || !/^[a-f0-9]{64}$/.test(p.sha256)) ||
+    (parts.length && parts.reduce((total, p) => total + p.bytes, 0) !== manifest.artifacts[pack].bytes))
+    throw new Error('manifest')
+  const extra = parts.slice(1).map(p => p.file)
   const bytes = files.reduce((total, key) => total + manifest.artifacts[key].bytes, 0)
   if (!Number.isSafeInteger(bytes) || bytes > 300000000) throw new Error('manifest')
   const store = await caches.open(name)
   let count = 0
   try {
-    for (const key of files) {
-      const expected = manifest.artifacts[key]
+    for (const key of [...files, ...extra]) {
+      const expected = parts.find(p => p.file === key) || manifest.artifacts[key]
       const raw = await fetchFresh(key)
       if (!raw.ok || raw.status !== 200) throw new Error('response')
       const data = await raw.arrayBuffer()
@@ -76,7 +87,7 @@ async function installGame(report) {
       count += data.byteLength
       report({ text: 'Fichiers vérifiés   /   ' + Math.floor(count / bytes * 100) + ' %' })
     }
-    const next = { name, id, bytes, version: manifest.gameVersion }
+    const next = { name, id, bytes, extra, version: manifest.gameVersion }
     await (await caches.open(shelf)).put(slot, Response.json(next))
     await prune(name).catch(() => {})
     return snapshot(next)
@@ -151,7 +162,7 @@ self.addEventListener('fetch', event => {
   const key = link.pathname.slice(new URL(scope).pathname.length)
   if (request.mode === 'navigate' && (key === page || key === page + '.html')) {
     event.respondWith(navigate(request,link))
-  } else if (files.includes(key) && event.clientId) {
+  } else if ((files.includes(key) || isPart(key)) && event.clientId) {
     event.respondWith((async () => {
       const tab = await self.clients.get(event.clientId)
       const id = tab && new URL(tab.url).searchParams.get(local)

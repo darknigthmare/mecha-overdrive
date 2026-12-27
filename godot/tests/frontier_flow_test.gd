@@ -225,6 +225,12 @@ func _run() -> void:
 	var tape := Archive.read(FILE)
 	_check(tape!=null,"Restore rally broadcast")
 	if tape:
+		# A world trajectory cannot be reinterpreted as a circuit movie.
+		var original := tape.config
+		for option: Dictionary in [{"variant":1},{"route_version":3},{"cut_at":0.1},{"pit_log":[]},{"track_changes":[]}]:
+			tape.config = original.merged(option,true)
+			_check(not Archive.write(tape,FILE),"Reject circuit metadata on Atlas "+str(option))
+		tape.config = original
 		var frame: Dictionary = tape.at(0.8).player
 		_check(Vector2(frame.xz).distance_to(player.frontier.p)<0.001 and absf(angle_difference(player.frontier.yaw,frame.heading))<0.0001,"Restored free position")
 		_check(tape.at(0.02).player.xz == tape.at(0.0).player.xz,"Recovery is a cut")

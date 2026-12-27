@@ -5,6 +5,7 @@ extends RefCounted
 ## The generated node stores the Curve3D, gameplay markers and track dimensions
 ## as metadata so the race simulation remains independent from the visuals.
 
+const Variants := preload("res://scripts/data/track_variants.gd")
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
@@ -93,6 +94,8 @@ static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, rever
 		var fork := track.get_node_or_null("FoundryJunction") as FoundryJunction
 		if fork and offset > fork.split_at and offset < fork.merge_at:
 			pose = fork.on_bridge(pose, offset)
+	if track.has_meta("ride") and lane!=0.0:
+		pose = (track.get_meta("ride") as Callable).call(pose,offset,lane)
 	if reverse:
 		pose.basis = pose.basis.rotated(pose.basis.y.normalized(), PI)
 	return pose
@@ -118,7 +121,8 @@ static func _build_curve(spec: Dictionary) -> Curve3D:
 
 	for index in range(POINT_COUNT):
 		var angle := TAU * float(index) / float(POINT_COUNT)
-		points.append(TrackVisualProfiles.curve_point(spec, angle, radius, verticality, seed, harmonic_a, harmonic_b))
+		var point := TrackVisualProfiles.curve_point(spec, angle, radius, verticality, seed, harmonic_a, harmonic_b)
+		points.append(Variants.detour(spec,point,index))
 
 	# Duplicate the first point at the end. Bezier handles preserve a smooth seam.
 	for index in range(POINT_COUNT + 1):
@@ -877,30 +881,29 @@ static func _corner_feature_distances(curve: Curve3D, length: float, desired_cou
 		var tie_breaker := float(posmod(seed + index * 17, 97)) * 0.00001
 		candidates.append({"distance": distance, "score": turn_score + elevation_score * 0.24 + tie_breaker})
 	var selected: Array[float] = []
-	var used: Dictionary = {}
 	for _slot in range(desired_count):
 		var best_index := -1
 		var best_score := -INF
+		var widest_gap := 0.0
+		var fallback := -1
 		for candidate_index in range(candidates.size()):
-			if used.has(candidate_index):
-				continue
-			var candidate_distance := float(candidates[candidate_index].get("distance", 0.0))
-			var separated := true
+			var candidate_distance := float(candidates[candidate_index].distance)
+			var gap := length
 			for selected_distance: float in selected:
 				var delta := absf(candidate_distance - selected_distance)
-				if minf(delta, length - delta) < length * 0.075:
-					separated = false
-					break
-			if not separated:
-				continue
-			var score := float(candidates[candidate_index].get("score", 0.0))
-			if score > best_score:
+				gap = minf(gap, minf(delta, length - delta))
+			if gap > widest_gap:
+				widest_gap = gap
+				fallback = candidate_index
+			var score := float(candidates[candidate_index].score)
+			if gap >= length * 0.075 and score > best_score:
 				best_score = score
 				best_index = candidate_index
+		# Tight chicanes can cluster the highest-scoring turns. Use the
+		# largest remaining interval rather than dropping a world landmark.
 		if best_index < 0:
-			break
-		used[best_index] = true
-		selected.append(float(candidates[best_index].get("distance", 0.0)))
+			best_index = fallback
+		selected.append(float(candidates[best_index].distance))
 	return selected
 
 

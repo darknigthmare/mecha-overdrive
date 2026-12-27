@@ -7,6 +7,8 @@ signal race_completed(result_data: Dictionary)
 signal championship_changed(championship_data: Dictionary)
 
 const Purse := preload("res://scripts/systems/race_purse.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
+const Salvage := preload("res://scripts/data/salvage.gd")
 const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"]
 # Legacy wrapper for callers/tests. The authoritative list lives in
 # GameDatabase.CHAMPIONSHIPS[command_cup].track_ids.
@@ -14,7 +16,10 @@ const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbi
 const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const Variants := preload("res://scripts/data/track_variants.gd")
+const DockRepair := preload("res://scripts/world/dock_repair.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
+const Convoy := preload("res://scripts/systems/convoy.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 
 var config: Dictionary = {}
@@ -71,7 +76,31 @@ func restore_championship() -> Dictionary:
 
 
 func configure(request: Dictionary) -> Dictionary:
+	if request.has("weekend"):
+		var approved := Weekend.race_config(_profile().weekend,_profile())
+		if approved.is_empty() or request.weekend!=approved.weekend: return {}
+		request=approved
 	var job_id := String(request.get("k17_id", ""))
+	var convoy := {}
+	if request.has("convoy_id"):
+		if not job_id.is_empty() or request.get("mode", "quick") != "quick":
+			return {}
+		var service := _save_system() as SaveSystemService
+		var id := String(request.convoy_id)
+		var craft := String(request.get("category_chassis_id", _profile().get("selected_chassis", "biped")))
+		if service == null or not request.get("risk", false) is bool or not service.lock_convoy(id, craft, request.get("risk", false)):
+			return {}
+		var state := Convoy.read(service.profile.convoy)
+		convoy = Convoy.offers(state)[0]
+		convoy["parts"] = Array(state.parts).duplicate()
+		convoy["risk"] = state.risk
+		convoy["spares"] = state.spares
+		# Rebuild from the dispatch sheet. A request cannot grant hardware or change the grid.
+		request = {
+			"track_id": convoy.track, "category_chassis_id": craft, "division_id": _chassis_division(craft),
+			"grid_policy": "mixed", "performance_class_id": "tuned", "laps": convoy.laps, "drive_damage": true,
+			"seed": int(GameDatabase.get_track(convoy.track).seed) + int(state.clears) * 97,
+		}
 	if not job_id.is_empty():
 		if not K17.unlocked(job_id, _profile()) or request.get("mode", "quick") != "quick":
 			return {}
@@ -94,6 +123,8 @@ func configure(request: Dictionary) -> Dictionary:
 		track_id = "foundry"
 
 	var profile_data := _profile()
+	if not convoy.is_empty():
+		profile_data["selected_chassis"] = request.category_chassis_id
 	var selected_chassis := String(profile_data.get("selected_chassis", "biped"))
 	var category_chassis_id := String(request.get("category_chassis_id", selected_chassis))
 	if not GameDatabase.has_chassis(category_chassis_id):
@@ -139,7 +170,11 @@ func configure(request: Dictionary) -> Dictionary:
 		ruleset = GameDatabase.get_ruleset(ruleset_id)
 		performance_class_id = String(championship.get("performance_class_id", "tuned"))
 
-	var track := GameDatabase.get_track(track_id)
+	var variant := 0
+	# Frontier courses have their own route data and always run as a single stage.
+	if track_id in Variants.ROUTES and mode=="quick" and job_id.is_empty() and convoy.is_empty() and request.get("variant") is int:
+		variant = clampi(int(request.variant),0,3)
+	var track := Variants.spec(track_id,variant)
 	var frontier := track.has("frontier")
 	if frontier and mode != "quick" and not (mode=="grand_prix" and _in_raid):
 		return {}
@@ -183,6 +218,8 @@ func configure(request: Dictionary) -> Dictionary:
 		"time_limit": clampf(float(request.get("time_limit", 900.0)), 60.0, 1800.0),
 		"seed": session_seed,
 	}
+	config["variant"] = variant
+	config["track_name"] = track.name
 	if mode == "time_trial":
 		config["trial_target"] = Purse.target(track_id, roster[0].chassis_id, laps)
 	config["record_key"] = Echo.bracket(config, profile_data)
@@ -198,6 +235,13 @@ func configure(request: Dictionary) -> Dictionary:
 		config["items_enabled"] = false
 		config["drive_damage"] = false
 		config["record_key"] = "" if roam else Echo.bracket(config, profile_data) + "+rally1"
+	if not frontier and mode=="quick" and job_id.is_empty() and convoy.is_empty() and roster[0].chassis_id==profile_data.selected_chassis:
+		var heritage := Salvage.decorate(roster,profile_data)
+		if heritage!="": config.record_key+="+relic"+heritage
+	if request.has("weekend"):
+		config.weekend=request.weekend
+		Weekend.assign(profile_data.weekend,roster)
+		config.record_key=""
 	if mode=="grand_prix" and frontier:
 		config["raid"] = GameDatabase.Atlas.raid_key(championship.championship_id)
 		config["stage"] = int(championship.round_index)+1
@@ -205,6 +249,11 @@ func configure(request: Dictionary) -> Dictionary:
 		var dossier := Season.briefing(profile_data.get("season", {}), championship)
 		if not dossier.is_empty():
 			config["season"] = dossier
+	if not convoy.is_empty():
+		config["convoy"] = convoy
+		config["record_key"] = ""
+		config["items_enabled"] = convoy.objective in ["contact", "duel", "final", "podium"]
+		_seed_convoy_pilot(roster, convoy.pilot)
 	if not job_id.is_empty():
 		config["k17_id"] = job_id
 		config["items_enabled"] = false
@@ -214,6 +263,15 @@ func configure(request: Dictionary) -> Dictionary:
 	last_result = {}
 	session_configured.emit(config.duplicate(true))
 	return config.duplicate(true)
+
+
+func _seed_convoy_pilot(roster: Array, pilot_id: String) -> void:
+	if roster.any(func(slot: Dictionary) -> bool: return slot.id == pilot_id):
+		return
+	var driver := GameDatabase.get_pilot(pilot_id)
+	var slot: Dictionary = roster.back()
+	slot.merge({"id": pilot_id, "pilot_id": pilot_id, "racer_id": pilot_id,
+		"name": driver.callsign, "paint": Color(driver.paint).to_html(false).to_upper()}, true)
 
 
 func current_config() -> Dictionary:
@@ -236,7 +294,7 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 	var laps_completed := clampi(int(raw_result.get("laps_completed", 0)), 0, int(config.get("laps", 3)))
 	var mode := String(config.get("mode", "quick"))
 	var track_id := String(config.get("track_id", "foundry"))
-	var track := GameDatabase.get_track(track_id)
+	var track := Variants.spec(track_id,int(config.get("variant",0)))
 	var racer_count := int(config.get("racer_count", MAX_RACERS))
 	var save_system := _save_system()
 	var purse := Purse.quote(track_id, config.roster[0].chassis_id, config.laps, mode, config.difficulty, position)
@@ -260,6 +318,10 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"reward": int(purse.base) + bonus if pays else 0,
 		"record_valid": pays,
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
+		"dock_repair": DockRepair.capture(raw_result, config),
+		"variant": int(config.get("variant",0)),
+		"debrief": raw_result.get("debrief",{}),
+		"disputes": raw_result.get("disputes",[]),
 	}
 	if mode == "time_trial":
 		result["trial_target"] = purse.target
@@ -275,6 +337,13 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
 		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)
 		result["drive_repairs"] = maxi(0, int(raw_result.get("drive_repairs", 0)))
+	result.pit_stops=maxi(0,int(raw_result.get("pit_stops",0)))
+	result.pit_seconds=maxf(0,float(raw_result.get("pit_seconds",0)))
+	if config.has("weekend"):
+		result.weekend=config.weekend
+		result.sponsor_bonus=Weekend.reward(_profile().weekend,result)
+		result.reward+=result.sponsor_bonus
+		result.record_valid=false
 	if config.has("k17_id"):
 		var job_id := String(config.k17_id)
 		var report: Dictionary = raw_result.get("k17_report", {})
@@ -283,6 +352,14 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		result["k17_report"] = report.duplicate(true)
 		result["k17_success"] = passed
 		result["reward"] = int(K17.JOBS[job_id].credits) if passed and int(_profile().get("k17_completed", 0)) == K17.IDS.find(job_id) else 0
+		result["record_valid"] = false
+	if config.has("convoy"):
+		result["convoy_id"] = config.convoy.id
+		result["convoy_hits"] = int(raw_result.get("convoy_hits", -1))
+		result["convoy_gates"] = int(raw_result.get("convoy_gates", 0))
+		var receipt := Convoy.score(Convoy.read(_profile().get("convoy")), result)
+		result["convoy_report"] = receipt
+		result["reward"] = int(receipt.get("reward", 0))
 		result["record_valid"] = false
 	_apply_record_contract(result, save_system)
 	var echo: Variant = raw_result.get("echo")
@@ -375,6 +452,8 @@ func _persistence_failure_result(candidate: Dictionary, retry_available: bool) -
 	failure.erase("season")
 	failure.erase("raid_prize")
 	failure.erase("badges")
+	failure.erase("convoy_report")
+	failure.erase("sponsor_bonus")
 	failure["result_homologated"] = false
 	failure["persistence_retry_available"] = retry_available
 	failure["save_error_message"] = "Progression non enregistrée. Réessayez la sauvegarde avant de quitter."

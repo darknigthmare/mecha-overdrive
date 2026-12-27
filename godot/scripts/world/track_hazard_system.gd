@@ -5,6 +5,7 @@ extends RefCounted
 ## visuals. Every danger owns a longitudinal 3D zone and a real lateral lane
 ## window; racers outside that window are not penalized.
 
+const Variants := preload("res://scripts/data/track_variants.gd")
 const SECTION_COUNT := 12
 const HAZARD_SECTIONS: Array[int] = [2, 6, 10]
 const LANE_PATTERN: Array[float] = [-0.58, 0.58, 0.0]
@@ -18,12 +19,19 @@ static func zones(spec: Dictionary, track_length: float) -> Array[Dictionary]:
 		return output
 	var length := maxf(1.0, track_length)
 	var seed := int(spec.get("seed", 1))
-	for sector in range(HAZARD_SECTIONS.size()):
-		var section := HAZARD_SECTIONS[sector]
+	var variant := int(spec.get("variant",0))
+	var centres: Array = Variants.ROUTES[spec.id][variant-1].danger if variant else []
+	for sector in range(centres.size() if variant else HAZARD_SECTIONS.size()):
+		var section := HAZARD_SECTIONS[sector % HAZARD_SECTIONS.size()]
 		var hazard_id := String(hazards[sector % hazards.size()])
 		var start_distance := length * float(section) / float(SECTION_COUNT)
 		var end_distance := length * float(section + 1) / float(SECTION_COUNT)
 		var lane_index := posmod(seed + sector * 5 + hazard_id.hash(), LANE_PATTERN.size())
+		if variant:
+			var reach := float([0,12,18,11][variant])
+			start_distance = float(centres[sector])-reach
+			end_distance = float(centres[sector])+reach
+			lane_index = posmod(seed+sector, 2 if variant == 3 else LANE_PATTERN.size())
 		var lane_center := LANE_PATTERN[lane_index]
 		var half_width := _half_width(hazard_id)
 		output.append({

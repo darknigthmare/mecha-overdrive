@@ -1,0 +1,2521 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grand Tour et Terres libres • MECHA OVERDRIVE 2.23.0</title>
+<style>
+:root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffdb46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
+*{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#d0dce8;background:var(--bg);font:16px/1.6 system-ui,sans-serif}
+a{color:var(--cyan);text-underline-offset:.2em}a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+nav{display:flex;align-items:center;gap:25px;padding:0 5vw;background:#091320fa;border-bottom:1px solid var(--line);height:54px;position:sticky;top:0;z-index:3;white-space:nowrap;overflow-x:auto}
+nav a,.label,.brand{font-weight:770;text-decoration:none;text-transform:uppercase;letter-spacing:1px;font-size:12px}
+.brand{color:white;font-style:italic;letter-spacing:1.5px;margin-right:auto;font-size:15px}.brand b{color:var(--cyan)}
+nav a:hover,nav a.active{color:var(--yellow)}header{isolation:isolate;position:relative;background:#091320}
+header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,14,25,.98) 0%,rgba(6,14,25,.90) 32%,rgba(6,14,25,.03) 82%),linear-gradient(0deg,#08101c,transparent 35%),url(../media/openai/mecha-overdrive-hero.png) center 52%/cover}
+main,.box,footer{width:min(90vw,1160px);margin:auto}.box{padding:clamp(44px,6.1vw,90px) 0 52px}
+h1,h2,h3,p{margin:0 0 1em}h1,.chapter{font-size:clamp(46px,6.9vw,100px);font-weight:990;font-style:italic;line-height:.98;text-transform:uppercase;color:white;letter-spacing:-.05em;margin:19px 0 24px}
+h1 span,.gold{color:var(--yellow)}.label{color:var(--cyan);display:block}.lede{max-width:500px;font-size:18px;color:#e3edf8;text-wrap:pretty}
+h2{font-size:clamp(23px,2.7vw,34px);line-height:1.15;letter-spacing:-.035em;color:white;margin-top:1.8em}
+h3{font-size:21px;line-height:1.18;color:var(--cyan);margin-top:1.5em}
+#planner{border-top:3px solid var(--yellow);background:#101f30;padding:clamp(16px,2.45vw,32px);border-radius:0 0 9px 9px}
+#planner h2{margin:0 0 8px}#planner>p{color:#c1d2e0;max-width:850px}.prefs,.total{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}label{cursor:pointer;display:flex;align-items:center;gap:7px}input{width:18px;height:18px;accent-color:var(--yellow);cursor:pointer}
+.route{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px auto}
+.card{min-width:0;background:#0b1524;padding:16px;border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;align-items:stretch}
+.card:last-child{border-color:#b7993b}.card:last-child .label{color:var(--yellow)}select,.static{width:100%;margin:12px 0 9px;border:1px solid #456077;font:730 15px system-ui;background:#1a3043;color:white;padding:10px 8px;border-radius:4px;cursor:pointer}.static{background:transparent;border-color:transparent;padding-left:0;cursor:default}
+.place,.bonus{font-size:13px;font-weight:650;color:var(--soft)}.goal{font-size:15px;line-height:1.43;padding:9px 0 18px}.item{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;line-height:1.4;font-size:14px;color:#c3d1db}.item b{display:block;color:var(--cyan);margin-bottom:5px}.pay{color:var(--yellow);font-weight:750;margin-top:10px;font-variant-numeric:tabular-nums}
+.total{border-top:1px solid #384e63;padding-top:14px;justify-content:space-between}.total strong{font:italic 900 29px system-ui;color:var(--yellow)}.total p{font-size:14px;color:#c1d2e0;margin:0;max-width:72%}
+article{margin:78px auto 0}article p,li{max-width:85ch;line-height:1.72}article strong{color:var(--ink)}li{margin-bottom:9px}ul{padding-left:24px}li::marker{color:var(--cyan)}
+.chapter{font-size:clamp(32px,4.2vw,58px);letter-spacing:-.04em;margin:12px 0 26px}.table{overflow:auto;margin:22px 0 28px;border:1px solid var(--line);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.53;min-width:680px}th{text-align:left;color:var(--cyan);background:#172b3e;font-size:14px}td,th{padding:13px 15px;vertical-align:top}
+td:first-child{color:#f2f7fb;font-weight:660;min-width:110px}tr:nth-child(even){background:#111f2e}tr+tr td{border-top:1px solid #1d3042}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin:22px auto 36px}figure{margin:0}img{width:100%;display:block;border-radius:5px}figure{padding:18px 22px;background:#102234;border-left:3px solid var(--cyan)}figure+figure{border-color:var(--yellow)}figure strong{display:block;color:white;margin-bottom:.3em}
+details{margin:18px 0 24px;padding:16px 20px;background:#102234}details a{display:block;padding:5px 0}summary{cursor:pointer;font-weight:700;color:white}
+footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:1050px){.route{grid-template-columns:repeat(2,1fr)}.brand{font-size:12px}nav{gap:16px}}
+@media(max-width:720px){.brand{display:none}nav a{font-size:11px}nav{gap:17px}.lede{max-width:410px;font-size:16px}.box{padding-bottom:30px}header:before{opacity:.68}body{font-size:15px}.screens{grid-template-columns:1fr}article{margin-top:54px}table{font-size:14px}td,th{padding:10px}.total p{max-width:100%}}
+@media(max-width:560px){.route{grid-template-columns:1fr}.card{padding:14px}.goal{padding:6px 0 10px}.item{padding-top:9px}select{font-size:16px}}
+@media print{body{background:white;color:#101722;font-size:11pt}nav,header:before{display:none}body *{color:#101722!important;background:white!important}article{margin-top:20px}.table{overflow:visible}table{min-width:auto;font-size:9pt}th,td{padding:6px}tr,.card,figure,h2{break-inside:avoid}h2{break-after:avoid}.route{grid-template-columns:1fr 1fr}.box{padding:16px 0}}
+.jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}</style></head>
+<body id="haut">
+<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
+<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.23.0</span>
+<h1>Grand Tour<br><span>Guide pilote</span></h1>
+<p class="lede">Restaure ta première machine à Meridian. Installe ton équipe, signe un chrono et prends la grille pour huit week-ends de course.</p>
+<span class="label">8 escales &nbsp; · &nbsp; 32 tracés &nbsp; · &nbsp; 96 secteurs</span></div></header>
+<main>
+<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.23.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
+<h3 id="le-premier-week-end-à-meridian">Le premier week-end à Meridian</h3>
+<ol type="1">
+<li><strong>Arrivez en orbite.</strong> Choisissez un sponsor pour cette manche. Sillage verse 180 CR à l’arrivée. Fulgur demande un podium pour 420 CR. Bastion verse 310 CR si vous terminez avec au moins 75 % de blindage. Un abandon ne rapporte aucune prime.</li>
+<li><strong>Installez le box.</strong> Vérifiez les noms des mécaniciens et les durées des services. Vous pouvez sortir du championnat pour recruter un spécialiste, modifier votre mécha ou visiter la ville. Rouvrez ensuite la même manche.</li>
+<li><strong>Essayez la piste.</strong> Chaque sortie libre dure un tour. Relancez une séance autant de fois que vous le souhaitez. Votre meilleur temps reste visible pendant les essais. L’étape est facultative.</li>
+<li><strong>Passez le contrôle.</strong> L’inspecteur vérifie la famille de locomotion, les modules possédés, leur compatibilité et le budget de puissance. Le sceau identifie le châssis, sa série restaurée éventuelle, les trois modules, la locomotion et les quatre améliorations. Un changement de montage impose un nouveau contrôle et annule l’ancien chrono. Changer de peinture reste possible.</li>
+<li><strong>Qualifiez-vous.</strong> Bouclez un tour au départ de la grille. Votre temps réel est comparé aux sept chronos de référence calculés pour le tracé. Les pilotes adverses ne roulent pas en même temps que vous pendant cette séance. Une sortie inachevée peut être reprise.</li>
+<li><strong>Découvrez le plateau.</strong> Les flèches permettent de parcourir les huit présentations dans l’ordre des chronos. Consultez le profil, le châssis et le temps de chacun. Vous pouvez rejoindre directement la grille.</li>
+<li><strong>Prenez le départ.</strong> Les sept autres pilotes courent en temps réel. Les avaries, les évolutions du circuit, les objets et les stands sont actifs. Pressez <strong>P</strong> ou le bouton <strong>Stands</strong> pour choisir le service. <strong>Échap</strong> met la partie en pause.</li>
+<li><strong>Rejoignez le podium.</strong> Après le classement ou la relecture, choisissez <strong>Podium et presse</strong>. La cérémonie affiche les pilotes classés, votre gain de places, les points, le bonus du sponsor et le temps perdu aux stands. Le résultat est enregistré avant l’entretien.</li>
+<li><strong>Donnez votre réaction.</strong> Vous pouvez remercier l’équipe, saluer vos rivaux ou annoncer votre prochaine victoire. La réponse est conservée. Le départ vers la prochaine planète vous ramène à la sélection du sponsor.</li>
+</ol>
+<h3 id="calendrier-et-choix-de-trajectoire">Calendrier et choix de trajectoire</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Manche</th>
+<th>Escale</th>
+<th>Format</th>
+<th style="text-align: right;">Tours</th>
+<th>Repère</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Meridian</td>
+<td>Principal</td>
+<td style="text-align: right;">3</td>
+<td>Monte-charge à droite avant la bifurcation</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Vermillon</td>
+<td>Court</td>
+<td style="text-align: right;">3</td>
+<td>Passage à travers le sable</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Khepri</td>
+<td>Technique</td>
+<td style="text-align: right;">3</td>
+<td>Pont de glace à surveiller au retour</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Morrigan</td>
+<td>Endurance</td>
+<td style="text-align: right;">4</td>
+<td>Réacteur à gravité variable</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Elysia</td>
+<td>Court</td>
+<td style="text-align: right;">3</td>
+<td>Passerelle qui cède</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Stratos</td>
+<td>Technique</td>
+<td style="text-align: right;">3</td>
+<td>Déport près des bobines</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Néréide</td>
+<td>Principal</td>
+<td style="text-align: right;">3</td>
+<td>Courant transversal</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>Caldeira IX</td>
+<td>Endurance</td>
+<td style="text-align: right;">4</td>
+<td>Coulée de lave qui gagne sur la piste</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="points-et-réputation">Points et réputation</h3>
+<p>Les huit places rapportent respectivement <strong>25, 18, 15, 12, 10, 8, 6 et 4 points</strong>. Une élimination ou un abandon classé ne rapporte aucun point. En cas d’égalité pour le titre, le chrono de qualification de la finale départage les pilotes. Une nouvelle saison remet les points à zéro et conserve les titres, le respect et la réputation.</p>
+<p>La réputation gagne un point par tranche complète de quatre points de course. Un sponsor satisfait ajoute 3 CR par point de réputation déjà acquis, dans la limite de 80 CR par manche. Remercier l’équipe rapporte deux points de réputation. Saluer les concurrents rapporte un point de réputation et un de respect. Annoncer une victoire rapporte sept points si vous gagnez la prochaine manche et en coûte deux sinon. Cette dernière option disparaît en finale.</p>
+<p>En ville, retrouvez les résultats au kiosque de presse. De retour au hangar, les pilotes peuvent évoquer votre réponse. Si vous avez quitté le championnat avant la conférence, ouvrez-le à nouveau pour terminer l’entretien. Les récompenses d’arrivée ne sont pas versées une seconde fois.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="pistes"><span class="label">Grand Tour &nbsp; / &nbsp; 02</span><h2>Les circuits évolutifs</h2><p>Pour voir une transformation complète, lancez une <strong>course rapide de trois tours</strong> avec des adversaires et les avaries activées. Sur Arc Polaire, prenez le pont de gauche au premier passage sur le tracé principal. Au tour suivant, surveillez les dalles brisées et rabattez-vous à droite.</p>
+<p>Les transformations sont aussi actives pendant la course du week-end. Les essais, les qualifications, les sorties libres, les chronos, les contrats K-17 et les convois gardent leur piste habituelle.</p>
+<h3 id="quand-changer-de-ligne">Quand changer de ligne</h3>
+<p>Le secteur mesure 40 m et occupe un seul côté. À 68 m de l'entrée, le tableau de bord recommande un côté si aucun message prioritaire n'occupe déjà la place. <strong>GAIN</strong> indique la ligne rapide, <strong>VERS</strong> la voie de dégagement. Sur place, le portique vert signale un passage favorable et le rouge un danger.</p>
+<p>Au premier puis au deuxième tour, dès que le mécha de tête a dépassé la sortie de 4 m, les balises passent à l'orange. La piste attend 1,5 s puis change progressivement pendant 1,15 s. Tout le peloton voit la même installation. Si vous avez pris du retard, le pont peut déjà être tombé à votre arrivée. Les concurrents anticipent l'état du passage à leur arrivée et tiennent compte du trafic.</p>
+<h3 id="repères-par-tracé">Repères par tracé</h3>
+<p>Les distances indiquent le milieu du secteur en mètres depuis le départ. <strong>G</strong> désigne la moitié gauche et <strong>D</strong> la moitié droite. L'entrée se trouve 20 m en amont et la sortie 20 m en aval. Pour les autres points de repère, voir le carnet des quatre tracés.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Circuit</th>
+<th>Installation</th>
+<th style="text-align: right;">Principal</th>
+<th style="text-align: right;">Court</th>
+<th style="text-align: right;">Endurance</th>
+<th style="text-align: right;">Technique</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fonderie Néon</td>
+<td>Monte-charge</td>
+<td style="text-align: right;">227 D</td>
+<td style="text-align: right;">240 G</td>
+<td style="text-align: right;">204 D</td>
+<td style="text-align: right;">353 G</td>
+</tr>
+<tr class="even">
+<td>Faille Écarlate</td>
+<td>Passe du Sirocco</td>
+<td style="text-align: right;">310 G</td>
+<td style="text-align: right;">250 D</td>
+<td style="text-align: right;">1 180 G</td>
+<td style="text-align: right;">955 D</td>
+</tr>
+<tr class="odd">
+<td>Arc Polaire</td>
+<td>Pont de glace</td>
+<td style="text-align: right;">265 G</td>
+<td style="text-align: right;">260 D</td>
+<td style="text-align: right;">390 G</td>
+<td style="text-align: right;">316 D</td>
+</tr>
+<tr class="even">
+<td>Cimetière Orbital</td>
+<td>Réacteur</td>
+<td style="text-align: right;">310 D</td>
+<td style="text-align: right;">219 G</td>
+<td style="text-align: right;">502 D</td>
+<td style="text-align: right;">188 G</td>
+</tr>
+<tr class="odd">
+<td>Canopée d’Azura</td>
+<td>Passerelle</td>
+<td style="text-align: right;">288 G</td>
+<td style="text-align: right;">199 D</td>
+<td style="text-align: right;">1 060 G</td>
+<td style="text-align: right;">187 D</td>
+</tr>
+<tr class="even">
+<td>Couronne Tempête</td>
+<td>Bobines</td>
+<td style="text-align: right;">318 D</td>
+<td style="text-align: right;">254 G</td>
+<td style="text-align: right;">490 D</td>
+<td style="text-align: right;">909 G</td>
+</tr>
+<tr class="odd">
+<td>Tranchée Hadale</td>
+<td>Purge</td>
+<td style="text-align: right;">119 G</td>
+<td style="text-align: right;">297 D</td>
+<td style="text-align: right;">1 009 G</td>
+<td style="text-align: right;">285 D</td>
+</tr>
+<tr class="even">
+<td>Circuit Zero</td>
+<td>Coulée</td>
+<td style="text-align: right;">337 D</td>
+<td style="text-align: right;">770 G</td>
+<td style="text-align: right;">548 D</td>
+<td style="text-align: right;">284 G</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Monte-charge</strong>. Les plaques montent et descendent. Gardez les gaz sur la rampe pour profiter de l'induction. Le gain augmente avec la hauteur de la plateforme.</li>
+<li><strong>Passe du Sirocco</strong>. Le sable freine au premier passage. La tempête dégage ensuite une ligne rapide. Dès que la balise vire au vert, visez le côté précédemment ensablé.</li>
+<li><strong>Pont de glace et passerelle</strong>. Le tablier surélevé de 2,45 m porte d'abord le mécha. Quand il s'effondre, les dalles déplacées endommagent la coque et repoussent vers le centre. La traversée reste possible à vitesse réduite.</li>
+<li><strong>Réacteur</strong>. Le champ allège progressivement le mécha. Sa vitesse augmente et les corrections latérales demandent davantage d'anticipation.</li>
+<li><strong>Bobines et purge</strong>. Les rafales et les jets poussent vers le centre. L'effet s'intensifie à chaque transformation. Laissez de l'espace si un adversaire arrive sur votre flanc.</li>
+<li><strong>Coulée</strong>. La lave gagne du terrain depuis le bord extérieur jusqu'à proximité de l'axe de la piste. Elle fait monter la température et ronge la coque.</li>
+</ul>
+<h3 id="après-un-contact">Après un contact</h3>
+<p>Un choc important entre deux méchas peut abandonner des pièces sur leur trajectoire. Elles retombent pendant 0,85 s avant de devenir dangereuses et restent au sol jusqu'à l'arrivée. Si vous êtes dans l'axe, le tableau de bord indique la distance et suggère un côté pour les éviter. Chaque amas ne peut infliger qu'un choc par tour à chaque concurrent.</p>
+<p>La course admet jusqu'à six amas, espacés de plus de 24 m. La grille, les stands, les bifurcations, les raccourcis, les chevrons, les dangers fixes et le secteur mobile restent dégagés de ces débris.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="stands"><span class="label">Grand Tour &nbsp; / &nbsp; 03</span><h2>Les arrêts aux stands</h2><p>En <strong>course rapide</strong> avec avaries, choisissez au moins deux tours. Pour demander un arrêt, appuyez sur <strong>P</strong> ou touchez le bouton <strong>Stands</strong> dans le cockpit. Le premier appui sélectionne le refroidissement, le deuxième les propulseurs et le troisième la révision intégrale. Un quatrième appui annule la demande. Le bouton affiche le service retenu et sa durée. Utilisez <strong>Échap</strong> pour mettre la course en pause.</p>
+<h3 id="le-bon-moment-pour-entrer">Le bon moment pour entrer</h3>
+<p>Les stands fonctionnent aussi pendant la course du week-end. Demandez le passage avant de franchir la ligne. L'entrée se trouve 7 m après le départ, dès le début du deuxième tour. Vous pouvez encore vous arrêter à l'entrée du dernier tour. Les mécaniciens ne reçoivent aucun mécha sur la grille de départ.</p>
+<p>La trajectoire devient automatique à l'entrée. Le mécha rejoint en 1,40 s le box de droite, au repère 42 m. Il reste immobile pendant le service puis rejoint la piste en 1,55 s au repère 76 m. Les adversaires continuent de courir. L'arrêt ne suspend jamais le chronomètre.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Service</th>
+<th>Travail effectué</th>
+<th style="text-align: right;">Temps au box</th>
+<th style="text-align: right;">Entrée et sortie comprises</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Refroidir</td>
+<td>Dissiper la chaleur du mécha et des moteurs, remplir le boost</td>
+<td style="text-align: right;">1,65 s</td>
+<td style="text-align: right;">4,60 s</td>
+</tr>
+<tr class="even">
+<td>Propulseurs</td>
+<td>Restaurer les deux moteurs, en conservant la jauge de boost et la chaleur générale</td>
+<td style="text-align: right;">3,05 s</td>
+<td style="text-align: right;">6,00 s</td>
+</tr>
+<tr class="odd">
+<td>Intégrale</td>
+<td>Cumuler les deux opérations, restaurer le blindage et lever le brouillage électromagnétique</td>
+<td style="text-align: right;">4,85 s</td>
+<td style="text-align: right;">7,80 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ces durées correspondent à l'équipe de base. Le cumul des arrêts dans le bilan compte le temps immobile au box. La perte réelle au classement dépend aussi de la vitesse à laquelle vous auriez parcouru les 69 m de cette voie.</p>
+<h3 id="choisir-son-équipe">Choisir son équipe</h3>
+<p>Chaque spécialiste en service dans votre équipe du hangar réduit le temps d'immobilisation de 0,12 s. Deux spécialistes peuvent intervenir ensemble. Trois d'entre eux apportent un gain supplémentaire.</p>
+<ul>
+<li><strong>Inès Kall</strong> gagne 0,38 s sur le refroidissement et la révision intégrale.</li>
+<li><strong>Orin Tal</strong> gagne 0,55 s sur les propulseurs et la révision intégrale.</li>
+<li><strong>Lenn Dor</strong> gagne 0,62 s sur la révision intégrale.</li>
+</ul>
+<p>Avec Orin et Lenn, une révision intégrale demande 3,44 s au box, soit 6,39 s pour toute la manœuvre. Le bouton du cockpit arrondit la durée au dixième de seconde.</p>
+<h3 id="partager-la-voie">Partager la voie</h3>
+<p>Un seul mécha peut occuper la voie à la fois. Si <strong>Box occupé</strong> apparaît, vous restez en piste et votre demande est reportée au tour suivant s'il reste une entrée possible. Une fois la voie engagée, le choix est verrouillé jusqu'à la sortie. Vous conservez votre objet, mais son utilisation reste suspendue pendant la manœuvre.</p>
+<p>Les pilotes adverses privilégient la révision intégrale lorsque leur blindage est bas, puis la réparation si un propulseur passe sous 77 % de puissance. Ils peuvent aussi refroidir leur machine quand elle chauffe et que leur réserve de boost descend sous 35 %. Ils paient le temps de base. Leurs arrêts sont visibles dans les films, mais restent distincts de votre bilan personnel.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="villes"><span class="label">Grand Tour &nbsp; / &nbsp; 04</span><h2>Les huit villes</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> avec <strong>M</strong>, choisissez <strong>Ville</strong>, puis entrez avec <strong>E</strong>. Vous pouvez aussi marcher jusqu’au portique ouest du hangar. La ville dépend de l’escale où le vaisseau est amarré.</p>
+<h3 id="première-sortie">Première sortie</h3>
+<p>Empruntez l’avenue aux chevrons. Elle relie le hangar aux tribunes. Dans les rues latérales, les anneaux lumineux indiquent les comptoirs. La place et ses ruelles occupent <strong>96 × 60 m</strong>. Huit équipes tiennent les comptoirs, un marchand se déplace avec son chariot et six passants traversent le quartier.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>Commande</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Marcher</td>
+<td>Flèches, ZQSD, WASD ou toucher le sol</td>
+</tr>
+<tr class="even">
+<td>Courir</td>
+<td>Maintenir Maj en marchant</td>
+</tr>
+<tr class="odd">
+<td>Trouver une adresse</td>
+<td>M ou Plan, puis une des onze destinations</td>
+</tr>
+<tr class="even">
+<td>Interrompre un trajet guidé</td>
+<td>Prendre une direction</td>
+</tr>
+<tr class="odd">
+<td>Passer en vue haute</td>
+<td>V ou Vue</td>
+</tr>
+<tr class="even">
+<td>Parler ou entrer</td>
+<td>E, Entrée ou bouton du lieu</td>
+</tr>
+<tr class="odd">
+<td>Quitter une activité</td>
+<td>Échap ou Retour</td>
+</tr>
+<tr class="even">
+<td>Revenir au hangar</td>
+<td>Bouton de retour, Échap dans la rue ou anneau du hangar</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le guidage contourne les bâtiments. Le marchand attend le pilote qui l’a choisi sur le plan. Les réglages de grands caractères et de réduction des mouvements s’appliquent en ville.</p>
+<h3 id="une-soirée-au-quartier">Une soirée au quartier</h3>
+<ul>
+<li><strong>Cantine.</strong> Partagez le plat de bienvenue avec le pilote favori du quartier. Demandez-lui un conseil de course ou écoutez les résultats du dernier week-end.</li>
+<li><strong>Presse.</strong> Consultez votre place sur la grille, votre résultat et les points accumulés. Dédiez la une aux mécaniciens ou annoncez un duel. Les résidents et les supporters réagissent à cette réponse.</li>
+<li><strong>Résidences.</strong> Recueillez les conseils du voisinage et rejoignez à pied le club des supporters ou la cantine.</li>
+<li><strong>Supporters.</strong> Signez des autographes au fan-club du quartier pour obtenir une remise chez le marchand.</li>
+<li><strong>Marchand ambulant.</strong> Le fanion coûte 75 CR. Le repas et les autographes retirent chacun 15 CR, pour un prix minimum de 45 CR. L’achat demande confirmation. Le fanion reste visible sur l’épaule en ville, même après un voyage. Revenez chez le marchand de son escale pour le retirer ou le rééquiper.</li>
+<li><strong>Hôtel.</strong> Attendez le soir ou dormez jusqu’à l’aube. Chaque ville mémorise son propre éclairage. Le calendrier du championnat reste inchangé.</li>
+<li><strong>Marché de nuit.</strong> Une fois la nuit tombée, faites-vous présenter les épaves de la casse. Le guide de restauration détaille les pièces récupérables et les tarifs. La casse du hangar reste ouverte de jour.</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Quartier</th>
+<th>Plat de bienvenue</th>
+<th>Fan-club</th>
+<th>Fanion</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>Les Forges</td>
+<td>Galette de braise</td>
+<td>Rook Calder</td>
+<td>Enclume</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Les Cinq Voiles</td>
+<td>Sorbet de dattes</td>
+<td>Iris Quell</td>
+<td>Vent solaire</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Rue du Givre</td>
+<td>Bouillon de racines</td>
+<td>Mara Vex</td>
+<td>Cristal</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Arc des Pilotes</td>
+<td>Perles d’agrumes</td>
+<td>Iris Quell</td>
+<td>Orbite</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>Bourg des Cimes</td>
+<td>Fruit de la serre</td>
+<td>Rook Calder</td>
+<td>Feuille d’azur</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Le Paratonnerre</td>
+<td>Crêpe ionisée</td>
+<td>Mara Vex</td>
+<td>Double éclair</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>Les Écluses</td>
+<td>Algues grillées</td>
+<td>Iris Quell</td>
+<td>Nautile</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Place du Cratère</td>
+<td>Pain d’obsidienne</td>
+<td>Mara Vex</td>
+<td>Magma</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="arcade-et-sponsors">Arcade et sponsors</h3>
+<p>Les trois défis locaux se partagent <strong>une bourse de 260 CR par ville</strong>. Vous pouvez changer d’objectif jusqu’à l’encaissement. Vos meilleurs résultats locaux comptent même s’ils ont précédé le choix du défi. Retournez au comptoir <strong>Sponsors</strong> pour réclamer la prime. Le sponsor du week-end reste indépendant.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Partenaire</th>
+<th>Défi</th>
+<th>Comment jouer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sillage</td>
+<td>Passer 6 portes sur 10</td>
+<td>Au simulateur, le châssis équipé accélère seul. Maintenez les flèches gauche et droite ou les touches à l’écran pour franchir les ouvertures.</td>
+</tr>
+<tr class="even">
+<td>Fulgur</td>
+<td>Réagir en 450 ms au plus</td>
+<td>À la borne de départ, attendez le vert puis appuyez sur E ou Partir. Un faux départ ou une attente de plus de quatre secondes invalide la tentative.</td>
+</tr>
+<tr class="odd">
+<td>Bastion</td>
+<td>Trouver le vainqueur du sprint</td>
+<td>Aux tribunes, choisissez un pilote avant le départ et restez jusqu’au classement. Le pronostic est gratuit.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tribune-du-sprint">Tribune du sprint</h3>
+<p>Trois concurrents contrôlés par l’IA disputent quatre tours en couloirs séparés. Les réglages de moteur tournent entre les manches. Le départ court privilégie la relance et la pointe aide sur les longues lignes droites. Le bandeau suit les tours, le classement en direct et les chronos d’arrivée. La vue panoramique couvre le circuit. <strong>Changer de vue</strong> permet de suivre le leader quand les mouvements de caméra sont activés.</p>
+<p>Vous pouvez assister à une manche sans donner de pronostic. Si vous quittez avant l’arrivée, la manche reste disponible. Cette épreuve locale conserve ses propres résultats et laisse les records et classements officiels intacts.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="casse"><span class="label">Grand Tour &nbsp; / &nbsp; 05</span><h2>La restauration</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> puis <strong>Épaves</strong>. Vous pouvez aussi vous rendre à la casse, au marché de nuit en ville ou au chantier dans la soute. L’inspection et l’achat exigent votre présence sur la planète de l’épave. Une fois la machine à bord, vous pouvez poursuivre le chantier depuis une autre escale.</p>
+<h3 id="premier-chantier-à-meridian">Premier chantier à Meridian</h3>
+<ol type="1">
+<li>Inspectez la <strong>Raptor 09</strong> de Meridian. L’examen est gratuit. Achetez l’épave pour <strong>280 CR</strong>.</li>
+<li>Déposez le cadre. Il est irrécupérable sur cette machine. Sa remise en place coûte 74 CR si vous ne possédez aucun cadre.</li>
+<li>Déposez et remontez les deux propulseurs. La dépose alimente le stock et le remontage utilise d’abord les pièces en soute. Les deux opérations sont donc gratuites sur la Raptor.</li>
+<li>Remplacez le blindage pour 83 CR. Récupérez puis remontez le cœur de série. Avec un stock vide au début, le chantier complet vous revient à <strong>437 CR</strong>, achat compris.</li>
+<li>Avec cinq postes remontés, choisissez entre la collection, le départ en course et la vente. Une machine de collection peut aussi être exposée dans la soute.</li>
+</ol>
+<p>Le stock est partagé entre les huit séries. Pour un poste vide sans pièce disponible, la fourniture coûte 74 CR pour le cadre, 95 CR par propulseur, 83 CR pour le blindage et 145 CR pour le cœur de série. La commande échoue si le solde ne couvre pas le prix.</p>
+<h3 id="prix-et-réglages">Prix et réglages</h3>
+<p>Le total suppose un stock initial vide. Le réglage ajoute six points à la première caractéristique et en retire trois à la seconde, avant application des limites physiques du châssis.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Machine</th>
+<th style="text-align: right;">Achat</th>
+<th style="text-align: right;">Total</th>
+<th style="text-align: right;">Vente</th>
+<th>+6</th>
+<th>−3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>Raptor 09 · Coulée</td>
+<td style="text-align: right;">280</td>
+<td style="text-align: right;">437</td>
+<td style="text-align: right;">1 130</td>
+<td>Maniabilité</td>
+<td>Pointe</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Fenrir · Sirocco</td>
+<td style="text-align: right;">340</td>
+<td style="text-align: right;">435</td>
+<td style="text-align: right;">1 190</td>
+<td>Stabilité</td>
+<td>Relance</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Mantis · Givre</td>
+<td style="text-align: right;">400</td>
+<td style="text-align: right;">640</td>
+<td style="text-align: right;">1 250</td>
+<td>Refroidissement</td>
+<td>Blindage</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Valkyr · Éclipse</td>
+<td style="text-align: right;">510</td>
+<td style="text-align: right;">667</td>
+<td style="text-align: right;">1 360</td>
+<td>Pointe</td>
+<td>Maniabilité</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>Wraith · Sylve</td>
+<td style="text-align: right;">550</td>
+<td style="text-align: right;">645</td>
+<td style="text-align: right;">1 400</td>
+<td>Maniabilité</td>
+<td>Blindage</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Orbe · Dynamo</td>
+<td style="text-align: right;">580</td>
+<td style="text-align: right;">820</td>
+<td style="text-align: right;">1 430</td>
+<td>Relance</td>
+<td>Stabilité</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>Kraken · Abysse</td>
+<td style="text-align: right;">610</td>
+<td style="text-align: right;">767</td>
+<td style="text-align: right;">1 460</td>
+<td>Blindage</td>
+<td>Pointe</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Lance · Basalte</td>
+<td style="text-align: right;">740</td>
+<td style="text-align: right;">835</td>
+<td style="text-align: right;">1 590</td>
+<td>Pointe</td>
+<td>Refroidissement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chaque épave possède un numéro de série unique dans la sauvegarde.</strong> Démanteler un chantier rend les pièces déjà remontées et les pièces encore récupérables. Les éléments déjà déposés restent comptés une seule fois. La vente d’une restauration complète verse le prix d’achat majoré de 850 CR. Ces deux choix retirent définitivement la série de la collection et empêchent de la racheter.</p>
+<h3 id="avant-de-courir">Avant de courir</h3>
+<p>Choisissez <strong>Piloter cette série</strong> puis ouvrez une <strong>course rapide</strong> avec le châssis correspondant. Vérifiez la livrée et le numéro de série. Le changement s’applique à votre pilote et conserve la peinture habituelle pour le retour au montage de série. La course rapide distingue les records de la restauration de ceux du châssis courant. Le contre-la-montre homologué conserve le réglage de série.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="vaisseau"><span class="label">Grand Tour &nbsp; / &nbsp; 06</span><h2>Le vaisseau</h2><p>Depuis le plan du paddock ou la table de navigation du Hangar 08, choisissez <strong>Mon vaisseau</strong>. Vous arrivez au centre de la coursive. Pour votre première sortie, ouvrez le plan, choisissez <strong>Cockpit</strong>, puis activez la table dans le cercle doré. Sélectionnez Vermillon. À l’arrivée, passez voir Noor au salon, puis exposez le globe de Vermillon dans la cabine.</p>
+<h3 id="marcher-à-bord">Marcher à bord</h3>
+<p>Les flèches, ZQSD ou WASD déplacent le pilote. Maintenez Maj pour courir et appuyez sur V pour passer en vue haute. Vous pouvez aussi toucher le sol. Le pilote contourne les cloisons, les machines et les membres d’équipage.</p>
+<p><strong>M</strong> ouvre le plan des huit pièces. Choisissez une destination et laissez le pilote s’y rendre, ou reprenez la main à tout moment avec une direction. Dans le cercle doré, utilisez <strong>E</strong> ou touchez le nom de l’action. Échap ferme le panneau ouvert puis permet de débarquer.</p>
+<h3 id="les-huit-pièces">Les huit pièces</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Pièce</th>
+<th>Ce que vous pouvez faire</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Atelier</td>
+<td>Lire la consommation des trois modules installés, régler le mécha actif ou restaurer une épave. Le retour vous ramène au banc.</td>
+</tr>
+<tr class="even">
+<td>Cockpit</td>
+<td>Voyager gratuitement entre les huit escales, débarquer sur le quai local ou rejoindre le week-end de compétition.</td>
+</tr>
+<tr class="odd">
+<td>Baie panoramique</td>
+<td>Observer la planète locale et la coque de votre vaisseau depuis l’extérieur. Le chantier naval est accessible depuis cette vue.</td>
+</tr>
+<tr class="even">
+<td>Hangar</td>
+<td>Attribuer une machine à chaque place, marcher jusqu’à son socle et la sélectionner pour courir. Deux châssis déjà exposés échangent leurs places.</td>
+</tr>
+<tr class="odd">
+<td>Cabine</td>
+<td>Choisir le décor Polaire, Solaire ou Canopée, exposer un globe d’escale et choisir une coupe gagnée par l’écurie.</td>
+</tr>
+<tr class="even">
+<td>Équipage</td>
+<td>Discuter avec Noor et jusqu’à deux spécialistes de service, puis gérer les contrats et la composition de l’équipe.</td>
+</tr>
+<tr class="odd">
+<td>Salle tactique</td>
+<td>Comparer les châssis de Rook, Iris et Mara au vôtre, relire la dernière place locale disponible et vérifier les prêts et revanches.</td>
+</tr>
+<tr class="even">
+<td>Soute</td>
+<td>Compter les cinq types de pièces, suivre les étapes de remise en état et choisir l’exemplaire restauré à montrer sur le socle.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le survol d’arrivée dure quatre secondes. <strong>Arriver</strong> termine immédiatement la séquence. Avec la réduction des mouvements activée, le voyage est direct. Chaque nouvelle escale débloque un globe. Les visites et les achats suivent le profil de jeu.</p>
+<h3 id="agrandir-et-personnaliser-le-pont">Agrandir et personnaliser le pont</h3>
+<p>Accédez au <strong>Chantier naval</strong> depuis le hangar ou la baie. Pour un achat, vérifiez le solde annoncé puis appuyez une seconde fois sur le même choix. Les coques acquises restent disponibles. Les extensions suivent la flotte et les changements de livrée sont gratuits.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Coque</th>
+<th style="text-align: right;">Prix</th>
+<th style="text-align: right;">Places de base</th>
+<th style="text-align: right;">Avec galerie</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Relais 08</td>
+<td style="text-align: right;">Incluse</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td>Manta</td>
+<td style="text-align: right;">2 450 CR</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td>Argonaute</td>
+<td style="text-align: right;">4 550 CR</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table></div>
+<p>La <strong>galerie de stockage</strong> coûte 780 CR. Chaque place supplémentaire allonge le côté du hangar de quatre mètres. Si vous reprenez une petite coque, les affectations des places supplémentaires sont conservées. Le <strong>jardin de cabine</strong> coûte 460 CR et ouvre une alcôve de six mètres avec des plantations et un banc. Les livrées Azur, Ambre, Jade et Corail changent à la fois la coque et le balisage intérieur.</p>
+<h3 id="les-souvenirs-de-voyage">Les souvenirs de voyage</h3>
+<p>Dans le salon, choisissez une personne puis <strong>Partager cette étape</strong>. Chaque personne conserve un souvenir par escale. Le lien passe de Collègues à Habitués après trois escales et à Complices après six. Les spécialistes gardent leurs souvenirs en réserve. Choisissez <strong>Repère en piste</strong> pour obtenir la distance et le côté du secteur mobile sur le tracé principal du week-end. Sur Arc Polaire, l’équipe vous indique le pont de gauche à 265 m. Les indications de Noor permettent aussi de retrouver les commerces du quai. La confiance des pilotes rivaux se travaille séparément sur la piste.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="terres"><span class="label">Exploration &nbsp; / &nbsp; Terres libres</span><h2>Quitter les circuits</h2>
+<p>À l’accueil, choisissez <b>Terres libres</b>, puis <b>Kharis</b> et <b>Exploration libre</b>. Vous pilotez directement le mécha. Pour explorer une ville à pied, revenez à l’accueil et ouvrez <b>Hangar à pied → Plan → Ville</b>.</p>
+<h3>Un premier itinéraire</h3>
+<p>À Kharis, repérez les miroirs et cherchez une voie haute rose. Ouvrez la carte avec <b>M</b> ou Select pour retrouver un relais, consulter le journal ou rejoindre une aire de départ verte. La pause donne accès au studio photo. En exploration, votre progression comprend les relais, les voies hautes, les colis et les records de saut.</p>
+<h3>De la balade au raid</h3>
+<p>Kharis, Nacre, Vesper et Silex comportent chacun quatre sprints et une Ruée. Une Ruée demande de passer par quatre signaux dans l’ordre choisi. Les cinq raids traversent plusieurs régions. Vous pouvez conserver à la fois un raid, une coupe et un week-end du Grand Tour en cours. Les trente-deux tracés des courses rapides, dont huit figurent au Grand Tour, restent dans le catalogue des circuits de la Ligue.</p>
+<h3>Jouer hors ligne</h3>
+<p>Le fichier HTML autonome contient le jeu et peut être ouvert dans un navigateur récent compatible WebGL 2. Sur le site Web, choisissez <b>Hors ligne → Installer</b> depuis l’accueil et laissez le téléchargement se terminer. Rouvrez la même adresse dans le même navigateur. Le stockage des sauvegardes dépend du navigateur et de l’adresse du jeu. L’installation ne transfère pas un profil entre appareils.</p><p><a href="#tour">↑ Destinations</a></p></article><article id="dock"><span class="label">01 &nbsp; / &nbsp; La visite à pied</span><h2 id="rejoindre-la-piste-dessai">Rejoindre la piste d’essai</h2>
+<p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> et choisissez <strong>Belvédère</strong>. Pour faire le trajet soi-même, longez les navettes vers la droite en passant devant celle de Mara Vex. Prenez la rampe marquée de chevrons après le quai 04. L’enseigne indique le quartier de l’escale. En haut ou en bas de la rampe, cherchez la balustrade côté piste. Le cercle lumineux repère le point d’observation. Le bouton <strong>V</strong> aide à lire les passages depuis le dessus.</p>
+<p>L’extension rejoint directement le hangar sans écran de chargement. La zone s’étend désormais sur <strong>138 × 49 m</strong>, dont 44 m supplémentaires vers l’est. La rue centrale et les navettes ont conservé leurs emplacements. Le profil de la rampe, les bâtiments et les vides changent à chaque voyage.</p>
+<p>Les huit quartiers regroupent <strong>32 postes de travail</strong>. Dans chaque quartier, l’enseigne <strong>PIÈCES</strong> et le petit cercle lumineux signalent le <strong>Comptoir Est</strong>. Approchez-vous et appuyez sur <strong>E</strong> pour acheter vos pièces. Le comptoir partage le stock et les tarifs de la concession du quai. Les autres postes montrent les opérateurs au travail.</p>
+<h2 id="les-quartiers">Les quartiers</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th style="text-align: right;">Niveau par rapport au quai</th>
+<th>Itinéraire et activité locale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td style="text-align: right;">+2,4 m</td>
+<td>Depuis les hauts-fourneaux, passer entre les deux fosses de coulée. Les cheminées et les cheminements surélevés longent les bains de métal.</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td style="text-align: right;">+1,3 m</td>
+<td>Traverser le marché de plein air entre les cinq auvents rayés. Les opérateurs y trient des cellules dans les étals du champ solaire.</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td style="text-align: right;">−1,7 m</td>
+<td>Descendre dans la carrière. Le front de glace oblige à contourner les foreuses et à rejoindre la trouée entre deux excavations.</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td style="text-align: right;">+3,8 m</td>
+<td>Traverser la galerie des antennes, puis contourner le puits central par la gauche ou la droite. Une baie vitrée donne sur l’anneau orbital et la planète.</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td style="text-align: right;">+4,2 m</td>
+<td>Quitter la serre par la passerelle centrale de six mètres de large, suspendue entre deux ouvertures. Les opérateurs travaillent sous les feuillages de part et d’autre du balcon.</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td style="text-align: right;">+3,1 m</td>
+<td>Entre les relais, suivre la chicane dessinée par les trois trémies en décalage. Les toits ouvrent sur les tours lumineuses.</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td style="text-align: right;">−3,3 m</td>
+<td>Suivre la galerie de l’écluse entre les réservoirs. Les baies donnent sur l’eau, les algues et les bancs de poissons.</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td style="text-align: right;">−4,2 m</td>
+<td>Passer entre les presses de la fonderie souterraine. Le corridor tourne entre les deux coulées au-dessus de la lave.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="observer-les-machines">Observer les machines</h2>
+<p>La caméra s’incline à l’approche du cercle. Sur l’anneau d’essai, Rook roule en Bipède lourd, Iris en Aéroglisseur et Mara en Pod vectoriel. Leur indicatif apparaît à proximité. Les trois machines utilisent des couloirs et des allures différents. Mara engage une poussée sur le passage devant la tribune. En <strong>Mouvements réduits</strong>, les trois châssis sont présentés côte à côte.</p>
+<p>L’anneau sert aux essais locaux. Les passages observés n’ont aucun effet sur le classement, le profil ou le chronomètre. L’interaction au belvédère redonne accès au dossier du circuit de cette escale.</p>
+<h2>Mon écurie</h2><p>Montez dans votre navette et appuyez sur <strong>G</strong> ou touchez <strong>Mon écurie</strong> depuis la soute ou la cabine. Le bouton <strong>Écurie</strong> de la console donne accès au même panneau. Dans <strong>Enseigne</strong>, choisissez Hangar 08, Boussole, Forge bleue ou Arc Solaire. La plaque du vaisseau et les couleurs de l’équipe changent aussitôt. Vous pouvez changer d’enseigne gratuitement sans perdre vos recrutements ou vos coupes.</p>
+<h2 id="préparer-une-course">Préparer une course</h2>
+<p>Dans <strong>Effectif</strong>, consultez une fiche puis confirmez le recrutement. Le tout premier contrat est offert, quel que soit le spécialiste. Les deux premiers postes libres sont pourvus automatiquement. Le personnel supplémentaire rejoint la réserve.</p>
+<p>Pour changer de binôme, sélectionnez un titulaire, puis <strong>Mettre en réserve</strong>. Choisissez son remplaçant et <strong>Affecter à bord</strong>. Les deux titulaires préparent la machine de chaque côté de la rampe avec leurs outils. Le réglage de réduction des mouvements laisse les personnages à leur poste et arrête leurs gestes.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Spécialiste</th>
+<th>Poste</th>
+<th style="text-align: right;">Tarif après le premier contrat</th>
+<th>Objectif en service</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Inès Kall</td>
+<td>Motoriste</td>
+<td style="text-align: right;">450 CR</td>
+<td>Terminer deux courses d’au moins trois tours</td>
+</tr>
+<tr class="even">
+<td>Lenn Dor</td>
+<td>Châssis</td>
+<td style="text-align: right;">620 CR</td>
+<td>Conserver au moins 80 % du blindage à deux arrivées</td>
+</tr>
+<tr class="odd">
+<td>Siva Mir</td>
+<td>Télémétrie</td>
+<td style="text-align: right;">540 CR</td>
+<td>Décrocher deux podiums</td>
+</tr>
+<tr class="even">
+<td>Orin Tal</td>
+<td>Transmission</td>
+<td style="text-align: right;">680 CR</td>
+<td>Terminer deux courses avec les avaries actives et les deux moteurs intacts à l’arrivée</td>
+</tr>
+<tr class="odd">
+<td>Zay Cort</td>
+<td>Cartographie</td>
+<td style="text-align: right;">590 CR</td>
+<td>Terminer trois courses sur un parcours court, long ou technique</td>
+</tr>
+<tr class="even">
+<td>Anya Li</td>
+<td>Stratégie</td>
+<td style="text-align: right;">780 CR</td>
+<td>Gagner avec huit partants ou plus</td>
+</tr>
+</tbody>
+</table></div>
+<p>Seuls les deux titulaires progressent. La réserve conserve les objectifs en cours. Les réparations en piste comptent pour Orin. Une pointe de chauffe temporaire ne pénalise pas le contrat. Par exemple, avec Siva et Anya à bord, une victoire à huit valide immédiatement le contrat d’Anya et le premier podium de Siva.</p>
+<p>Une fois l’objectif atteint, choisissez <strong>Retirer 320 CR</strong> sur la fiche. Cette prime unique reste disponible même après un passage en réserve. Les prix de course et le comportement de la machine restent inchangés.</p>
+<h2 id="consulter-noor">Consulter Noor</h2>
+<p>Noor, l’ingénieure de bord, reste présente dès la première visite. Dans <strong>Ingénieure</strong>, interrogez-la sur votre châssis équipé, le circuit local ou les préparatifs en cours. Son diagnostic utilise les caractéristiques des pièces montées. Le conseil de piste porte sur le tracé principal du lieu visité. Chaque titulaire apporte son propre conseil de préparation.</p>
+<h2 id="exposer-une-coupe">Exposer une coupe</h2>
+<p>Une arrivée sur le podium en course rapide, Grand Prix ou élimination donne une coupe de bronze, d’argent ou d’or selon le classement. <strong>Vitrine</strong> conserve le meilleur résultat sur chaque tracé des huit destinations, soit 32 emplacements. Une arrivée de rang inférieur ne remplace jamais une coupe plus précieuse. Les titres des onze championnats sont suivis séparément à la clôture du classement général.</p>
+<p>La première coupe apparaît automatiquement dans la cabine. Pour la remplacer, parcourez la vitrine et sélectionnez une autre récompense acquise. Une amélioration sur le parcours exposé remplace le métal sur le socle.</p>
+<p>Les abandons et les éliminations du pilote ne valident aucun podium ni mission de spécialiste. Les convois, opérations K-17, duels, essais et contre-la-montre restent hors du programme. Une ancienne sauvegarde conserve ses statistiques de carrière et commence avec une vitrine vide, car elle ne contient pas le détail vérifiable de chaque podium par variante.</p>
+<h2 id="de-la-cabine-à-la-grille">De la cabine à la grille</h2>
+<p>Dans <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> avec M et choisissez <strong>Escales</strong>. Le voyage est gratuit. Vous arrivez devant votre rampe au quai 01. Les vendeurs, les repères lumineux, les installations et les pièces mises en avant changent selon le monde. Les quatre navettes, le poste de course et la rue des ateliers gardent leurs emplacements.</p>
+<p>Pour essayer la reconnaissance, choisissez <strong>Elysia</strong>, puis <strong>Plan → 01 / Hangar 08</strong>. Laissez le pilote monter dans la cabine. Appuyez sur E ou touchez <strong>Console de bord</strong>, puis <strong>Reconnaissance</strong>. Le PC de piste et les autres cabines offrent la même commande. Pour changer de circuit, revenez à la console et utilisez les flèches. <strong>Voyager ici</strong> rejoint son paddock, <strong>Rejoindre la grille</strong> lance directement la course rapide.</p>
+<h3 id="repérer-les-trois-décisions">Repérer les trois décisions</h3>
+<p>Le carré blanc marque le départ. Les trois secteurs sont classés par distance. Touchez la carte ou utilisez les boutons <strong>Secteur</strong> pour passer de l’un à l’autre. <strong>Lecture</strong> fait défiler le secteur en six secondes. <strong>Pause</strong> arrête le repère. Touchez le diagramme latéral pour chercher un point précis. L’axe horizontal représente la progression sur la piste, la partie haute correspond au côté gauche. Le jaune indique la ligne conseillée et le bleu l’assistance sur ce diagramme.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>À voir sur la Canopée d’Azura</th>
+<th>Décision en course</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>La serre, à 15 % du tour</td>
+<td>Visez les balises à droite. Avec le boost ou 80 % de vitesse, vous ouvrez la grille pour tous. Si elle est déjà ouverte, économisez le boost.</td>
+</tr>
+<tr class="even">
+<td>La corolle, à 348 m</td>
+<td>À droite, prenez le pont. À gauche, cherchez la réparation au tour impair ou la charge au tour pair.</td>
+</tr>
+<tr class="odd">
+<td>Le canal des racines, à 60,1 % du tour</td>
+<td>Gardez la gauche avant de couper à droite. Le passage bleu à droite offre une réparation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>La table utilise la courbe de la piste et les données de ses trois mécanismes. L’altitude est celle de l’axe de référence. La lecture est une démonstration de la ligne conseillée. Elle ne modifie ni les crédits, ni le classement, ni les records. Le contre-la-montre et les contrats K-17 gardent leurs règles.</p>
+<h2 id="acheter-à-lescale">Acheter à l’escale</h2>
+<p>Le port met en tête les pièces de sa spécialité compatibles avec le châssis actif. Le prix affiché comprend la remise locale. Celle-ci s’applique au comptoir de neuf. La casse accorde ses 30 % sur le prix de base après inspection, sans cumul. Les pièces achetées restent dans le stock commun en voyage.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Repère</th>
+<th>Neuf</th>
+<th>Casse</th>
+<th>Spécialité du neuf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>Hauts-fourneaux</td>
+<td>Salka</td>
+<td>Joss</td>
+<td>Noyaux en priorité, tarif de référence</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Champ solaire</td>
+<td>Yara</td>
+<td>Mesh</td>
+<td>Mobilité −12 %</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Carrière de glace</td>
+<td>Aki</td>
+<td>Borel</td>
+<td>Utilitaire −15 %</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Anneau de transfert</td>
+<td>Lune</td>
+<td>Pax</td>
+<td>Noyau −10 %</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>Serre suspendue</td>
+<td>Jade</td>
+<td>Sol</td>
+<td>Mobilité −10 %</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Relais des cimes</td>
+<td>Tess</td>
+<td>Volt</td>
+<td>Noyau −12 %</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>Écluse profonde</td>
+<td>Naël</td>
+<td>Onda</td>
+<td>Utilitaire −12 %</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Coulée basaltique</td>
+<td>Arko</td>
+<td>Brax</td>
+<td>Mobilité −15 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pour un Bipède lourd, le Relais Tactique coûte 1 650 CR chez Salka, 1 485 CR chez Lune et 1 452 CR chez Tess. Si une casse le propose, l’inspection permet de l’obtenir à 1 155 CR. Les performances sont identiques. Les deux colis de la casse correspondent au stock du châssis en cours. Les arrivages tournent tous les 500 CR gagnés. Un achat ou un rechargement du même profil ne fait pas tourner la sélection.</p>
+<h2 id="revenir-de-course">Revenir de course</h2>
+<p>Lancez une course depuis la cabine. Sur l’écran des résultats, <strong>Retour au paddock</strong> ramène le pilote au monde de la course. En cas d’avarie restante, vous arrivez devant la plate-forme. Depuis les autres modes, rejoignez <strong>Hangar à pied → Plan → Voir mon mécha au sol</strong>. Vous pouvez repartir sans attendre la fin des réparations.</p>
+<p>Rendez ensuite visite à Rook, Iris et Mara. Le classement enregistré détermine leur geste et leur réponse. En changeant de monde, vous retrouvez les préparatifs du départ. Le rapport d’avarie accompagne le mécha pendant ce voyage.</p>
+<p>Réparations · Rivaux et livraisons · Les huit grilles · Essais de navigation et de commerce</p>
+<h2 id="première-visite">Première visite</h2>
+<p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong> et choisissez <strong>Belvédère</strong> pour traverser le quartier Est. Au comptoir, essayez une pièce en deux passages. En cabine, sélectionnez le tracé puis <strong>Reconnaissance → Piloter</strong> pour travailler un secteur. Appuyez sur <strong>G</strong> dans votre navette pour recruter un spécialiste, ou près du mécha au sol pour étudier un incident de la dernière course.</p>
+<p>Quartiers · 32 tracés · Écurie · Essais, rivalités et débrief</p>
+<p>Depuis l’accueil, choisissez <strong>Hangar à pied</strong>. Vous apparaissez devant le quai 01, dans la combinaison du pilote associé à votre mécha. Un cercle jaune vous repère au sol. À gauche, Rook Calder prépare ses moteurs. Derrière vous, la rue des ateliers dessert deux commerces et le PC de piste.</p>
+<p>Pour un premier essai, allez voir <strong>Rook au quai 02</strong>. Parlez-lui au pied de la rampe ou entrez par l’arrière et traversez la soute jusqu’au cercle lumineux de la cabine. Rook explique comment il aborde le palan de la Fonderie Néon. Choisissez <strong>Rejoindre la grille</strong> pour essayer son conseil en course rapide. La grille mélange les châssis, les avaries sont actives et les adversaires roulent en difficulté Pilote.</p>
+<p>Au premier tour, dépensez le boost avant le palan et cherchez le losange bleu à gauche. Au deuxième, gardez votre réserve et suivez les chevrons jaunes à droite, gaz ouverts et boost relâché. Comparez la place gagnée en sortie et l’énergie qui vous reste pour le prochain dépassement.</p>
+<h2 id="circuler-dans-le-hangar">Circuler dans le hangar</h2>
+<p>La zone à pied mesure <strong>138 × 49 m</strong>. Les quais, les soutes, les cabines et la rue des ateliers communiquent sans changement de scène. Les courses et l’atelier de réglage s’ouvrent séparément. L’atelier vous ramène au même point. Après une course lancée des quais, vous revenez devant le mécha endommagé ou devant votre rampe. Quitter les quais pour l’accueil réinitialise la position de visite.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>Commande</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Marcher et courir</td>
+<td>Flèches, ZQSD ou WASD. Maintenez Maj pour courir.</td>
+</tr>
+<tr class="even">
+<td>Se déplacer à la souris ou au toucher</td>
+<td>Désignez un point au sol. Le pilote contourne les obstacles.</td>
+</tr>
+<tr class="odd">
+<td>S’orienter</td>
+<td><strong>V</strong> alterne la vue de suivi et la vue haute. La caméra de suivi se rapproche dans les soutes.</td>
+</tr>
+<tr class="even">
+<td>Rejoindre un lieu</td>
+<td><strong>M</strong> ouvre le plan. Choisissez une cabine, un commerce, le PC de piste ou l’atelier de votre mécha. Une direction reprend la main pendant le trajet.</td>
+</tr>
+<tr class="odd">
+<td>Interagir</td>
+<td><strong>E</strong> ou le bouton qui apparaît près de la personne, du comptoir ou de la console.</td>
+</tr>
+<tr class="even">
+<td>Revenir</td>
+<td><strong>Échap</strong> ou <strong>Retour</strong>. Au comptoir, une confirmation en cours s’annule avant la fermeture du stand.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="quatre-vaisseaux-à-visiter">Quatre vaisseaux à visiter</h3>
+<p>Face aux rampes, les quais se présentent de gauche à droite dans l’ordre <strong>02, 01, 03, 04</strong>. Chacun a une soute ouverte, un mécanicien au travail, un rail de chargement et une cabine équipée de deux sièges et d’un écran de télémétrie.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Quai</th>
+<th>Repère visuel</th>
+<th>Décision proposée</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>02 · Rook Calder, Free Relay</td>
+<td>Réservoirs apparents, doubles tuyères et cylindres de fonderie</td>
+<td>À la Fonderie, faut-il refaire sa réserve ou garder sa place au palan ?</td>
+</tr>
+<tr class="even">
+<td>01 · Hangar 08</td>
+<td>Deux turbines carénées et une caisse à outils suspendue</td>
+<td>Le responsable de rampe ouvre l’atelier. La table de navigation en cabine permet de choisir une des huit pistes.</td>
+</tr>
+<tr class="odd">
+<td>03 · Iris Quell, Argon Vector</td>
+<td>Ailes en flèche et chargement d’ailettes</td>
+<td>À Couronne Tempête, préparer le changement d’appui avant les pylônes ou rester à droite pour la recharge.</td>
+</tr>
+<tr class="even">
+<td>04 · Mara Vex, Meridian Apex</td>
+<td>Dérives hautes, blindage sombre et propulseur suspendu</td>
+<td>Sur Circuit Zero, refroidir le moteur à gauche pour garder du boost à l’approche de la lave.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Six agents traversent les quais, dont deux chargés de colis. Les responsables et les vendeurs restent près de leur poste. Les mécaniciens manipulent leurs outils pendant que les chariots transportent la cargaison. L’option de mouvement réduit suspend les déplacements ambiants et les animations mécaniques. Les interventions sont visuelles. Seules vos décisions à l’atelier ou au comptoir changent l’équipement.</p>
+<h3 id="voir-sa-machine">Voir sa machine</h3>
+<p>Dans le plan, choisissez <strong>Voir mon mécha au sol</strong>. La plate-forme à l’ouest de la boutique présente le châssis actif, sa peinture, ses pièces et sa locomotion. Faites-en le tour, puis approchez-vous du cercle jaune pour ouvrir les réglages. Le retour vous ramène au même endroit. Le siège est vide tant que le pilote marche à côté de la machine.</p>
+<h3 id="une-pièce-neuve-ou-une-pièce-à-reprendre">Une pièce neuve ou une pièce à reprendre</h3>
+<p>Le comptoir <strong>Pièces neuves</strong> permet de comparer les modules compatibles avec le châssis actif. À <strong>La casse</strong>, deux références sont proposées. Inspectez la pièce, ramenez le capteur au centre, puis confirmez le prix réduit de 30 %. À Meridian sur un Bipède lourd, un Relais Tactique récupéré à 1 155 CR économise 495 CR sur le neuf, à performances égales.</p>
+<p>L’achat ajoute la pièce au stock commun. <strong>Monter</strong> l’installe gratuitement sur la machine compatible. L’ancien module reste disponible. Les arrivages changent par tranches de 500 CR gagnés. Fermer puis rouvrir l’échoppe conserve l’arrivage. Les pièces prêtées pendant les Convois libres suivent leur propre règlement.</p>
+<p>Le <strong>PC de piste</strong> donne les mêmes indications de trajectoire que les consoles de bord. Faites défiler les huit pistes. <strong>Atelier</strong> ouvre l’atelier. Pour une modification rapide depuis l’accueil, choisissez directement <strong>Atelier</strong>. La visite reste facultative.</p>
+<h2 id="après-la-ligne">Après la ligne</h2>
+<p>Le classement modifie le comportement des pilotes. Le rapport de dégâts place les mécaniciens à hauteur des panneaux touchés. À la casse, deux manutentionnaires déposent les références du vendeur.</p>
+<p>Escales et reconnaissance · Réparations · Rivaux et livraisons · Raccourcis</p>
+<h2>Retour de course</h2><p>Après une course mouvementée, rejoignez <strong>Mon mécha</strong>. La plate-forme présente la machine dans son état à l’arrivée. À moins de neuf mètres du centre de la plate-forme, vous déclenchez dix secondes d’intervention. Le travail se met en pause si vous vous éloignez ou ouvrez le plan. Vous pouvez faire le tour du mécha pour suivre les gestes des mécaniciens.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>État à l’arrivée</th>
+<th>Sur la plate-forme</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Transmission gauche ou droite abîmée</td>
+<td>Un mécanicien vise le panneau du côté touché. Les côtés sont ceux du pilote assis dans le mécha.</td>
+</tr>
+<tr class="even">
+<td>Les deux transmissions abîmées</td>
+<td>Deux mécaniciens travaillent en même temps.</td>
+</tr>
+<tr class="odd">
+<td>Blindage seul endommagé</td>
+<td>Le mécanicien se place devant la coque.</td>
+</tr>
+<tr class="even">
+<td>Mécha intact ou entièrement réparé en piste</td>
+<td>La plate-forme reste dégagée.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le pourcentage indique la progression du travail. Les panneaux se redressent puis la livrée retrouve son état initial. Le réglage de réduction des mouvements stabilise les gestes et le faisceau.</p>
+<h2 id="effet-sur-la-partie">Effet sur la partie</h2>
+<p>L’équipe intervient gratuitement. Vous pouvez repartir immédiatement avec toutes les performances du mécha. Le résultat, les records et les crédits restent inchangés.</p>
+<p>Le profil conserve les dégâts du dernier retour sur le châssis concerné jusqu’à la fin de l’intervention ou jusqu’au retour de course suivant. Si vous rechargez le profil entre-temps, l’intervention reprend depuis son début. La plate-forme présente le mécha de la course pendant les réparations, même si vous avez depuis sélectionné un autre châssis.</p>
+<h2 id="voir-les-deux-pièces-arriver">Voir les deux pièces arriver</h2>
+<p>Ouvrez <strong>Hangar à pied → Plan → La casse</strong>. À la première visite ou lorsque la sélection change, deux manutentionnaires arrivent des côtés du comptoir. Le premier dépose le colis 01 à gauche. Le second apporte le colis 02 à droite. Les étiquettes reprennent les noms et l’ordre des deux fiches du vendeur. Un cercle, trois barrettes et un losange distinguent aussi les noyaux, les pièces de mobilité et les utilitaires.</p>
+<p>On peut consulter le stock et acheter pendant le déchargement. Les manutentionnaires laissent le centre libre. Après la livraison, les colis restent sur le comptoir. Avec <strong>Animations réduites</strong>, les colis sont déjà posés et le classement reste lisible sur les quais.</p>
+<p>Le nom du commerçant apparaît sous l’enseigne. Chaque escale a son vendeur de neuf et son responsable de la casse. Leurs tenues et leurs couleurs changent avec le port.</p>
+<h2 id="retrouver-les-rivaux-à-leur-rampe">Retrouver les rivaux à leur rampe</h2>
+<p>Au retour de la course, le classement détermine les gestes et le dialogue des trois pilotes. Leur position dans le hangar reste la même pour qu’on puisse les rejoindre avec le plan.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Quai</th>
+<th>Avant la course</th>
+<th>Victoire ou podium</th>
+<th>Au-delà de la troisième place</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>02 · Rook Calder</td>
+<td>Resserre le moyeu sur la caisse de son équipe</td>
+<td>Brandit sa clé en cas de victoire ou salue le stand</td>
+<td>Se penche pour contrôler le jeu du moyeu</td>
+</tr>
+<tr class="even">
+<td>03 · Iris Quell</td>
+<td>Suit les relevés sur sa tablette</td>
+<td>Lève le bras pour fêter son meilleur passage ou montre son temps de secteur</td>
+<td>Compare les écarts sur la tablette</td>
+</tr>
+<tr class="odd">
+<td>04 · Mara Vex</td>
+<td>Échauffe ses poignets et tourne le buste</td>
+<td>Lève les deux bras pour une victoire ou un seul pour une autre place sur le podium</td>
+<td>Se penche et reprend son souffle</td>
+</tr>
+</tbody>
+</table></div>
+<p>Un pilote absent du classement reste au stand comme observateur. Il peut conseiller une trajectoire sans annoncer de place.</p>
+</article><article id="race"><span class="label">02 &nbsp; / &nbsp; Conseils de piste</span><h2 id="choisir-sa-course">Choisir sa course</h2>
+<ul>
+<li><strong>Principal</strong> conserve les huit circuits d’origine et leurs trois zones de danger. Les compétitions à tracé imposé gardent cette référence.</li>
+<li><strong>Court</strong> coupe par l’intérieur. Le tour mesure de 614 à 867 m. Deux dangers de 24 m laissent de la place pour doubler. Sur la Cour des presses, visez la grille de droite au repère 282 avant de vous placer pour les chevrons à 369 m.</li>
+<li><strong>Endurance</strong> passe au large, sur 945 à 1 321 m par tour. Les quatre dangers occupent 36 m chacun. Sur la Ceinture des fours, préparez la grille de gauche dès la sortie des chevrons. Il reste seulement 29 m pour changer de ligne.</li>
+<li><strong>Technique</strong> alterne virages serrés et relances sur 748 à 1 059 m. Les cinq dangers de 22 m changent de côté à chaque fois. Aux Dents de givre, passez à gauche, puis à droite, puis revenez à gauche entre les repères 90 et 178.</li>
+</ul>
+<p>La reconnaissance du paddock affiche le contour réel du tour. Le carré blanc repère la ligne de départ et les triangles orange signalent le centre des zones de danger. Les trois secteurs sont classés dans leur ordre d’apparition. Sélectionnez-en un pour voir la trajectoire, l’altitude et la distance depuis la grille de départ.</p>
+<p>À la bifurcation, la droite raccourcit le trajet et le pont de gauche offre un service. Les chevrons accélèrent le mécha. Le losange offre une autre aide. Pour franchir la grille du raccourci, engagez le boost ou atteignez le seuil de vitesse affiché. La voie reste ensuite ouverte à tous. Tenez la trajectoire jusqu’au dernier repère vert pour profiter de tout le raccourci.</p>
+<h2 id="carnet-de-route">Carnet de route</h2>
+<p>Les distances sont en mètres depuis le départ, arrondies au mètre. Les intervalles indiquent l’entrée et la sortie. <strong>G</strong>, <strong>C</strong> et <strong>D</strong> situent la grille ou le centre du danger à gauche, au centre ou à droite dans le sens de la course. Le gain correspond à la distance économisée le long de la trajectoire balisée de la grille. Le temps gagné dépend de la vitesse.</p>
+<h3 id="fonderie-néon">Fonderie Néon</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Fonderie Néon</td>
+<td style="text-align: right;">740</td>
+<td>272–344</td>
+<td>445–596</td>
+<td>652–714 D</td>
+<td style="text-align: right;">7</td>
+<td>154 D · 401 C · 648 C</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Cour des presses</td>
+<td style="text-align: right;">614</td>
+<td>126–198</td>
+<td>369–494</td>
+<td>282–342 D</td>
+<td style="text-align: right;">7</td>
+<td>62 G · 522 D</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Ceinture des fours</td>
+<td style="text-align: right;">945</td>
+<td>262–334</td>
+<td>568–760</td>
+<td>789–849 G</td>
+<td style="text-align: right;">5</td>
+<td>130 G · 366 D · 462 C · 542 G</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Lacets des creusets</td>
+<td style="text-align: right;">748</td>
+<td>252–324</td>
+<td>450–602</td>
+<td>108–168 D</td>
+<td style="text-align: right;">7</td>
+<td>54 D · 190 G · 390 D · 638 G · 694 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="faille-écarlate">Faille Écarlate</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Faille Écarlate</td>
+<td style="text-align: right;">1011</td>
+<td>376–460</td>
+<td>608–814</td>
+<td>840–901 D</td>
+<td style="text-align: right;">6</td>
+<td>211 D · 548 G · 885 C</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Col des dunes</td>
+<td style="text-align: right;">852</td>
+<td>336–420</td>
+<td>512–686</td>
+<td>702–762 D</td>
+<td style="text-align: right;">7</td>
+<td>166 D · 466 C</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Mer de sel</td>
+<td style="text-align: right;">1289</td>
+<td>506–590</td>
+<td>775–1038</td>
+<td>264–324 D</td>
+<td style="text-align: right;">5</td>
+<td>130 D · 386 C · 706 G · 1098 D</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Labyrinthe de grès</td>
+<td style="text-align: right;">1049</td>
+<td>438–522</td>
+<td>630–844</td>
+<td>309–369 G</td>
+<td style="text-align: right;">6</td>
+<td>78 D · 154 G · 230 D · 586 G · 894 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="arc-polaire">Arc Polaire</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Arc Polaire</td>
+<td style="text-align: right;">865</td>
+<td>316–382</td>
+<td>520–697</td>
+<td>113–165 G</td>
+<td style="text-align: right;">6</td>
+<td>180 D · 469 D · 757 C</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Front de glace</td>
+<td style="text-align: right;">693</td>
+<td>154–220</td>
+<td>417–558</td>
+<td>303–363 D</td>
+<td style="text-align: right;">7</td>
+<td>394 C · 590 G</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Traversée boréale</td>
+<td style="text-align: right;">1057</td>
+<td>480–546</td>
+<td>635–851</td>
+<td>99–159 G</td>
+<td style="text-align: right;">7</td>
+<td>194 C · 290 G · 610 D · 902 C</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Dents de givre</td>
+<td style="text-align: right;">836</td>
+<td>356–422</td>
+<td>503–673</td>
+<td>720–780 D</td>
+<td style="text-align: right;">7</td>
+<td>90 D · 134 G · 178 D · 266 G · 470 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="cimetière-orbital">Cimetière Orbital</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Cimetière Orbital</td>
+<td style="text-align: right;">988</td>
+<td>377–455</td>
+<td>594–795</td>
+<td>103–175 D</td>
+<td style="text-align: right;">6</td>
+<td>206 G · 535 D · 864 D</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Sas du mémorial</td>
+<td style="text-align: right;">813</td>
+<td>300–378</td>
+<td>488–654</td>
+<td>78–138 D</td>
+<td style="text-align: right;">6</td>
+<td>434 C · 694 G</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Orbite extérieure</td>
+<td style="text-align: right;">1245</td>
+<td>572–650</td>
+<td>748–1002</td>
+<td>264–324 D</td>
+<td style="text-align: right;">5</td>
+<td>130 C · 418 G · 722 D · 1062 C</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Champ d’épaves</td>
+<td style="text-align: right;">998</td>
+<td>246–324</td>
+<td>600–803</td>
+<td>462–522 G</td>
+<td style="text-align: right;">5</td>
+<td>122 D · 354 G · 582 D · 850 G · 922 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="canopée-dazura">Canopée d’Azura</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Canopée d’Azura</td>
+<td style="text-align: right;">920</td>
+<td>348–420</td>
+<td>553–741</td>
+<td>138–203 D</td>
+<td style="text-align: right;">7</td>
+<td>192 G · 498 G · 805 D</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Passe des lianes</td>
+<td style="text-align: right;">750</td>
+<td>260–332</td>
+<td>451–604</td>
+<td>627–687 D</td>
+<td style="text-align: right;">6</td>
+<td>130 C · 394 G</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Canal supérieur</td>
+<td style="text-align: right;">1157</td>
+<td>366–438</td>
+<td>696–932</td>
+<td>237–297 D</td>
+<td style="text-align: right;">4</td>
+<td>118 C · 478 G · 590 D · 986 C</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Racines hautes</td>
+<td style="text-align: right;">906</td>
+<td>244–316</td>
+<td>544–729</td>
+<td>402–462 D</td>
+<td style="text-align: right;">7</td>
+<td>122 D · 338 G · 518 D · 770 G · 838 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="couronne-tempête">Couronne Tempête</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Couronne Tempête</td>
+<td style="text-align: right;">982</td>
+<td>394–454</td>
+<td>590–791</td>
+<td>187–239 G</td>
+<td style="text-align: right;">6</td>
+<td>205 C · 532 C · 859 G</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Toits du centre</td>
+<td style="text-align: right;">808</td>
+<td>314–374</td>
+<td>486–651</td>
+<td>135–195 D</td>
+<td style="text-align: right;">7</td>
+<td>442 D · 690 C</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Périphérique nord</td>
+<td style="text-align: right;">1243</td>
+<td>260–320</td>
+<td>747–1000</td>
+<td>1059–1119 G</td>
+<td style="text-align: right;">6</td>
+<td>130 D · 414 C · 566 G · 718 D</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Échangeur d’orage</td>
+<td style="text-align: right;">995</td>
+<td>350–410</td>
+<td>598–801</td>
+<td>513–573 D</td>
+<td style="text-align: right;">7</td>
+<td>86 D · 174 G · 262 D · 434 G · 846 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tranchée-hadale">Tranchée Hadale</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Tranchée Hadale</td>
+<td style="text-align: right;">945</td>
+<td>327–411</td>
+<td>568–761</td>
+<td>198–244 G</td>
+<td style="text-align: right;">5</td>
+<td>197 C · 512 D · 827 G</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Chambre de plongée</td>
+<td style="text-align: right;">785</td>
+<td>110–194</td>
+<td>472–632</td>
+<td>354–414 D</td>
+<td style="text-align: right;">7</td>
+<td>230 D · 670 C</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Dorsale noire</td>
+<td style="text-align: right;">1172</td>
+<td>436–520</td>
+<td>704–944</td>
+<td>1074–1134 G</td>
+<td style="text-align: right;">7</td>
+<td>110 D · 218 C · 326 G · 630 D</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Siphons jumeaux</td>
+<td style="text-align: right;">943</td>
+<td>324–408</td>
+<td>567–759</td>
+<td>156–216 G</td>
+<td style="text-align: right;">6</td>
+<td>78 D · 238 G · 494 D · 802 G · 874 D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="circuit-zero">Circuit Zero</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Tracé</th>
+<th style="text-align: right;">Tour</th>
+<th>Bifurcation</th>
+<th>Chevrons</th>
+<th>Grille</th>
+<th style="text-align: right;">Gain</th>
+<th>Dangers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Principal</td>
+<td>Circuit Zero</td>
+<td style="text-align: right;">1068</td>
+<td>646–718</td>
+<td>747–874</td>
+<td>417–477 G</td>
+<td style="text-align: right;">7</td>
+<td>223 D · 579 C · 935 C</td>
+</tr>
+<tr class="even">
+<td>Court</td>
+<td>Puits central</td>
+<td style="text-align: right;">867</td>
+<td>434–506</td>
+<td>606–709</td>
+<td>168–228 D</td>
+<td style="text-align: right;">7</td>
+<td>302 D · 546 C</td>
+</tr>
+<tr class="odd">
+<td>Endurance</td>
+<td>Couronne de cendre</td>
+<td style="text-align: right;">1321</td>
+<td>276–348</td>
+<td>923–1080</td>
+<td>1197–1257 G</td>
+<td style="text-align: right;">7</td>
+<td>138 D · 458 C · 638 G · 818 D</td>
+</tr>
+<tr class="even">
+<td>Technique</td>
+<td>Failles de plasma</td>
+<td style="text-align: right;">1059</td>
+<td>370–442</td>
+<td>740–866</td>
+<td>606–666 G</td>
+<td style="text-align: right;">6</td>
+<td>94 D · 186 G · 486 D · 706 G · 930 D</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Ouvrir une grille</h2><p>Sur chacun des huit circuits, une grille orange ferme la corde d’un virage. <strong>Alignez le centre du mécha entre les deux rangées de balises</strong>, puis franchissez la grille avec le boost actif ou à la vitesse indiquée. Le pourcentage correspond à la vitesse de pointe du montage. Une commande de boost sans énergie ne suffit pas.</p>
+<p>Le premier pilote à réussir le passage ouvre la voie pour tout le peloton jusqu’à la fin de la course. Les panneaux se détachent, les balises passent au vert et le signal indique « OUVERT ». Dès lors, même un rival à court d’énergie peut profiter de la brèche. Au tour suivant, on peut garder son boost pour la sortie. La grille revient au départ d’une nouvelle course.</p>
+<p>Si vous arrivez trop lentement, restez sur la voie principale. Un impact contre la grille fermée fait perdre 28 % de la vitesse et dévie la machine vers la voie libre. La pénalité ne se répète pas pendant la déviation.</p>
+<h2 id="reconnaissance">Reconnaissance</h2>
+<p>Les distances sont arrondies au dixième de mètre. L’entrée indique la fraction du tour depuis la ligne de départ. Le gain correspond à la différence de longueur entre l’axe de la piste et la ligne matérialisée par les balises.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Circuit</th>
+<th>Passage</th>
+<th style="text-align: right;">Entrée</th>
+<th>Côté</th>
+<th style="text-align: right;">Seuil sans boost</th>
+<th style="text-align: right;">Axe</th>
+<th style="text-align: right;">Corde</th>
+<th style="text-align: right;">Gain</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>La trémie</td>
+<td style="text-align: right;">88 %</td>
+<td>Droite</td>
+<td style="text-align: right;">82 %</td>
+<td style="text-align: right;">62 m</td>
+<td style="text-align: right;">55,4 m</td>
+<td style="text-align: right;">6,6 m</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Le silo</td>
+<td style="text-align: right;">83,1 %</td>
+<td>Droite</td>
+<td style="text-align: right;">84 %</td>
+<td style="text-align: right;">61 m</td>
+<td style="text-align: right;">54,8 m</td>
+<td style="text-align: right;">6,2 m</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>La faille</td>
+<td style="text-align: right;">13 %</td>
+<td>Gauche</td>
+<td style="text-align: right;">76 %</td>
+<td style="text-align: right;">52 m</td>
+<td style="text-align: right;">45,7 m</td>
+<td style="text-align: right;">6,3 m</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Le sas fret</td>
+<td style="text-align: right;">10,4 %</td>
+<td>Droite</td>
+<td style="text-align: right;">74 %</td>
+<td style="text-align: right;">72 m</td>
+<td style="text-align: right;">65,9 m</td>
+<td style="text-align: right;">6,1 m</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>La serre</td>
+<td style="text-align: right;">15 %</td>
+<td>Droite</td>
+<td style="text-align: right;">80 %</td>
+<td style="text-align: right;">65 m</td>
+<td style="text-align: right;">57,6 m</td>
+<td style="text-align: right;">7,4 m</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Le paratonnerre</td>
+<td style="text-align: right;">19 %</td>
+<td>Gauche</td>
+<td style="text-align: right;">82 %</td>
+<td style="text-align: right;">52 m</td>
+<td style="text-align: right;">46,0 m</td>
+<td style="text-align: right;">6,0 m</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>L’écluse</td>
+<td style="text-align: right;">21 %</td>
+<td>Gauche</td>
+<td style="text-align: right;">78 %</td>
+<td style="text-align: right;">46 m</td>
+<td style="text-align: right;">40,9 m</td>
+<td style="text-align: right;">5,1 m</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>La cheminée</td>
+<td style="text-align: right;">39 %</td>
+<td>Gauche</td>
+<td style="text-align: right;">86 %</td>
+<td style="text-align: right;">60 m</td>
+<td style="text-align: right;">53,0 m</td>
+<td style="text-align: right;">7,0 m</td>
+</tr>
+</tbody>
+</table></div>
+<p>Il faut franchir l’entrée et tenir la ligne. Quitter les balises interrompt le gain pour le reste du virage. Couper en milieu de courbe ne donne aucun avantage. Les pilotes prudents contournent l’obstacle intact. Les autres peuvent engager le boost si la réserve, la chaleur et l’état des moteurs le permettent.</p>
+<h2 id="un-repère-pour-chaque-décision">Un repère pour chaque décision</h2>
+<p>Dans <a rel="noopener noreferrer" target="_blank" href="https://www.unrealengine.com/developer-interviews/fuse-games-uses-ue5-to-make-a-fast-and-authentic-star-wars-racing-game">son entretien avec Unreal Engine</a>, Fuse Games décrit le travail manuel des grands repères de <em>Galactic Racer</em> et la manière dont la densité du décor évolue avec l’éloignement. La Ligue reprend ce principe à sa manière. Le pilote identifie d’abord une silhouette comme le palan ou les anneaux. Les chevrons et le losange donnent ensuite la décision à prendre à hauteur de piste. Leur forme permet de les reconnaître en plus de leur teinte.</p>
+<h2 id="choisir-une-ligne-quand-le-peloton-se-resserre">Choisir une ligne quand le peloton se resserre</h2>
+<p>À la Fonderie, la première bifurcation oppose le viaduc de recharge au tunnel court. Le deuxième choix arrive après les débris. On voit le palan, puis deux tracés au sol. À droite, les chevrons jaunes permettent de prendre de la vitesse sans vider le réacteur. À gauche, le losange bleu rend toute la réserve. Si un adversaire occupe les chevrons, passez à gauche et dépensez la recharge à la sortie du virage. Au tour suivant, essayez de conserver votre position sur la ligne rapide.</p>
+<p>Les huit circuits disposent maintenant de cette seconde décision. La route reste ouverte sur toute sa largeur. Vous pouvez sortir du couloir à tout instant pour dépasser, esquiver ou revenir chercher l’atelier. Rater l’induction ne déclenche aucune pénalité. Le calcul du tour et les points de reprise restent ceux de la piste principale.</p>
+<h2 id="repères-en-course">Repères en course</h2>
+<p>Les distances sont mesurées depuis la ligne de départ sur l’axe de référence du circuit. La dernière colonne indique la voie et l’effet du losange au portique, vus du pilote.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Circuit et repère</th>
+<th>Secteur</th>
+<th>Trajectoire rapide</th>
+<th>Service</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fonderie Néon · le palan de la Cale</td>
+<td>445–596 m</td>
+<td>Partir à gauche, viser la droite au palan, ressortir à gauche</td>
+<td>Gauche · recharge</td>
+</tr>
+<tr class="even">
+<td>Faille Écarlate · les Miroirs</td>
+<td>608–814 m</td>
+<td>Attendre à gauche sous les panneaux solaires avant de traverser vers la droite</td>
+<td>Droite · froid</td>
+</tr>
+<tr class="odd">
+<td>Arc Polaire · les aiguilles du Dégel</td>
+<td>520–697 m</td>
+<td>Entrer à droite, préparer la gauche avant l’épingle puis doubler à droite</td>
+<td>Droite · froid</td>
+</tr>
+<tr class="even">
+<td>Cimetière Orbital · les anneaux des Remorqueurs</td>
+<td>594–795 m</td>
+<td>Enchaîner gauche, droite, gauche, droite entre les cadres espacés</td>
+<td>Gauche · bouclier</td>
+</tr>
+<tr class="odd">
+<td>Canopée d’Azura · le Canal des racines</td>
+<td>553–741 m</td>
+<td>Depuis le milieu, tenir la gauche sous les montants inclinés puis ressortir à droite</td>
+<td>Droite · réparation</td>
+</tr>
+<tr class="even">
+<td>Couronne Tempête · le Dos des tours</td>
+<td>590–791 m</td>
+<td>Couper de droite à gauche, rejoindre le milieu puis préparer la sortie à gauche</td>
+<td>Droite · recharge</td>
+</tr>
+<tr class="odd">
+<td>Tranchée Hadale · les sas du Puits de verre</td>
+<td>568–761 m</td>
+<td>Partir à gauche, serrer à droite sous le sas puis prolonger la courbe à gauche</td>
+<td>Gauche · bouclier</td>
+</tr>
+<tr class="even">
+<td>Circuit Zero · le toit du Fourneau</td>
+<td>747–874 m</td>
+<td>Après la jonction du Creuset, tenir la gauche puis traverser à droite avant de redresser</td>
+<td>Gauche · froid</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chevrons jaunes.</strong> Le centre de la machine doit suivre la bande. Avec les gaz, sans freinage ni boost, le cœur de la bande augmente de 28 % la poussée et de 14 % la vitesse de pointe. L’assistance diminue sur les bords. La poussée ordinaire du boost prend le dessus quand on l’active. La chaleur et les dégâts moteur continuent à limiter les performances.</p>
+<p><strong>Losange bleu.</strong> Passez sur le milieu de la plaque. La recharge remplit la réserve. Le froid efface la chaleur du réacteur et rend jusqu’à la moitié de la réserve. Le bouclier garantit au moins quatre secondes de protection. La réparation rétablit les moteurs et rend jusqu’à 34 % du blindage maximal. L’objet déjà porté reste en place. Chaque plaque ne sert qu’une fois par pilote et par tour, y compris après un retour au dernier point de reprise.</p>
+<p><strong>Peloton.</strong> Les pilotes préparant une relance anticipent la courbe de la bande. Avec une réserve faible, une coque abîmée ou un réacteur trop chaud, ils peuvent viser le service correspondant. Le trafic et les dangers gardent la priorité. Les panneaux indiquent la voie, la forme au sol distingue les deux fonctions et le HUD avertit de l’approche. Les alertes d’avarie et de bord de piste restent prioritaires.</p>
+<h2 id="où-les-essayer">Où les essayer</h2>
+<p>Dans <strong>Hangar à pied</strong>, rejoignez le PC de piste ou la table de navigation. Faites défiler les huit circuits pour lire les conseils de trajectoire. <strong>Régler mon mécha</strong> permet de revoir le montage avant le départ. <strong>Rejoindre la grille</strong> lance la course rapide en grille mixte avec les avaries actives et la difficulté Pilote.</p>
+<p>Les courses rapides, les Grands Prix, les éliminations et les Convois libres permettent d’essayer ces trajectoires. Elles fonctionnent aussi pendant les épreuves sans objets. Les contrats K-17 et les contre-la-montre conservent leurs conditions antérieures. Les anciennes rediffusions s’ouvrent sur leur circuit d’origine. Les nouvelles mémorisent la version du tracé.</p>
+<p>Sur la Canopée, activez les avaries pour comparer la plaque bleue et l’atelier vert plus loin sur la droite. L’atelier rétablit les moteurs. La plaque bleue soigne aussi la coque. Face à un adversaire proche du contact, le gain de position peut justifier de rester sur les chevrons et d’attendre l’atelier.</p>
+<h2 id="ce-que-les-essais-mesurent">Ce que les essais mesurent</h2>
+<p>Le test des huit lignes compare deux passages du Pod avec la même loi de direction et les gaz ouverts. Dans le premier passage, le champ d’induction est actif. Dans le second, son effet est désactivé. L’essai utilise les distances réelles du secteur et son tracé latéral, avec un départ lancé 15 m en amont. Il isole la mécanique en retirant la poussée latérale des virages, les adversaires, les objets, la météo et le boost.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Circuit</th>
+<th style="text-align: right;">Champ actif</th>
+<th style="text-align: right;">Champ désactivé</th>
+<th style="text-align: right;">Gain sur le secteur</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fonderie Néon</td>
+<td style="text-align: right;">2,208 s</td>
+<td style="text-align: right;">2,358 s</td>
+<td style="text-align: right;">0,150 s</td>
+</tr>
+<tr class="even">
+<td>Faille Écarlate</td>
+<td style="text-align: right;">2,875 s</td>
+<td style="text-align: right;">3,142 s</td>
+<td style="text-align: right;">0,267 s</td>
+</tr>
+<tr class="odd">
+<td>Arc Polaire</td>
+<td style="text-align: right;">2,525 s</td>
+<td style="text-align: right;">2,717 s</td>
+<td style="text-align: right;">0,192 s</td>
+</tr>
+<tr class="even">
+<td>Cimetière Orbital</td>
+<td style="text-align: right;">2,858 s</td>
+<td style="text-align: right;">3,075 s</td>
+<td style="text-align: right;">0,217 s</td>
+</tr>
+<tr class="odd">
+<td>Canopée d’Azura</td>
+<td style="text-align: right;">2,633 s</td>
+<td style="text-align: right;">2,875 s</td>
+<td style="text-align: right;">0,242 s</td>
+</tr>
+<tr class="even">
+<td>Couronne Tempête</td>
+<td style="text-align: right;">2,833 s</td>
+<td style="text-align: right;">3,058 s</td>
+<td style="text-align: right;">0,225 s</td>
+</tr>
+<tr class="odd">
+<td>Tranchée Hadale</td>
+<td style="text-align: right;">2,750 s</td>
+<td style="text-align: right;">2,950 s</td>
+<td style="text-align: right;">0,200 s</td>
+</tr>
+<tr class="even">
+<td>Circuit Zero</td>
+<td style="text-align: right;">1,908 s</td>
+<td style="text-align: right;">2,017 s</td>
+<td style="text-align: right;">0,108 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les gains sont calculés avant arrondi à la milliseconde. L’équilibrage final demande des essais avec différents pilotes en trafic. Le test vérifie aussi la séparation des lignes, la largeur disponible pour les machines de 9,5 m, les effets de chaque plaque sur deux tours, le refus d’une deuxième activation du même service après une reprise et la conservation des anciens tracés.</p>
+<h2 id="depuis-la-2200">Depuis la 2.20.0</h2>
+<p>La table de navigation permet de parcourir les trois secteurs de chaque circuit et d’observer la ligne conseillée. Consultez les seuils des huit grilles pour anticiper la vitesse à l’entrée.</p>
+</article><article id="parts"><span class="label">03 &nbsp; / &nbsp; Commerce</span><h2 id="choisir-une-pièce-avec-deux-passages">Choisir une pièce avec deux passages</h2>
+<p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, rejoignez <strong>Pièces neuves</strong> ou <strong>La casse</strong> puis approchez le comptoir avec <strong>E</strong>. Une deuxième enseigne de pièces neuves se trouve au-delà de la porte Est. Les deux vendeurs de neuf appliquent les tarifs du port.</p>
+<ol type="1">
+<li>Feuilletez le stock jusqu’à une pièce différente du module en place. Choisissez <strong>Essai sur piste</strong>. Une pièce de récupération doit toujours être inspectée avant le paiement.</li>
+<li>Faites défiler les quatre tracés locaux et choisissez l’un des trois secteurs. La longueur inclut l’approche et la sortie. À la Fonderie, essayez par exemple la grille de la Cour des presses.</li>
+<li>Pilotez <strong>A</strong> avec votre équipement. Le départ est lancé à 18 m/s. Le secteur est dégagé et le compte à rebours laisse le temps de se préparer.</li>
+<li>Appuyez sur <strong>B / Avec la pièce</strong>. Même position de départ, même tracé, mêmes dangers, même châssis. Le jeu remplace uniquement le module sélectionné sur une copie de votre montage. Il refuse un montage incompatible ou hors budget.</li>
+<li>Le tableau compare le temps, la pointe, la maniabilité, la chauffe maximale, le blindage et le boost restant. L’indice de maniabilité mesure la réponse de direction du montage, avec 100 pour un coefficient de 1. Le tableau indique le temps hors piste pour distinguer une meilleure vitesse d’une sortie mal maîtrisée. Dans la colonne <strong>Écart B − A</strong>, un temps négatif indique un gain. Un écart de chauffe positif indique un moteur plus chaud.</li>
+<li>Recommencez le passage B ou changez de secteur pour reprendre les deux mesures. <strong>Retour au vendeur</strong> retrouve la référence au comptoir. Il faut toujours confirmer la dépense et choisir le montage.</li>
+</ol>
+<p>Le pilote conduit les deux passages. Pour isoler l’effet du module, utilisez le boost au même repère. Si le premier passage a fini dans une barrière, refaites-le avant d’accepter la seconde mesure. Quitter la session interrompt la comparaison sans engager de crédits.</p>
+<h2 id="trois-pilotes-et-cinq-invitations">Trois pilotes et cinq invitations</h2>
+<p>Depuis le plan, allez chez <strong>Rook Calder</strong>, <strong>Iris Quell</strong> ou <strong>Mara Vex</strong>. Dans la cabine, choisissez le monde et la variante avant d’ouvrir <strong>Invitations</strong>. Vous pouvez aussi parler au pilote près de sa rampe. Chaque rival conserve ses propres résultats à travers les escales.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Épreuve</th>
+<th>Condition</th>
+<th>Conseil</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Duel</td>
+<td>Passer devant à la fin du tour</td>
+<td>Garder du boost pour la sortie de la dernière courbe.</td>
+</tr>
+<tr class="even">
+<td>Entraînement</td>
+<td>Finir avec 1,5 s cumulée dans le sillage</td>
+<td>Suivre la même ligne, puis lever le pied avant le contact.</td>
+</tr>
+<tr class="odd">
+<td>Pointe</td>
+<td>Tenir 90 % de sa vitesse maximale pendant une seconde et finir</td>
+<td>Choisir le début d’une ligne droite. Le chronomètre de pointe repart à zéro si la vitesse baisse.</td>
+</tr>
+<tr class="even">
+<td>Revanche</td>
+<td>Après un contact, gagner deux tours sans toucher le rival</td>
+<td>Attendre une ouverture. Un contact pendant la tentative invalide le défi.</td>
+</tr>
+<tr class="odd">
+<td>Prêt</td>
+<td>Réussir deux objectifs différents avec ce pilote</td>
+<td>Conduire sa machine en solo pendant un tour.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rook prête son bipède, Iris son aéroglisseur et Mara sa machine à chenilles. La couleur, l’équipement et les réglages de la machine prêtée restent ceux de son propriétaire. Les améliorations permanentes de votre garage restent sur votre propre mécha.</p>
+<p>Le contact doit être enregistré à la fin d’une course ou d’un défi. Une revanche déjà gagnée reste rejouable. Deux victoires dans le même duel donnent un seul point de confiance. Les invitations, essais et entraînements n’accordent ni crédit, ni progression de championnat, ni trophée. Le film de votre course officielle est conservé.</p>
+<h2 id="du-choc-à-la-correction">Du choc à la correction</h2>
+<p>Lancez une course depuis le quai. Après l’arrivée, revenez au paddock et choisissez <strong>Voir mon mécha au sol</strong> sur le plan. À proximité du mécha, <strong>G</strong> ou <strong>Débrief mécanique</strong> ouvre les incidents de la dernière course enregistrée. Ce bouton ne s’affiche que si un incident a été relevé. <strong>E</strong> conserve l’accès à l’atelier.</p>
+<ul>
+<li>Faites défiler les quatre incidents les plus récents. Le relevé indique le tour, le mètre dans le tour, l’instant, la voie, le côté touché, la vitesse, la chaleur, le blindage restant et l’usure des deux propulseurs. Un contact avec l’un des trois rivaux indique aussi son nom.</li>
+<li>Les conseils dépendent de la cause. Après une grille fermée, cherchez le bon côté et gardez de la poussée. Après un choc contre la glissière, essayez de libérer le boost avant d’amorcer la courbe.</li>
+<li><strong>Revoir à vitesse ×0,5</strong> remonte jusqu’à cinq secondes avant l’incident et s’arrête au plus tard 1,6 seconde après. La vitesse et la caméra restent réglables. Si le film manque ou ne correspond plus, le rapport reste utilisable.</li>
+<li><strong>Montage actif</strong> permet de faire défiler les plans sauvegardés du châssis actuellement sélectionné. Préparez-les dans l’atelier. L’entraînement emprunte la configuration du plan sans l’installer.</li>
+<li><strong>Reprendre 148 m avant le choc</strong> lance un passage solo de 246 m. Il reste 98 m après le point signalé pour stabiliser le mécha. Un passage propre valide l’exercice. La route et ses dangers sont réutilisés, le trafic n’est pas reproduit. Le ralenti permet de revoir les autres concurrents.</li>
+</ul>
+<h2 id="essayer-les-deux-circuits-dachat">Essayer les deux circuits d’achat</h2>
+<ol type="1">
+<li>À Meridian, choisissez le Bipède lourd dans l’atelier. Au comptoir, repérez le Relais Tactique à <strong>1 650 CR</strong>. Comparez ses indices à ceux du noyau installé. Le signe indique ce que la pose ferait gagner ou perdre. Annulez avant paiement.</li>
+<li>Sur un profil neuf, allez à la casse. Le même relais coûte <strong>1 155 CR</strong>. La remise de 495 CR rémunère le travail de remise en état. Ouvrez <strong>Inspecter la pièce</strong> et regardez le décalage. À −2, avancez le capteur de deux crans. À +1, reculez-le d’un cran. Le repère doit revenir au centre.</li>
+<li>Choisissez <strong>Acheter</strong>. La confirmation indique le solde restant. Avec les 1 800 CR de départ, il restera <strong>645 CR</strong>. Annuler conserve le réglage tant que vous examinez cette pièce. Changer de pièce ou quitter le stand interrompt l’inspection.</li>
+<li>Confirmez le paiement. Le relais rejoint le stock commun sans toucher aux plans ni au noyau installé. Choisissez <strong>Monter</strong> pour le poser gratuitement, ou revenez plus tard à l’atelier. Le noyau déposé reste disponible.</li>
+</ol>
+<h2 id="règles-des-stands">Règles des stands</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Décision</th>
+<th>Conséquence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Choisir un châssis</td>
+<td>Les deux vendeurs filtrent les neuf références supplémentaires selon la division du châssis. Les neuf modules fournis au départ restent disponibles dans l’atelier.</td>
+</tr>
+<tr class="even">
+<td>Comparer une pièce</td>
+<td>La fiche compare les indices des modules d’un même emplacement. Ces écarts ne prédisent ni la vitesse finale ni un temps au tour.</td>
+</tr>
+<tr class="odd">
+<td>Vérifier le règlement</td>
+<td>La classe Série conserve le montage imposé. Préparé admet le niveau 1 et Prototype admet aussi le niveau 2, sous réserve de puissance disponible.</td>
+</tr>
+<tr class="even">
+<td>Choisir la casse</td>
+<td>L’inspection est gratuite. Le recentrage débloque une remise de 30 %. La pièce remise en état conserve toutes les performances du modèle neuf.</td>
+</tr>
+<tr class="odd">
+<td>Gagner des crédits</td>
+<td>La sélection de deux références évolue par paliers de 500 CR de gains cumulés. Dépenser, rouvrir le comptoir ou recharger la sauvegarde ne change pas l’arrivage. Plusieurs paliers peuvent être franchis entre deux visites.</td>
+</tr>
+<tr class="even">
+<td>Revenir avec une pièce achetée</td>
+<td>Une référence possédée peut occuper un emplacement de l’arrivage. Le vendeur propose sa pose sans second débit. Le stock est commun à toutes les machines compatibles.</td>
+</tr>
+</tbody>
+</table></div>
+<p>À la manette ou au clavier, les directions changent la commande sélectionnée. Le retour annule la confirmation en cours, puis ferme le stand. Un bouton de retour est également disponible à l’écran.</p>
+<h2 id="contrôle-de-la-transaction">Contrôle de la transaction</h2>
+<p>Le service de sauvegarde recalcule la sélection et le prix au paiement. Il vérifie le châssis actif, la référence, la correction, le solde et la propriété. L’achat enregistre ensemble le crédit et l’inventaire. En cas d’échec d’écriture, le service restaure ces deux valeurs avant de signaler l’erreur. Le montage facultatif constitue une opération séparée. Si cette seconde écriture échoue, la pièce achetée reste dans le stock.</p>
+<p>Le panneau des vendeurs affiche les mêmes données que l’atelier. Le test des commerces contrôle les dix châssis, les changements d’arrivage, le paiement, l’annulation, les refus, la reprise après une panne d’écriture, le montage et la lecture du profil sauvegardé.</p>
+</article><section id="planner" style="margin-top:58px">
+<h2>Prépare ta tournée</h2>
+<p>Choisis un contrat à chaque étape pour comparer les effets des pièces et les primes. Ce simulateur est indépendant de ta sauvegarde.</p>
+<div class="prefs"><label><input id="vet" type="checkbox"> Première livraison déjà réussie</label><label><input id="risk" type="checkbox"> Viser le podium à chaque étape</label></div>
+<div class="route" id="route"></div>
+<div class="total" aria-live="polite"><div><span class="label">Valeur théorique</span><strong id="sum"></strong></div><p id="note"></p></div>
+<noscript>Active JavaScript pour calculer tes primes. Les tableaux du guide restent consultables.</noscript>
+</section>
+<article id="guide"><span class="label">04 &nbsp; / &nbsp; Les Convois libres</span><h2 class="chapter">Carnet du pilote</h2>
+<div class="screens"><figure><strong>Premier départ · Gérer la chaleur</strong>Choisis la Fonderie puis la Canopée. Les ouïes dissipent la chaleur entre deux accélérations. La bobine économise l’énergie à chaque pression sur le boost.</figure>
+<figure><strong>Autre route · Sortir du peloton</strong>Prends la Faille puis l’Arc Polaire. Le bélier accélère les relances et le flanc absorbe mieux les contacts. Le boost chauffe davantage, surtout à la sortie des virages.</figure></div>
+<p>Dans la dernière caisse du Hangar 08, il y a de quoi fabriquer une pièce sans demander à Meridian Apex de la vendre. Rook a les moules. Brakk peut faire partir une navette avant le soir. Impossible d’être aux deux départs. Le lot que vous choisissez change la façon dont vous piloterez contre Mara Vex.</p>
+<h2 id="prendre-le-départ">Prendre le départ</h2>
+<p>Ouvrez <strong>Jouer → Les Convois libres</strong> dans l’édition Godot 3D. Sur la première carte, choisissez <strong>Dernière coulée</strong> puis <strong>Changer</strong> et <strong>Pod vectoriel</strong>. Pour apprendre la conduite, gardez la prime sur objectif. Attendez la fin du décompte. Prenez la voie de gauche au premier tour pour repérer les services. Réservez la corde de droite au passage où le boost est déjà coupé.</p>
+<ul>
+<li>Chaque tournée comprend <strong>quatre étapes</strong>. Les trois premières proposent deux missions au choix. La quatrième se joue sur Circuit Zero. Le premier succès final ouvre une variante pour les tournées suivantes.</li>
+<li>Chaque grille mélange <strong>huit concurrents</strong> en classe préparée et difficulté Pilote. Les dix architectures sont disponibles à chaque nouvelle étape. Le châssis du hangar reste sélectionné hors tournée.</li>
+<li>Confirmer le départ fixe la mission, le châssis et le barème. Une interruption du navigateur permet de repartir au début de la même étape. La sauvegarde ne mémorise aucune position en pleine course.</li>
+<li>Vous partez avec <strong>deux secours</strong>. Manquer l’objectif ou abandonner dans le menu Pause coûte un secours. Après le premier échec, la même mission reste engagée. Au second, les pièces sont rendues et la tournée repart du début. Pour tout reprendre volontairement, choisissez <strong>Abandonner la tournée</strong> et confirmez.</li>
+<li>Les trois pièces gagnées restent actives si vous changez de machine. Vous les rendez à la fin de la tournée. Les crédits, les meilleurs versements par mission et le nombre de livraisons réussies restent au profil. Ni la Charte libre ni la qualification au Grand Open ne dépendent de ce mode.</li>
+</ul>
+<h2 id="les-huit-missions">Les huit missions</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Étape et mission</th>
+<th>Circuit et pilote</th>
+<th>Condition à l’arrivée</th>
+<th>Gain temporaire</th>
+<th>Base / podium</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 · Dernière coulée</td>
+<td>Fonderie Néon · Rook Calder</td>
+<td>Finir deux tours</td>
+<td>Ouïes de coulée</td>
+<td>400 / 600 CR</td>
+</tr>
+<tr class="even">
+<td>1 · Courrier de braise</td>
+<td>Faille Écarlate · Brakk Orlov</td>
+<td>Finir le sprint d’un tour parmi les cinq premiers</td>
+<td>Bélier thermique</td>
+<td>550 / 825 CR</td>
+</tr>
+<tr class="odd">
+<td>2 · Sous les frondes</td>
+<td>Canopée d’Azura · Tao Mercer</td>
+<td>Finir deux tours avec au maximum deux chocs appuyés contre des concurrents</td>
+<td>Bobine de mousse</td>
+<td>650 / 975 CR</td>
+</tr>
+<tr class="even">
+<td>2 · Six feux sur la glace</td>
+<td>Arc Polaire · K-17 Sol</td>
+<td>Passer six portes en deux tours avant épuisement du temps</td>
+<td>Flanc flottant</td>
+<td>700 / 1 050 CR</td>
+</tr>
+<tr class="odd">
+<td>3 · La ligne de fuite</td>
+<td>Couronne Tempête · Iris Quell</td>
+<td>Devancer Iris en deux tours</td>
+<td>Collecteur de sillage</td>
+<td>800 / 1 200 CR</td>
+</tr>
+<tr class="even">
+<td>3 · Joint sous pression</td>
+<td>Tranchée Hadale · Nyx Amani</td>
+<td>Finir deux tours avec au moins un choc appuyé contre un concurrent ou monter sur le podium</td>
+<td>Purge rapide</td>
+<td>750 / 1 125 CR</td>
+</tr>
+<tr class="odd">
+<td>3 · La place du silence</td>
+<td>Cimetière Orbital · Echo Vale</td>
+<td>Finir sur le podium en deux tours</td>
+<td>Collecteur de sillage</td>
+<td>950 / 1 425 CR</td>
+</tr>
+<tr class="even">
+<td>4 · La dixième caisse</td>
+<td>Circuit Zero · Mara Vex</td>
+<td>Terminer parmi les quatre premiers <strong>et</strong> devant Mara après trois tours</td>
+<td>Livraison et retour au Hangar 08</td>
+<td>1 400 / 2 100 CR</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Retrouver Echo.</strong> Après une première livraison, passez par la Canopée. Echo remplace alors Iris à l’étape 3. Passer par l’Arc Polaire maintient le duel contre Iris. Nyx reste disponible dans les deux cas. Il existe huit parcours pour une première tournée. Les deux variantes avec Echo portent à dix le nombre de parcours distincts sur l’ensemble des tournées.</p>
+<p><strong>Lire la grille.</strong> Les quatre premières missions du tableau se courent sans objets. Les deux dernières étapes les autorisent. Toutes gardent les avaries, la météo, les bifurcations et la possibilité de revoir la course dans Nexus TV. Les objectifs et leurs primes restent extérieurs aux chronos et au classement des Coupes.</p>
+<h2 id="la-conduite-du-pod">La conduite du Pod</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Geste</th>
+<th>Commande classique</th>
+<th>Deux leviers dans le Pod du convoi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Accélérer en ligne droite</td>
+<td>Flèche haute ou RB</td>
+<td>Maintenir <strong>F et J</strong> ou presser <strong>LT et RT</strong> à parts égales</td>
+</tr>
+<tr class="even">
+<td>Aller à droite</td>
+<td>Flèche droite ou stick</td>
+<td>Pousser davantage à gauche, avec <strong>F</strong> ou <strong>LT</strong></td>
+</tr>
+<tr class="odd">
+<td>Aller à gauche</td>
+<td>Flèche gauche ou stick</td>
+<td>Pousser davantage à droite, avec <strong>J</strong> ou <strong>RT</strong></td>
+</tr>
+<tr class="even">
+<td>Freiner, dériver, booster</td>
+<td>Bas, Ctrl, Maj ou LB, B, X</td>
+<td>Identique</td>
+</tr>
+<tr class="odd">
+<td>Réparer en roulant</td>
+<td>Relâcher gaz et boost</td>
+<td>Relâcher les deux leviers, les gaz ordinaires et le boost</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les leviers prennent la main sur les gaz et la direction dès qu’ils sont sollicités. Leur moyenne commande la poussée et leur différence le braquage. À 80 % à gauche et 40 % à droite, on obtient 60 % de gaz et 40 % de direction vers la droite. Les deux leviers relâchés, la conduite habituelle reprend. Une pression trop tôt déclenche la pénalité de départ. Le tactile conserve ses commandes habituelles. Sur les autres cadres, F et J ne remplacent aucune commande.</p>
+<p><strong>Moteur touché.</strong> Lorsque la poussée est réduite, roulez sans gaz ni boost pendant 0,90 s pour rétablir les deux moteurs. La réparation active retire immédiatement 12 % de la vitesse courante. Elle ne rend aucun blindage. Les ateliers verts et la récupération naturelle restent disponibles. La jauge de réparation s’interrompt à la remise des gaz.</p>
+<p><strong>Porte après porte.</strong> Le chronomètre de l’Arc Polaire est individuel. Les deux lignes intermédiaires et la ligne de départ comptent à chaque tour. La réserve initiale vaut un secteur à 73 % de la pointe du châssis, arrondi au dixième de seconde, plus 3,5 s. Chacune des cinq premières portes rend un secteur. Reculer puis repasser ne rend pas de temps. La sixième ferme la mission. Le temps doit encore être positif au franchissement.</p>
+<p><strong>Contacts.</strong> Seuls les chocs entre concurrents qui déclenchent une avarie comptent. Le seuil interne est strictement supérieur à 0,52 point d’impact, avec 0,65 s entre deux chocs comptés. Un tir, une glissière, un frottement léger ou une touche bloquée par le bouclier ne comptent pas. Le tableau de bord suit les chocs, les portes ou la position du rival selon la mission.</p>
+<h2 id="préparer-la-finale">Préparer la finale</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Choix</th>
+<th>Effet mesuré dans le modèle</th>
+<th>Quand le choisir</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ouïes de coulée</td>
+<td>+40 % de refroidissement du réacteur hors boost</td>
+<td>Alterner poussées courtes et dérives</td>
+</tr>
+<tr class="even">
+<td>Bélier thermique</td>
+<td>+15 % de poussée moteur et +20 % de chaleur produite par le boost</td>
+<td>Relancer tôt après le virage, couper avant la zone chaude</td>
+</tr>
+<tr class="odd">
+<td>Bobine de mousse</td>
+<td>−25 % d’énergie consommée en boost</td>
+<td>Allonger les accélérations sans changer le plafond de chaleur</td>
+</tr>
+<tr class="even">
+<td>Flanc flottant</td>
+<td>−35 % de dégâts de contact entre machines sur coque et moteurs</td>
+<td>Traverser un groupe serré avec un cadre fragile</td>
+</tr>
+<tr class="odd">
+<td>Collecteur de sillage</td>
+<td>+60 % de recharge d’aspiration</td>
+<td>Refaire sa réserve derrière Vex avant de déboîter</td>
+</tr>
+<tr class="even">
+<td>Purge rapide</td>
+<td>Réparation active en 0,45 s</td>
+<td>Remettre un moteur en état avant la sortie d’une épingle</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Exemple de choix.</strong> Prendre le bélier puis le flanc permet de relancer après un heurt. La chaleur reste le point faible. En troisième étape, affronter Iris donne de l’énergie supplémentaire dans son sillage. Choisir Nyx réduit le temps de réparation. Les deux choix conduisent à la même finale avec deux manières différentes de la gagner.</p>
+<h2 id="crédits-et-reprise">Crédits et reprise</h2>
+<p>Avec <strong>Objectif validé</strong>, une réussite paie le montant de base. Avec <strong>Objectif + podium</strong>, elle paie 150 % de la base si vous terminez dans les trois premiers. Hors podium vous pouvez valider la mission et recevoir la pièce, mais aucun crédit. Un échec ne paie rien. Le jeu ne prélève jamais de mise.</p>
+<p>Chaque mission ne verse que la différence positive avec le meilleur versement antérieur. À la Fonderie, 400 CR de base puis un podium majoré à 600 CR donnent respectivement 400 et 200 CR. Un troisième succès rapporte zéro. Le maximum cumulé sur les huit missions est <strong>9 300 CR</strong>. Les primes de la saison restent séparées.</p>
+<p>La route, la pièce et le crédit sont enregistrés ensemble. Un disque indisponible bloque le départ. Un échec d’écriture au résultat donne accès à <strong>Réessayer la sauvegarde</strong>. Les profils v6 plus anciens repartent avec une tournée vierge. Le passage entre un fichier local et le site public ne transfère pas la sauvegarde du navigateur.</p>
+
+</article>
+<article id="inspirations"><span class="label">05 &nbsp; / &nbsp; Étude et pistes de développement</span><h2 class="chapter">Du module au mécha</h2>
+<details><summary>Sommaire de l’étude</summary><a href="#1-ce-que-les-jeux-de-course-de-modules-apportent-à-la-ligue">Ce que les jeux de course de modules apportent à la Ligue</a><a href="#2-les-mains-du-pilote">Les mains du pilote</a><a href="#3-huit-mondes-huit-lectures-de-piste">Huit mondes, huit lectures de piste</a><a href="#4-le-paddock-comme-lieu-de-décision">Le paddock comme lieu de décision</a><a href="#5-contacts-et-épreuves-alternatives">Contacts et épreuves alternatives</a><a href="#6-lisibilité-et-rediffusion">Lisibilité et rediffusion</a><a href="#7-jouer-à-plusieurs-chantier-séparé">Jouer à plusieurs, chantier séparé</a><a href="#8-comment-juger-les-prototypes">Comment juger les prototypes</a><a href="#sources-de-conception">Sources de conception</a></details>
+<p>Premier tour à l’Arc Polaire. La nacelle droite du Pod peine à suivre. Rook défend l’entrée du Sérac. Sur la gauche, la plaque froide permettrait de remettre les gaz plus tôt. Sur la droite, la corde est libre, mais le boost se coupe. La question intéressante pour le pilote est de savoir <strong>où il accepte de perdre de la vitesse</strong>. Une bonne préparation lui donne plusieurs réponses.</p>
+<p><strong>Repère de lecture.</strong> Le socle est l’édition Godot 3D <a rel="noopener noreferrer" target="_blank" href="https://github.com/darknigthmare/mecha-overdrive/tree/2c8cfe0a79b74e4663a539ff0b42640cfb8bc639">2.17.0</a>. Les <a href="#guide">Convois libres</a> ont leur propre fiche de réalisation. Les colonnes « Proposition », les scénarios du carnet, les réglages d’essai et les tests proposés décrivent des pistes de développement. Ils ne comptent ni comme fonctions livrées ni comme preuves de validation. Les références externes documentent les principes étudiés. Les personnages, lieux, équipements et enjeux de la Ligue restent ceux du jeu.</p>
+<h2 id="1-ce-que-les-jeux-de-course-de-modules-apportent-à-la-ligue">1. Ce que les jeux de course de modules apportent à la Ligue</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Référence et principe observé</th>
+<th>Appui dans la version 2.17</th>
+<th>Proposition pour Circuit Zero</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Galactic Racer · parcours à embranchements, essais solo, rencontres, marchands, risque de sortie de tournée [G1, G2, G4]</td>
+<td>Les Coupes ont un calendrier fixe. Les contrats de K-17 enseignent un geste par mission.</td>
+<td>Proposer les choix dans une tournée indépendante. Avant de partir, montrer la piste, la condition de réussite, la prime et ce que le pilote abandonne en prenant cette voie.</td>
+</tr>
+<tr class="even">
+<td>Galactic Racer · style de conduite, pièces complémentaires et défectueuses, progression temporaire et durable [G2, G4]</td>
+<td>Le Hangar 08 gère les achats, les plans A/B, les améliorations et l’homologation.</td>
+<td>Prêter des réglages de mission. À l’arrivée, expliquer ce que le pilote rend et ce qu’il conserve. Rendre les défauts observables sur le banc.</td>
+</tr>
+<tr class="odd">
+<td>Galactic Racer · quatre familles aux manœuvres distinctes, deux régimes de poussée, influence du milieu [G3, G4]</td>
+<td>Dix cadres, cinquante montages de locomotion par cadre, énergie et chaleur.</td>
+<td>Faire varier le geste de sortie de courbe selon le cadre. Proposer une forte relance sensible à la température en plus du boost ordinaire.</td>
+</tr>
+<tr class="even">
+<td>Galactic Racer · chocs, ruptures physiques, rivaux et défis de paddock [G1, G2, G4]</td>
+<td>Panneaux détachables, avaries bilatérales, rival de saison et rediffusion intégrale.</td>
+<td>Relier la première avarie au contact qui l’a causée et donner au rival une occasion de revanche. Confier le ralenti à Nexus TV après le passage de la ligne.</td>
+</tr>
+<tr class="odd">
+<td>Galactic Racer · Arcade, scénarios, épreuves courtes et tournées multijoueurs [G1, G5, G6]</td>
+<td>Course rapide directe, Grands Prix, fantôme local et trois contrats solo.</td>
+<td>Séparer l’entraînement avec montage imposé, les portraits des rivaux et les compétitions entre joueurs. Garder la course rapide accessible au premier lancement.</td>
+</tr>
+<tr class="even">
+<td>Episode I Racer sur PC · primes au choix, pièces usées et équipe de réparation [P1]</td>
+<td>Prix des pièces manquantes, deux mécaniciens, robot et drone.</td>
+<td>Faire choisir un risque financier avant le départ et une intervention au stand. L’essai d’une pièce d’occasion ne modifie aucun plan enregistré.</td>
+</tr>
+<tr class="odd">
+<td>Episode I Racer sur PC · poussée préparée, moteur endommagé réparable au prix de la vitesse [P1]</td>
+<td>Les deux flancs réagissent séparément, deux ateliers jalonnent chaque tour.</td>
+<td>Donner un usage à la roue libre au milieu d’un peloton. Distinguer à l’écran baisse de température, récupération mécanique et restauration du blindage.</td>
+</tr>
+<tr class="even">
+<td>Racer Revenge · radar arrière, caméra de combat, éliminations, primes plafonnées au rejeu [P2]</td>
+<td>Sept concurrents, collisions, objets, bouclier et mode Élimination.</td>
+<td>Mettre en concurrence le passage propre et l’engagement physique. Montrer le meilleur versement atteint et le supplément encore possible.</td>
+</tr>
+<tr class="odd">
+<td>Borne SEGA · leviers séparés, impulsions limitées, temps partagé aux portes et récupération sans choc [P3]</td>
+<td>Le banc mesure déjà la demande de chaque côté. Le jeu suit les secteurs.</td>
+<td>Étendre la commande différentielle des Convois libres à une épreuve de relais collectif. Réserver la récupération passive au règlement arcade.</td>
+</tr>
+<tr class="even">
+<td>Episode I Racer sur Game Boy Color · départ cadencé, flèches de danger, cinq meilleurs temps et rediffusion [P4]</td>
+<td>Décompte, pénalité de départ anticipé, flèches de bifurcation, fantôme.</td>
+<td>Récompenser le départ juste, distinguer direction et danger par la forme. Tenir un palmarès entre amis distinct du record personnel.</td>
+</tr>
+<tr class="odd">
+<td>Kinect Star Wars · deux mains, deux équipements choisis au stand [P5]</td>
+<td>Un seul objet actif en course classique.</td>
+<td>Tester une manche d’exposition avec deux outils latéraux choisis au briefing, sans imposer de caméra de détection.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ce-que-la-tournée-met-déjà-en-relation">Ce que la tournée met déjà en relation</h3>
+<p>Le règlement des Convois libres combine plusieurs idées dans une même décision. Trois exemples permettent de lire la suite du document en distinguant le mode intégré des variantes envisagées.</p>
+<ul>
+<li><strong>Choisir un comportement avant la finale.</strong> La Fonderie rapporte des ouïes qui accélèrent le refroidissement hors boost. La Faille propose un bélier qui améliore la poussée et fait davantage chauffer le réacteur en boost. Les deux pièces occupent le même embranchement. Il faut donc trancher dès la première étape [G2, G4].</li>
+<li><strong>Choisir un revenu.</strong> Sur « Dernière coulée », une arrivée au barème garanti donne droit à 400 CR. Avec le barème à risque, un podium vaut 600 CR. Si les 400 CR ont déjà été versés, le pilote peut encore gagner 200 CR. Le choix économique du premier Racer et le plafond du second donnent une raison de refaire la course [P1, P2].</li>
+<li><strong>Choisir son rapport au peloton.</strong> « Sous les frondes » limite les chocs entre concurrents. « Joint sous pression » accepte le contact ou le podium. « Six feux sur la glace » porte le défi sur le temps restant aux portes. L’option de chrono partagé de la section 5 reste une extension collective [P2, P3].</li>
+</ul>
+<h2 id="2-les-mains-du-pilote">2. Les mains du pilote</h2>
+<h3 id="trois-gestes-à-éprouver-au-banc">Trois gestes à éprouver au banc</h3>
+<ol type="1">
+<li><strong>Armer les appuis.</strong> Sur un départ d’essai, presser les gaz dans les 0,15 s qui suivent le feu pour comprimer les vérins ou aligner les tuyères. La relance dure 0,35 s. Un départ plus tardif reste ordinaire. Garder la détection existante du faux départ. La fenêtre se mesure sur l’horloge de simulation, soit 18 pas à 120 Hz.</li>
+<li><strong>Choisir la dépense.</strong> Le boost ordinaire consomme la réserve. Le mode d’essai « Décharge » exige une machine alignée pendant 0,4 s, à plus de 70 % de sa pointe. Une pression distincte libère 0,6 s de poussée et ajoute 20 points de chaleur. Interdire l’amorçage au-dessus de 75 %, en IEM ou sur la voie courte. Couper au freinage, à l’impact ou à la limite du réacteur. Aucune poussée ne se cumule avec l’autre.</li>
+<li><strong>Doser gauche et droite.</strong> En option, affecter une gâchette à chaque groupe moteur. La moyenne commande les gaz, la différence oriente la machine vers le côté le moins sollicité. Avec 80 % à gauche et 40 % à droite, la demande moyenne vaut 60 % et l’ordre de virage vaut 40 % à droite. Appliquer ensuite l’avarie réelle une seule fois. La direction classique garde toute sa plage avec un stick ou deux touches.</li>
+</ol>
+<p>La version 2.18 applique la moyenne et la différence des deux commandes au Pod des Convois libres, avec F et J ou LT et RT. Le frein reste sur Bas ou LB. Pour étendre cet essai aux autres cadres, prévoir un frein configurable. Un écran de calibration montre repos, maximum et réponse des deux axes. Au tactile, garder les commandes ordinaires et proposer des curseurs uniquement sur demande. Tester la perte de contact d’un doigt et le débranchement de la manette pendant une poussée. Les commandes relâchées doivent revenir au neutre dès le pas suivant.</p>
+<h3 id="dix-façons-de-négocier-le-même-virage">Dix façons de négocier le même virage</h3>
+<p>Chaque ligne est un essai à faire sur <strong>le montage d’usine</strong>. La catégorie sportive reste attachée au cadre. Les animations et limitations physiques suivent la locomotion réellement montée. Un Raptor sur chenilles comprime sa suspension au lieu d’enfoncer un genou.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Cadre</th>
+<th>Proposition de manœuvre</th>
+<th>Contrepartie et preuve à relever</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Aether Lance P2 · Pod</td>
+<td>Freiner brièvement la nacelle intérieure puis égaliser les deux poussées avant la relance.</td>
+<td>Le nez rentre plus tôt. Une remise des gaz dissymétrique accroît la déviation. Comparer les temps d’alignement après un choc de chaque côté.</td>
+</tr>
+<tr class="even">
+<td>Valkyr C1 · Cycle</td>
+<td>Charger la gyro-roue en inclinaison puis relâcher la dérive au redressement.</td>
+<td>Une libération tardive élargit la trajectoire. Mesurer la vitesse de sortie et les passages sur l’accotement.</td>
+</tr>
+<tr class="odd">
+<td>Orb S7 · Rouleur</td>
+<td>Inverser le couple avant le sommet d’une chicane pour orienter le rebond.</td>
+<td>Une seconde inversion immédiate prolonge l’oscillation. Compter les corrections jusqu’au retour au centre.</td>
+</tr>
+<tr class="even">
+<td>Raptor R2 · Bipède lourd</td>
+<td>Écraser le frein au dernier appui extérieur et pivoter autour du pied posé.</td>
+<td>Une commande tardive reporte le pivot au pas suivant. Comparer le rayon de courbe à vitesse égale.</td>
+</tr>
+<tr class="odd">
+<td>Triarch T3 · Tripode</td>
+<td>Ancrer l’appui arrière pendant un contact latéral.</td>
+<td>La stabilité gagnée retarde le prochain changement de file. Mesurer déplacement au choc et délai de contre-braquage.</td>
+</tr>
+<tr class="even">
+<td>Fenrir Q4 · Quadrupède</td>
+<td>Replier l’avant puis relancer avec le train arrière dans la fenêtre de reprise existante.</td>
+<td>Une sortie en crabe dissipe l’élan. Afficher l’angle et le gain dans les 20 m suivants.</td>
+</tr>
+<tr class="odd">
+<td>Mantis H6 · Hexapode</td>
+<td>Isoler une paire d’appuis au bord boueux et conserver les quatre autres sur le ruban.</td>
+<td>La pointe diminue pendant le délestage. Comparer la perte d’allure entre bord sec et bord humide.</td>
+</tr>
+<tr class="even">
+<td>Arachne O8 · Octopode</td>
+<td>Décaler les deux rangées d’appuis pour franchir une jonction en conservant le cap.</td>
+<td>L’encombrement réel demeure. Vérifier les contacts des deux flancs avec le montage Voie large.</td>
+</tr>
+<tr class="odd">
+<td>Wraith V0 · Hover</td>
+<td>Abaisser brièvement le champ de sustentation pour arrêter une glissade.</td>
+<td>Le champ chauffe. Relever l’écart latéral gagné puis la durée de boost perdue.</td>
+</tr>
+<tr class="even">
+<td>Skimmer LS9 · Land Speeder</td>
+<td>Orienter les ailettes à l’entrée d’une courbe longue et maintenir une dérive régulière.</td>
+<td>Une cassure de rayon impose de freiner. Comparer vitesse moyenne et sortie de piste sur deux rayons.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Contrôle.</strong> Pour chaque manœuvre, refaire l’essai sur une technologie différente et vérifier le retour visuel en cockpit ou sensorium. Si l’avantage persiste alors que le dispositif physique correspondant a disparu, l’essai a identifié une erreur de montage. Revenir aux réactions du Pod et au test de trajectoire.</p>
+<h2 id="3-huit-mondes-huit-lectures-de-piste">3. Huit mondes, huit lectures de piste</h2>
+<p>La version 2.17 fait varier l’emplacement de la plaque d’assistance selon la parité du tour. La branche courte coupe le boost. Les valeurs de la deuxième colonne proviennent du système de bifurcation. Les variantes de la troisième colonne demandent une construction et un étalonnage distincts. Un changement de météo seul reste une condition de course.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Monde et secteur</th>
+<th>Assistance existante, impair puis pair</th>
+<th>Proposition de parcours ou d’événement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian · Viaduc</td>
+<td>Charge / charge</td>
+<td><strong>La Cale renversée.</strong> Départ des docks et arrivée à l’écluse sous la navette. Un palan marque le freinage. Une ligne longue alimente la réserve, une tranchée coupe la poussée.</td>
+</tr>
+<tr class="even">
+<td>Vermillon · Héliostat</td>
+<td>Charge / froid</td>
+<td><strong>Les Ombres mobiles.</strong> Les miroirs projettent une bande fraîche annoncée au sol. La suivre exige un détour. Contrôler que les ombres désactivées laissent toujours apparaître la zone physique.</td>
+</tr>
+<tr class="odd">
+<td>Khepri · Sérac</td>
+<td>Froid / bouclier</td>
+<td><strong>Le Dégel.</strong> Deux sorties d’épingle. Le givre évacue la chaleur et réduit le grip. La grille chaude tient la corde. Comparer les deux sorties avec un moteur asymétrique.</td>
+</tr>
+<tr class="even">
+<td>Morrigan · Gyroscope</td>
+<td>Poussée / charge</td>
+<td><strong>Le Dernier Remorqueur.</strong> Sprint entre deux anneaux. Une travée ouvre au rythme du gyroscope, un détour reste accessible en permanence. L’essaim météorique conserve son rôle visuel.</td>
+</tr>
+<tr class="odd">
+<td>Elysia · Corolle</td>
+<td>Réparation / charge</td>
+<td><strong>Le Canal des racines.</strong> Trois portes latérales espacées sous la mousson. Chaque porte réussie donne du temps. Rater la porte préserve la ligne directe.</td>
+</tr>
+<tr class="even">
+<td>Stratos · Bobines</td>
+<td>Bouclier / poussée</td>
+<td><strong>Le Dos des tours.</strong> Une passerelle exposée permet de profiter du sillage. Un couloir abrité impose un freinage. Les balises de vent précèdent la séparation des lignes.</td>
+</tr>
+<tr class="odd">
+<td>Néréide · Diaphragme</td>
+<td>Bouclier / réparation</td>
+<td><strong>Le Puits de verre.</strong> Descente d’un sas à l’autre. Trois balises annoncent la surpression. Traverser sous bouclier ou laisser passer le front. La marée lumineuse reste décorative.</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX · Creuset</td>
+<td>Poussée / froid</td>
+<td><strong>L’Heure du creuset.</strong> Dernière boucle réunissant freinage sur sol dégradé, porte chronométrée et arbitrage thermique. Le raccourci direct reste praticable avec une machine endommagée.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mesurer une véritable alternative.</strong> Pour chaque embranchement, comparer les deux lignes depuis le même état d’entrée à 25 %, 60 % et 90 % de chaleur. Relever au raccord le temps, la vitesse, le blindage et l’énergie. Si une voie gagne partout sur ces quatre mesures, revoir sa longueur ou son assistance. Vérifier le classement au raccord, la séparation des collisions en hauteur et le retour en piste. Un événement de porte doit posséder un identifiant par tour et par secteur pour empêcher un deuxième versement après remise sur la piste.</p>
+<p><strong>Préserver les références.</strong> Les sprints de point à point demandent un départ et une arrivée distincts. Interdire le retour automatique au premier secteur et chronométrer la dernière porte jusqu’au franchissement du nez. En sens inverse, replacer grille, chevrons, déclencheurs, plaques et caméras. Garder une clé distincte pour chaque sens et version de route. Les parcours historiques de K-17 et les anciens enregistrements restent lisibles. Voir les contrôles des huit tracés.</p>
+<h2 id="4-le-paddock-comme-lieu-de-décision">4. Le paddock comme lieu de décision</h2>
+<h3 id="une-mission-de-stand-à-prototyper">Une mission de stand à prototyper</h3>
+<p>Une navette de Free Relay arrive à Néréide. Une de ses pompes correspond au modèle monté par Umbra Lab. Nyx veut publier les relevés. Rook veut protéger les convois qui empruntent le sas. La campagne laisse le joueur arbitrer une seule fois avant la manche.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Choix</th>
+<th>Effet de mission proposé</th>
+<th>Issue racontée au retour</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Prêter la pompe à Rook</td>
+<td>Céder sa première assistance. La seconde remet les deux groupes en état.</td>
+<td>Le registre du stand mentionne le passage de la navette. Rook fournit une référence de freinage pour le prochain essai.</td>
+</tr>
+<tr class="even">
+<td>Confier l’essai à Nyx</td>
+<td>Franchir le sas à deux régimes distincts et finir la course. Montrer les deux mesures au bilan.</td>
+<td>Nyx publie le relevé exploitable ou indique quelle mesure manque. La comparaison devient consultable au banc.</td>
+</tr>
+<tr class="odd">
+<td>Conserver le montage</td>
+<td>Parcourir la manche avec les deux assistances habituelles.</td>
+<td>Le carnet garde le temps et la température de sortie. L’équipage ne reçoit aucun engagement supplémentaire.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le choix tient sur une fiche accessible depuis le Hangar 08. Une discussion facultative peut en préciser le contexte. Éviter qu’un trajet à pied ou qu’une scène déjà vue retarde chaque revanche. Le sponsor signé reste celui de la saison. Aucun résultat de cette mission ne peut qualifier pour le Grand Open.</p>
+<h3 id="occasion-et-intervention">Occasion et intervention</h3>
+<p><strong>Comparaison proposée.</strong> À prix neuf de 1 400 CR, une pièce d’essai cédée pour 840 CR avec remise en état facultative à 350 CR coûte au total 1 190 CR, soit 210 CR économisés. Le défaut doit être visible avant l’achat. Exemple, un injecteur chauffe plus vite après deux relances rapprochées. Le banc montre le phénomène à 0,5 s puis à 2 s d’intervalle. La version d’occasion disparaît de l’offre si le joueur possède déjà la pièce neuve. Ces montants servent à un test économique hors profil réel.</p>
+<ul>
+<li>Le <strong>mécanicien</strong> peut restaurer l’injecteur au prochain arrêt. Le <strong>robot</strong> peut à la place isoler sa fonction défectueuse, ce qui retire aussi son bonus jusqu’au stand suivant.</li>
+<li>Le <strong>drone</strong> établit un diagnostic et signale le défaut avant le départ. Le drone réparateur ramassé en course reste un objet indépendant.</li>
+<li>L’atelier indique prix brut, remise, coût d’intervention et solde final. L’écriture du solde et de la propriété doit réussir ensemble. Une pièce de prêt ne devient jamais un achat en chargeant un plan.</li>
+<li>Pour rejouer une épreuve plafonnée, verser uniquement la différence positive avec le meilleur montant déjà obtenu sur cette épreuve. Après un premier podium à risque sur « Dernière coulée », le barème garanti ne rapporte plus de crédits supplémentaires.</li>
+</ul>
+<h3 id="neuf-portraits-à-proposer-au-carnet-du-hangar-08">Neuf portraits à proposer au carnet du Hangar 08</h3>
+<p>Chaque portrait ferait essayer une machine prêtée pendant une leçon, puis disputer une revanche. La leçon débloquerait une information de pilotage pour la revanche. Au retour, le stand reprend la machine, même après abandon. Ces propositions prolongent les rencontres du chapitre 9 de la bible.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Pilote</th>
+<th>Leçon et objectif de revanche</th>
+<th>Information gagnée</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rook Calder</td>
+<td>Raptor à Meridian. Encaisser un choc sur la ligne d’essai, puis défendre sa place sans toucher de rail au dernier secteur.</td>
+<td>Moment où le pied extérieur reprend la charge.</td>
+</tr>
+<tr class="even">
+<td>Mara Vex</td>
+<td>Aether à Vermillon. Réaligner les nacelles, puis passer devant Vex après le dernier secteur intermédiaire sans la toucher.</td>
+<td>Écart de vitesse entre les deux nacelles.</td>
+</tr>
+<tr class="odd">
+<td>K-17 Sol</td>
+<td>Triarch à Khepri. Suivre une démonstration de freinage, puis gagner 0,10 s sur sa propre épingle.</td>
+<td>Point de lever de pied.</td>
+</tr>
+<tr class="even">
+<td>Echo Vale</td>
+<td>Orb à Morrigan. Corriger le premier rebond, puis enchaîner les deux dérives du mémorial sans heurter de débris.</td>
+<td>Courbe de correction latérale.</td>
+</tr>
+<tr class="odd">
+<td>Tao Mercer</td>
+<td>Mantis à Elysia. Tenir la bordure, puis franchir les trois dangers sans surchauffe.</td>
+<td>Tracé de la zone de grip stable.</td>
+</tr>
+<tr class="even">
+<td>Iris Quell</td>
+<td>Valkyr à Stratos. Conserver une cellule et l’utiliser après le dernier virage pour dépasser.</td>
+<td>Longueur de relance disponible jusqu’à la ligne.</td>
+</tr>
+<tr class="odd">
+<td>Nyx Amani</td>
+<td>Wraith à Néréide. Stabiliser le champ avant le sas, puis le quitter avec plus de la moitié du blindage.</td>
+<td>Phase de pression du sas.</td>
+</tr>
+<tr class="even">
+<td>Brakk Orlov</td>
+<td>Arachne sur Circuit Zero. Résister à la poussée adverse, puis décrocher le podium sans objet offensif.</td>
+<td>Largeur libre au prochain contact.</td>
+</tr>
+<tr class="odd">
+<td>Sable-9</td>
+<td>Skimmer sur deux mondes. Battre deux références distinctes avec deux technologies de déplacement.</td>
+<td>Superposition des pertes d’allure à la sortie des courbes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Un rival nommé dans l’objectif doit être présent sur la grille. Si la manche est une démonstration enregistrée, indiquer clairement le statut du fantôme. Lors d’une reprise, conserver le prêt et le rival d’origine. Un essai ne doit jamais effacer les six plans du pilote.</p>
+<h2 id="5-contacts-et-épreuves-alternatives">5. Contacts et épreuves alternatives</h2>
+<p><strong>Lire la menace.</strong> Deux chevrons en périphérie indiquent le flanc menacé. Leur remplissage suit le rapprochement. L’indicateur s’efface si le concurrent se trouve sur la branche superposée sans collision possible. Une commande de vue élargie reste facultative. Le champ se rétablit au relâchement du bouton, sans modifier la caméra préférée.</p>
+<p><strong>Attribuer un contact.</strong> Relever le premier contact appuyé d’une paire, le flanc et l’impulsion. Dans le prototype de duel, si l’adversaire heurte un obstacle dans les 1,2 s et qu’aucun troisième pilote ne l’a frappé, proposer un crédit de manœuvre. Un contact continu, une collision purement visuelle ou une immunité active ne créent aucun deuxième point. Un dépassement propre confirmé pendant 1 s après dégagement donne le même point. Un seul point par adversaire et par tour, avec une explication au bilan. Ce score ne transforme pas un abandon en victoire.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Format à essayer</th>
+<th>Règle de décision</th>
+<th>Cas limite à traiter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Arène du Conseil</strong></td>
+<td>Trois secteurs éliminatoires à huit, cinq puis trois pilotes. Les deux premiers disputent un dernier sprint à machines identiques.</td>
+<td>Neutraliser les collisions pendant la transition. Couper le chrono une seule fois si la rupture et l’arrivée ont lieu au même pas.</td>
+</tr>
+<tr class="even">
+<td><strong>Relais de balises</strong></td>
+<td>Variante coopérative. La première machine franchissant chaque porte rend du temps à toute l’équipe. Le dernier équipier doit rentrer avant zéro.</td>
+<td>Deux pilotes passent ensemble. Une seule recharge. Un retour en arrière ne rouvre aucune porte.</td>
+</tr>
+<tr class="odd">
+<td><strong>Trois cartouches</strong></td>
+<td>Dépenser trois impulsions au maximum. Un passage propre restaure progressivement la disponibilité du moteur.</td>
+<td>Interdire les autres sources de propulsion gratuite. Les ateliers et la réparation active restent désactivés dans cette variante.</td>
+</tr>
+<tr class="even">
+<td><strong>Deux avant-bras</strong></td>
+<td>Au stand, choisir un outil défensif et un correcteur thermique. Chacun possède une commande et une charge.</td>
+<td>Le sensorium montre deux commandes latérales même sans bras physiques. Les boîtes d’objets classiques restent absentes.</td>
+</tr>
+<tr class="odd">
+<td><strong>Essais d’usine</strong></td>
+<td>Un cadre de série, une cible de distance en poussée, un plafond de chaleur et une médaille de précision.</td>
+<td>Une sortie d’essai laisse la tournée, les crédits et les records ordinaires intacts.</td>
+</tr>
+<tr class="even">
+<td><strong>Coupe d’atelier</strong></td>
+<td>Ordonner les pistes, régler les tours, les avaries et les objets. Séparer la grille de catégorie et l’Open.</td>
+<td>Recopier le calendrier officiel ne crée ni titre ni maîtrise de saison.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Élargir le catalogue [G6, G7].</strong> Pour chaque future machine, associer sa fiche d’atelier, une scène d’apprentissage, un défi à montage fixe, un temps de référence et une livrée de maîtrise. Attribuer le décor de bannière à la mission et le motif de carrosserie à la maîtrise. Proposer une patine de compétition réglable distincte des traces d’avarie. Au lancement de l’essai, masquer la patine ne doit jamais modifier la silhouette, l’empreinte au sol, la poussée ni les dégâts.</p>
+<h2 id="6-lisibilité-et-rediffusion">6. Lisibilité et rediffusion</h2>
+<ul>
+<li><strong>Piste.</strong> Une flèche simple indique la direction, une fourche annonce le choix, une barre hachurée ferme une voie et une clé désigne l’atelier. Vérifier les formes sans couleur, à contre-jour et en mouvement réduit.</li>
+<li><strong>Cockpit.</strong> Montrer d’abord le danger imminent puis la poussée du côté affaibli. Afficher les temps intermédiaires après la sortie de courbe. Sur une petite largeur, garder le côté et le pourcentage avant le nom de la pièce.</li>
+<li><strong>Son.</strong> À gauche ou à droite, le régime irrégulier doit suivre l’avarie. Au freinage, faire entendre le verrouillage d’un appui sur le Raptor et la décroissance des turbines sur le Pod. Une alarme brève prime sur le commentaire. En mono, le côté reste écrit. Tester aussi la course muette.</li>
+<li><strong>Nexus TV.</strong> Marquer le premier choc, la rupture et le retour de puissance. Sur demande, montrer trois secondes avant et deux secondes après l’incident. La caméra suit le flanc réellement atteint. Une seconde lecture ne relance aucun calcul de score.</li>
+<li><strong>Commandes.</strong> Proposer les préréglages AZERTY, QWERTY et gaucher avant la réaffectation complète. Signaler les conflits entre frein, boost et outil. Préserver une sortie de secours pour revenir aux réglages d’origine. Remplacer les gestes rapides obligatoires par une action maintenue de même durée.</li>
+</ul>
+<h2 id="7-jouer-à-plusieurs-chantier-séparé">7. Jouer à plusieurs, chantier séparé</h2>
+<p>Le périmètre de la 2.17 reste le solo local. Les références distinguent taille de course, groupe d’amis et salon privé [G5, G6, G8]. Pour la Ligue, conserver le plafond physique actuel de huit machines tant que les départs, dégagements et performances ne permettent pas davantage.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Palier proposé</th>
+<th>Expérience</th>
+<th>Condition avant extension</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 · À tour de rôle</td>
+<td>Cinq temps sur le même appareil, manche d’essai avec prêt commun, fantôme du meilleur passage.</td>
+<td>Séparer pilote, montage, version de physique et clé de parcours. Un invité ne remplace jamais le record personnel du titulaire.</td>
+</tr>
+<tr class="even">
+<td>2 · Écran partagé</td>
+<td>Deux vues locales, une piste, une horloge et des commandes attribuées par périphérique.</td>
+<td>Mesurer le coût des deux vues. Vérifier que la déconnexion d’une manette ne donne jamais le contrôle des deux pilotes au même joueur.</td>
+</tr>
+<tr class="odd">
+<td>3 · Salon privé</td>
+<td>Inviter des pilotes pour une course courte de catégorie ou un Open. Compléter la grille avec l’IA sur demande.</td>
+<td>Le groupe valide son règlement avant le départ. Le serveur fixe la grille, l’ordre des arrivées et les collisions. Aucun gain de carrière locale pendant l’essai.</td>
+</tr>
+<tr class="even">
+<td>4 · Tournée compétitive</td>
+<td>Série courte, attribution équitable des pièces, finale éliminatoire, spectateurs et distinctions visuelles.</td>
+<td>Tester les arrivées tardives entre manches, les déconnexions, l’égalité de ressources et l’absence de bonus permanent lié au rang.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-comment-juger-les-prototypes">8. Comment juger les prototypes</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Décision à prendre</th>
+<th>Vérification proposée</th>
+<th>Signal de correction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>La double commande mérite-t-elle sa place ?</td>
+<td>Même pilote, même Pod, dix passages avec chaque commande. Noter temps, sorties et corrections en panne.</td>
+<td>Le pilotage ordinaire perd une manœuvre ou le réglage supprime l’effet d’une avarie.</td>
+</tr>
+<tr class="even">
+<td>La tournée change-t-elle les décisions ?</td>
+<td>Rejouer chaque bifurcation avec moteur intact puis endommagé. Comparer les temps et les interventions choisies.</td>
+<td>La même branche domine tous les cas, ou le pilote ne sait pas quelle prime il a engagée.</td>
+</tr>
+<tr class="odd">
+<td>La course de contact reste-t-elle une course ?</td>
+<td>Sur dix grilles identiques, comparer conduite propre et offensive. Isoler les gains d’une collision répétée avec la même cible.</td>
+<td>Les contacts en boucle rapportent plus que le dépassement ou l’IA ferme une ligne encore occupée.</td>
+</tr>
+<tr class="even">
+<td>Les récompenses résistent-elles aux interruptions ?</td>
+<td>Forcer un échec d’écriture, réessayer deux fois, rouvrir le profil et consulter Nexus TV.</td>
+<td>Paiement doublé, perte de plan, modification du classement de Coupe ou effacement du fantôme.</td>
+</tr>
+<tr class="odd">
+<td>Les réglages rendent-ils le jeu plus lisible ?</td>
+<td>Faire exécuter le même geste en TPS, vue interne et tactile, avec gros texte, mouvement réduit et son coupé.</td>
+<td>Danger masqué, commande coincée, saisie simultanée perdue ou affichage réservé à la couleur.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Points de départ dans les essais du dépôt · grilles · collisions · profil · plans · fantômes · rediffusions.</p>
+<h2 id="sources-de-conception">Sources de conception</h2>
+<p>Consultation du <strong>27 décembre 2026</strong>. Le relevé couvre les fonctions publiquement décrites, avec les ajouts pertinents pour la course. Les nombres de variantes de tracés divergent selon le décompte des sens inversés. Le relevé retient les sept environnements confirmés au lancement et distingue toujours parcours, sens et épreuve.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Repère</th>
+<th>Document et passage consulté</th>
+<th>Ce qui motive l’adaptation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>G1</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.starwars.com/news/star-wars-galactic-racer">StarWars.com, lancement du 6 octobre</a>, paragraphes sur la septième destination, le paddock et la campagne</td>
+<td>Lieux, atelier, concurrence entre pilotes, scénarios et arcade.</td>
+</tr>
+<tr class="even">
+<td>G2</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://news.xbox.com/en-us/2026/10/06/star-wars-galactic-racer-crashing-with-consequence/">Xbox Wire, entretien avec Fuse Games</a>, explications sur les tentatives, les pièces, les accidents et la finale en ligne</td>
+<td>Séparation des progressions, coût d’une sortie, incidents procéduraux et rôle des spectateurs.</td>
+</tr>
+<tr class="odd">
+<td>G3</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.starwars.com/news/star-wars-galactic-racer-vehicle-guide">StarWars.com, guide des véhicules</a>, quatre sections par famille</td>
+<td>Virages, freinage aérodynamique, maniabilité, inertie et relance.</td>
+</tr>
+<tr class="even">
+<td>G4</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.overtake.gg/news/star-wars-galactic-racer-review-the-racing-game-that-drew-in-a-non-star-wars-fan.4918/">OverTake, essai après lancement</a>, rubriques Events, Ramjet, Takedowns et Racing</td>
+<td>Observation de la variété des épreuves, des effets du milieu et de la préparation au départ.</td>
+</tr>
+<tr class="odd">
+<td>G5</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://gamingtrend.com/reviews/star-wars-galactic-racer-review/">GamingTrend, essai</a>, rubriques Multiplayer et Arcade · <a rel="noopener noreferrer" target="_blank" href="https://www.wearesecretmode.com/news/star-wars-galactic-racer-launch">Secret Mode, fiche de lancement</a>, capacité annoncée</td>
+<td>Tours et courses rapides avec ou sans spécialisation, jusqu’à douze joueurs selon le format.</td>
+</tr>
+<tr class="even">
+<td>G6</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.wearesecretmode.com/news/star-wars-galactic-racer-speed-legends-update">Secret Mode, mise à jour du 7 décembre</a> · <a rel="noopener noreferrer" target="_blank" href="https://steamcommunity.com/app/4078430/announcements/">annonces de l’équipe sur Steam</a>, Speed Legends Update, rubriques contenus, commandes et corrections</td>
+<td>Deux pilotes de pods et deux épreuves arcade supplémentaires, huit scénarios de pilotes, quinze pièces, vingt-cinq rangs et six défis multijoueurs, attribution des touches et salons privés jusqu’à six avec IA. Les véhicules payants ont des épreuves dédiées.</td>
+</tr>
+<tr class="odd">
+<td>G7</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://store.steampowered.com/app/4078430/STAR_WARS_Galactic_Racer/?l=english">Fiche Steam</a>, Just Updated et Digital Deluxe Edition · <a rel="noopener noreferrer" target="_blank" href="https://www.starwars.com/news/star-wars-galactic-racer-dlc">StarWars.com, extension</a>, ajouts gratuits et packs</td>
+<td>La version Deluxe associe trois véhicules à trois épreuves, des habillages, une bannière et un livre d’art. L’extension de décembre distingue quatre véhicules payants des ajouts gratuits. Pour le Hangar, proposer un défi et une fiche de fabrication par nouveau cadre, avec récompense esthétique.</td>
+</tr>
+<tr class="even">
+<td>G8</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://twistedvoxel.com/star-wars-galactic-racer-quality-of-life-update/">Twisted Voxel, correctif du 22 octobre</a>, commandes et taille du groupe · <a rel="noopener noreferrer" target="_blank" href="https://www.gematsu.com/2026/11/star-wars-galactic-racer-to-add-split-screen-supported-free-play-mode-in-early-2027">Gematsu, annonce de novembre</a></td>
+<td>Préréglages clavier et groupes agrandis en octobre, avant la réaffectation complète de décembre. Le jeu libre avec écran partagé jusqu’à quatre est <strong>annoncé pour début 2027</strong>.</td>
+</tr>
+<tr class="odd">
+<td>P1</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://files.replacementdocs.com/Star_Wars_-_Episode1_Racer_-_AU_Manual_-_PC.pdf">LucasArts, manuel PC d’Episode I Racer</a>, choix de piste et d’atelier, achat des pièces, réparation et Boost Mode, p. 8–11 et 15–18</td>
+<td>Répartition des prix, pièces de récupération, équipe d’atelier, poussée et température.</td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://manuals.plus/m/60d8c260c5d6f45592f9c6caf80967bbae5197e1c03792564b8be4692022416e">LucasArts, manuel PS2 de Racer Revenge</a>, commandes, radar, réparation et Tournament Mode Scoring</td>
+<td>Contacts, angles morts, vitesse pendant la réparation et limite des gains de rejeu.</td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://aurcade.com/games/manuals/00000542.pdf">SEGA, manuel de Racer Arcade</a>, commandes et règles, p. 33–34 imprimées</td>
+<td>Leviers indépendants, impulsions, prolongation du chrono et récupération après choc.</td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.thegameisafootarcade.com/wp-content/uploads/2017/06/Star-Wars-Episode-I-Racer-Game-Manual.pdf">Manuel Game Boy Color d’Episode I Racer</a>, p. 10–13 et 16–17</td>
+<td>Départ synchronisé, formes des balises, records échangés entre joueurs et rediffusion.</td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td><a rel="noopener noreferrer" target="_blank" href="https://www.co-optimus.com/review/1031/page/2/kinect-star-wars-co-op-review.html">Co-Optimus, essai de Kinect Star Wars</a>, p. 2, passage sur la course de modules</td>
+<td>Direction par côté et équipements associés aux deux mains.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<footer>MECHA OVERDRIVE · Circuit Zero &nbsp; / &nbsp; 27 décembre 2026 &nbsp; / &nbsp; <a href="#haut">Revenir en haut</a></footer>
+</main>
+<script>
+const legs={"forge": {"title": "Dernière coulée", "track": "foundry", "pilot": "rook", "line": "Le métal est encore rouge. Fais passer nos outils avant que le pont ne se lève.", "objective": "finish", "goal": "Terminer la course", "laps": 2, "part": "fins", "bounty": 400, "who": "Fonderie Néon · Rook Calder"}, "red": {"title": "Courrier de braise", "track": "dunes", "pilot": "brakk", "line": "Les patins rougissent sur le sel. Il reste cinq places dans la navette.", "objective": "sprint", "goal": "Finir dans les 5 premiers", "laps": 1, "part": "ram", "bounty": 550, "who": "Faille Écarlate · Brakk Orlov"}, "spores": {"title": "Sous les frondes", "track": "canopy", "pilot": "tao", "line": "Les spores voyagent dans des ampoules de verre. Garde tes distances.", "objective": "clean", "goal": "Finir avec 2 chocs rivaux maximum", "laps": 2, "part": "coil", "bounty": 650, "who": "Canopée d’Azura · Tao Mercer"}, "signal": {"title": "Six feux sur la glace", "track": "glacier", "pilot": "k17", "line": "La balise suivante dort sous la glace. Réveille chaque relais avant la coupure.", "objective": "relay", "goal": "Franchir les 6 portes à temps", "laps": 2, "part": "guard", "bounty": 700, "who": "Arc Polaire · K-17 Sol"}, "rain": {"title": "La ligne de fuite", "track": "tempest", "pilot": "iris", "line": "Ma ligne passe sous les pylônes. Bats-moi et je te laisse mon collecteur.", "objective": "duel", "goal": "Finir devant Iris Quell", "laps": 2, "part": "wake", "bounty": 800, "who": "Couronne Tempête · Iris Quell"}, "seal": {"title": "Joint sous pression", "track": "abyss", "pilot": "nyx", "line": "J’ai besoin d’un relevé en charge. Tiens le contact ou ramène un podium intact.", "objective": "contact", "goal": "Finir avec au moins 1 choc rival ou un podium", "laps": 2, "part": "bleed", "bounty": 750, "who": "Tranchée Hadale · Nyx Amani"}, "echo": {"title": "La place du silence", "track": "orbital", "pilot": "echo", "line": "On entend leurs radios entre les épaves. Ouvre la voie aux trois remorqueurs.", "objective": "podium", "goal": "Monter sur le podium", "laps": 2, "part": "wake", "bounty": 950, "who": "Cimetière Orbital · Echo Vale"}, "charter": {"title": "La dixième caisse", "track": "caldera", "pilot": "vex", "line": "Ton atelier veut ses propres outils. Prouve que tes pièces tiennent trois tours.", "objective": "final", "goal": "Finir dans le top 4 devant Mara Vex", "laps": 3, "part": "", "bounty": 1400, "who": "Circuit Zero · Mara Vex"}},parts={"fins": {"name": "Ouïes de coulée", "detail": "Refroidissement +40 % hors boost"}, "ram": {"name": "Bélier thermique", "detail": "Poussée +15 % • chaleur du boost +20 %"}, "coil": {"name": "Bobine de mousse", "detail": "Coût du boost réduit de 25 %"}, "guard": {"name": "Flanc flottant", "detail": "Dégâts de collision réduits de 35 %"}, "bleed": {"name": "Purge rapide", "detail": "Réparation en 0,45 s au lieu de 0,90 s"}, "wake": {"name": "Collecteur de sillage", "detail": "Recharge en aspiration +60 %"}};
+const route=document.querySelector('#route'),v=document.querySelector('#vet'),r=document.querySelector('#risk'),fmt=n=>n.toLocaleString('fr-FR')+' CR';
+let ids=['forge','spores','rain','charter'];
+function draw(){
+ const echo=v.checked&&ids[1]==='spores';
+ if(ids[2]!=='seal')ids[2]=echo?'echo':'rain';
+ const choices=[['forge','red'],['spores','signal'],[echo?'echo':'rain','seal'],['charter']];
+ let total=0;
+ route.innerHTML=ids.map((k,i)=>{
+ const leg=legs[k],p=parts[leg.part],score=leg.bounty*(r.checked?1.5:1);total+=score;
+ const sel=i===3?'<div class="static">'+leg.title+'</div>':'<select aria-label="Mission de l’étape '+(i+1)+'" data-idx="'+i+'">'+choices[i].map(u=>'<option value="'+u+'" '+(u===k?'selected':'')+'>'+legs[u].title+'</option>').join('')+'</select>';
+ return '<section class="card"><span class="label">0'+(i+1)+' &nbsp; / &nbsp; '+(i===3?'Finale':leg.laps+' tour'+(leg.laps>1?'s':''))+'</span>'+sel+'<div class="place">'+leg.who+'</div><div class="goal">'+leg.goal+'</div><div class="item">'+(p?'<b>'+p.name+'</b>'+p.detail:'<b>Livraison au Hangar 08</b>Les trois pièces sont rendues à l’arrivée.')+'</div><div class="pay">+ '+fmt(score)+'</div></section>';
+ }).join('');
+ document.querySelector('#sum').textContent=fmt(total);
+ document.querySelector('#note').textContent=(r.checked?'Objectifs réussis et quatre podiums. Une arrivée hors podium annule la prime de la manche. ':'Montant brut si les quatre objectifs sont atteints. ')+'Le jeu déduit pour chaque mission la meilleure prime déjà perçue. '+(echo?'Echo remplace Iris sur cet itinéraire.':'Après une première livraison, passe par la Canopée pour retrouver Echo.');
+}
+route.addEventListener('change',e=>{const idx=e.target.dataset.idx;ids[Number(idx)]=e.target.value;draw();route.querySelectorAll('select')[Number(idx)].focus({preventScroll:true})});
+r.onchange=draw;v.onchange=draw;draw();
+</script></body></html>

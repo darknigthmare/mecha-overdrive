@@ -8,7 +8,7 @@ const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
 const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.WORLD_STRIDE * 4) + 40
-const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version"]
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at", "variant", "track_changes", "pit_log"]
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:
@@ -19,8 +19,14 @@ static func _digest(bytes: PackedByteArray) -> PackedByteArray:
 
 
 static func write(tape: Tape, path := PATH) -> bool:
+	# A solo film can reuse a previous grid's config. Never carry the
+	# opening from a different event onto its fixed time-trial route.
+	var config: Dictionary = tape.config
+	if config.get("mode") == "time_trial" and config.has("cut_at"):
+		config = config.duplicate()
+		config.erase("cut_at")
 	var meta := {
-		"config": tape.config, "grid": tape.grid, "moments": tape.moments,
+		"config": config, "grid": tape.grid, "moments": tape.moments,
 		"count": tape.clock.size(),
 	}
 	if not _valid(meta):
@@ -68,6 +74,7 @@ static func read(path := PATH) -> Tape:
 	tape.clock = body.slice(size, size + count * 8).to_float64_array()
 	tape.samples = body.slice(size + count * 8).to_float32_array()
 	tape.config = meta.config
+	if tape.config.has("variant"): tape.config.variant = int(tape.config.variant)
 	tape.grid.assign(meta.grid)
 	tape.moments.assign(meta.moments)
 	if tape.clock[0] != 0.0 or tape.clock[-1] < 0.5 or tape.clock[-1] > Tape.MAX_SECONDS + 1:
@@ -128,13 +135,27 @@ static func _valid(meta: Dictionary) -> bool:
 	if not GameDatabase.has_track(config.track_id) or not GameDatabase.has_chassis(config.category_chassis_id):
 		return false
 	if Tape.stride_for(config) == Tape.WORLD_STRIDE:
+		# Atlas movies store world coordinates, not circuit lanes.
+		if config.get("variant",0)!=0 or config.get("route_version",2)==3:
+			return false
+		if config.has("track_changes") or config.has("pit_log") or config.has("cut_at"):
+			return false
 		if config.mode=="grand_prix" and (config.grid_policy!="division" or config.get("racer_count")!=8):
 			return false
 		if not config.mode in ["quick","grand_prix"] or config.get("laps") != 1 or config.get("drive_damage",true) or config.has("k17_id"):
 			return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false
-	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2)):
+	if config.has("track_changes") and not preload("res://scripts/world/race_changes.gd").valid(config.track_changes): return false
+	if config.has("pit_log") and not preload("res://scripts/race/pit_lane.gd").valid(config.pit_log): return false
+	if config.has("variant"):
+		if not _number(config.variant, 0, 3) or int(config.variant) != config.variant:
+			return false
+		if config.variant != 0 and config.has("k17_id"):
+			return false
+	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2) or _number(config.route_version, 3, 3)):
+		return false
+	if config.has("cut_at") and (config.get("route_version") != 3 or config.mode == "time_trial" or config.has("k17_id") or not _number(config.cut_at, 0, Tape.MAX_SECONDS)):
 		return false
 	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
 		return false

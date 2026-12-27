@@ -9,6 +9,7 @@ extends RefCounted
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const ConvoyDrive := preload("res://scripts/race/convoy_drive.gd")
 
 const FrontierDrive := preload("res://scripts/race/frontier_drive.gd")
 
@@ -99,6 +100,7 @@ var _ai_steer_memory := 0.0
 var _throttle_memory := 0.0
 var drive := DriveCondition.new()
 var drive_enabled := false
+var convoy: ConvoyDrive
 var _rail_cooldown := 0.0
 var _contact_cooldown := 0.0
 var _last_charge := -1.0
@@ -180,6 +182,9 @@ func configure(spec: Dictionary) -> RacerState:
 	heat_generation = maxf(0.55, float(physics.get("heat", 1.0))) / ((1.0 + reactor_level * 0.055) * (1.0 + module_reactor))
 	armor_max = BASE_ARMOR * float(physics.get("armor", 1.0)) * (1.0 + armor_level * 0.060) * (1.0 + module_armor)
 	armor = armor_max
+	convoy = null
+	if is_player and spec.has("convoy"):
+		convoy = ConvoyDrive.new(spec.convoy, track_length, top_speed, total_laps)
 	boost_energy = clampf(float(spec.get("boost_energy", 0.55 + reactor_level * 0.07)), 0.0, 1.0)
 
 	distance = float(spec.get("distance", TrackSafetyType.grid_distance(grid_index)))
@@ -257,6 +262,12 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var hazard_intensity := clampf(float(context.get("hazard_intensity", 1.0 if not String(hazard_value).is_empty() else 0.0)), 0.0, 1.0)
 	var curvature := clampf(float(context.get("curvature", 0.0)), -1.0, 1.0)
 	var speed_multiplier := clampf(float(context.get("speed_multiplier", 1.0)), 0.25, 1.75)
+	# Use actual input for the repair, before inertia or hazards alter demand.
+	if convoy and drive_enabled:
+		var coast := race_active and speed > 1.0 and throttle < 0.05 and not bool(controls.get("boost", false))
+		convoy.coasting = convoy.coasting + dt if coast and drive.power != Vector2.ONE else 0.0
+		if convoy.coasting + 0.000001 >= convoy.repair_delay and service_drive():
+			speed *= 0.88
 	_throttle_memory = move_toward(_throttle_memory, throttle, dt * throttle_response)
 	throttle = _throttle_memory
 	var hazard_drag := _hazard_drag(hazard_value) * hazard_intensity
@@ -283,6 +294,9 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		"eruption":
 			heat = minf(1.0, heat + dt * 0.14 * hazard_intensity)
 			_impact_velocity += sin(distance * 0.09 + seed) * dt * 0.32 * hazard_intensity
+	if context.has("road_hit"):
+		var hit: Vector2 = context.road_hit
+		apply_hit(hit.x,hit.y)
 	if _emp_time > 0.0:
 		grip *= 0.55
 		throttle *= 0.72
@@ -310,6 +324,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		steering_power *= 1.30
 	if not frontier:
 		var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
+		if context.has("road_current"):
+			desired_lane_velocity += float(context.road_current) * 0.26
 		# The stronger side yaws the craft toward the weaker drive. The pilot
 		# can always countersteer, including on a low-grip circuit.
 		desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)
@@ -339,7 +355,12 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var offroad_amount := clampf((absf(lane) - offroad_lane) / maxf(0.04, lane_limit - offroad_lane), 0.0, 1.0)
 	if chassis_id == "quadruped" and brake > 0.45 and speed > top_speed * 0.15:
 		_recovery_time = maxf(_recovery_time, QUADRUPED_RECOVERY_DURATION)
-	var drive_force := acceleration * throttle * power
+	# The marked line assists the motor while accelerating. Regular boost
+	# still has the higher cap, and both respect propulsion damage.
+	var induction := float(context.get("induction", 0.0)) if throttle > 0.05 and brake < 0.1 and not boost_requested else 0.0
+	var drive_force := acceleration * throttle * power * (1.0 + induction * 2.0)
+	if convoy:
+		drive_force *= convoy.thrust
 	drive_force *= 1.22 if chassis_id == "quadruped" and _recovery_time > 0.0 else 1.0
 	var brake_force := acceleration * (1.5 + 0.25 / mass) * brake * brake_factor
 	var aerodynamic_drag := (0.012 + 0.010 * hazard_drag) * speed * speed / maxf(1.0, top_speed)
@@ -353,26 +374,27 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 
 	if boost_requested:
 		boosting = true
-		boost_energy = maxf(0.0, boost_energy - dt * 0.22 * heat_generation)
-		heat = minf(1.0, heat + dt * 0.19 * heat_generation)
+		boost_energy = maxf(0.0, boost_energy - dt * 0.22 * heat_generation * (convoy.boost_cost if convoy else 1.0))
+		heat = minf(1.0, heat + dt * 0.19 * heat_generation * (convoy.boost_heat if convoy else 1.0))
 		speed += acceleration * 1.38 * dt * power
-	elif drifting and absf(steer) > 0.25:
-		boost_energy = minf(1.0, boost_energy + dt * 0.028)
-		heat = maxf(0.0, heat - dt * (0.145 if drive_id == "mono_gyro" else 0.075) / heat_generation)
 	else:
-		heat = maxf(0.0, heat - dt * (0.105 if throttle < 0.6 else 0.055) / heat_generation)
+		var cooling := 0.105 if throttle < 0.6 else 0.055
+		if drifting and absf(steer) > 0.25:
+			boost_energy = minf(1.0, boost_energy + dt * 0.028)
+			cooling = 0.145 if drive_id == "mono_gyro" else 0.075
+		heat = maxf(0.0, heat - dt * cooling * (convoy.cooling if convoy else 1.0) / heat_generation)
 
 	# All entrants read the same previous-step snapshots. The bonus feeds
 	# the next pass and never cancels boost consumption or engine heat.
 	if race_active and speed >= 22.0 and brake < 0.1 and offroad_amount <= 0.0 and not boosting and not drifting and _emp_time <= 0.0 and boost_energy < 1.0:
 		drafting = _inside_wake(context)
 		if drafting:
-			boost_energy = minf(1.0, boost_energy + dt * 0.075)
+			boost_energy = minf(1.0, boost_energy + dt * 0.075 * (convoy.wake if convoy else 1.0))
 
 	if heat >= 0.985:
 		speed = minf(speed, top_speed * 0.72)
 	var ability_speed_factor := 1.06 if drive_id == "mono_gyro" and _drift_exit_thrust_time > 0.0 else 1.0
-	var allowed_speed := top_speed * maxf(1.23 if boosting or _plate_thrust > 0 else 1.0, ability_speed_factor)
+	var allowed_speed := top_speed * maxf(1.23 if boosting or _plate_thrust > 0 else 1.0 + induction, ability_speed_factor)
 	if context.get("boost_isolated", false):
 		# The induction field bleeds excess speed smoothly. A charged pilot
 		# can beat the short line on the viaduct by spending boost.
@@ -387,9 +409,14 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		frontier.advance(self, dt, steer, grip, speed_multiplier, throttle)
 	else:
 		distance += speed * speed_multiplier * dt
+		if context.has("shutter") and distance >= float(context.shutter_at):
+			(context.shutter as Callable).call(self, context)
 	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
 		_last_charge = float(context.charge_distance)
 		context["charge_fired"] = _cross_service_plate(context.get("charge_kind", "CHARGE"))
+	if convoy and convoy.total_gates > 0 and race_active and not convoy.on_time(dt, distance):
+		mark_dnf("convoy_timeout")
+		return snapshot()
 	_update_lap_and_finish()
 
 	if speed < 1.0 and throttle > 0.55:
@@ -422,6 +449,8 @@ func ai_controls(context: Dictionary) -> Dictionary:
 	var entry_weight := clampf((absf(planned_curvature) - absf(curvature)) * 2.2 + 0.45, 0.16, 0.86)
 	var target_lane := planned_curvature * entry_weight * (0.64 + ai_precision * 0.20)
 	target_lane -= curvature * (1.0 - entry_weight) * 0.46
+	if context.has("line_target"):
+		target_lane = float(context.line_target)
 	var wave_amplitude := maxf(0.018, (0.17 - skill * 0.10) * float(personality.get("line_noise", 1.0)))
 	target_lane += sin(distance * 0.0105 + seed * 0.731) * wave_amplitude
 
@@ -508,7 +537,7 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		"brake": brake,
 		"steer": steer,
 		"drift": corner_load > drift_threshold and speed_ratio > 0.42 and hazard_now < 0.48,
-		"boost": not blocked and not compromised and corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
+		"boost": not blocked and not compromised and (context.get("shutter_boost", false) or (corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit)),
 	}
 
 
@@ -631,7 +660,8 @@ func apply_hit(damage: float, lateral_impulse: float = 0.0, contact: bool = fals
 	var hull_damage := applied_damage
 	if drive_enabled and contact:
 		hull_damage *= lerpf(0.25, 1.0, smoothstep(0.32, 1.30, applied_damage))
-	armor = maxf(0.0, armor - hull_damage * shield_factor)
+	var collision_factor := convoy.impact if convoy and contact else 1.0
+	armor = maxf(0.0, armor - hull_damage * shield_factor * collision_factor)
 	if drive_enabled and mechanical and _shield_time <= 0.0 and applied_damage > 0.0:
 		# A physical shove points away from the contact. Ignore light rubbing
 		# and debounce sustained contacts separately from weapons and rails.
@@ -639,7 +669,9 @@ func apply_hit(damage: float, lateral_impulse: float = 0.0, contact: bool = fals
 		if not contact:
 			drive.strike(applied_damage / 35.0, side)
 		elif applied_damage > 0.52 and _contact_cooldown <= 0.0:
-			drive.strike(clampf((applied_damage - 0.32) * 0.37, 0.0, 0.48), side)
+			if convoy:
+				convoy.hits += 1
+			drive.strike(clampf((applied_damage - 0.32) * 0.37, 0.0, 0.48) * collision_factor, side)
 			_contact_cooldown = 0.65
 	_impact_velocity += lateral_impulse / maxf(0.5, mass) * shield_factor * control_factor
 	speed *= clampf(1.0 - applied_damage * 0.003 / mass * momentum_loss_factor, 0.68, 1.0)
@@ -699,6 +731,8 @@ func service_drive() -> bool:
 	if not drive_enabled or finished or dnf or eliminated or drive.power == Vector2.ONE:
 		return false
 	drive.repair()
+	if convoy:
+		convoy.coasting = 0.0
 	return true
 
 
