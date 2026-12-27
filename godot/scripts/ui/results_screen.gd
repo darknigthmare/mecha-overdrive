@@ -2,6 +2,7 @@ extends Control
 class_name ResultsScreen
 
 signal retry_requested
+signal replay_requested
 signal persistence_retry_requested
 signal menu_requested
 signal career_requested
@@ -42,6 +43,7 @@ var _stage := Stage.new()
 var _result: Dictionary = {}
 var _entrance: Tween
 var _toggle := Button.new()
+var _replay := Button.new()
 var _series_visible := false
 var _present_when_ready := false
 
@@ -73,6 +75,11 @@ func _leave_results() -> void:
 		career_requested.emit()
 	else:
 		menu_requested.emit()
+
+
+func return_from_replay() -> void:
+	show()
+	_replay.grab_focus()
 
 
 func _on_retry_pressed() -> void:
@@ -227,6 +234,9 @@ func _apply_result() -> void:
 	if focus_button.disabled:
 		focus_button = menu_button
 	var focus_chain: Array[Control] = [focus_button]
+	_replay.visible = replay_requested.has_connections()
+	if _replay.visible:
+		focus_chain.append(_replay)
 	if focus_button != menu_button:
 		focus_chain.append(menu_button)
 	if _toggle.visible:
@@ -399,6 +409,11 @@ func _build_presentation() -> void:
 	_toggle.custom_minimum_size.y = 56
 	_toggle.pressed.connect(_switch_standings)
 	_leaderboard.add_child(_toggle)
+	_replay.text = "REDIFFUSION"
+	_replay.name = "Replay"
+	_replay.pressed.connect(replay_requested.emit)
+	_actions.add_child(_replay)
+	_actions.move_child(_replay, menu_button.get_index())
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.72
@@ -453,7 +468,7 @@ func _layout() -> void:
 	_safe.position = (size - Vector2(logical_width, logical_height) * factor) * 0.5
 	result_title.add_theme_font_size_override(&"font_size", 40 if portrait and result_title.text.length() > 19 else 64)
 	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
-	for button: Button in [retry_button, next_button, menu_button]:
+	for button: Button in [retry_button, next_button, menu_button, _replay]:
 		button.custom_minimum_size = Vector2(320, 100 if portrait else 78)
 		button.add_theme_font_size_override(&"font_size", 23 if portrait else 19)
 

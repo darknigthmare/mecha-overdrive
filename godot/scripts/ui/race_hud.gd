@@ -93,7 +93,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or is_finish_visible():
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"race_pause"):
 		get_viewport().set_input_as_handled()
@@ -294,6 +294,11 @@ func update_race(snapshot: Dictionary) -> void:
 		warning = "SURCHAUFFE RÉACTEUR"
 	elif _bottom_panel.armor <= 25.0 and warning.is_empty():
 		warning = "INTÉGRITÉ CRITIQUE"
+	var tv := String(snapshot.get("tv", ""))
+	var speaking := not tv.is_empty() and warning.is_empty() and not _drive_label.visible
+	if speaking:
+		warning = "NEXUS TV    /    " + tv
+	_warning_label.add_theme_color_override(&"font_color", ThemeFactory.CYAN if speaking else ThemeFactory.ORANGE)
 	_warning_label.text = warning.to_upper()
 	_warning_label.visible = not warning.is_empty()
 	if snapshot.has("objective"):

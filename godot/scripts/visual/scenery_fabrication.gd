@@ -216,36 +216,157 @@ func _arcology(kind: int) -> void:
 		_drum(Vector3.UP * (h + 3.86), 0.17, 0.32, _light(AMBER))
 
 
+func _shoot(start: Vector3, end: Vector3, r: float, top: float, tint: Color, segments := 6) -> void:
+	# A tapered branch, open where it enters the next joint or crown.
+	var normal := (end - start).normalized()
+	var right := normal.cross(Vector3.RIGHT if absf(normal.x) < 0.9 else Vector3.FORWARD).normalized()
+	var tangent := normal.cross(right)
+	var last := right
+	for i in range(1, segments + 1):
+		var angle := TAU * i / segments
+		var point := right * cos(angle) + tangent * sin(angle)
+		var shade := tint.darkened(0.13 if i % 2 == 0 else 0.0)
+		_facet(start + last * r, end + last * top, start + point * r, shade)
+		_facet(start + point * r, end + last * top, end + point * top, shade)
+		last = point
+
+
+func escarpment(reef: bool) -> ArrayMesh:
+	# The top sits on the local road elevation. A single tapered, buttressed
+	# pedestal is stretched down to the actual ground at each growth site.
+	var rock := Color("255572" if reef else "4d4635").srgb_to_linear()
+	var moss := Color("298695" if reef else "345c39").srgb_to_linear()
+	rng.seed = 1239
+	var last := PackedVector3Array()
+	var widths := [1.0, 0.63, 0.58, 0.92, 0.73, 0.14]
+	var heights := [-1.0, -0.65, -0.38, -0.13, -0.035, 0.016]
+	var tints := [rock.darkened(0.35), rock, rock.lightened(0.09), moss.darkened(0.22), moss]
+	for layer in heights.size():
+		var line := PackedVector3Array()
+		for i in 16:
+			var angle := TAU * i / 16.0
+			var r := float(widths[layer]) * rng.randf_range(0.78 if i % 2 else 0.53, 1.0)
+			var y := float(heights[layer]) + (rng.randf_range(-0.06, 0.04) if layer in [1,2,3] else 0.0)
+			line.append(Vector3(r * cos(angle), y, r * sin(angle)))
+		if layer != 0:
+			for i in 16:
+				var j := (i + 1) % 16
+				var tint: Color = tints[layer - 1]
+				_facet(last[i], last[j], line[i], tint)
+				_facet(line[i], last[j], line[j], tint)
+		last = line
+	for i in range(1, 15):
+		_facet(last[0], last[i], last[i+1], moss)
+	return _tool.commit()
+
+
+func _fronds(pos: Vector3, size: float, tint: Color, count: int, droop: float) -> void:
+	# Each leaf has a distinct ridge, folded edges and a tapered tip.
+	for i in count:
+		var azimuth := 2.4 * i + pos.x
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, azimuth)
+		var span := ray.cross(Vector3.UP) * size * rng.randf_range(0.17, 0.32)
+		var length := size * rng.randf_range(0.62, 1.24)
+		var start := pos - ray * 0.13
+		var ridge := start + ray * length * 0.48 + Vector3.UP * length * rng.randf_range(0.15, 0.38)
+		var tip := start + ray * length + Vector3.UP * length * rng.randf_range(-droop, 0.18)
+		var color := tint.darkened(rng.randf_range(0.0, 0.31))
+		for sign_x: float in [-1, 1]:
+			var edge := ridge + sign_x * span - Vector3.UP * size * 0.14
+			var shade := color if sign_x < 0 else color.lightened(0.11)
+			_facet(start, ridge, edge, shade)
+			_facet(edge, ridge, tip, shade)
+
+
 func _canopy() -> void:
-	var height := rng.randf_range(9.0, 15.0) * (0.55 if far else 1.0)
-	_drum(Vector3.UP * height * 0.5, 1.25, height, Color("47322d").srgb_to_linear(), Vector3.ZERO, 0.42)
-	for i in (3 if far else 7 if detail else 5):
-		var theta := i * 2.4
-		var axis := Vector3.RIGHT.rotated(Vector3.UP, theta)
-		var rise := height * (1.0 - i * 0.048)
-		_drum(axis * 1.55 + Vector3.UP * (rise - 1.0), 0.39, 3.8, Color("503b2c").srgb_to_linear(), Vector3(0, theta, -0.97), 0.63)
-		var bulb := SphereMesh.new()
-		bulb.radius = rng.randf_range(2.5, 3.65)
-		bulb.height = bulb.radius * 0.77
-		bulb.radial_segments = sides
-		bulb.rings = 2 if far else 4
-		part(bulb, axis * 2.95 + Vector3.UP * rise, Color("6dc54e").lerp(Color("147057"), rng.randf_range(0.0, 1.0)).srgb_to_linear())
+	var h := rng.randf_range(10.0, 17.0) * (0.50 if far else 1.0)
+	var bark := _metal(Color("634134"))
+	var moss := _metal(Color("266155"))
+	var lean := Vector3(rng.randf_range(-1.5, 1.5), 0.0, rng.randf_range(-1.2, 1.2))
+	var waist := Vector3.UP * h * 0.36 - lean * 0.5
+	var fork := Vector3.UP * h * 0.68 + lean
+	var top := Vector3.UP * h + lean * 0.58
+	var rings := 7 if far else 11
+	_shoot(Vector3.ZERO, waist, 1.65, 0.87, bark, rings)
+	_shoot(waist, fork, 0.94, 0.71, bark, rings)
+	_shoot(fork, top, 0.77, 0.38, moss, rings)
+	if not far:
+		for i in 7:
+			var root := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * rng.randf_range(2.2, 4.68)
+			var knee := waist.lerp(root, 0.53) - Vector3.UP * 0.8
+			_shoot(waist, knee, 0.47, 0.63, bark)
+			_shoot(knee, root + Vector3.UP * 0.08, 0.65, 0.16, moss)
+			_fronds(knee, 1.35, _metal(Color("3eae83")), 6, 0.45)
+	var branches := 5 if far else 10 if detail else 7
+	var palette := [Color("46ad71"), Color("a6dd68"), Color("27be94"), Color("0d735a")]
+	for i in branches:
+		var t := float(i) / branches
+		var lateral := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var origin := fork.lerp(top, maxf(0.0, 0.82 - t * 1.2))
+		var goal := top + lateral * (0.8 + t * 4.4) - Vector3.UP * h * 0.4 * t
+		var joint := origin.lerp(goal, 0.62) - Vector3.UP * 0.56
+		_shoot(origin, joint, 0.46, 0.31, moss, 5)
+		_shoot(joint, goal, 0.32, 0.18, moss, 5)
+		var size := rng.randf_range(2.26, 3.52)
+		var leaf: Color = palette[(i + 1) % palette.size()]
+		_fronds(goal - Vector3.UP * 0.38, size, leaf.darkened(0.31).srgb_to_linear(), 9 if far else 14, 0.38)
+		_fronds(goal, size * 0.81, leaf.srgb_to_linear(), 9 if far else 17, 0.21)
+		if far:
+			continue
+		var bud := goal - Vector3.UP * 0.3
+		# Pendant vines and split clusters of bioluminescent seed pods.
+		for j in (3 if detail else 1):
+			var length := rng.randf_range(1.6, 4.15)
+			var end := bud - Vector3.UP * length + lateral * (0.69 + j * 0.46)
+			_shoot(bud, end, 0.105, 0.047, moss, 4)
+			var blossom := Color("ff9357") if i % 3 == 0 else Color("49e6ae")
+			_shoot(end, end - Vector3.UP * 0.38, 0.18, 0.023, _light(blossom), 5)
+			if detail:
+				_fronds(bud.lerp(end, 0.66), 0.48, _metal(leaf), 4, 0.8)
 		if detail:
-			_drum(axis * 4.46 + Vector3.UP * (rise - 3.0), 0.10, 4.5, Color("42884a").srgb_to_linear())
+			_fronds(goal + Vector3.UP * 0.16, size * 0.62, _metal(leaf), 12, 0.24)
 
 
 func _reef() -> void:
-	for i in (3 if far else 7 if detail else 5):
-		var h := rng.randf_range(5.0, 11.0) * (0.60 if far else 1.0)
-		var tilt := rng.randf_range(0.13, 0.51)
-		var angle := i * 2.35
-		var axis := Vector3.UP.rotated(Vector3.FORWARD, tilt).rotated(Vector3.UP, angle)
-		var rotation := Vector3(0, angle, -tilt)
-		var glow := Color("d36fea") if i % 3 == 0 else ICE
-		_drum(axis * h * 0.5, 0.82, h, Color("307584").srgb_to_linear(), rotation, 0.52)
-		_drum(axis * h, 0.48, 0.75, Color("57a8b8").srgb_to_linear(), rotation, 1.56)
-		_drum(axis * (h + 0.40), 0.74, 0.13, _light(glow), rotation)
-		_drum(axis * (h + 0.48), 0.58, 0.11, _metal(NIGHT), rotation)
+	var height := rng.randf_range(8.9, 13.5) * (0.62 if far else 1.0)
+	var count := 4 if far else 7 if detail else 5
+	var palette := [Color("ff687c"), Color("42efde"), Color("f6ae57"), Color("bb62fc")]
+	var base := _metal(Color("275974"))
+	for i in count:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var fan := ray.cross(Vector3.UP)
+		var h := height * (1.0 - 0.092 * i)
+		var tint: Color = palette[i % palette.size()]
+		var mid := _metal(tint.darkened(0.24))
+		var upper := _metal(tint)
+		var root := ray * i * 0.36
+		var joint := root + ray * 1.27 + Vector3.UP * 0.38 * h
+		var crown := joint + Vector3.UP * 0.30 * h - ray * 0.45
+		_shoot(root, joint, 1.11, 0.65, base)
+		_shoot(joint, crown, 0.69, 0.34, mid)
+		# Arborescent fan coral. Each fork carries a smaller fork, then a soft tip.
+		var shoots := 3 if far else 5 if detail else 4
+		for j in shoots:
+			var side := -1.0 + 2.0 * j / float(shoots - 1)
+			var start := crown.lerp(joint, absf(side) * 0.83)
+			var bend := start + (fan * side + Vector3.UP * 0.6) * h * 0.21
+			var tip := bend + Vector3.UP * h * rng.randf_range(0.12, 0.28) + ray * 0.33
+			_shoot(start, bend, 0.38, 0.31, mid, 5)
+			_shoot(bend, tip, 0.32, 0.155, upper, 5)
+			_shoot(tip, tip + Vector3.UP * 0.39, 0.18, 0.038, _light(tint), 5)
+			if not far:
+				var spur := bend.lerp(tip, 0.48) + fan * (0.48 if j % 2 else -0.6)
+				var end := spur + Vector3.UP * 0.79
+				_shoot(bend, spur, 0.18, 0.145, upper, 4)
+				_shoot(spur, end, 0.17, 0.063, _light(tint), 4)
+				if detail:
+					_fronds(tip, 0.52, upper, 5, 0.24)
+		var ledges := 2 if far else 4 if detail else 3
+		for k in ledges:
+			var t := float(k) / ledges
+			var shelf := root.lerp(joint, t) + ray * 0.45
+			var rim := _light(tint) if k % 3 == 0 else _metal(tint.lightened(0.13))
+			_fronds(shelf, 2.31 - t, rim, 6 if far else 10, 0.18)
 
 
 func support(height: float, color: Color) -> ArrayMesh:

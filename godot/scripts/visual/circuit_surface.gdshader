@@ -24,6 +24,15 @@ void vertex() {
 uniform vec4 footprints[8];
 uniform int racers = 0;
 uniform float lap_meters;
+uniform int mirrors = 0;
+uniform vec4 units[8];
+uniform vec4 paints[8];
+uniform vec3 sun = vec3(0.0,1.0,0.0);
+uniform vec3 solar_tint : source_color = vec3(1.0);
+uniform float day = 1.0;
+uniform bool atmospheric;
+uniform sampler3D clouds : filter_linear, repeat_enable;
+uniform vec2 wind;
 
 void fragment() {
 	vec2 deck_uv = vec2(UV.x * 6.0, UV.y * repeats);
@@ -72,7 +81,35 @@ void fragment() {
 		if (u < 0.06) {
 			reflected = mix(texture(horizon,vec2(min(0.999,sample_uv.x+0.94),sample_uv.y)).rgb,reflected,smoothstep(0.0,0.06,u));
 		}
-		reflected *= pools * (0.28 + 0.75*fresnel);
+		reflected *= pools * (0.28 + 0.75*fresnel) * (0.36+0.64*day);
+	}
+	// Intersect the reflected ray with local paint volumes. The banked
+	// surface supplies the reflection plane; no second camera on WebGL.
+	if (mirrors > 0 && pools > 0.03 && length(VERTEX) < 70.0) {
+		vec3 up = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
+		vec3 bounced = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
+		bounced = normalize(bounced + (grain-vec3(0.38))*0.065);
+		float nearest = 14.0;
+		vec3 coat = vec3(0.0);
+		float mask_car = 0.0;
+		for (int i=0; i<mirrors; i++) {
+			vec3 delta = units[i].xyz - world + up * (0.52 * paints[i].a);
+			float along = dot(bounced,delta);
+			if (along < 0.0 || along >= nearest || units[i].w <= 0.0) { continue; }
+			vec3 sep = delta-bounced*along;
+			float h = dot(up,sep);
+			float ratio = length(vec2(length(sep-up*h)/max(units[i].w*0.49,0.4),h/max(paints[i].a*0.46,0.45)));
+			if (ratio < 1.0) {
+				nearest = along;
+				mask_car = 1.0-smoothstep(0.38,1.0,ratio);
+				coat = paints[i].rgb*0.62+vec3(0.17,0.4,0.51)*pow(max(1.0-abs(h+0.15),0.0),9.0);
+			}
+		}
+		float amount = mask_car*pools*(1.0-smoothstep(5.0,14.0,nearest));
+		road *= 1.0-0.7*amount;
+		reflected = mix(reflected,coat*0.68,amount);
+		float sheen = max(0.0,dot(sun,bounced));
+		reflected += solar_tint*pow(sheen,110.0)*pools*0.53*(1.0-0.7*front);
 	}
 	if (rain && detail > 0 && front > 0.01) {
 		vec2 grid = world.xz * 1.68;
@@ -83,8 +120,14 @@ void fragment() {
 		glint = (1.0-smoothstep(0.0,aa_rain,abs(ring-age*0.29))) * (1.0-age)
 			* (1.0-smoothstep(0.025,0.11,aa_rain)) * front * step(0.68,seed);
 	}
-	ALBEDO = mix(road, vec3(0.74), line) * (1.0 - 0.76 * shade);
-	EMISSION = (paint * curb * 0.16 + line * 0.08 + reflected + sky_tint * pools * (0.35*fresnel+glint*0.76)) * (1.0 - shade);
+	float penumbra = 1.0;
+	if (atmospheric && detail > 0 && sun.y > 0.04) {
+		vec2 foot = (world.xz + sun.xz * (220.0-world.y)/max(0.14,sun.y))*0.00134+wind;
+		float cloud = textureLod(clouds,vec3(foot.x,0.19,foot.y),0.0).r;
+		penumbra -= 0.26*smoothstep(0.42,0.63,cloud)*smoothstep(0.04,0.19,sun.y);
+	}
+	ALBEDO = mix(road, vec3(0.74), line) * (1.0 - 0.76 * shade)*penumbra;
+	EMISSION = (paint * curb * (0.16+0.19*(1.0-day)) + line * 0.11 + reflected + sky_tint * pools * (0.35*fresnel+glint*0.76)) * (1.0 - shade);
 	METALLIC = mix(0.16, 0.05, max(curb, line));
 	ROUGHNESS = clamp(0.69 - wetness * 0.19 - pools*0.42 + 0.14 * dirt - 0.045 * rubber + powder*0.35, 0.14, 0.87);
 	SPECULAR = rain ? 0.23 + 0.41*pools : 0.13 + 0.08*pools;

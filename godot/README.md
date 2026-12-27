@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.14.0 · Fronts stellaires** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.15.0 · Nexus TV** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,10 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.15.0 · Nexus TV
+
+Le [test de lumière](tests/solar_light_test.gd) accepte -- --capture sous Godot avec GPU. Les [mondes vivants](scripts/visual/living_world.gd) et les [projections](scripts/visual/track_wake.gd) utilisent des MultiMesh. Les [angles de rediffusion](scripts/ui/replay_console.gd) relisent le tampon de fin de course avec la même horloge. Les [commentaires](scripts/audio/race_commentator.gd) utilisent la synthèse française locale si le pilote l’active et qu’une voix est disponible.
 
 ## 2.14.0 · Fronts stellaires
 

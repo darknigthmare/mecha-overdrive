@@ -40,6 +40,14 @@ var _crossing := 0.0
 var _water := false
 var _dust := false
 var _sky_tint: Color
+var phase := "cycle"
+var solar_height := 0.0
+var sun := Vector3.UP
+var _ambient: Color
+var _coatings: Array[ShaderMaterial] = []
+const FINISH := preload("res://scripts/visual/scenery_finish.gdshader")
+const PHASES := {"day":0.0, "sunset":1.40, "night":PI}
+const ORBIT_SECONDS := 96.0
 
 
 static func competitive(mode: String) -> bool:
@@ -67,6 +75,13 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 	_density = _env.fog_density
 	_fog = _env.fog_light_color
 	_main_color = _key.light_color
+	_ambient = _env.ambient_light_color
+	# Collect the shared finishes once. No material duplication per prop.
+	for node: Node in track.find_children("*", "MeshInstance3D", true, false):
+		var coating := (node as MeshInstance3D).material_override as ShaderMaterial
+		if coating and coating.shader == FINISH and not _coatings.has(coating):
+			_coatings.append(coating)
+	_env.fog_sun_scatter = 0.0 if id == "orbital" else 0.13
 	var shell := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 900.0
@@ -82,13 +97,14 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 	_sky.render_priority = -100
 	_sky.set_shader_parameter("field", FIELD)
 	_sky.set_shader_parameter("world", CIRCUITS.WORLDS.find(id))
-	_sky.set_shader_parameter("sun", Vector3(-0.51, 0.59, 0.79).normalized())
 	_sky.set_shader_parameter("cover", _profile[4])
 	_sky.set_shader_parameter("underside", Color(_profile[1]))
 	_sky.set_shader_parameter("rim", Color(_profile[2]))
 	shell.material_override = _sky
 	track.add_child(shell)
 	_road.set_shader_parameter("sky_tint", _sky_tint)
+	_road.set_shader_parameter("clouds", FIELD)
+	_road.set_shader_parameter("atmospheric", id not in ["orbital","abyss"])
 	_road.set_shader_parameter("rain", _water)
 	if _water:
 		var panorama := _env.sky.sky_material as ShaderMaterial
@@ -144,10 +160,48 @@ func present(seconds: float) -> void:
 	_road.set_shader_parameter("seconds", clock)
 	_road.set_shader_parameter("front", strength)
 	_road.set_shader_parameter("deposit", strength * (0.53 if id == "glacier" else 1.0) if _dust else 0.0)
-	_env.fog_light_color = _fog.lerp(_sky_tint, 0.15 + strength * 0.72)
+	_light(clock, drift * clock * 0.008)
+
+
+func _light(clock: float, wind: Vector2) -> void:
+	# A tilted stellar orbit. The secondary serves as moonlight below
+	# the horizon. Both directions advance smoothly across twilight.
+	var angle := float(PHASES.get(phase, 0.38 + TAU * fposmod(clock, ORBIT_SECONDS) / ORBIT_SECONDS))
+	var stellar := Vector3(-0.48, 0.68, 0.68).normalized()
+	var tangent := Vector3.UP.cross(stellar).normalized()
+	sun = stellar*cos(angle) + tangent*sin(angle)
+	solar_height = sun.y
+	var day := smoothstep(-0.23,0.28,solar_height)
+	var dusk := (1.0 - smoothstep(0.01,0.36,absf(solar_height))) if id not in ["abyss", "orbital"] else 0.0
+	var clear := 1.0 - 0.60 * strength
+	var amber := Color("ff9358") if id != "glacier" else Color("ffaf95")
+	var sun_color := Color("89adff").lerp(_main_color,day).lerp(amber,dusk*clear)
+	var fog_tint := _fog.lerp(_sky_tint, 0.15 + strength * 0.72)
+	_env.fog_light_color = Color("192449").lerp(fog_tint,0.28+0.72*day).lerp(amber,0.36*dusk*clear)
 	_env.fog_density = _density + strength * float(_profile[6])
 	_env.fog_sky_affect = 0.03 + 0.28 * strength
-	_key.light_energy = 1.27 - 0.52 * strength + 0.78 * burst
-	_key.light_color = _main_color.lerp(_sky_tint, 0.33 * strength)
-	_rim.light_energy = 0.48 + 0.22 * strength + 0.34 * burst
-	_env.ambient_light_energy = 0.86 - 0.17 * strength + 0.20 * burst
+	_env.background_energy_multiplier = 0.24 + 0.76*day
+	_env.tonemap_exposure = 1.11 - 0.11*day - 0.08*burst
+	_env.tonemap_white = 5.4
+	var lamp := Vector3(sun.x, maxf(0.155,absf(solar_height)), sun.z).normalized()
+	_key.basis = Basis.looking_at(-lamp)
+	_key.light_energy = (0.50+0.77*day) * (1.0-0.42*strength) + 0.78*burst
+	_key.light_color = sun_color.lerp(_sky_tint, 0.33*strength)
+	# Diffuse sky + reflected ground illumination on the underside.
+	_rim.basis = Basis.looking_at(Vector3(lamp.x, -0.21, lamp.z).normalized())
+	_rim.light_color = Color("7898fc").lerp(_sky_tint, 0.38).lerp(amber,dusk*0.25)
+	_rim.light_energy = 0.44 + 0.14*strength + 0.34*burst
+	_env.ambient_light_color = Color("90afff").lerp(_ambient,day).lerp(_sky_tint,0.14+strength*0.1)
+	_env.ambient_light_energy = 0.64 + 0.23*day - 0.12*strength + 0.20*burst
+	for material: ShaderMaterial in [_sky, _road]:
+		material.set_shader_parameter("sun", sun)
+		material.set_shader_parameter("solar_tint", sun_color)
+		material.set_shader_parameter("day", day)
+	_road.set_shader_parameter("wind", wind)
+	_sky.set_shader_parameter("dusk", dusk)
+	for finish: ShaderMaterial in _coatings:
+		finish.set_shader_parameter("illumination", Vector4(lamp.x, lamp.y, lamp.z, day))
+		finish.set_shader_parameter("sun_color", _key.light_color)
+		finish.set_shader_parameter("atmosphere", _env.fog_light_color)
+		finish.set_shader_parameter("front", strength)
+		finish.set_shader_parameter("flash", burst)

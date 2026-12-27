@@ -109,3 +109,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/breakaway_panel_test.gd
       - name: Verify race cinematics, sponsor rewards, rivalries and all titles
         run: .godot-bin/godot --headless --path godot --script res://tests/career_season_test.gd
+      - name: Check sun cycle, lighting, reflections and spray
+        run: .godot-bin/godot --headless --path godot --script res://tests/solar_light_test.gd
+      - name: Check crowds, air traffic, wildlife and local events
+        run: .godot-bin/godot --headless --path godot --script res://tests/living_world_test.gd
+      - name: Check actuators and secondary breakaway parts
+        run: .godot-bin/godot --headless --path godot --script res://tests/hydraulic_pack_test.gd
+      - name: Check broadcast replay and podium flow
+        run: .godot-bin/godot --headless --path godot --script res://tests/broadcast_test.gd

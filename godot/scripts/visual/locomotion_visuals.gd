@@ -79,6 +79,10 @@ static func install(
 		"ducted_fans": _ducted_fans(holder, anchors, dimensions, textured_surface, dark, joint, glow)
 		_: _mecha_legs(holder, anchors, dimensions, textured_surface, dark, joint, glow)
 	_mount_signature(holder, String(visual.get("mount_id", "balanced")), anchors, dimensions, textured_surface, dark, glow)
+	for side in 2:
+		var pack := RacerVisual.HydraulicPack.new()
+		pack.install(root, family_id, side, bool(holder.get_meta("hero")), (primary as StandardMaterial3D).albedo_color)
+		root.accumulators.append(pack)
 	# Count the complete active effects in peak budgets, even at idle.
 	root.exhaust = RacerVisual.ExhaustStream.new()
 	root.exhaust.install(root, bool(holder.get_meta("hero")), (primary as StandardMaterial3D).albedo_color)

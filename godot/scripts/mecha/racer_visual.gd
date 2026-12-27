@@ -18,6 +18,8 @@ const ModuleDynamics := preload("res://scripts/mecha/module_dynamics.gd")
 var module_dynamics := ModuleDynamics.new()
 const ImpactRig := preload("res://scripts/mecha/impact_rig.gd")
 var impact_rig := ImpactRig.new()
+const HydraulicPack := preload("res://scripts/mecha/hydraulic_pack.gd")
+var accumulators: Array[HydraulicPack] = []
 var _throttle := -1.0
 var _heat := 0.0
 var _drift := false
@@ -162,6 +164,8 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
 		impact_rig.sync_camera(first_person, true)
+		for pack in accumulators:
+			pack.sync_camera(first_person, true)
 		if exhaust != null:
 			exhaust.suspend()
 		_impact_offset = 0.0
@@ -223,6 +227,8 @@ func set_camera_mode(mode: String) -> void:
 		exhaust.suspend()
 	_apply_camera_visibility(self)
 	impact_rig.sync_camera(first_person, reduced_motion)
+	for pack in accumulators:
+		pack.sync_camera(first_person, reduced_motion)
 	_enforce_native_locomotion_hidden()
 
 
@@ -251,6 +257,12 @@ func _process(delta: float) -> void:
 	_animate_rotors(frame_delta)
 	_animate_glow()
 	impact_rig.advance_panels(self, frame_delta, _road, _distance, _speed_mps, first_person, reduced_motion, exhaust)
+	for pack in accumulators:
+		var i := pack.index
+		var load := _braking * 0.6 - _boost_blend * 0.34 - _longitudinal_load * 0.35
+		load += _smoothed_steering * pack.flank * 0.44 - _impact_offset * 4.0
+		load += sin(_gait_time * 2.0 + pack.flank) * _smoothed_speed * 0.14
+		pack.advance(self, frame_delta, load, impact_rig.dent[i], _thermal[i], impact_rig.sides[i].remaining)
 	if exhaust != null and not first_person and not reduced_motion:
 		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking,
 			module_dynamics.drive_pair(), Vector4(_wear.x, _wear.y, _thermal.x, _thermal.y))

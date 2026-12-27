@@ -216,7 +216,11 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 
 func _show_results(result: Dictionary) -> void:
-	_end_race_node()
+	var can_replay := is_instance_valid(_race) and _race.has_replay()
+	if can_replay:
+		_race.park_for_results()
+	else:
+		_end_race_node()
 	if result.has("season") and _last_config.has("season"):
 		await _season_reel(result)
 	var results := RESULTS_SCENE.instantiate() as ResultsScreen
@@ -230,8 +234,16 @@ func _show_results(result: Dictionary) -> void:
 	results.career_requested.connect(_return_to_career)
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
+	if can_replay:
+		results.replay_requested.connect(_open_replay.bind(results))
 	_replace_screen(results)
 	results.call_deferred(&"present", result)
+
+
+func _open_replay(results: ResultsScreen) -> void:
+	if is_instance_valid(_race) and _race.has_replay() and results.visible:
+		results.hide()
+		_race.open_replay(results.return_from_replay)
 
 
 func _return_to_career() -> void:

@@ -30,7 +30,7 @@ var _seating := false
 
 
 func release(root: Node3D, source: MeshInstance3D, paint: Material, flank: float,
-		road: Node3D, distance: float, speed: float, hidden: bool) -> void:
+		road: Node3D, distance: float, speed: float, hidden: bool, label := "Breakaway") -> void:
 	socket = source
 	detached = true
 	_mounted = source.transform
@@ -42,7 +42,7 @@ func release(root: Node3D, source: MeshInstance3D, paint: Material, flank: float
 	if fragment == null:
 		fragment = MeshInstance3D.new()
 		fragment.visible = false
-		fragment.name = "BreakawayLeft" if flank < 0 else "BreakawayRight"
+		fragment.name = label + ("Left" if flank < 0 else "Right")
 		fragment.mesh = source.mesh
 		fragment.material_override = paint
 		fragment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

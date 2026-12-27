@@ -769,7 +769,13 @@ func _options() -> void:
 	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 830, 110), _show.bind("controls"), true)
 	var lighting := "Dynamiques" if _settings.get("dynamic_shadows", not OS.has_feature("web")) else "De contact"
 	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 910, 815, 110), _toggle.bind("dynamic_shadows"), false, false, 32)
-	_label("Ombres de contact pour un départ plus rapide.", Rect2(1010, 910, 830, 110), 28, ICE)
+	var phase_names := {"cycle": "Cycle", "day": "Jour", "sunset": "Couchant", "night": "Nuit"}
+	var phase := String(_settings.get("sun_phase", "cycle"))
+	_action("sun_phase", "Soleil    /    " + phase_names[phase], Rect2(1010, 910, 424, 110), _toggle.bind("sun_phase"), false, false, 29)
+	var voice := "Oui" if _settings.get("tv_voice", false) else "Non"
+	var toggle := _action("tv_voice", "Voix TV    /    " + voice, Rect2(1450, 910, 390, 110), _toggle.bind("tv_voice"), false, false, 29)
+	toggle.tooltip_text = "Commentaires avec la voix française de l’appareil, si disponible."
+	toggle.accessibility_description = toggle.tooltip_text
 	_note = _label("", Rect2(80, 1024, 1760, 54), 28, UI.RED)
 	_initial = "Quality_" + selected
 
@@ -783,6 +789,9 @@ func _toggle(key: String) -> void:
 		value = "tps" if _settings.get(key) == "fps" else "fps"
 	elif key == "dynamic_shadows":
 		value = not bool(_settings.get(key, not OS.has_feature("web")))
+	elif key == "sun_phase":
+		var phases := SaveSystemService.SUN_PHASES
+		value = phases[(phases.find(_settings.get(key, "cycle")) + 1) % phases.size()]
 	else:
 		value = not bool(_settings.get(key, false))
 	_update_setting(key, value, key)

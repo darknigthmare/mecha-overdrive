@@ -50,6 +50,10 @@ func _light(angles: Vector3, tint: Color, power: float) -> void:
 func present(entries: Array[Dictionary], reduced: bool) -> void:
 	if _reveal != null:
 		_reveal.kill()
+	_fan = null
+	_camera.size = 6.0
+	_camera.position = Vector3(0, 6.1, 21.0)
+	_camera.look_at(Vector3(0, 1.65, 0))
 	for prior in _platforms.get_children():
 		prior.free()
 	visible = not entries.is_empty()
@@ -104,11 +108,53 @@ func present(entries: Array[Dictionary], reduced: bool) -> void:
 				var yaw := machine.rotation.y
 				_reveal.tween_property(machine, "rotation:y", yaw, 1.45).from(yaw + 0.68).set_delay(delay)
 	if animated:
+		_confetti()
+		_reveal.tween_method(_ceremony, 0.0, 1.0, 3.8).set_trans(Tween.TRANS_LINEAR)
 		_reveal.chain().tween_callback(_freeze)
 
 
 func _freeze() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## One draw for both cannons. The skybox is transparent, so the two arcs
+## stay inside the stage and settle before the final still is retained.
+var _fan: MultiMesh
+
+
+func _confetti() -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.055, 0.14, 0.008)
+	var foil := StandardMaterial3D.new()
+	foil.vertex_color_use_as_albedo = true
+	foil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = foil
+	_fan = MultiMesh.new()
+	_fan.transform_format = MultiMesh.TRANSFORM_3D
+	_fan.use_colors = true
+	_fan.mesh = mesh
+	_fan.instance_count = 132
+	for i in _fan.instance_count:
+		_fan.set_instance_color(i, MEDALS[i % 3])
+	var spray := MultiMeshInstance3D.new()
+	spray.multimesh = _fan
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_platforms.add_child(spray)
+
+
+func _ceremony(t: float) -> void:
+	var easing := 1.0 - smoothstep(0.0, 0.9, t)
+	_camera.position = Vector3(-3.1 * easing, 6.1 + 1.7 * easing, 21.0)
+	_camera.look_at(Vector3(0, 1.65, 0))
+	_camera.size = 6.0 + easing * 0.9
+	for i in _fan.instance_count:
+		var phase := float(i) * 2.39996
+		var age := (t - 0.21 - 0.095 * sin(phase)) * 1.45
+		var side := -1.0 if i % 2 else 1.0
+		var path := Vector3(side * (6.7 - age * (5.0 + 2.6 * cos(phase))),
+				-1.6 + 4.0 * age * (1.0 - age) * (5.9 + 1.25 * sin(phase * 2.0)),
+				2.45 * sin(phase * 0.65))
+		_fan.set_instance_transform(i, Transform3D(Basis(Vector3(0.6, 0.8, 0), phase + age * 20.0), path))
 
 
 func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:

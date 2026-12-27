@@ -2,7 +2,13 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.14.0 · Fronts stellaires** · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.15.0 · Nexus TV** · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+**Nexus TV** suit la Ligue depuis les navettes de contrôle. Les images des dix dernières secondes permettent au pilote de relire sa trajectoire. Les quatre caméras reprennent les positions enregistrées. Aucun résultat ne peut être modifié depuis cette régie.
+
+La lumière accompagne chaque manche. Le pilote choisit le cycle local ou une ambiance fixe sans modifier les règles sportives. Les voiliers de la Faille, les sternes de l’Arc Polaire, les drakes d’Azura et les mantas de la Tranchée vivent hors des voies homologuées. Les commissaires maintiennent le public derrière les protections de la grille. Les incidents du décor annoncent le passage des fronts sans ajouter de collision invisible.
+
+Les récupérateurs hydrauliques encaissent les changements de charge. Chacun suit son flanc. Après la perte du carénage à 60 % d’usure, l’ensemble peut s’arracher à 84 %. Les ateliers rétablissent la silhouette. Les débris restent visuels.
 
 > La Fonderie vous laisse trois secondes pour choisir votre première trajectoire. À gauche, une plaque d’énergie. À droite, Rook Calder protège la corde avec son cadre blindé. Vos jambes ont laissé place à des chenilles depuis la dernière manche. Allez-vous tenir le choc ou laisser Rook chauffer sa machine et le reprendre en sortie ?
 

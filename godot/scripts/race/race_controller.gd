@@ -19,7 +19,12 @@ const AudioDirectorType := preload("res://scripts/audio/audio_director.gd")
 const RaceHUDType := preload("res://scripts/ui/race_hud.gd")
 const Atmosphere := preload("res://scripts/visual/race_atmosphere.gd")
 const Weather := preload("res://scripts/visual/weather_front.gd")
+const LivingWorld := preload("res://scripts/visual/living_world.gd")
+const Wake := preload("res://scripts/visual/track_wake.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
+const FinishTape := preload("res://scripts/race/finish_tape.gd")
+const ReplayConsole := preload("res://scripts/ui/replay_console.gd")
+const Commentator := preload("res://scripts/audio/race_commentator.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const RepairStrip := preload("res://scripts/visual/repair_strip.gd")
 
@@ -57,6 +62,8 @@ var _player: RefCounted
 var _echo: Echo
 var _atmosphere: Atmosphere
 var _weather: Weather
+var _living: LivingWorld
+var _wake: Wake
 var _camera: Camera3D
 var _camera_mode := "tps"
 var _reduced_motion := false
@@ -87,6 +94,10 @@ var _ai_item_cooldowns: Dictionary[String, float] = {}
 var _finish_order: Array[String] = []
 var _road_surface: ShaderMaterial
 var _footprints := PackedVector4Array()
+var _tape: FinishTape
+var _replay: ReplayConsole
+var _replay_side := 1.0
+var _commentary := Commentator.new()
 
 
 func _ready() -> void:
@@ -178,6 +189,9 @@ func _finish_grid() -> void:
 	_config["camera_active_view"] = "tps"
 	_update_grid_camera(2.0)
 	_build_feedback()
+	_commentary.configure(_profile().get("settings", {}))
+	_tape = FinishTape.new()
+	_tape.record(0.0, _snapshots)
 	_update_racer_visuals(0.0)
 	_set_camera_mode(_camera_mode, false)
 	if _hud != null and _hud.has_method(&"configure"):
@@ -247,6 +261,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _finished:
+		return
 	if event.is_action_pressed(&"race_pause"):
 		_on_hud_pause(not _paused)
 		if _hud != null and _hud.has_method(&"show_pause"):
@@ -329,6 +345,8 @@ func _step_simulation(delta: float) -> void:
 	_handle_ai_items()
 	_handle_item_input()
 	_handle_elimination_mode()
+	if _tape:
+		_tape.record(_elapsed, _snapshots)
 	_check_end_conditions()
 
 
@@ -911,6 +929,8 @@ func _finish_race(player_state: Dictionary) -> void:
 	if _finished:
 		return
 	_finished = true
+	if _tape:
+		_tape.record(_elapsed, _snapshots, true)
 	if _atmosphere != null:
 		_atmosphere.hide()
 	if _audio:
@@ -950,6 +970,8 @@ func _finish_race(player_state: Dictionary) -> void:
 	result["ruleset_id"] = String(_config.get("ruleset_id", "division_locked"))
 	result["performance_class_id"] = String(_config.get("performance_class_id", "tuned"))
 	_audio.play_event("finish" if bool(result.get("finished", false)) else "impact")
+	if _contract == null:
+		_commentary.finish(result)
 	if _hud != null and _hud.has_method(&"show_finish"):
 		_hud.call(&"show_finish", result)
 	await get_tree().create_timer(FINISH_BROADCAST_SECONDS, true, false, true).timeout
@@ -1062,7 +1084,16 @@ func _build_track() -> void:
 func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
 	if _weather and is_inside_tree():
+		var preferences: Dictionary = _profile().get("settings", {})
+		_weather.phase = str(preferences.get("sun_phase", "cycle"))
 		_weather.attach(_track, get_viewport())
+		_living = LivingWorld.new()
+		_track.add_child(_living)
+		_living.setup(_track, _weather.id, _reduced_motion, _weather.quality)
+		if _weather.id in ["tempest", "canopy", "glacier", "abyss", "dunes", "caldera"]:
+			_wake = Wake.new()
+			_track.add_child(_wake)
+			_wake.setup(_weather, _reduced_motion)
 	if not (_track.get_node("KeyLight") as DirectionalLight3D).shadow_enabled:
 		_road_surface = (_track.get_node("Road") as MeshInstance3D).material_override as ShaderMaterial
 		_footprints.resize(GRID_SIZE)
@@ -1174,6 +1205,8 @@ func _build_racers(only_index: int = -1) -> void:
 		var customization := loadout.duplicate(true)
 		customization["locomotion_id"] = locomotion_id
 		var visual: RacerVisual = MechaFactoryType.build(chassis, Color(paint_text), is_player, customization)
+		if _wake:
+			_wake.register(visual, Color(paint_text))
 		visual.name = racer_id
 		visual.set_accessibility(_reduced_motion)
 		if not is_player:
@@ -1418,6 +1451,8 @@ func _build_feedback() -> void:
 
 func _on_hud_pause(paused: bool) -> void:
 	_paused = paused
+	if paused:
+		_commentary.stop()
 	if paused and _audio:
 		_audio.weather_level = 0.0
 		_audio.thunder = 0.0
@@ -1487,10 +1522,11 @@ func _request_menu() -> void:
 	menu_requested.emit()
 
 
-func _update_racer_visuals(_delta: float) -> void:
+func _update_racer_visuals(_delta: float, replay: Dictionary = {}) -> void:
 	var shadows := 0
-	for racer in _racers:
-		var state: Dictionary = racer.call(&"snapshot")
+	var rows: Array = _racers if replay.is_empty() else replay.values()
+	for racer: Variant in rows:
+		var state: Dictionary = (racer as RefCounted).call(&"snapshot") if replay.is_empty() else racer
 		var id := String(state.get("racer_id", ""))
 		var visual: RacerVisual = _visuals.get(id)
 		if visual == null:
@@ -1508,6 +1544,8 @@ func _update_racer_visuals(_delta: float) -> void:
 		visual.set_drive_condition(state.drive_wear, state.drive_heat, bool(state.get("drive_repaired", false)))
 		visual.set_module_inputs(float(state.throttle), float(state.heat), bool(state.drifting), float(state.shield_time), float(state.emp_time))
 		visual.set_motion(float(state.get("speed_ratio", 0.0)), float(state.get("steer", 0.0)), bool(state.get("boosting", false)), 1.0 - float(state.get("armor_ratio", 1.0)), float(state.get("brake", 0.0)))
+		if not replay.is_empty():
+			visual._process(_delta)
 
 
 	if _road_surface:
@@ -1597,12 +1635,22 @@ func _resolve_tps_camera_collision(origin: Vector3, desired_position: Vector3) -
 	return hit_position + hit_normal.normalized() * 0.55
 
 
+func _present_world(time: float, replay: Dictionary = {}) -> void:
+	if not _weather or not _living:
+		return
+	_weather.advance(time)
+	_weather.present(time)
+	_living.present(time, _weather.strength, _weather.quality)
+	if _wake:
+		_wake.present(time, _weather, _racers, replay)
+
+
 func _update_feedback() -> void:
 	if _player == null:
 		return
 	var player_state: Dictionary = _player.call(&"snapshot")
 	if _weather and _running:
-		_weather.present(_elapsed)
+		_present_world(_elapsed)
 		_audio.weather_level = _weather.strength
 		_audio.thunder = _weather.burst
 		_audio.rain = _weather.id in ["tempest", "canopy"]
@@ -1649,6 +1697,8 @@ func _update_feedback() -> void:
 			hud_snapshot["warning"] = "%s  ·  CHANGEZ DE VOIE" % danger
 		if _start_penalty_remaining > 0.0:
 			hud_snapshot["warning"] = "PÉNALITÉ FAUX DÉPART // PROPULSEURS %.1f S" % _start_penalty_remaining
+		if _running and _contract == null:
+			hud_snapshot["tv"] = _commentary.update(hud_snapshot)
 		_hud.call(&"update_race", hud_snapshot)
 	_audio.drive_power = player_state.drive_output
 	_audio.set_motion(float(player_state.get("speed_ratio", 0.0)), bool(player_state.get("boosting", false)), 1.0 - float(player_state.get("armor_ratio", 1.0)), _chassis_tone(String(player_state.get("chassis_id", "biped"))))
@@ -1700,3 +1750,70 @@ func _profile() -> Dictionary:
 
 const K17 := preload("res://scripts/race/k17_contract.gd")
 var _contract: K17
+
+
+func _exit_tree() -> void:
+	_commentary.stop()
+
+
+func has_replay() -> bool:
+	return _finished and _tape != null and _tape.duration() >= 0.5
+
+
+func park_for_results() -> void:
+	# Keep the already loaded grid for review. Only the overlay can process
+	# input. No race step, inventory or reward operation runs behind results.
+	_commentary.stop()
+	_hud.hide()
+	_hud.set_process_unhandled_input(false)
+	_audio.process_mode = Node.PROCESS_MODE_DISABLED
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func open_replay(return_to_board: Callable) -> void:
+	if not has_replay() or is_instance_valid(_replay):
+		return
+	show()
+	_visuals["player"].set_camera_mode("tps")
+	# Stay on the same side of the action when the pilot crosses the centre line.
+	var first_frame: Dictionary = _tape.frames[0].player
+	_replay_side = -1.0 if float(first_frame.lane) > 0 else 1.0
+	_replay = ReplayConsole.new()
+	_hud.get_parent().add_child(_replay)
+	_replay.seek.connect(_seek_replay)
+	_replay.closed.connect(_close_replay.bind(return_to_board))
+	_replay.open(_tape.times[0], _tape.times[-1], _profile().get("settings", {}))
+
+
+func _seek_replay(time: float, angle: int, delta: float) -> void:
+	var replay := _tape.at(time)
+	for id: String in _visuals:
+		_visuals[id].visible = replay.has(id)
+	_update_racer_visuals(delta, replay)
+	var state: Dictionary = replay.player
+	var pose := _visuals["player"].global_transform
+	var above := pose.basis.y
+	var focus := pose.origin + above * 1.55
+	const OFFSETS := [Vector3(3.0, 4.2, 11.5), Vector3(3.4, 2.0, -11.8),
+			Vector3(0, 20.0, 6.0), Vector3(9.7, 2.9, 3.8)]
+	var arm: Vector3 = OFFSETS[angle]
+	arm.x *= _replay_side
+	var position_wanted := focus + pose.basis * arm
+	_camera.global_position = _resolve_tps_camera_collision(focus, position_wanted)
+	_camera.look_at(focus, above)
+	_camera.fov = [49.0, 40.0, 61.0, 47.0][angle]
+	_present_world(time, replay)
+	if _atmosphere:
+		_atmosphere.present(time, state, false, _weather.strength, _weather.quality)
+	_replay.telemetry(float(state.speed))
+
+
+func _close_replay(return_to_board: Callable) -> void:
+	_replay = null
+	if _atmosphere:
+		_atmosphere.hide()
+	_update_racer_visuals(0.0)
+	_present_world(_elapsed)
+	hide()
+	return_to_board.call()

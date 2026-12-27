@@ -13,6 +13,7 @@ signal save_failed(message: String)
 const SAVE_VERSION := 6
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const RenderQuality := preload("res://scripts/visual/render_quality.gd")
+const SUN_PHASES := ["cycle", "day", "sunset", "night"]
 const K17 := preload("res://scripts/race/k17_contract.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
 const CHAMPIONSHIP_SCHEMA_VERSION := 4
@@ -365,11 +366,13 @@ func get_upgrade_cost(upgrade_id: String, chassis_id: String = "") -> int:
 
 
 func update_settings(changes: Dictionary) -> bool:
+	if changes.has("sun_phase") and changes.sun_phase not in SUN_PHASES:
+		return false
 	if changes.has("render_quality") and not RenderQuality.valid(changes.render_quality):
 		return false
 	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = profile.get("settings", {})
-	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows"]:
+	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice"]:
 		if changes.has(key) and changes[key] is bool:
 			settings[key] = changes[key]
 	for key: String in ["master_volume", "music_volume", "effects_volume"]:
@@ -379,6 +382,8 @@ func update_settings(changes: Dictionary) -> bool:
 		settings["camera_view"] = _sanitize_camera_view(String(changes["camera_view"]))
 	if changes.has("render_quality"):
 		settings["render_quality"] = changes.render_quality
+	if changes.has("sun_phase"):
+		settings["sun_phase"] = changes.sun_phase
 	profile["settings"] = settings
 	return _commit_profile(snapshot)
 
@@ -574,6 +579,7 @@ func _default_profile() -> Dictionary:
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
 			"dynamic_shadows": not OS.has_feature("web"),
 			"render_quality": "auto",
+			"sun_phase": "cycle", "tv_voice": false,
 			"camera_shake": true, "metric_units": true,
 			"season_intro_arc_2_seen": false,
 			"master_volume": 0.85, "music_volume": 0.65, "effects_volume": 0.85,
@@ -692,6 +698,8 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 		elif key == "camera_view":
 			new_settings[key] = _sanitize_camera_view(String(old_settings[key]))
 		elif key == "render_quality" and RenderQuality.valid(old_settings[key]):
+			new_settings[key] = old_settings[key]
+		elif key == "sun_phase" and old_settings[key] in SUN_PHASES:
 			new_settings[key] = old_settings[key]
 	clean["settings"] = new_settings
 

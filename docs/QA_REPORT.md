@@ -1,4 +1,24 @@
-# Rapport QA — MECHA OVERDRIVE 2.14.0
+# Rapport QA — MECHA OVERDRIVE 2.15.0
+
+## Qualification du 27 décembre 2026
+
+[Revue de Nexus TV](audits/2.15.0.md) · [Manifeste de version](../godot3d/build.json) · [Tableau](progression.html)
+
+Godot 4.7.2 Compatibility. Empreinte de la source b2864e0e72d42ce1cf0cdabadd969be96c22465e9f0ea4bb39f4a47f21f9156a. Paquet WebGL 2 de 21 322 532 octets, en hausse de 63 340 octets. Moteur WASM identique à la 2.14.
+
+| Contrôle | Résultat et limites |
+|---|---|
+| Régression | Les 36 scripts de la [validation continue](../.github/workflows/quality.yml) ont réussi sous Windows dans des profils de test séparés. Le premier passage signalait un dépassement du budget géométrique des abysses, corrigé en réduisant les couronnes lointaines. Le scénario de grille de cette série utilise l’option rapide. Les 100 courses du précédent rapport restent des résultats de la 2.14. Les essais de refus d’écriture déclenchent des avertissements attendus. |
+| Web | npm run qa et npm run progress. Vérification du manifeste des 38 images. Le [tableau](progression.html) affiche 54 objectifs et 14 critères revus. Chrome à 320, 390, 844 et 1 280 px, aucun débordement horizontal. |
+| Lumière | [Test solaire](../godot/tests/solar_light_test.gd) et captures en 1 280 × 720 sur RX 6800 XT. Vérification des quatre choix d’horaire sur huit mondes, bouclage, ombres de contact ou dynamiques, reflets, arrêt des projections, mode Éco, mouvements réduits et vitesse de rediffusion. |
+| Décors | [Populations et événements](../godot/tests/living_world_test.gd). Trois niveaux de qualité, retours en arrière, enveloppes de sécurité et géométrie des fonds. L’Arc Polaire et la Faille montrent les rayons en orientant la caméra vers le soleil. Les captures comparatives pilotent le temps et la position. |
+| Mécanique | [Test hydraulique](../godot/tests/hydraulic_pack_test.gd) sur dix châssis et deux niveaux. Le contrôle exhaustif des 500 montages aux deux niveaux tient les budgets. Le test vérifie l’usure par côté, les limites de projection et le service. |
+| Nexus TV | [Course à huit](../godot/tests/broadcast_test.gd) avec commandes injectées. 121 échantillons, 9,93 s de lecture, quatre angles, trois vitesses, deux retours, chronomètre, prime et sauvegarde inchangés. Le pilote audio natif de cette session n’a pas pu être ouvert. Les captures utilisent une sortie muette. Trois voix françaises détectées. Aucune écoute de la voix sur appareil physique. |
+| Chrome | Sur un premier export 2.15 avant finition des massifs, profil tactile isolé, nuit et Ultra conservés après actualisation. Accélération et direction simultanées, changement de caméra et pause en 844 × 390. Course de trois tours sous Couronne Tempête, accélération maintenue, 8e en 1 min 13,108 s, +160 CR. [Podium](audits/assets/2.15.0-after/webfinish215-board.jpg), [lecture](audits/assets/2.15.0-after/webfinish215-tv.jpg), [drone à ¼](audits/assets/2.15.0-after/webfinish215-side.jpg), [curseur](audits/assets/2.15.0-after/webfinish215-slider.jpg), [retour](audits/assets/2.15.0-after/webfinish215-back.jpg). Aucune erreur de script ni requête échouée relevée. |
+| Préparation de grille | Mesure ponctuelle instrumentée sur Faille Écarlate, Chrome avec SwiftShader, après les essais Godot. Export 2.15 final en 15,133 s à froid et 2,673 s au redémarrage contre 10,168 s et 1,821 s sur l’archive 2.14 rejouée le même jour. Le chargement initial est plus long. Le relevé instrumenté de la 2.15 fait apparaître un coût élevé de compilation et de liaison des shaders. Aucun chronométrage sur téléphone physique. |
+| Film local | 641 images du moteur à 1 280 × 720, 30 images/s. La vidéo muette dure 21,37 s et présente départ, podium et rediffusion à quatre angles. Décodage VP9 complet vérifié. |
+
+## Archive 2.14.0
 
 ## Qualification locale du 26 décembre 2026
 

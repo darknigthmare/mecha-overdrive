@@ -8,7 +8,15 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.14.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.15.0.md)
+
+### 2.15.0 · Nexus TV
+
+![Un départ sous le soleil de la Faille Écarlate](media/preview-nexus.jpg)
+
+Dans **Options**, choisissez un cycle de 96 secondes ou fixez le soleil au jour, au couchant ou à la nuit. Lancez une course sous la mousson pour voir les projections des concurrents. Le podium donne accès aux dernières secondes de la course, sous quatre angles et à trois vitesses. La voix TV est facultative et dépend des voix françaises disponibles sur la machine.
+
+[Galerie et limites du rendu](docs/audits/2.15.0.md) · [État des vérifications](docs/QA_REPORT.md)
 
 ### 2.14.0 · Fronts stellaires
 
@@ -66,7 +74,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.14.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.15.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

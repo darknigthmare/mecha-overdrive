@@ -10,6 +10,10 @@ uniform bool city = false;
 uniform sampler2D strata : source_color, repeat_disable, filter_linear_mipmap;
 uniform int rock = -1;
 uniform vec3 atmosphere : source_color;
+uniform vec4 illumination = vec4(0.43,0.78,0.45,1.0);
+uniform vec3 sun_color : source_color = vec3(1.0);
+uniform float front;
+uniform float flash;
 varying float diffuse;
 varying float distance_fade;
 varying vec3 world_pos;
@@ -19,7 +23,7 @@ void vertex() {
 	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	world_normal = n;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	diffuse = 0.60 + 0.43 * max(0.0, dot(n, vec3(0.43, 0.78, 0.45))) + 0.13 * n.y;
+	diffuse = 0.60 + 0.43 * max(0.0, dot(n, illumination.xyz)) + 0.13 * n.y;
 	distance_fade = smoothstep(44.0, 355.0, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
 }
 
@@ -60,11 +64,26 @@ void fragment() {
 		float cavities = dot(stone,vec3(0.36,0.48,0.16));
 		vec3 albedo = mix(COLOR.rgb * (0.33 + 1.38*cavities), stone,0.64);
 		body = albedo * diffuse * 1.48;
+		if (rock == 1 || rock == 3) {
+			// Approximate backlit transmission on ice and leaves. Thickness
+			// follows the mineral texture, keeping dense inclusions opaque.
+			vec3 n = normalize(world_normal);
+			vec3 eye = normalize(CAMERA_POSITION_WORLD-world_pos);
+			float back = max(0.0,dot(-n,illumination.xyz));
+			float grazing = 1.0-abs(dot(n,eye));
+			vec3 absorption = rock == 1 ? vec3(2.4,0.54,0.24) : vec3(1.6,0.42,2.4);
+			vec3 attenuation = exp(-absorption*(1.15-clamp(cavities,0.0,1.0)));
+			body += attenuation*(0.16+0.38*grazing)*back*illumination.w;
+		}
 		if (rock == 2) {
 			body += vec3(1.0,0.12,0.009)*smoothstep(0.18,0.71,stone.r-stone.g);
 		}
 	}
 	if (!city) { body += vec3(0.03, 0.027, 0.034) * step(0.75, COLOR.a); }
+	vec3 sky_fill = mix(vec3(0.23,0.36,0.65),vec3(1.0),illumination.w);
+	vec3 direct = mix(sky_fill,sun_color,0.34+0.31*max(0.0,dot(world_normal,illumination.xyz)));
+	vec3 glow = body * (city && COLOR.a > 0.75 ? 0.47 : 0.0);
+	body = (body-glow)*(direct*(1.0-0.18*front)+0.48*flash) + glow;
 	vec3 result = mix(COLOR.rgb * 1.58, body, step(0.25, COLOR.a));
 	ALBEDO = mix(result, atmosphere, 0.33 * distance_fade);
 }

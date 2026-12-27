@@ -3,6 +3,13 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.15.0] — 2026-12-27 · Nexus TV
+
+- Soleil mobile ou fixe, ombre des nuages, diffusion atmosphérique, trouées lumineuses, projections GPU et reflets locaux approximatifs sur piste humide.
+- Tribunes animées, trafic de commissaires, quatre populations animales et huit événements visuels de piste.
+- Deux ensembles hydrauliques par châssis, sensibles à la charge et détachables indépendamment.
+- Rediffusion de la fin de course à quatre angles, ralenti, présentation du podium et commentaires avec voix française facultative.
+
 ## [2.14.0] — 2026-12-26 · Fronts stellaires
 
 - Huit fronts climatiques commandent les particules, la lumière, le brouillard, les sons d’ambiance et la chaussée. Six modifient l’adhérence en compétition. Les records concernés changent de série. Les chronos solo et les missions de K-17 gardent leurs références.

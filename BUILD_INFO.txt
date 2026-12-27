@@ -1,5 +1,14 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
-Version 2.14.0 · Godot 4.7.2 · 26 décembre 2026
+Version 2.15.0 · Godot 4.7.2 · 27 décembre 2026
+Source b2864e0e72d42ce1cf0cdabadd969be96c22465e9f0ea4bb39f4a47f21f9156a
+Export WebGL 2 monothread · godot3d/build.json
+Données 21 322 532 octets · moteur WASM 39 514 754 octets
+Nexus TV · 4 angles, 3 vitesses, 10 secondes de rediffusion.
+Soleil fixe ou cyclique, faune, tribunes, projections, deux récupérateurs par cadre.
+36 suites Godot, contrôles Web et 45 captures dans docs/audits/assets/2.15.0-after.
+Voir docs/audits/2.15.0.md et docs/QA_REPORT.md.
+
+ARCHIVE 2.14.0 · Godot 4.7.2 · 26 décembre 2026
 Source 8068c8e849f06fa1da2fb773029e6e561e81598e7343ed1f2187d9333bae0797
 Export WebGL 2 monothread · godot3d/build.json
 Données 21 259 192 octets · moteur WASM 39 514 754 octets
