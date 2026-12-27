@@ -78,6 +78,8 @@ static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, rever
 		var fork := track.get_node_or_null("FoundryJunction") as FoundryJunction
 		if fork and offset > fork.split_at and offset < fork.merge_at:
 			pose = fork.on_bridge(pose, offset)
+	if track.has_meta("ride") and lane!=0.0:
+		pose = (track.get_meta("ride") as Callable).call(pose,offset,lane)
 	if reverse:
 		pose.basis = pose.basis.rotated(pose.basis.y.normalized(), PI)
 	return pose

@@ -1,6 +1,7 @@
 extends Control
 
 signal closed
+signal salvage_requested
 signal trial(item: Dictionary, scrap: bool)
 
 const Ports := preload("res://scripts/data/dock_ports.gd")
@@ -224,6 +225,7 @@ func _render(message: String = "", backwards := false) -> void:
 			_text(_column, message, 20, UI.YELLOW).name = "Receipt"
 		var bottom := _row()
 		if item.id != current.id: _action(bottom, "Trial", "Essai sur piste", _trial)
+		if _scrap: _action(bottom,"Wrecks","Épaves",func()->void: salvage_requested.emit())
 		_action(bottom, "Leave", "Retour au hangar", _close)
 	var buttons: Array[Control] = []
 	for node: Node in _panel.find_children("*", "Button", true, false):

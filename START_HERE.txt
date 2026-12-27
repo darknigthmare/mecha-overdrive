@@ -1,4 +1,12 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.21.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.22.0
+
+LE GRAND TOUR
+Hangar à pied > M ouvre le plan. E active le lieu indiqué.
+Ville ouvre un itinéraire vers le portique ouest.
+Mon vaisseau donne accès aux huit pièces et au chantier naval.
+Épaves permet de restaurer un mécha et de piloter sa série.
+Championnat lance les huit week-ends. P ou Stands réserve un arrêt.
+Guide complet dans docs/guide-circuit-zero.html.
 
 DU QUAI À LA PISTE
 M > Belvédère pour visiter le quartier Est et son commerce.

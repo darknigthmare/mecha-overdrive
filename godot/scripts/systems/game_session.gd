@@ -6,6 +6,8 @@ signal session_configured(config_data: Dictionary)
 signal race_completed(result_data: Dictionary)
 signal championship_changed(championship_data: Dictionary)
 
+const Weekend := preload("res://scripts/data/race_weekend.gd")
+const Salvage := preload("res://scripts/data/salvage.gd")
 const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"]
 # Legacy wrapper for callers/tests. The authoritative list lives in
 # GameDatabase.CHAMPIONSHIPS[command_cup].track_ids.
@@ -58,6 +60,10 @@ func restore_championship() -> Dictionary:
 
 
 func configure(request: Dictionary) -> Dictionary:
+	if request.has("weekend"):
+		var approved := Weekend.race_config(_profile().weekend,_profile())
+		if approved.is_empty() or request.weekend!=approved.weekend: return {}
+		request=approved
 	var job_id := String(request.get("k17_id", ""))
 	var convoy := {}
 	if request.has("convoy_id"):
@@ -185,6 +191,13 @@ func configure(request: Dictionary) -> Dictionary:
 	config["variant"] = variant
 	config["track_name"] = track.name
 	config["record_key"] = Echo.bracket(config, profile_data)
+	if mode=="quick" and job_id.is_empty() and convoy.is_empty() and roster[0].chassis_id==profile_data.selected_chassis:
+		var heritage := Salvage.decorate(roster,profile_data)
+		if heritage!="": config.record_key+="+relic"+heritage
+	if request.has("weekend"):
+		config.weekend=request.weekend
+		Weekend.assign(profile_data.weekend,roster)
+		config.record_key=""
 	if mode == "grand_prix":
 		var dossier := Season.briefing(profile_data.get("season", {}), championship)
 		if not dossier.is_empty():
@@ -262,6 +275,13 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
 		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)
 		result["drive_repairs"] = maxi(0, int(raw_result.get("drive_repairs", 0)))
+	result.pit_stops=maxi(0,int(raw_result.get("pit_stops",0)))
+	result.pit_seconds=maxf(0,float(raw_result.get("pit_seconds",0)))
+	if config.has("weekend"):
+		result.weekend=config.weekend
+		result.sponsor_bonus=Weekend.reward(_profile().weekend,result)
+		result.reward+=result.sponsor_bonus
+		result.record_valid=false
 	if config.has("k17_id"):
 		var job_id := String(config.k17_id)
 		var report: Dictionary = raw_result.get("k17_report", {})

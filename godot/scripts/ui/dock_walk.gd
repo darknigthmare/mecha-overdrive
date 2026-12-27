@@ -1,11 +1,15 @@
 extends Control
 ## Free movement, a tap-to-walk map and interactions use the same deck coordinates.
 signal review_requested(stage: Dictionary, at: Vector2)
+signal town_requested(at: Vector2)
+signal ship_requested(at: Vector2)
+signal office_requested(page: String, at: Vector2)
 signal back_requested
 signal port_requested
 signal garage_requested(at: Vector2)
 signal race_requested(config: Dictionary, at: Vector2)
 
+const Salvage := preload("res://scripts/data/salvage.gd")
 const Variants := preload("res://scripts/data/track_variants.gd")
 const Run := preload("res://scripts/race/paddock_run.gd")
 const Activity := preload("res://scripts/ui/dock_activity.gd")
@@ -111,6 +115,7 @@ func _ready() -> void:
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_shop)
 	_shop.closed.connect(_close)
+	_shop.salvage_requested.connect(func()->void: office_requested.emit("salvage",at))
 	_shop.trial.connect(_trial)
 	_overlay.hide()
 	_build_hud()
@@ -135,10 +140,13 @@ func _show_mecha() -> void:
 	kit.locomotion_id = _save.get_locomotion(craft)
 	kit.craft = craft
 	kit.style = Styles.for_chassis(_save.profile,craft)
+	var edition := Salvage.selected(_save.profile)
+	if edition!="" and craft==_save.profile.selected_chassis: kit.style=Salvage.series(edition)
 	if _park_config == kit: return
 	_park_config = kit.duplicate(true)
 	if is_instance_valid(_parked): _parked.free()
 	var paint := Color(String(Dictionary(_save.profile.paints).get(craft,chassis.paint)))
+	if edition!="" and craft==_save.profile.selected_chassis: paint=Color(Salvage.SITES[edition][2])
 	_parked = Factory.build(chassis,paint,false,kit)
 	deck.pad.add_child(_parked)
 	_parked.set_accessibility(_quiet)
@@ -452,9 +460,13 @@ func _map() -> void:
 			distance=meters
 			best=button
 	_panel(Rect2(316,585,1288,3),_overlay,Color("35566e"))
-	_btn("Bench","Atelier",Rect2(316,842,298,76),_overlay,_go.bind(deck.locations[1].pos,1),GOLD)
-	_btn("Showcase","Voir mon mécha au sol",Rect2(629,842,530,76),_overlay,_go.bind(deck.locations[11].pos,11),GOLD)
-	_btn("Stop12","Belvédère   ›",Rect2(1174,842,430,76),_overlay,_go.bind(deck.locations[12].pos,12),deck.port.color)
+	_btn("Bench","Atelier",Rect2(316,822,298,61),_overlay,_go.bind(deck.locations[1].pos,1),GOLD)
+	_btn("Showcase","Voir mon mécha au sol",Rect2(629,822,530,61),_overlay,_go.bind(deck.locations[11].pos,11),GOLD)
+	_btn("Stop12","Belvédère   ›",Rect2(1174,822,430,61),_overlay,_go.bind(deck.locations[12].pos,12),deck.port.color)
+	_btn("Stop14","Ville   ›",Rect2(316,890,309,62),_overlay,_go.bind(deck.locations[14].pos,14),deck.port.color)
+	_btn("Board","Mon vaisseau",Rect2(640,890,309,62),_overlay,func()->void: ship_requested.emit(at),CYAN)
+	_btn("Salvage","Épaves",Rect2(964,890,309,62),_overlay,func()->void: office_requested.emit("salvage",at),GOLD)
+	_btn("Weekend","Championnat",Rect2(1288,890,316,62),_overlay,func()->void: office_requested.emit("weekend",at),GOLD)
 	best.grab_focus()
 
 func _interact() -> void:
@@ -462,7 +474,9 @@ func _interact() -> void:
 	var loc: Dictionary = deck.locations[_near]
 	_path.clear()
 	_target = -1
-	if loc.kind == "stall" and loc.index != 1:
+	if loc.kind=="town":
+		town_requested.emit(at)
+	elif loc.kind == "stall" and loc.index != 1:
 		_hud.hide()
 		_shop.open_shop(loc.index == 2)
 	elif loc.kind == "pad" or (loc.kind == "ramp" and loc.index==0):
@@ -488,6 +502,9 @@ func _brief() -> void:
 	_label(title,Rect2(315,161,1072,78),_overlay,36,CYAN)
 	var phrase: String = "Retrouvez les chevrons jaunes et la zone de service bleue en course rapide. Le contre-la-montre conserve son tracé de référence." if _speaker<0 else WORDS[_speaker]
 	if _speaker>0 and deck.rival_line(_speaker)!="": phrase = deck.rival_line(_speaker)
+	if _speaker==0: _btn("Board","Mon vaisseau",Rect2(1100,161,271,75),_overlay,func()->void: ship_requested.emit(at),CYAN)
+	if _speaker>0 and _save.profile.weekend.respect>0 and deck.rival_line(_speaker)=="":
+		phrase="J’ai apprécié tes mots en conférence. On se retrouve sur la grille ?   •   Respect %d"%_save.profile.weekend.respect
 	_label(phrase,Rect2(315,252,1278,114),_overlay,29)
 	_btn("Prev","‹",Rect2(316,404,103,114),_overlay,_cycle.bind(-1))
 	_label(track.name,Rect2(425,374,1070,98),_overlay,43,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

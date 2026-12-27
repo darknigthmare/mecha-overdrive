@@ -1,4 +1,25 @@
-# Rapport QA — MECHA OVERDRIVE 2.21.0
+# Rapport QA — MECHA OVERDRIVE 2.22.0
+
+## Le Grand Tour · 27 décembre 2026
+
+Les 67 scripts Godot de [Quality](../.github/workflows/quality.yml) ont été lancés en mode sans affichage avec Godot 4.7.2 et des profils isolés. Le contrôle du week-end vérifie également les intitulés distincts des essais et de la qualification.
+
+| Domaine | Contrôles |
+|---|---|
+| [Évolution des circuits](../godot/tests/race_changes_test.gd) | 32 sites, chronologie, avertissements, trajectoires IA, débris, archivage et lecture arrière. Les essais de bifurcations vérifient les deux voies après le monte-charge et les bobines. |
+| [Villes](../godot/tests/dock_town_test.gd) | Huit quartiers, 880 trajets, activités, horaires, économie, rencontres et arrivée des sprints à trois pilotes. |
+| [Casse](../godot/tests/salvage_test.gd) | 40 emplacements, huit restaurations et ventes, seize départs comparés, profils incomplets et annulation de dépense sur erreur d’écriture. |
+| [Stands](../godot/tests/pit_lane_test.gd) | Implantation sur 32 tracés, trois services joueur et adversaires, file d’attente, durée, spécialistes, commandes, journal et relecture. |
+| [Vaisseau](../godot/tests/ship_walk_test.gd) | 168 trajets, huit pièces, trois coques, extensions, voyages, présentation du mécha et sauvegarde. |
+| [Grand Tour](../godot/tests/weekend_test.gd) | Première restauration depuis le plan, navigation complète jusqu’au podium, classement de huit manches, refus des doubles primes, changement de montage, abandon et renouvellement. Le test injecte des arrivées simulées. Les adversaires en qualification ont des chronos de référence. |
+
+La visite dans Chromium utilise le fichier autonome avec WebGL 2 logiciel. Le contrôle interactif porte sur le plan, la restauration de la Raptor 09, la coursive, la vue orbitale, le portique des Forges, le choix du sponsor, les essais, le contrôle et l’accès à la qualification. Le guide est aussi vérifié à 390 et 1 280 pixels de largeur.
+
+Le film est un montage muet de captures de développement de la 2.22.0 avec des pauses sur les menus. Il ne couvre pas huit courses complètes. La fluidité sur GPU dédié, le tactile sur téléphone physique et les manettes matérielles restent à mesurer.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 910 168 octets. L’empreinte des sources est `8dae6e65c3c69704b0d241728fd5963210606011cc194f5c653d2a398790391a`.
+
+## Archives 2.21.0
 
 ## Du quai à la piste · 27 décembre 2026
 

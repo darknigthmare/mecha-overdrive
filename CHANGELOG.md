@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.22.0] — 2026-12-27 · Le Grand Tour
+
+- Un secteur évolutif sur chacun des 32 tracés. Les modifications et les débris des contacts importants sont rejoués dans le film de course.
+- Huit villes à parcourir à pied, onze destinations par ville, marché de nuit, deux jeux d’arcade et sprints observables depuis les tribunes.
+- Huit séries exclusives restaurables. Dépose, pièces en soute, pose, engagement, revente et démantèlement.
+- Arrêts en course avec trois services chronométrés, spécialistes actifs, arbitrage du box et choix autonomes des adversaires.
+- Trois vaisseaux, huit pièces par pont, hangar extensible, exposition des restaurations, jardin, équipage et vue orbitale.
+- Huit week-ends avec essais libres, contrôle technique, chronos, grille, épreuve, podium, contrats et réactions de la presse.
+
 ## [2.21.0] — 2026-12-27 · Du quai à la piste
 
 - Huit quartiers Est avec dénivelé, belvédères, 32 postes animés et huit comptoirs supplémentaires.

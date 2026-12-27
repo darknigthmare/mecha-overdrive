@@ -94,6 +94,14 @@ func add_district() -> void:
 	district.install(port,obstacles,_quiet)
 	locations.append({"pos":District.LOOKOUT,"label":"Belvédère","kind":"lookout","index":0,"tint":port.color})
 	locations.append({"pos":district.counter,"label":"Comptoir Est","kind":"stall","index":0,"tint":port.color})
+	locations.append({"pos":Vector2(-44,5),"label":"Ville","kind":"town","index":0,"tint":port.color})
+	var gate := Batch.new()
+	for side: int in [-1,1]:
+		gate.box(Vector3(-46.8,1.9,5+side*2.56),Vector3(0.60,3.8,0.61),port.color)
+	gate.box(Vector3(-46.8,3.78,5),Vector3(0.7,0.31,5.6),port.color)
+	_marker(-44,5,port.color,gate)
+	gate.mount(self,"PortiqueVille",Batch.coating(true))
+	_letter(self,"VERS LA VILLE",Vector3(-43.8,0.09,6.6),port.color,0.008,true)
 	_letter(district.counter_room,"PIÈCES   /   "+String(port.vendor).to_upper(),Vector3(0,0.56,1.67),port.color,0.005)
 	_letter(self,"BELVÉDÈRE   ›",Vector3(42.4,0.043,4.0),port.color,0.009,true)
 	_letter(self,String(port.site).to_upper(),Vector3(48.9,4.57,1.08),port.color,0.008)
@@ -184,10 +192,10 @@ func _letter(parent: Node3D, words: String, at: Vector3, tint: Color, pixels: fl
 		text.rotation.x = -PI/2
 	parent.add_child(text)
 
-func _marker(x: float, z: float, tint: Color) -> void:
+func _marker(x: float, z: float, tint: Color, batch: Batch = _lit) -> void:
 	for i in 12:
 		var a := i * TAU / 12.0
-		_lit.box(Vector3(x+sin(a)*0.82,0.075,z+cos(a)*0.82),Vector3(0.34,0.012,0.064),tint,Vector3(0,a,0))
+		batch.box(Vector3(x+sin(a)*0.82,0.075,z+cos(a)*0.82),Vector3(0.34,0.012,0.064),tint,Vector3(0,a,0))
 
 func _worker(at: Vector3, species: int, suit: int, paint: Color) -> Node3D:
 	var person := Pilot.new()

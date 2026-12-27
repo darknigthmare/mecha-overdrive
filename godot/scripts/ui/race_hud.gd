@@ -2,6 +2,7 @@ extends Control
 class_name RaceHUD
 
 signal pause_requested(paused: bool)
+signal pit_requested
 signal retry_requested
 signal menu_requested
 signal mobile_control_changed(action: StringName, strength: float)
@@ -19,6 +20,7 @@ const MOBILE_TELEMETRY_MIN_WIDTH := 180.0
 var _config: Dictionary = {}
 const K17 := preload("res://scripts/race/k17_contract.gd")
 var _paused := false
+var _pit := Button.new()
 var _built := false
 var _countdown_revision := 0
 var _focus_before_pause: Control
@@ -164,6 +166,12 @@ func configure(config: Dictionary) -> void:
 	_update_mobile_status("SOLO" if mode == "time_trial" else "VIDE", _view_name(_active_camera_view))
 
 
+func _outing_objective(stage: Dictionary) -> String:
+	if stage.kind=="qualify": return "PLACE SUR LA GRILLE"
+	if stage.kind=="practice": return "TOUR LIBRE"
+	return "ESSAI LIBRE" if stage.segment else "DÉFI PRIVÉ"
+
+
 func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	if not is_node_ready() or not _built:
 		return
@@ -191,6 +199,10 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_announcer.text = "DIRECT // « %s »" % String(briefing.get("announcer", "Grille scellée."))
 	_briefing_lore.text = String(briefing.get("lore", "Circuit homologué par la Ligue."))
 	_briefing_conditions.text = "%s\n%s" % [String(briefing.get("objective", "OBJECTIF // VICTOIRE")), String(briefing.get("conditions", "CIRCUIT HOMOLOGUÉ"))]
+	if config.has("weekend"):
+		_briefing_eyebrow.text="GRAND TOUR    /    MANCHE %d SUR 8"%(int(config.weekend)+1)
+		_briefing_session.text="DÉPART P%d    /    %d TOURS"%[int(config.roster[0].grid_slot)+1,config.laps]
+		_briefing_rules.text="PISTE ÉVOLUTIVE    /    AVARIES ACTIVES\nP ou Stands pour choisir un service avant la ligne."
 	if config.has("outing"):
 		var stage: Dictionary = config.outing
 		_briefing_eyebrow.text = "HANGAR 08    /    SESSION PRIVÉE"
@@ -203,7 +215,10 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 		_briefing_conditions.text = distance+"\n"+String(briefing.conditions)
 		_mode_label.text = _briefing_session.text
 		_lap_label.text = "DÉPART LANCÉ" if stage.segment else distance
-		_objective_label.text = "ESSAI LIBRE" if stage.segment else "DÉFI PRIVÉ"
+		_objective_label.text = _outing_objective(stage)
+		if stage.kind in ["practice","qualify"]:
+			_briefing_eyebrow.text = "GRAND TOUR    /    CHRONOMÉTRAGE"
+			_briefing_rules.text = "QUALIFICATION    /    POSITION SUR LA GRILLE" if stage.kind=="qualify" else "TOUR LIBRE    /    MEILLEUR TEMPS DE LA SÉANCE"
 	if config.has("k17_id"):
 		var job: Dictionary = K17.JOBS[config.k17_id]
 		_briefing_eyebrow.text = "FREE RELAY    /    CONTRAT %02d SUR 03" % (K17.IDS.find(config.k17_id) + 1)
@@ -289,7 +304,9 @@ func update_race(snapshot: Dictionary) -> void:
 	if snapshot.has("run_status"):
 		_mode_label.text = String(_config.outing.caption).to_upper()
 		_lap_label.text = snapshot.run_status
-		_objective_label.text = "ESSAI LIBRE" if _config.outing.segment else "DÉFI PRIVÉ"
+		_objective_label.text = _outing_objective(_config.outing)
+	_pit.text=String(snapshot.get("pit_label",""))
+	_pit.visible=not _pit.text.is_empty() and not _paused and _race_layout.visible
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
 	_bottom_panel.update_motion(snapshot)
@@ -459,6 +476,7 @@ func show_finish(result: Dictionary) -> void:
 	if not is_node_ready() or not _built:
 		return
 	var call: Dictionary = RaceBroadcast.finish_call(result)
+	_pit.hide()
 	_race_layout.visible = false
 	_briefing_overlay.visible = false
 	_countdown_panel.visible = false
@@ -519,6 +537,7 @@ func show_pause(paused: bool) -> void:
 	if not is_node_ready() or not _built:
 		return
 	_pause_overlay.visible = paused
+	if paused: _pit.hide()
 	if _mobile_controls != null:
 		var presentation_blocked := (_briefing_overlay != null and _briefing_overlay.visible) or (_finish_overlay != null and _finish_overlay.visible)
 		_mobile_controls.set_suppressed(paused or presentation_blocked)
@@ -569,6 +588,15 @@ func _build_interface() -> void:
 	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
 		_race_safe_margin.add_theme_constant_override(side, 32)
 	add_child(_race_safe_margin)
+	_pit.name="PitCall"
+	add_child(_pit)
+	_pit.position=Vector2(42,303)
+	_pit.size=Vector2(346,74)
+	_pit.focus_mode=Control.FOCUS_NONE
+	_pit.add_theme_font_size_override("font_size",22)
+	_pit.add_theme_color_override("font_color",Color("66ffd4"))
+	_pit.pressed.connect(pit_requested.emit)
+	_pit.hide()
 
 	var layout := VBoxContainer.new()
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE

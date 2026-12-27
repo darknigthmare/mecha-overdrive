@@ -37,6 +37,8 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 		rules += "+junction1"
 	if config.get("mode") in ["quick", "elimination", "grand_prix"] and not config.has("k17_id"):
 		rules += "+front1"
+	if config.get("mode")=="quick" and config.get("drive_damage",false) and not config.has("k17_id"):
+		rules += "+evolution2"
 	if config.get("drive_damage", false) and config.get("mode") in ["quick", "elimination"]:
 		rules += "+drive1"
 	return "%s/%s/%s/%s/%s/%d/%s/%s" % [

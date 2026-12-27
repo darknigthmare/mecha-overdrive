@@ -1,11 +1,14 @@
 extends RefCounted
 
 ## Private sessions share the race integrator, never the league scoring path.
+const Salvage := preload("res://scripts/data/salvage.gd")
 const Styles := preload("res://scripts/data/workshop_style.gd")
 const RIVALS := ["rook","iris","vex"]
 const MACHINES := {"rook":"biped","iris":"hover","vex":"tracked"}
-const NAMES := {"duel":"Duel", "shadow":"Entraînement", "speed":"Pointe", "rematch":"Revanche", "loan":"Prêt du mécha", "sample":"Essai comparatif", "incident":"Reprise du virage", "sector":"Essai de secteur"}
+const NAMES := {"practice":"Essais libres","qualify":"Qualifications","duel":"Duel", "shadow":"Entraînement", "speed":"Pointe", "rematch":"Revanche", "loan":"Prêt du mécha", "sample":"Essai comparatif", "incident":"Reprise du virage", "sector":"Essai de secteur"}
 const GOALS := {
+	"practice":"Boucle un tour pour mémoriser ton temps.",
+	"qualify":"Un tour pour fixer ta place sur la grille.",
 	"duel":"Gagner un tour en face-à-face.",
 	"shadow":"Finir avec 1,5 s cumulée dans son aspiration.",
 	"speed":"Tenir 90 % de la vitesse de pointe pendant 1 s et finir.",
@@ -153,7 +156,8 @@ static func configure(profile: Dictionary, outing: Dictionary) -> Dictionary:
 	var roster: Array[Dictionary] = [driver]
 	if rivals and outing.kind!="loan": roster.append(_guest(outing.rival))
 	var stage := outing.duplicate(true)
-	var segment: bool = not rivals
+	if outing.kind in ["practice","qualify","sector","sample"]: Salvage.decorate(roster,profile)
+	var segment: bool = not rivals and outing.kind not in ["practice","qualify"]
 	stage.segment = segment
 	stage.caption = String(NAMES[outing.kind]) + (("   /   B" if outing.pass_b else "   /   A") if outing.kind=="sample" else "")
 	return {"outing":stage,"mode":"quick","track_id":outing.track,"variant":int(outing.variant),
@@ -164,6 +168,7 @@ static func configure(profile: Dictionary, outing: Dictionary) -> Dictionary:
 
 func indicator(stage: Dictionary, meters: float) -> String:
 	match stage.kind:
+		"practice","qualify": return "Tour chronométré"
 		"shadow": return "Aspiration   %.1f / 1,5 s" % wake
 		"speed": return "Pointe   %.2f / 1 s" % best_streak
 		"rematch": return "Contact enregistré" if contact else "Sans contact"

@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "gameVersion": "2.21.0",
+  "gameVersion": "2.22.0",
   "godotVersion": "4.7.2",
   "preset": "Web",
   "threads": false,
-  "sourceSha256": "acf238ceedf529284764416b546b73f108e46151e85eb8f418c4c8d8abdfa61c",
+  "sourceSha256": "8dae6e65c3c69704b0d241728fd5963210606011cc194f5c653d2a398790391a",
   "artifacts": {
     "mecha-overdrive.html": {
       "bytes": 7962,
-      "sha256": "0d3d7160fa1feef773b6e583e83cf6b2868fba37fa928ac435d1a52c158a5c2a"
+      "sha256": "ff17254042c774947c359f2dfb6501bf13668d3ab13058df44fe5fadfe1b0952"
     },
     "mecha-overdrive.js": {
       "bytes": 279815,
@@ -19,8 +19,8 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     },
     "mecha-overdrive.pck": {
-      "bytes": 21728220,
-      "sha256": "a467d4a9e4a034f445b53067dd60586c3e394a10a53566c170ca8ec2e1baf976"
+      "bytes": 21910168,
+      "sha256": "6f815c1da0bcfaa0d2d0a2beea5910063521822b646c480193f2204f37cc0b5a"
     },
     "mecha-overdrive.audio.worklet.js": {
       "bytes": 7298,
@@ -47,12 +47,12 @@
     {
       "file": "mecha-overdrive.pck",
       "bytes": 3000000,
-      "sha256": "949d1aaa0ea51819ba1d79e41b2e4577b64e33d185a91339c1b2c5aac635124a"
+      "sha256": "269447199e31bb0c58467e8211546a0b5954ea3959b2d22bbdf343a587b6ac12"
     },
     {
       "file": "mecha-overdrive.pck.1",
       "bytes": 3000000,
-      "sha256": "02eae5dbd4c953f5d7147cd9b057d7e5ea4a1df6ff87645deef8d218f2ce5a1f"
+      "sha256": "7fb8c696ae8cc9521df23c6190daefdffdb65b000d8f3e3c8fd482092cffc868"
     },
     {
       "file": "mecha-overdrive.pck.2",
@@ -77,12 +77,12 @@
     {
       "file": "mecha-overdrive.pck.6",
       "bytes": 3000000,
-      "sha256": "47c76ab4d85ece92edd5f94b505b4962b988acf7ad5be097c3967af6ace46668"
+      "sha256": "34b001c2f119deb4672f31df70adbe6718e608be31dc8b84318d06affdc0f298"
     },
     {
       "file": "mecha-overdrive.pck.7",
-      "bytes": 728220,
-      "sha256": "1fc4fca2314f9652f55ba96632e5f1f9aee3c866a57832412ddfd721a7e742f5"
+      "bytes": 910168,
+      "sha256": "94f8d6515000aa419bc4bac8ea9e06ec25ce346af161dbfecb0574b04733ba45"
     }
   ]
 }

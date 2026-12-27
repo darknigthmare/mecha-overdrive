@@ -281,6 +281,9 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		"eruption":
 			heat = minf(1.0, heat + dt * 0.14 * hazard_intensity)
 			_impact_velocity += sin(distance * 0.09 + seed) * dt * 0.32 * hazard_intensity
+	if context.has("road_hit"):
+		var hit: Vector2 = context.road_hit
+		apply_hit(hit.x,hit.y)
 	if _emp_time > 0.0:
 		grip *= 0.55
 		throttle *= 0.72
@@ -307,6 +310,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	if chassis_id == "hexapod" and current_speed_ratio < 0.45:
 		steering_power *= 1.30
 	var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
+	if context.has("road_current"):
+		desired_lane_velocity += float(context.road_current) * 0.26
 	# The stronger side yaws the craft toward the weaker drive. The pilot
 	# can always countersteer, including on a low-grip circuit.
 	desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)

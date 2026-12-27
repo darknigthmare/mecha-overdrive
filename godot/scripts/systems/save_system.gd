@@ -1,5 +1,9 @@
 class_name SaveSystemService
 extends Node
+const Fleet := preload("res://scripts/data/ship_fleet.gd")
+const TownData := preload("res://scripts/data/town_life.gd")
+const Salvage := preload("res://scripts/data/salvage.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
 const Team := preload("res://scripts/data/dock_team.gd")
 const Run := preload("res://scripts/race/paddock_run.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
@@ -211,6 +215,28 @@ func manage_team(action: String, id: String) -> bool:
 	var snapshot := profile.duplicate(true)
 	profile.team = next.team
 	profile.credits = next.credits
+	return _commit_profile(snapshot)
+
+
+func manage_ship(action: String, id: String) -> bool:
+	if action=="exhibit" and not Dictionary(Dictionary(profile.salvage.hulls).get(id,{})).get("ready",false): return false
+	if action=="talk":
+		var pair:=id.split("/")
+		if pair.size()!=2 or pair[1]!=profile.port_id: return false
+		if pair[0]!="noor" and pair[0] not in profile.team.active: return false
+	var next := Fleet.change(profile.ship,action,id,int(profile.credits))
+	if next.is_empty(): return false
+	var snapshot := profile.duplicate(true)
+	profile.ship = next.ship
+	profile.credits = next.credits
+	return _commit_profile(snapshot)
+
+
+func port_action(page: String, action: String, id := "", index := 0) -> bool:
+	var snapshot := profile.duplicate(true)
+	var ok := Weekend.transact(profile,action,index) if page=="weekend" else Salvage.transact(profile,id,action,index)
+	if not ok: return false
+	Fleet.arrive(profile.ship,profile.port_id)
 	return _commit_profile(snapshot)
 
 
@@ -630,6 +656,7 @@ func reset_convoy() -> bool:
 
 func record_race_result(result: Dictionary) -> bool:
 	var snapshot := profile.duplicate(true)
+	if result.has("weekend") and not Weekend.score(profile,result): return false
 	if result.has("convoy_id"):
 		# Route, parts and credits travel together. No cup, podium or time record.
 		var score := Convoy.score(Convoy.read(profile.get("convoy")), result)
@@ -783,6 +810,10 @@ func _default_profile() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"pilot_name": "PILOTE 01",
+		"ship": Fleet.read({"visited":["foundry"],"souvenir":"foundry"}),
+		"town": TownData.read(null),
+		"salvage": Salvage.read(null),
+		"weekend": Weekend.read(null),
 		"team": Team.read(null),
 		"debrief": {},
 		"paddock_rivals": Run.progress(null),
@@ -827,6 +858,10 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
 	if source.get("port_id") is String and Ports.PORTS.has(source.port_id):
 		clean.port_id = source.port_id
+	clean.ship = Fleet.read(source.get("ship"))
+	clean.town = TownData.read(source.get("town"))
+	clean.salvage = Salvage.read(source.get("salvage"))
+	clean.weekend = Weekend.read(source.get("weekend"))
 	clean.team = Team.read(source.get("team"))
 	clean.debrief = Run.read_log(source.get("debrief"))
 	clean.paddock_rivals = Run.progress(source.get("paddock_rivals"))
@@ -985,6 +1020,7 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 	clean["echoes"] = Echo.clean_echoes(source.get("echoes"), clean.class_records)
 	clean["championship"] = _sanitize_championship(source.get("championship", {}), clean, int(source.get("version", 1)))
 	clean["version"] = SAVE_VERSION
+	Fleet.arrive(clean.ship,clean.port_id)
 	return clean
 
 

@@ -167,3 +167,15 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/paddock_rivals_test.gd
       - name: Trial A/B, incident playback and practice
         run: .godot-bin/godot --headless --path godot --script res://tests/paddock_activity_test.gd
+      - name: Track changes and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/race_changes_test.gd
+      - name: Walkable ports and stands
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_town_test.gd
+      - name: Restorations and serial numbers
+        run: .godot-bin/godot --headless --path godot --script res://tests/salvage_test.gd
+      - name: Pit service and replay
+        run: .godot-bin/godot --headless --path godot --script res://tests/pit_lane_test.gd
+      - name: Pilot ship, compartments and refits
+        run: .godot-bin/godot --headless --path godot --script res://tests/ship_walk_test.gd
+      - name: Race weekend and eight rounds
+        run: .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd

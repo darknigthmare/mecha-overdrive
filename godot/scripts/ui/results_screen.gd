@@ -242,6 +242,10 @@ func _apply_result() -> void:
 			if championship_complete:
 				retry_button.text = "REJOUER LA COUPE"
 	var focus_button: Button = next_button if can_continue else retry_button
+	if _result.has("weekend") and not save_failed:
+		retry_button.hide()
+		menu_button.text="PODIUM ET PRESSE"
+		focus_button=menu_button
 	if focus_button.disabled:
 		focus_button = menu_button
 	var focus_chain: Array[Control] = [focus_button]

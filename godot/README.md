@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.21.0 · Du quai à la piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.22.0 · Le Grand Tour** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,17 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.22.0 · Le Grand Tour
+
+[Circuits évolutifs](../docs/PISTES_222.md) · [Villes](../docs/VILLES_222.md) · [Épaves](../docs/CASSE_222.md) · [Arrêts aux stands](../docs/STANDS_222.md) · [Vaisseau](../docs/VAISSEAU_222.md) · [Championnat](../docs/GRAND_TOUR_222.md)
+
+- Un secteur évolutif sur chacun des 32 tracés. Les modifications et les débris des contacts importants sont rejoués dans le film de course.
+- Huit villes à parcourir à pied, onze destinations par ville, marché de nuit, deux jeux d’arcade et sprints observables depuis les tribunes.
+- Huit séries exclusives restaurables. Dépose, pièces en soute, pose, engagement, revente et démantèlement.
+- Arrêts en course avec trois services chronométrés, spécialistes actifs, arbitrage du box et choix autonomes des adversaires.
+- Trois vaisseaux, huit pièces par pont, hangar extensible, exposition des restaurations, jardin, équipage et vue orbitale.
+- Huit week-ends avec essais libres, contrôle technique, chronos, grille, épreuve, podium, contrats et réactions de la presse.
 
 ## 2.21.0 · Du quai à la piste
 

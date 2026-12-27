@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Du quai à la piste • MECHA OVERDRIVE 2.21.0</title>
+<title>Le Grand Tour • MECHA OVERDRIVE 2.22.0</title>
 <style>
 :root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffdb46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
 *{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#d0dce8;background:var(--bg);font:16px/1.6 system-ui,sans-serif}
@@ -33,15 +33,585 @@ footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-s
 @media(max-width:720px){.brand{display:none}nav a{font-size:11px}nav{gap:17px}.lede{max-width:410px;font-size:16px}.box{padding-bottom:30px}header:before{opacity:.68}body{font-size:15px}.screens{grid-template-columns:1fr}article{margin-top:54px}table{font-size:14px}td,th{padding:10px}.total p{max-width:100%}}
 @media(max-width:560px){.route{grid-template-columns:1fr}.card{padding:14px}.goal{padding:6px 0 10px}.item{padding-top:9px}select{font-size:16px}}
 @media print{body{background:white;color:#101722;font-size:11pt}nav,header:before{display:none}body *{color:#101722!important;background:white!important}article{margin-top:20px}.table{overflow:visible}table{min-width:auto;font-size:9pt}th,td{padding:6px}tr,.card,figure,h2{break-inside:avoid}h2{break-after:avoid}.route{grid-template-columns:1fr 1fr}.box{padding:16px 0}}
-</style></head>
+.jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}</style></head>
 <body id="haut">
-<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
-<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.21.0</span>
-<h1>Hangar 08<br><span>Guide pilote</span></h1>
-<p class="lede">Recrute ton équipe, essaie les pièces sur la piste et défie les trois pilotes du quai. Après un choc, retrouve le virage au ralenti.</p>
+<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
+<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.22.0</span>
+<h1>Grand Tour<br><span>Guide pilote</span></h1>
+<p class="lede">Restaure ta première machine à Meridian. Installe ton équipe, signe un chrono et prends la grille pour huit week-ends de course.</p>
 <span class="label">8 escales &nbsp; · &nbsp; 32 tracés &nbsp; · &nbsp; 96 secteurs</span></div></header>
 <main>
-<article id="dock"><span class="label">01 &nbsp; / &nbsp; La visite à pied</span><h2 id="rejoindre-la-piste-dessai">Rejoindre la piste d’essai</h2>
+<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.22.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
+<h3 id="le-premier-week-end-à-meridian">Le premier week-end à Meridian</h3>
+<ol type="1">
+<li><strong>Arrivez en orbite.</strong> Choisissez un sponsor pour cette manche. Sillage verse 180 CR à l’arrivée. Fulgur demande un podium pour 420 CR. Bastion verse 310 CR si vous terminez avec au moins 75 % de blindage. Un abandon ne rapporte aucune prime.</li>
+<li><strong>Installez le box.</strong> Vérifiez les noms des mécaniciens et les durées des services. Vous pouvez sortir du championnat pour recruter un spécialiste, modifier votre mécha ou visiter la ville. Rouvrez ensuite la même manche.</li>
+<li><strong>Essayez la piste.</strong> Chaque sortie libre dure un tour. Relancez une séance autant de fois que vous le souhaitez. Votre meilleur temps reste visible pendant les essais. L’étape est facultative.</li>
+<li><strong>Passez le contrôle.</strong> L’inspecteur vérifie la famille de locomotion, les modules possédés, leur compatibilité et le budget de puissance. Le sceau identifie le châssis, sa série restaurée éventuelle, les trois modules, la locomotion et les quatre améliorations. Un changement de montage impose un nouveau contrôle et annule l’ancien chrono. Changer de peinture reste possible.</li>
+<li><strong>Qualifiez-vous.</strong> Bouclez un tour au départ de la grille. Votre temps réel est comparé aux sept chronos de référence calculés pour le tracé. Les pilotes adverses ne roulent pas en même temps que vous pendant cette séance. Une sortie inachevée peut être reprise.</li>
+<li><strong>Découvrez le plateau.</strong> Les flèches permettent de parcourir les huit présentations dans l’ordre des chronos. Consultez le profil, le châssis et le temps de chacun. Vous pouvez rejoindre directement la grille.</li>
+<li><strong>Prenez le départ.</strong> Les sept autres pilotes courent en temps réel. Les avaries, les évolutions du circuit, les objets et les stands sont actifs. Pressez <strong>P</strong> ou le bouton <strong>Stands</strong> pour choisir le service. <strong>Échap</strong> met la partie en pause.</li>
+<li><strong>Rejoignez le podium.</strong> Après le classement ou la relecture, choisissez <strong>Podium et presse</strong>. La cérémonie affiche les pilotes classés, votre gain de places, les points, le bonus du sponsor et le temps perdu aux stands. Le résultat est enregistré avant l’entretien.</li>
+<li><strong>Donnez votre réaction.</strong> Vous pouvez remercier l’équipe, saluer vos rivaux ou annoncer votre prochaine victoire. La réponse est conservée. Le départ vers la prochaine planète vous ramène à la sélection du sponsor.</li>
+</ol>
+<h3 id="calendrier-et-choix-de-trajectoire">Calendrier et choix de trajectoire</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Manche</th>
+<th>Escale</th>
+<th>Format</th>
+<th style="text-align: right;">Tours</th>
+<th>Repère</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Meridian</td>
+<td>Principal</td>
+<td style="text-align: right;">3</td>
+<td>Monte-charge à droite avant la bifurcation</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Vermillon</td>
+<td>Court</td>
+<td style="text-align: right;">3</td>
+<td>Passage à travers le sable</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Khepri</td>
+<td>Technique</td>
+<td style="text-align: right;">3</td>
+<td>Pont de glace à surveiller au retour</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Morrigan</td>
+<td>Endurance</td>
+<td style="text-align: right;">4</td>
+<td>Réacteur à gravité variable</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Elysia</td>
+<td>Court</td>
+<td style="text-align: right;">3</td>
+<td>Passerelle qui cède</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Stratos</td>
+<td>Technique</td>
+<td style="text-align: right;">3</td>
+<td>Déport près des bobines</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Néréide</td>
+<td>Principal</td>
+<td style="text-align: right;">3</td>
+<td>Courant transversal</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>Caldeira IX</td>
+<td>Endurance</td>
+<td style="text-align: right;">4</td>
+<td>Coulée de lave qui gagne sur la piste</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="points-et-réputation">Points et réputation</h3>
+<p>Les huit places rapportent respectivement <strong>25, 18, 15, 12, 10, 8, 6 et 4 points</strong>. Une élimination ou un abandon classé ne rapporte aucun point. En cas d’égalité pour le titre, le chrono de qualification de la finale départage les pilotes. Une nouvelle saison remet les points à zéro et conserve les titres, le respect et la réputation.</p>
+<p>La réputation gagne un point par tranche complète de quatre points de course. Un sponsor satisfait ajoute 3 CR par point de réputation déjà acquis, dans la limite de 80 CR par manche. Remercier l’équipe rapporte deux points de réputation. Saluer les concurrents rapporte un point de réputation et un de respect. Annoncer une victoire rapporte sept points si vous gagnez la prochaine manche et en coûte deux sinon. Cette dernière option disparaît en finale.</p>
+<p>En ville, retrouvez les résultats au kiosque de presse. De retour au hangar, les pilotes peuvent évoquer votre réponse. Si vous avez quitté le championnat avant la conférence, ouvrez-le à nouveau pour terminer l’entretien. Les récompenses d’arrivée ne sont pas versées une seconde fois.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="pistes"><span class="label">Grand Tour &nbsp; / &nbsp; 02</span><h2>Les circuits évolutifs</h2><p>Pour voir une transformation complète, lancez une <strong>course rapide de trois tours</strong> avec des adversaires et les avaries activées. Sur Arc Polaire, prenez le pont de gauche au premier passage sur le tracé principal. Au tour suivant, surveillez les dalles brisées et rabattez-vous à droite.</p>
+<p>Les transformations sont aussi actives pendant la course du week-end. Les essais, les qualifications, les sorties libres, les chronos, les contrats K-17 et les convois gardent leur piste habituelle.</p>
+<h3 id="quand-changer-de-ligne">Quand changer de ligne</h3>
+<p>Le secteur mesure 40 m et occupe un seul côté. À 68 m de l'entrée, le tableau de bord recommande un côté si aucun message prioritaire n'occupe déjà la place. <strong>GAIN</strong> indique la ligne rapide, <strong>VERS</strong> la voie de dégagement. Sur place, le portique vert signale un passage favorable et le rouge un danger.</p>
+<p>Au premier puis au deuxième tour, dès que le mécha de tête a dépassé la sortie de 4 m, les balises passent à l'orange. La piste attend 1,5 s puis change progressivement pendant 1,15 s. Tout le peloton voit la même installation. Si vous avez pris du retard, le pont peut déjà être tombé à votre arrivée. Les concurrents anticipent l'état du passage à leur arrivée et tiennent compte du trafic.</p>
+<h3 id="repères-par-tracé">Repères par tracé</h3>
+<p>Les distances indiquent le milieu du secteur en mètres depuis le départ. <strong>G</strong> désigne la moitié gauche et <strong>D</strong> la moitié droite. L'entrée se trouve 20 m en amont et la sortie 20 m en aval. Pour les autres points de repère, voir le carnet des quatre tracés.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Circuit</th>
+<th>Installation</th>
+<th style="text-align: right;">Principal</th>
+<th style="text-align: right;">Court</th>
+<th style="text-align: right;">Endurance</th>
+<th style="text-align: right;">Technique</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fonderie Néon</td>
+<td>Monte-charge</td>
+<td style="text-align: right;">227 D</td>
+<td style="text-align: right;">240 G</td>
+<td style="text-align: right;">204 D</td>
+<td style="text-align: right;">353 G</td>
+</tr>
+<tr class="even">
+<td>Faille Écarlate</td>
+<td>Passe du Sirocco</td>
+<td style="text-align: right;">310 G</td>
+<td style="text-align: right;">250 D</td>
+<td style="text-align: right;">1 180 G</td>
+<td style="text-align: right;">955 D</td>
+</tr>
+<tr class="odd">
+<td>Arc Polaire</td>
+<td>Pont de glace</td>
+<td style="text-align: right;">265 G</td>
+<td style="text-align: right;">260 D</td>
+<td style="text-align: right;">390 G</td>
+<td style="text-align: right;">316 D</td>
+</tr>
+<tr class="even">
+<td>Cimetière Orbital</td>
+<td>Réacteur</td>
+<td style="text-align: right;">310 D</td>
+<td style="text-align: right;">219 G</td>
+<td style="text-align: right;">502 D</td>
+<td style="text-align: right;">188 G</td>
+</tr>
+<tr class="odd">
+<td>Canopée d’Azura</td>
+<td>Passerelle</td>
+<td style="text-align: right;">288 G</td>
+<td style="text-align: right;">199 D</td>
+<td style="text-align: right;">1 060 G</td>
+<td style="text-align: right;">187 D</td>
+</tr>
+<tr class="even">
+<td>Couronne Tempête</td>
+<td>Bobines</td>
+<td style="text-align: right;">318 D</td>
+<td style="text-align: right;">254 G</td>
+<td style="text-align: right;">490 D</td>
+<td style="text-align: right;">909 G</td>
+</tr>
+<tr class="odd">
+<td>Tranchée Hadale</td>
+<td>Purge</td>
+<td style="text-align: right;">119 G</td>
+<td style="text-align: right;">297 D</td>
+<td style="text-align: right;">1 009 G</td>
+<td style="text-align: right;">285 D</td>
+</tr>
+<tr class="even">
+<td>Circuit Zero</td>
+<td>Coulée</td>
+<td style="text-align: right;">337 D</td>
+<td style="text-align: right;">770 G</td>
+<td style="text-align: right;">548 D</td>
+<td style="text-align: right;">284 G</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Monte-charge</strong>. Les plaques montent et descendent. Gardez les gaz sur la rampe pour profiter de l'induction. Le gain augmente avec la hauteur de la plateforme.</li>
+<li><strong>Passe du Sirocco</strong>. Le sable freine au premier passage. La tempête dégage ensuite une ligne rapide. Dès que la balise vire au vert, visez le côté précédemment ensablé.</li>
+<li><strong>Pont de glace et passerelle</strong>. Le tablier surélevé de 2,45 m porte d'abord le mécha. Quand il s'effondre, les dalles déplacées endommagent la coque et repoussent vers le centre. La traversée reste possible à vitesse réduite.</li>
+<li><strong>Réacteur</strong>. Le champ allège progressivement le mécha. Sa vitesse augmente et les corrections latérales demandent davantage d'anticipation.</li>
+<li><strong>Bobines et purge</strong>. Les rafales et les jets poussent vers le centre. L'effet s'intensifie à chaque transformation. Laissez de l'espace si un adversaire arrive sur votre flanc.</li>
+<li><strong>Coulée</strong>. La lave gagne du terrain depuis le bord extérieur jusqu'à proximité de l'axe de la piste. Elle fait monter la température et ronge la coque.</li>
+</ul>
+<h3 id="après-un-contact">Après un contact</h3>
+<p>Un choc important entre deux méchas peut abandonner des pièces sur leur trajectoire. Elles retombent pendant 0,85 s avant de devenir dangereuses et restent au sol jusqu'à l'arrivée. Si vous êtes dans l'axe, le tableau de bord indique la distance et suggère un côté pour les éviter. Chaque amas ne peut infliger qu'un choc par tour à chaque concurrent.</p>
+<p>La course admet jusqu'à six amas, espacés de plus de 24 m. La grille, les stands, les bifurcations, les raccourcis, les chevrons, les dangers fixes et le secteur mobile restent dégagés de ces débris.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="stands"><span class="label">Grand Tour &nbsp; / &nbsp; 03</span><h2>Les arrêts aux stands</h2><p>En <strong>course rapide</strong> avec avaries, choisissez au moins deux tours. Pour demander un arrêt, appuyez sur <strong>P</strong> ou touchez le bouton <strong>Stands</strong> dans le cockpit. Le premier appui sélectionne le refroidissement, le deuxième les propulseurs et le troisième la révision intégrale. Un quatrième appui annule la demande. Le bouton affiche le service retenu et sa durée. Utilisez <strong>Échap</strong> pour mettre la course en pause.</p>
+<h3 id="le-bon-moment-pour-entrer">Le bon moment pour entrer</h3>
+<p>Les stands fonctionnent aussi pendant la course du week-end. Demandez le passage avant de franchir la ligne. L'entrée se trouve 7 m après le départ, dès le début du deuxième tour. Vous pouvez encore vous arrêter à l'entrée du dernier tour. Les mécaniciens ne reçoivent aucun mécha sur la grille de départ.</p>
+<p>La trajectoire devient automatique à l'entrée. Le mécha rejoint en 1,40 s le box de droite, au repère 42 m. Il reste immobile pendant le service puis rejoint la piste en 1,55 s au repère 76 m. Les adversaires continuent de courir. L'arrêt ne suspend jamais le chronomètre.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Service</th>
+<th>Travail effectué</th>
+<th style="text-align: right;">Temps au box</th>
+<th style="text-align: right;">Entrée et sortie comprises</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Refroidir</td>
+<td>Dissiper la chaleur du mécha et des moteurs, remplir le boost</td>
+<td style="text-align: right;">1,65 s</td>
+<td style="text-align: right;">4,60 s</td>
+</tr>
+<tr class="even">
+<td>Propulseurs</td>
+<td>Restaurer les deux moteurs, en conservant la jauge de boost et la chaleur générale</td>
+<td style="text-align: right;">3,05 s</td>
+<td style="text-align: right;">6,00 s</td>
+</tr>
+<tr class="odd">
+<td>Intégrale</td>
+<td>Cumuler les deux opérations, restaurer le blindage et lever le brouillage électromagnétique</td>
+<td style="text-align: right;">4,85 s</td>
+<td style="text-align: right;">7,80 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ces durées correspondent à l'équipe de base. Le cumul des arrêts dans le bilan compte le temps immobile au box. La perte réelle au classement dépend aussi de la vitesse à laquelle vous auriez parcouru les 69 m de cette voie.</p>
+<h3 id="choisir-son-équipe">Choisir son équipe</h3>
+<p>Chaque spécialiste en service dans votre équipe du hangar réduit le temps d'immobilisation de 0,12 s. Deux spécialistes peuvent intervenir ensemble. Trois d'entre eux apportent un gain supplémentaire.</p>
+<ul>
+<li><strong>Inès Kall</strong> gagne 0,38 s sur le refroidissement et la révision intégrale.</li>
+<li><strong>Orin Tal</strong> gagne 0,55 s sur les propulseurs et la révision intégrale.</li>
+<li><strong>Lenn Dor</strong> gagne 0,62 s sur la révision intégrale.</li>
+</ul>
+<p>Avec Orin et Lenn, une révision intégrale demande 3,44 s au box, soit 6,39 s pour toute la manœuvre. Le bouton du cockpit arrondit la durée au dixième de seconde.</p>
+<h3 id="partager-la-voie">Partager la voie</h3>
+<p>Un seul mécha peut occuper la voie à la fois. Si <strong>Box occupé</strong> apparaît, vous restez en piste et votre demande est reportée au tour suivant s'il reste une entrée possible. Une fois la voie engagée, le choix est verrouillé jusqu'à la sortie. Vous conservez votre objet, mais son utilisation reste suspendue pendant la manœuvre.</p>
+<p>Les pilotes adverses privilégient la révision intégrale lorsque leur blindage est bas, puis la réparation si un propulseur passe sous 77 % de puissance. Ils peuvent aussi refroidir leur machine quand elle chauffe et que leur réserve de boost descend sous 35 %. Ils paient le temps de base. Leurs arrêts sont visibles dans les films, mais restent distincts de votre bilan personnel.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="villes"><span class="label">Grand Tour &nbsp; / &nbsp; 04</span><h2>Les huit villes</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> avec <strong>M</strong>, choisissez <strong>Ville</strong>, puis entrez avec <strong>E</strong>. Vous pouvez aussi marcher jusqu’au portique ouest du hangar. La ville dépend de l’escale où le vaisseau est amarré.</p>
+<h3 id="première-sortie">Première sortie</h3>
+<p>Empruntez l’avenue aux chevrons. Elle relie le hangar aux tribunes. Dans les rues latérales, les anneaux lumineux indiquent les comptoirs. La place et ses ruelles occupent <strong>96 × 60 m</strong>. Huit équipes tiennent les comptoirs, un marchand se déplace avec son chariot et six passants traversent le quartier.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>Commande</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Marcher</td>
+<td>Flèches, ZQSD, WASD ou toucher le sol</td>
+</tr>
+<tr class="even">
+<td>Courir</td>
+<td>Maintenir Maj en marchant</td>
+</tr>
+<tr class="odd">
+<td>Trouver une adresse</td>
+<td>M ou Plan, puis une des onze destinations</td>
+</tr>
+<tr class="even">
+<td>Interrompre un trajet guidé</td>
+<td>Prendre une direction</td>
+</tr>
+<tr class="odd">
+<td>Passer en vue haute</td>
+<td>V ou Vue</td>
+</tr>
+<tr class="even">
+<td>Parler ou entrer</td>
+<td>E, Entrée ou bouton du lieu</td>
+</tr>
+<tr class="odd">
+<td>Quitter une activité</td>
+<td>Échap ou Retour</td>
+</tr>
+<tr class="even">
+<td>Revenir au hangar</td>
+<td>Bouton de retour, Échap dans la rue ou anneau du hangar</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le guidage contourne les bâtiments. Le marchand attend le pilote qui l’a choisi sur le plan. Les réglages de grands caractères et de réduction des mouvements s’appliquent en ville.</p>
+<h3 id="une-soirée-au-quartier">Une soirée au quartier</h3>
+<ul>
+<li><strong>Cantine.</strong> Partagez le plat de bienvenue avec le pilote favori du quartier. Demandez-lui un conseil de course ou écoutez les résultats du dernier week-end.</li>
+<li><strong>Presse.</strong> Consultez votre place sur la grille, votre résultat et les points accumulés. Dédiez la une aux mécaniciens ou annoncez un duel. Les résidents et les supporters réagissent à cette réponse.</li>
+<li><strong>Résidences.</strong> Recueillez les conseils du voisinage et rejoignez à pied le club des supporters ou la cantine.</li>
+<li><strong>Supporters.</strong> Signez des autographes au fan-club du quartier pour obtenir une remise chez le marchand.</li>
+<li><strong>Marchand ambulant.</strong> Le fanion coûte 75 CR. Le repas et les autographes retirent chacun 15 CR, pour un prix minimum de 45 CR. L’achat demande confirmation. Le fanion reste visible sur l’épaule en ville, même après un voyage. Revenez chez le marchand de son escale pour le retirer ou le rééquiper.</li>
+<li><strong>Hôtel.</strong> Attendez le soir ou dormez jusqu’à l’aube. Chaque ville mémorise son propre éclairage. Le calendrier du championnat reste inchangé.</li>
+<li><strong>Marché de nuit.</strong> Une fois la nuit tombée, faites-vous présenter les épaves de la casse. Le guide de restauration détaille les pièces récupérables et les tarifs. La casse du hangar reste ouverte de jour.</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Quartier</th>
+<th>Plat de bienvenue</th>
+<th>Fan-club</th>
+<th>Fanion</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>Les Forges</td>
+<td>Galette de braise</td>
+<td>Rook Calder</td>
+<td>Enclume</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Les Cinq Voiles</td>
+<td>Sorbet de dattes</td>
+<td>Iris Quell</td>
+<td>Vent solaire</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Rue du Givre</td>
+<td>Bouillon de racines</td>
+<td>Mara Vex</td>
+<td>Cristal</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Arc des Pilotes</td>
+<td>Perles d’agrumes</td>
+<td>Iris Quell</td>
+<td>Orbite</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>Bourg des Cimes</td>
+<td>Fruit de la serre</td>
+<td>Rook Calder</td>
+<td>Feuille d’azur</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Le Paratonnerre</td>
+<td>Crêpe ionisée</td>
+<td>Mara Vex</td>
+<td>Double éclair</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>Les Écluses</td>
+<td>Algues grillées</td>
+<td>Iris Quell</td>
+<td>Nautile</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Place du Cratère</td>
+<td>Pain d’obsidienne</td>
+<td>Mara Vex</td>
+<td>Magma</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="arcade-et-sponsors">Arcade et sponsors</h3>
+<p>Les trois défis locaux se partagent <strong>une bourse de 260 CR par ville</strong>. Vous pouvez changer d’objectif jusqu’à l’encaissement. Vos meilleurs résultats locaux comptent même s’ils ont précédé le choix du défi. Retournez au comptoir <strong>Sponsors</strong> pour réclamer la prime. Le sponsor du week-end reste indépendant.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Partenaire</th>
+<th>Défi</th>
+<th>Comment jouer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sillage</td>
+<td>Passer 6 portes sur 10</td>
+<td>Au simulateur, le châssis équipé accélère seul. Maintenez les flèches gauche et droite ou les touches à l’écran pour franchir les ouvertures.</td>
+</tr>
+<tr class="even">
+<td>Fulgur</td>
+<td>Réagir en 450 ms au plus</td>
+<td>À la borne de départ, attendez le vert puis appuyez sur E ou Partir. Un faux départ ou une attente de plus de quatre secondes invalide la tentative.</td>
+</tr>
+<tr class="odd">
+<td>Bastion</td>
+<td>Trouver le vainqueur du sprint</td>
+<td>Aux tribunes, choisissez un pilote avant le départ et restez jusqu’au classement. Le pronostic est gratuit.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tribune-du-sprint">Tribune du sprint</h3>
+<p>Trois concurrents contrôlés par l’IA disputent quatre tours en couloirs séparés. Les réglages de moteur tournent entre les manches. Le départ court privilégie la relance et la pointe aide sur les longues lignes droites. Le bandeau suit les tours, le classement en direct et les chronos d’arrivée. La vue panoramique couvre le circuit. <strong>Changer de vue</strong> permet de suivre le leader quand les mouvements de caméra sont activés.</p>
+<p>Vous pouvez assister à une manche sans donner de pronostic. Si vous quittez avant l’arrivée, la manche reste disponible. Cette épreuve locale conserve ses propres résultats et laisse les records et classements officiels intacts.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="casse"><span class="label">Grand Tour &nbsp; / &nbsp; 05</span><h2>La restauration</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> puis <strong>Épaves</strong>. Vous pouvez aussi vous rendre à la casse, au marché de nuit en ville ou au chantier dans la soute. L’inspection et l’achat exigent votre présence sur la planète de l’épave. Une fois la machine à bord, vous pouvez poursuivre le chantier depuis une autre escale.</p>
+<h3 id="premier-chantier-à-meridian">Premier chantier à Meridian</h3>
+<ol type="1">
+<li>Inspectez la <strong>Raptor 09</strong> de Meridian. L’examen est gratuit. Achetez l’épave pour <strong>280 CR</strong>.</li>
+<li>Déposez le cadre. Il est irrécupérable sur cette machine. Sa remise en place coûte 74 CR si vous ne possédez aucun cadre.</li>
+<li>Déposez et remontez les deux propulseurs. La dépose alimente le stock et le remontage utilise d’abord les pièces en soute. Les deux opérations sont donc gratuites sur la Raptor.</li>
+<li>Remplacez le blindage pour 83 CR. Récupérez puis remontez le cœur de série. Avec un stock vide au début, le chantier complet vous revient à <strong>437 CR</strong>, achat compris.</li>
+<li>Avec cinq postes remontés, choisissez entre la collection, le départ en course et la vente. Une machine de collection peut aussi être exposée dans la soute.</li>
+</ol>
+<p>Le stock est partagé entre les huit séries. Pour un poste vide sans pièce disponible, la fourniture coûte 74 CR pour le cadre, 95 CR par propulseur, 83 CR pour le blindage et 145 CR pour le cœur de série. La commande échoue si le solde ne couvre pas le prix.</p>
+<h3 id="prix-et-réglages">Prix et réglages</h3>
+<p>Le total suppose un stock initial vide. Le réglage ajoute six points à la première caractéristique et en retire trois à la seconde, avant application des limites physiques du châssis.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Machine</th>
+<th style="text-align: right;">Achat</th>
+<th style="text-align: right;">Total</th>
+<th style="text-align: right;">Vente</th>
+<th>+6</th>
+<th>−3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>Raptor 09 · Coulée</td>
+<td style="text-align: right;">280</td>
+<td style="text-align: right;">437</td>
+<td style="text-align: right;">1 130</td>
+<td>Maniabilité</td>
+<td>Pointe</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>Fenrir · Sirocco</td>
+<td style="text-align: right;">340</td>
+<td style="text-align: right;">435</td>
+<td style="text-align: right;">1 190</td>
+<td>Stabilité</td>
+<td>Relance</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Mantis · Givre</td>
+<td style="text-align: right;">400</td>
+<td style="text-align: right;">640</td>
+<td style="text-align: right;">1 250</td>
+<td>Refroidissement</td>
+<td>Blindage</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Valkyr · Éclipse</td>
+<td style="text-align: right;">510</td>
+<td style="text-align: right;">667</td>
+<td style="text-align: right;">1 360</td>
+<td>Pointe</td>
+<td>Maniabilité</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>Wraith · Sylve</td>
+<td style="text-align: right;">550</td>
+<td style="text-align: right;">645</td>
+<td style="text-align: right;">1 400</td>
+<td>Maniabilité</td>
+<td>Blindage</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>Orbe · Dynamo</td>
+<td style="text-align: right;">580</td>
+<td style="text-align: right;">820</td>
+<td style="text-align: right;">1 430</td>
+<td>Relance</td>
+<td>Stabilité</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>Kraken · Abysse</td>
+<td style="text-align: right;">610</td>
+<td style="text-align: right;">767</td>
+<td style="text-align: right;">1 460</td>
+<td>Blindage</td>
+<td>Pointe</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Lance · Basalte</td>
+<td style="text-align: right;">740</td>
+<td style="text-align: right;">835</td>
+<td style="text-align: right;">1 590</td>
+<td>Pointe</td>
+<td>Refroidissement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chaque épave possède un numéro de série unique dans la sauvegarde.</strong> Démanteler un chantier rend les pièces déjà remontées et les pièces encore récupérables. Les éléments déjà déposés restent comptés une seule fois. La vente d’une restauration complète verse le prix d’achat majoré de 850 CR. Ces deux choix retirent définitivement la série de la collection et empêchent de la racheter.</p>
+<h3 id="avant-de-courir">Avant de courir</h3>
+<p>Choisissez <strong>Piloter cette série</strong> puis ouvrez une <strong>course rapide</strong> avec le châssis correspondant. Vérifiez la livrée et le numéro de série. Le changement s’applique à votre pilote et conserve la peinture habituelle pour le retour au montage de série. La course rapide distingue les records de la restauration de ceux du châssis courant. Le contre-la-montre homologué conserve le réglage de série.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="vaisseau"><span class="label">Grand Tour &nbsp; / &nbsp; 06</span><h2>Le vaisseau</h2><p>Depuis le plan du paddock ou la table de navigation du Hangar 08, choisissez <strong>Mon vaisseau</strong>. Vous arrivez au centre de la coursive. Pour votre première sortie, ouvrez le plan, choisissez <strong>Cockpit</strong>, puis activez la table dans le cercle doré. Sélectionnez Vermillon. À l’arrivée, passez voir Noor au salon, puis exposez le globe de Vermillon dans la cabine.</p>
+<h3 id="marcher-à-bord">Marcher à bord</h3>
+<p>Les flèches, ZQSD ou WASD déplacent le pilote. Maintenez Maj pour courir et appuyez sur V pour passer en vue haute. Vous pouvez aussi toucher le sol. Le pilote contourne les cloisons, les machines et les membres d’équipage.</p>
+<p><strong>M</strong> ouvre le plan des huit pièces. Choisissez une destination et laissez le pilote s’y rendre, ou reprenez la main à tout moment avec une direction. Dans le cercle doré, utilisez <strong>E</strong> ou touchez le nom de l’action. Échap ferme le panneau ouvert puis permet de débarquer.</p>
+<h3 id="les-huit-pièces">Les huit pièces</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Pièce</th>
+<th>Ce que vous pouvez faire</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Atelier</td>
+<td>Lire la consommation des trois modules installés, régler le mécha actif ou restaurer une épave. Le retour vous ramène au banc.</td>
+</tr>
+<tr class="even">
+<td>Cockpit</td>
+<td>Voyager gratuitement entre les huit escales, débarquer sur le quai local ou rejoindre le week-end de compétition.</td>
+</tr>
+<tr class="odd">
+<td>Baie panoramique</td>
+<td>Observer la planète locale et la coque de votre vaisseau depuis l’extérieur. Le chantier naval est accessible depuis cette vue.</td>
+</tr>
+<tr class="even">
+<td>Hangar</td>
+<td>Attribuer une machine à chaque place, marcher jusqu’à son socle et la sélectionner pour courir. Deux châssis déjà exposés échangent leurs places.</td>
+</tr>
+<tr class="odd">
+<td>Cabine</td>
+<td>Choisir le décor Polaire, Solaire ou Canopée, exposer un globe d’escale et choisir une coupe gagnée par l’écurie.</td>
+</tr>
+<tr class="even">
+<td>Équipage</td>
+<td>Discuter avec Noor et jusqu’à deux spécialistes de service, puis gérer les contrats et la composition de l’équipe.</td>
+</tr>
+<tr class="odd">
+<td>Salle tactique</td>
+<td>Comparer les châssis de Rook, Iris et Mara au vôtre, relire la dernière place locale disponible et vérifier les prêts et revanches.</td>
+</tr>
+<tr class="even">
+<td>Soute</td>
+<td>Compter les cinq types de pièces, suivre les étapes de remise en état et choisir l’exemplaire restauré à montrer sur le socle.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le survol d’arrivée dure quatre secondes. <strong>Arriver</strong> termine immédiatement la séquence. Avec la réduction des mouvements activée, le voyage est direct. Chaque nouvelle escale débloque un globe. Les visites et les achats suivent le profil de jeu.</p>
+<h3 id="agrandir-et-personnaliser-le-pont">Agrandir et personnaliser le pont</h3>
+<p>Accédez au <strong>Chantier naval</strong> depuis le hangar ou la baie. Pour un achat, vérifiez le solde annoncé puis appuyez une seconde fois sur le même choix. Les coques acquises restent disponibles. Les extensions suivent la flotte et les changements de livrée sont gratuits.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Coque</th>
+<th style="text-align: right;">Prix</th>
+<th style="text-align: right;">Places de base</th>
+<th style="text-align: right;">Avec galerie</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Relais 08</td>
+<td style="text-align: right;">Incluse</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td>Manta</td>
+<td style="text-align: right;">2 450 CR</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td>Argonaute</td>
+<td style="text-align: right;">4 550 CR</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table></div>
+<p>La <strong>galerie de stockage</strong> coûte 780 CR. Chaque place supplémentaire allonge le côté du hangar de quatre mètres. Si vous reprenez une petite coque, les affectations des places supplémentaires sont conservées. Le <strong>jardin de cabine</strong> coûte 460 CR et ouvre une alcôve de six mètres avec des plantations et un banc. Les livrées Azur, Ambre, Jade et Corail changent à la fois la coque et le balisage intérieur.</p>
+<h3 id="les-souvenirs-de-voyage">Les souvenirs de voyage</h3>
+<p>Dans le salon, choisissez une personne puis <strong>Partager cette étape</strong>. Chaque personne conserve un souvenir par escale. Le lien passe de Collègues à Habitués après trois escales et à Complices après six. Les spécialistes gardent leurs souvenirs en réserve. Choisissez <strong>Repère en piste</strong> pour obtenir la distance et le côté du secteur mobile sur le tracé principal du week-end. Sur Arc Polaire, l’équipe vous indique le pont de gauche à 265 m. Les indications de Noor permettent aussi de retrouver les commerces du quai. La confiance des pilotes rivaux se travaille séparément sur la piste.</p>
+<p><a href="#tour">↑ Destinations</a></p></article><article id="dock"><span class="label">01 &nbsp; / &nbsp; La visite à pied</span><h2 id="rejoindre-la-piste-dessai">Rejoindre la piste d’essai</h2>
 <p>Depuis <strong>Hangar à pied</strong>, ouvrez le <strong>Plan</strong> et choisissez <strong>Belvédère</strong>. Pour faire le trajet soi-même, longez les navettes vers la droite en passant devant celle de Mara Vex. Prenez la rampe marquée de chevrons après le quai 04. L’enseigne indique le quartier de l’escale. En haut ou en bas de la rampe, cherchez la balustrade côté piste. Le cercle lumineux repère le point d’observation. Le bouton <strong>V</strong> aide à lire les passages depuis le dessus.</p>
 <p>L’extension rejoint directement le hangar sans écran de chargement. La zone s’étend désormais sur <strong>138 × 49 m</strong>, dont 44 m supplémentaires vers l’est. La rue centrale et les navettes ont conservé leurs emplacements. Le profil de la rampe, les bâtiments et les vides changent à chaque voyage.</p>
 <p>Les huit quartiers regroupent <strong>32 postes de travail</strong>. Dans chaque quartier, l’enseigne <strong>PIÈCES</strong> et le petit cercle lumineux signalent le <strong>Comptoir Est</strong>. Approchez-vous et appuyez sur <strong>E</strong> pour acheter vos pièces. Le comptoir partage le stock et les tarifs de la concession du quai. Les autres postes montrent les opérateurs au travail.</p>

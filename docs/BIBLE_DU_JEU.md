@@ -2,7 +2,18 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.21.0 · Du quai à la piste** · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.22.0 · Le Grand Tour** · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+**La grille de Meridian.** À la casse de Joss, le pilote peut remonter la Raptor 09 pour 437 CR. Au premier week-end, il passe au contrôle avec cette machine. Sa qualification détermine sa ligne de départ. Le sponsor Bastion exige 75 % de blindage à l’arrivée. Un passage au box avant le dernier tour peut sauver le contrat et coûter une place au classement.
+
+- Un secteur évolutif sur chacun des 32 tracés. Les modifications et les débris des contacts importants sont rejoués dans le film de course.
+- Huit villes à parcourir à pied, onze destinations par ville, marché de nuit, deux jeux d’arcade et sprints observables depuis les tribunes.
+- Huit séries exclusives restaurables. Dépose, pièces en soute, pose, engagement, revente et démantèlement.
+- Arrêts en course avec trois services chronométrés, spécialistes actifs, arbitrage du box et choix autonomes des adversaires.
+- Trois vaisseaux, huit pièces par pont, hangar extensible, exposition des restaurations, jardin, équipage et vue orbitale.
+- Huit week-ends avec essais libres, contrôle technique, chronos, grille, épreuve, podium, contrats et réactions de la presse.
+
+Les villes sont des quartiers délimités et accessibles depuis les quais. Le passage entre le hangar, la ville et le vaisseau change de scène. Les séries restaurées utilisent les familles de châssis existantes et leurs locomotions. Les temps des adversaires en qualification sont calculés par tracé. Le départ officiel utilise les sept pilotes de la grille en simulation temps réel.
 
 **Le palan de Rook.** Au quai 02, Rook Calder donne rendez-vous au pilote devant sa navette. Il propose de surveiller la réserve de boost à la Fonderie. Sous le palan, le pilote qui a tout dépensé peut chercher la recharge à gauche. Celui qui a gardé son énergie peut prendre de la vitesse à droite et réserver le boost au dépassement. La décision commence dans le hangar et se vérifie en piste.
 

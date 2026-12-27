@@ -1,8 +1,8 @@
-# Reprise de MECHA OVERDRIVE 2.21.0 · Du quai à la piste
+# Reprise de MECHA OVERDRIVE 2.22.0 · Le Grand Tour
 
-[Quartiers](docs/QUARTIERS_221.md) · [32 tracés](docs/TRACES_221.md) · [Écurie](docs/ECURIE_221.md) · [Essais, rivalités et débrief](docs/PADDOCK_221.md)
+[Circuits évolutifs](docs/PISTES_222.md) · [Villes](docs/VILLES_222.md) · [Épaves](docs/CASSE_222.md) · [Arrêts aux stands](docs/STANDS_222.md) · [Vaisseau](docs/VAISSEAU_222.md) · [Championnat](docs/GRAND_TOUR_222.md)
 
-La version 2.21.0 intègre les six évolutions dans le projet Godot. Les parcours libres utilisent paddock_run.gd. Leurs essais sont séparés des résultats officiels dans app.gd. Les tests de transition sont dans paddock_activity_test.gd. Le rendu sur appareils physiques reste à vérifier. [Rapport des essais](docs/QA_REPORT.md).
+Le Grand Tour conserve son état dans le profil. Les essais et qualifications sont séparés du classement dans app.gd. Le paiement et les points sont sauvegardés ensemble. Les tests de transition sont dans weekend_test.gd. Le rendu sur appareils physiques reste à vérifier. [Rapport des essais](docs/QA_REPORT.md).
 
 ## Reprise historique de MECHA OVERDRIVE 2.18.0 · Les Convois libres
 

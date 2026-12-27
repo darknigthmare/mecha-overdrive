@@ -7,6 +7,10 @@ extends Node
 const MAIN_MENU_SCENE := preload("res://scenes/main_menu.tscn")
 const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
 const Variants := preload("res://scripts/data/track_variants.gd")
+const Office := preload("res://scripts/ui/paddock_office.gd")
+const Ship := preload("res://scripts/ui/ship_walk.gd")
+const Town := preload("res://scripts/ui/dock_town.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
 const DockWalk := preload("res://scripts/ui/dock_walk.gd")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const CODEX_SCENE := preload("res://scenes/codex.tscn")
@@ -23,6 +27,10 @@ var _race: RaceController
 var _last_config: Dictionary = {}
 var _menu_focus := ""
 var _from_deck := false
+var _meeting := false
+var _news := ""
+var _office_return: Callable
+var _boarded_at := ""
 var _dock_card: Dictionary = {}
 var _dock_at := DockWalk.START
 var _preparing_grid := false
@@ -94,6 +102,9 @@ func _open_dock() -> void:
 	var dock := DockWalk.new()
 	dock.at = _dock_at
 	dock.port_requested.connect(_travel)
+	dock.ship_requested.connect(_board)
+	dock.town_requested.connect(_visit)
+	dock.office_requested.connect(_office)
 	dock.back_requested.connect(_show_main_menu)
 	dock.garage_requested.connect(_dock_garage)
 	dock.race_requested.connect(_dock_course)
@@ -101,6 +112,57 @@ func _open_dock() -> void:
 	dock.resume = _dock_card
 	_dock_card = {}
 	_replace_screen(dock)
+
+
+func _visit(at: Vector2) -> void:
+	_dock_at=at
+	var town := Town.new()
+	town.closed.connect(_open_dock)
+	town.salvage_requested.connect(_office.bind("salvage",at,_visit.bind(at)))
+	_replace_screen(town)
+
+
+func _board(at: Vector2) -> void:
+	_dock_at=at
+	_boarded_at=(get_node("/root/SaveSystem") as SaveSystemService).profile.port_id
+	_ship(Vector2.ZERO)
+
+
+func _ship(pos: Vector2) -> void:
+	var ship := Ship.new()
+	ship.at=pos
+	ship.closed.connect(func()->void:
+		if _boarded_at!=(get_node("/root/SaveSystem") as SaveSystemService).profile.port_id: _dock_at=DockWalk.START
+		_open_dock())
+	ship.garage_requested.connect(func(point: Vector2)->void: _garage_return(_ship.bind(point)))
+	ship.salvage_requested.connect(func(point: Vector2)->void: _office("salvage",_dock_at,_ship.bind(point)))
+	ship.weekend_requested.connect(func()->void: _office("weekend",_dock_at,_ship.bind(ship.at)))
+	_replace_screen(ship)
+
+
+func _garage_return(back: Callable) -> void:
+	var garage := GARAGE_SCENE.instantiate() as GarageScreen
+	garage.back_requested.connect(back)
+	_replace_screen(garage)
+
+
+func _office(page: String,at: Vector2,back := Callable()) -> void:
+	_dock_at=at
+	_office_return=back if back.is_valid() else _open_dock
+	var office := Office.new()
+	office.page=page
+	office.notice=_news
+	_news=""
+	office.closed.connect(_office_return)
+	office.garage.connect(_garage_return.bind(_office.bind(page,at,_office_return)))
+	office.launch.connect(_start_meeting)
+	_replace_screen(office)
+
+
+func _start_meeting(config: Dictionary) -> void:
+	_meeting=true
+	_from_deck=true
+	_start_race(config)
 
 
 func _travel() -> void:
@@ -144,6 +206,12 @@ func _dock_course(config: Dictionary, at: Vector2) -> void:
 
 
 func _show_main_menu() -> void:
+	if _meeting:
+		_meeting=false
+		_from_deck=false
+		_end_race_node()
+		_office("weekend",_dock_at,_office_return)
+		return
 	if _from_deck:
 		_open_dock()
 		return
@@ -302,6 +370,14 @@ func _show_results(result: Dictionary) -> void:
 	if result.has("outing"):
 		var stage: Dictionary = Dictionary(result.outing).duplicate(true)
 		stage.report = result.report
+		if stage.kind in ["practice","qualify"]:
+			var save := get_node("/root/SaveSystem") as SaveSystemService
+			var snapshot := save.profile.duplicate(true)
+			_news="Tour incomplet. Tu peux reprendre la séance."
+			if Weekend.timed(save.profile,stage,result.report):
+				_news="Temps enregistré   •   %.3f s"%result.report.elapsed if save._commit_profile(snapshot) else "Échec de sauvegarde. Séance à reprendre."
+			_show_main_menu.call_deferred()
+			return
 		if stage.kind in ["duel","shadow","speed","rematch"] and not (get_node("/root/SaveSystem") as SaveSystemService).record_challenge(stage,result.report):
 			stage.error = "Défi terminé. La progression n’a pas pu être enregistrée."
 		_dock_card = stage

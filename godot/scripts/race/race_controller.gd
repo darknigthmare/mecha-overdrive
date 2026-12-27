@@ -9,6 +9,7 @@ signal race_finished(result: Dictionary)
 signal menu_requested
 signal retry_requested(config: Dictionary)
 
+const Salvage := preload("res://scripts/data/salvage.gd")
 const Run := preload("res://scripts/race/paddock_run.gd")
 const Variants := preload("res://scripts/data/track_variants.gd")
 var telemetry := Run.new()
@@ -59,6 +60,10 @@ var _track: Node3D
 var _track_length := 1.0
 var _junction: FoundryJunction
 var _lines: TrackLines
+const Changes := preload("res://scripts/world/race_changes.gd")
+const PitLane := preload("res://scripts/race/pit_lane.gd")
+var _changes: Changes
+var _pits: PitLane
 var _shortcut: TrackShortcut
 var _hazards: Array[Dictionary] = []
 var _hazard_track_id := ""
@@ -206,6 +211,7 @@ func _finish_grid() -> void:
 			driver.distance = (_racers[1] as RacerState).distance - 10.5
 			driver.lane = (_racers[1] as RacerState).lane
 		_briefing_remaining = 2.8
+		_update_racer_visuals(0.0)
 	if _player != null:
 		var player_state: Dictionary = _player.call(&"snapshot")
 		_config["chassis_id"] = String(player_state.get("chassis_id", "biped"))
@@ -228,6 +234,8 @@ func _finish_grid() -> void:
 		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 3 if _shortcut else 2,
 		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
 	}
+	if _changes: _tape.config["track_changes"] = _changes.history
+	if _pits: _tape.config["pit_log"] = _pits.history
 	if int(_config.get("variant",0))>0: _tape.config["variant"] = _config.variant
 	if _config.has("k17_id"):
 		_tape.config["k17_id"] = _config.k17_id
@@ -299,6 +307,7 @@ func _process(delta: float) -> void:
 	while _accumulator >= FIXED_STEP and not _finished:
 		_step_simulation(FIXED_STEP)
 		_accumulator -= FIXED_STEP
+	if _changes: _changes.present(_elapsed)
 	_update_racer_visuals(delta)
 	_update_camera(delta)
 	_update_feedback()
@@ -306,6 +315,11 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _finished:
+		return
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.keycode==KEY_P and _pits:
+		_choose_pit()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"race_pause"):
 		_on_hud_pause(not _paused)
@@ -325,6 +339,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _choose_pit() -> void:
+	if _pits and _running and not _paused and not _finished:
+		_pits.cycle(_player as RacerState)
+
+
 func _step_simulation(delta: float) -> void:
 	if _config.has("k17_id") and _contract == null:
 		_contract = K17.new(_config.k17_id)
@@ -340,6 +359,9 @@ func _step_simulation(delta: float) -> void:
 		var before: Dictionary = racer.call(&"snapshot")
 		if bool(before.get("finished", false)) or bool(before.get("dnf", false)) or bool(before.get("eliminated", false)):
 			_snapshots.append(before)
+			continue
+		if _pits and _pits.advance(racer as RacerState,_elapsed,delta):
+			_snapshots.append(racer.call(&"snapshot"))
 			continue
 		# The previous grid is read-only and common to all eight racers.
 		var context: Dictionary = base_context.duplicate()
@@ -369,6 +391,7 @@ func _step_simulation(delta: float) -> void:
 			_lines.prepare(context, before)
 		if _shortcut:
 			_shortcut.prepare(context, before, _elapsed)
+		if _changes: _changes.prepare(context,before,_elapsed)
 		if racer != _player:
 			_service_approach(before, context)
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
@@ -483,7 +506,7 @@ func start_penalty_remaining() -> float:
 func _handle_item_input() -> void:
 	var physical_pressed := Input.is_action_pressed(&"race_item")
 	var pressed := physical_pressed or _mobile_item_pending
-	if pressed and not _item_was_pressed and _player != null:
+	if pressed and not _item_was_pressed and _player != null and not (_pits and _pits.busy(_player as RacerState)):
 		var item_id := String(_player.call(&"use_item"))
 		if not item_id.is_empty():
 			_apply_item(_player, item_id)
@@ -496,7 +519,7 @@ func _handle_item_input() -> void:
 ## changes consumption order and dense pickup sections cannot cause spam.
 func _handle_ai_items() -> void:
 	for racer: RefCounted in _racers:
-		if racer == _player:
+		if racer == _player or (_pits and _pits.busy(racer as RacerState)):
 			continue
 		var state: Dictionary = racer.call(&"snapshot")
 		if not _is_active_racer_state(state):
@@ -579,7 +602,7 @@ func _nearest_racer_gap(source: RefCounted, direction: int, reach: float) -> flo
 	var source_distance := float(source_state.get("distance", 0.0))
 	var best_gap := INF
 	for target: RefCounted in _racers:
-		if target == source:
+		if target == source or (_pits and _pits.busy(target as RacerState)):
 			continue
 		var state: Dictionary = target.call(&"snapshot")
 		if not _is_active_racer_state(state) or (_junction and _junction.separated(source_state, state)):
@@ -600,7 +623,7 @@ func _nearby_racer_count(source: RefCounted, reach: float) -> int:
 	var source_distance := float(source_state.get("distance", 0.0))
 	var count := 0
 	for target: RefCounted in _racers:
-		if target == source:
+		if target == source or (_pits and _pits.busy(target as RacerState)):
 			continue
 		var state: Dictionary = target.call(&"snapshot")
 		if _junction and _junction.separated(source_state, state):
@@ -627,7 +650,7 @@ func _apply_item(source: RefCounted, item_id: String) -> void:
 			pass # Timed defensive/mobility effects are activated inside RacerState.use_item().
 		"emp", "shockwave":
 			for target in _racers:
-				if target == source:
+				if target == source or (_pits and _pits.busy(target as RacerState)):
 					continue
 				var state: Dictionary = target.call(&"snapshot")
 				if _junction and _junction.separated(source_state, state):
@@ -682,7 +705,7 @@ func _nearest_racer(source: RefCounted, forward: bool, reach: float) -> RefCount
 	var best: RefCounted
 	var best_gap := INF
 	for target in _racers:
-		if target == source:
+		if target == source or (_pits and _pits.busy(target as RacerState)):
 			continue
 		var state: Dictionary = target.call(&"snapshot")
 		if _junction and _junction.separated(source_state, state):
@@ -706,7 +729,7 @@ func _nearest_racer_behind(source: RefCounted, reach: float) -> RefCounted:
 	var best: RefCounted
 	var best_gap := INF
 	for target: RefCounted in _racers:
-		if target == source:
+		if target == source or (_pits and _pits.busy(target as RacerState)):
 			continue
 		var state: Dictionary = target.call(&"snapshot")
 		if not _is_active_racer_state(state) or (_junction and _junction.separated(source_state, state)):
@@ -795,6 +818,7 @@ func _resolve_close_contacts() -> void:
 			var second := _racers[second_index] as RacerState
 			if second.finished or second.dnf or second.eliminated:
 				continue
+			if _pits and (_pits.busy(first) or _pits.busy(second)): continue
 			var pair_key := _contact_pair_key(first.racer_id, second.racer_id)
 			if float(_contact_cooldowns.get(pair_key, 0.0)) > 0.0:
 				continue
@@ -821,6 +845,7 @@ func _resolve_close_contacts() -> void:
 			var second_strength := second.contact_damage_multiplier()
 			first.apply_hit(base_damage * second_strength, first_direction * shove * second_strength, true)
 			second.apply_hit(base_damage * first_strength, -first_direction * shove * first_strength, true)
+			if _changes: _changes.contact(first,second,_elapsed,base_damage)
 			if first==_player or second==_player:
 				var guest := second if first==_player else first
 				var side := -first_direction if first==_player else first_direction
@@ -1049,6 +1074,9 @@ func _finish_race(player_state: Dictionary) -> void:
 	var result := player_state.duplicate(true)
 	result["debrief"] = telemetry.logbook(_player as RacerState,_config,_elapsed,_track_length)
 	result["disputes"] = telemetry.disputes.duplicate()
+	if _pits:
+		result["pit_stops"]=_pits.stops
+		result["pit_seconds"]=_pits.seconds
 	if _contract != null:
 		result["k17_report"] = _contract.report()
 	var run := (_player as RacerState).convoy
@@ -1204,6 +1232,10 @@ func _finish_track() -> void:
 	_shortcut = TrackShortcut.new() if TrackShortcut.enabled(_config) else null
 	if _shortcut:
 		_shortcut.install(_track, float(_config.get("cut_at", -1.0)))
+	_changes = Changes.new() if Changes.enabled(_config) else null
+	if _changes: _changes.install(_track,_config,_reduced_motion)
+	_pits = PitLane.new() if PitLane.enabled(_config) else null
+	if _pits: _pits.install(_track,_config,_profile(),_reduced_motion)
 	if _weather and is_inside_tree():
 		var preferences: Dictionary = _profile().get("settings", {})
 		_weather.phase = str(_config.get("tape_sun", preferences.get("sun_phase", "cycle")))
@@ -1322,6 +1354,7 @@ func _build_racers(only_index: int = -1) -> void:
 			]
 		var loadout := _loadout_for_class(requested_loadout, chassis_id, performance_class_id, int(locomotion.get("power_draw", 0)))
 		var tuning_stats := _module_stats(loadout)
+		if entrant.has("heritage"): Salvage.tune(entrant.heritage,tuning_stats)
 		var locomotion_stats: Dictionary = locomotion.get("stats", {}) if locomotion.get("stats", {}) is Dictionary else {}
 		for stat_id: String in tuning_stats.keys():
 			tuning_stats[stat_id] = float(tuning_stats[stat_id]) + float(locomotion_stats.get(stat_id, 0.0))
@@ -1343,7 +1376,7 @@ func _build_racers(only_index: int = -1) -> void:
 			"module_stats": tuning_stats,
 			"drive_damage": _config.get("drive_damage", false),
 			"locomotion_id": locomotion_id,
-			"grid_index": index,
+			"grid_index": int(entrant.get("grid_slot",index)),
 			"seed": String(_config.get("track_id", "foundry")).hash() + index * 733,
 		}
 		if is_player and _config.has("convoy"):
@@ -1396,12 +1429,15 @@ func _grid_preview() -> Array[Dictionary]:
 	for racer: RefCounted in _racers:
 		var snapshot: Dictionary = racer.call(&"snapshot")
 		grid.append({
+			"grid_slot": (racer as RacerState).grid_index,
 			"racer_id": String(snapshot.get("racer_id", "")),
 			"display_name": String(snapshot.get("display_name", "PILOTE")),
 			"chassis_id": String(snapshot.get("chassis_id", "")),
 			"division_id": String(snapshot.get("division_id", "")),
 			"is_player": bool(snapshot.get("is_player", false)),
 		})
+	if _config.has("weekend"):
+		grid.sort_custom(func(a: Dictionary,b: Dictionary)->bool: return a.grid_slot<b.grid_slot)
 	return grid
 
 
@@ -1612,6 +1648,7 @@ func _build_feedback() -> void:
 	hud_layer.layer = 20
 	add_child(hud_layer)
 	hud_layer.add_child(_hud)
+	_hud.pit_requested.connect(_choose_pit)
 	_hud.pause_requested.connect(_on_hud_pause)
 	_hud.retry_requested.connect(_request_retry)
 	_hud.menu_requested.connect(_request_menu)
@@ -1827,6 +1864,8 @@ func _resolve_tps_camera_collision(origin: Vector3, desired_position: Vector3) -
 
 
 func _present_world(time: float, replay: Dictionary = {}) -> void:
+	if _changes: _changes.present(time)
+	if _pits: _pits.present(time)
 	if _shortcut:
 		_shortcut.present(time)
 	if not _weather or not _living:
@@ -1909,6 +1948,10 @@ func _update_feedback() -> void:
 			hud_snapshot["warning"] = "%s  ·  CHANGEZ DE VOIE" % danger
 		if _start_penalty_remaining > 0.0:
 			hud_snapshot["warning"] = "PÉNALITÉ FAUX DÉPART // PROPULSEURS %.1f S" % _start_penalty_remaining
+		if _running and _pits:
+			hud_snapshot["pit_label"]=_pits.caption(_player as RacerState,_elapsed)
+		if _running and _changes and hud_snapshot.get("warning","")=="":
+			hud_snapshot["warning"]=_changes.notice(player_state,_elapsed)
 		if _running and _contract == null:
 			hud_snapshot["tv"] = _commentary.update(hud_snapshot)
 		if _config.has("outing"):
@@ -2009,6 +2052,7 @@ func open_replay(return_to_board: Callable, archived := false) -> void:
 
 func _seek_replay(time: float, angle: int, delta: float) -> void:
 	var replay := _tape.at(time)
+	if _changes: _changes.present(time)
 	for id: String in _visuals:
 		_visuals[id].visible = replay.has(id)
 	_update_racer_visuals(delta, replay)
