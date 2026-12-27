@@ -8,9 +8,11 @@
       this.keys = new Set();
       this.pressed = new Set();
       this.touch = {};
+      this.contacts = new Map();
       this.previousGamepadButtons = [];
       this.gamepadPressed = new Set();
       addEventListener('keydown', (event) => {
+        if (MO.app?.ui?.currentScreen === 'portal') return;
         if (!this.keys.has(event.code)) this.pressed.add(event.code);
         this.keys.add(event.code);
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
@@ -19,6 +21,8 @@
       addEventListener('blur', () => this.reset());
       document.querySelectorAll('[data-touch]').forEach((button) => {
         const action = button.dataset.touch;
+        const contacts = new Set();
+        this.contacts.set(button, contacts);
         const set = (value) => {
           this.touch[action] = value;
           button.classList.toggle('active', value);
@@ -26,16 +30,17 @@
         button.addEventListener('pointerdown', (event) => {
           event.preventDefault();
           button.setPointerCapture?.(event.pointerId);
-          if (!this.touch[action]) this.pressed.add(`touch:${action}`);
+          if (!contacts.size) this.pressed.add(`touch:${action}`);
+          contacts.add(event.pointerId);
           set(true);
         });
         const release = (event) => {
-          if (event?.pointerId != null && button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId);
-          set(false);
+          if (!contacts.delete(event.pointerId)) return;
+          set(contacts.size > 0);
         };
         button.addEventListener('pointerup', release);
         button.addEventListener('pointercancel', release);
-        button.addEventListener('lostpointercapture', () => set(false));
+        button.addEventListener('lostpointercapture', release);
       });
     }
 
@@ -44,6 +49,10 @@
       this.pressed.clear();
       this.gamepadPressed.clear();
       for (const key in this.touch) this.touch[key] = false;
+      for (const [button, contacts] of this.contacts) {
+        contacts.clear();
+        button.classList.remove('active');
+      }
     }
 
     down(...codes) { return codes.some((code) => this.keys.has(code)); }

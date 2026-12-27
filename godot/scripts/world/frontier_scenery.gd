@@ -28,6 +28,10 @@ var _spring: Node3D
 var _inductors: Array[Node3D] = []
 const MINT := Color("51ff96")
 
+const Migration:=preload("res://scripts/world/migration.gd")
+var flight:Migration
+const Phenomena := preload("res://scripts/world/frontier_phenomena.gd")
+var columns: Phenomena
 const GroundCover := preload("res://scripts/visual/frontier_foliage.gd")
 var plants: GroundCover
 var chart: Course
@@ -47,6 +51,8 @@ var _rotors: Array[Node3D] = []
 var _shuttles: Array[Node3D] = []
 var _rings: Array[ShaderMaterial] = []
 var _gate: Node3D
+var _gold: Node3D
+var _forecast: Node3D
 var _preview: Node3D
 var _signals: Array[Node3D] = []
 const Rush := preload("res://scripts/race/frontier_rush.gd")
@@ -185,6 +191,7 @@ func _land(root: Node3D) -> void:
 	plants.coat.set_shader_parameter("still",reduced)
 	var mat := ShaderMaterial.new()
 	mat.shader = SUBSTRATE
+	mat.set_shader_parameter("geology",preload("res://assets/textures/openai/geology.png"))
 	_freight_surface=mat
 	if not channels.is_empty():
 		_tidal=mat
@@ -735,6 +742,26 @@ func _signs() -> void:
 			var flag := _unit("Pylon",banner,metal,pair)
 			flag.position.x = side*Course.GATE
 			flag.scale *= 1.0 if pair==_gate else 0.57
+	if not chart.forks.is_empty():
+		_gold = Node3D.new()
+		_gold.name = "ChargeGate"
+		add_child(_gold)
+		_field(_gold,Course.GATE,6.0,GOLD,false)
+		_field(_gold,3.8,94.0,GOLD,true)
+		_forecast = Node3D.new()
+		_forecast.name = "ChargePreview"
+		add_child(_forecast)
+		var gold_banner := Models.new().crest(GOLD)
+		for parent: Node3D in [_gold,_forecast]:
+			for side: int in [-1,1]:
+				var sign := _unit("GoldPylon",gold_banner,metal,parent)
+				sign.position.x = side*Course.GATE
+				sign.scale *= 1.0 if parent==_gold else 0.57
+		# A twin crown, readable without having to distinguish colours.
+		for height: float in [27.0,39.0]:
+			var crown := _unit("TwinCrown",gold_banner,metal,_gold)
+			crown.position.y=height
+			crown.scale=Vector3.ONE*0.56
 	_pad = Node3D.new()
 	_pad.name = "Capacitor"
 	add_child(_pad)
@@ -749,6 +776,12 @@ func _signs() -> void:
 
 
 func _wildlife() -> void:
+	flight=Migration.new()
+	add_child(flight)
+	flight.populate(chart,_freight_surface)
+	columns = Phenomena.new()
+	add_child(columns)
+	columns.setup(chart,_freight_surface,free_mode)
 	_ports()
 	var ferry := Fleet.new().shuttle()
 	for i in 7:
@@ -924,6 +957,13 @@ func _show_leg(next: int, collected: int) -> void:
 		_rings[1].set_shader_parameter("tint",beam)
 	if _preview.visible:
 		_seat(_preview,chart.gate_pose(next+1))
+	if _gold:
+		_gold.visible = chart.forks.has(next)
+		_forecast.visible = chart.forks.has(next+1)
+		for index: int in [next,next+1]:
+			if not chart.forks.has(index): continue
+			var other: Vector2 = chart.forks[index]
+			_seat(_gold if index==next else _forecast,chart.pose(other,chart.route[index-1].angle_to_point(other)))
 	_spring.visible = _pad.visible and chart.springs[next]>=0
 	if _spring.visible:
 		_pad.hide()
@@ -1134,6 +1174,10 @@ func guide_to(goal: Vector2, parcel:=false, convoy:=false) -> void:
 		if parcel:
 			_rings[0].set_shader_parameter("tint",Dispatch.TINT)
 			return
+		for i in 4:
+			if goal==Phenomena.Wind.point(chart.zone,i):
+				_rings[0].set_shader_parameter("tint",Phenomena.Wind.TINT)
+				return
 		for lane in chart.lanes:
 			if goal in [lane.end,lane.start,lane.start-lane.forward*20.0,lane.end+lane.forward*20.0]:
 				_rings[0].set_shader_parameter("tint",Course.Skyway.INK)
@@ -1144,6 +1188,7 @@ func guide_to(goal: Vector2, parcel:=false, convoy:=false) -> void:
 func photo_mode(active: bool) -> void:
 	if _chevrons: _chevrons.visible=not active and _shown_steps>0
 	if _freight_surface:
+		_freight_surface.set_shader_parameter("sampling",free_mode and not active)
 		_freight_surface.set_shader_parameter("tow_ship",-1 if active else _tow_index)
 	for beacon in _markers:
 		beacon.visible=not active
@@ -1158,7 +1203,7 @@ func show_relays(found: Array) -> void:
 		(halo.material_override as ShaderMaterial).set_shader_parameter("tint",MINT if found.has(i) else GOLD)
 
 
-func present(seconds: float, player: Dictionary) -> void:
+func present(seconds: float, player: Dictionary, strength:=0.0) -> void:
 	if not _signals.is_empty() and player.has("rush_mask"):
 		_show_rush(player.rush_mask,player.rush_target,player.gate>5)
 	if not free_mode and _gate and not player.is_empty():
@@ -1175,6 +1220,8 @@ func present(seconds: float, player: Dictionary) -> void:
 	if _tidal: _tide_levels(seconds)
 	var time := 0.0 if reduced else seconds
 	_fly(time)
+	if flight: flight.present(time,strength)
+	if columns: columns.present(time,strength)
 	if plants:
 		plants.coat.set_shader_parameter("time",time)
 	if _region>=4:

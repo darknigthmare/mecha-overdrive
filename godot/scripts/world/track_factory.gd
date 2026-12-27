@@ -156,6 +156,9 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	# Keep the far silhouettes legible from the grid even on the densest worlds.
 	environment.fog_density = clampf(float(spec.get("fog_density", 0.014)) * 0.078, 0.0007, 0.002)
 	environment.fog_sky_affect = 0.025
+	# Match WeatherFront before the first staged draw. Changing the sun
+	# scattering flag after staging relinks the entire landscape on WebGL.
+	environment.fog_sun_scatter = preload("res://scripts/visual/weather_front.gd").scatter(spec.get("climate",spec.get("id","")))
 	world.environment = environment
 	root.add_child(world)
 

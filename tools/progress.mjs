@@ -144,21 +144,23 @@ for (const name of ['MAIL','FLIGHTS','SKYWAYS','TRANSMISSIONS']) assert.deepEqua
 assert.equal(new Set(stamps).size, stamps.length)
 assert.equal(new Set(routes).size, routes.length)
 assert.equal(zones.length * 6, relays)
-assert.equal(zones.length * 5, routes.length)
+assert.equal(zones.length * 6, routes.length)
 const seriesEvents = [...blockOf(atlas, 'RAIDS').matchAll(/"routes":(\[[^\]]+\])/g)].flatMap(m => JSON.parse(m[1]))
-assert.deepEqual(seriesEvents.sort(), [...routes].sort(), 'Tous les tracés de terrain ont leur manche')
+assert.equal(seriesEvents.length, namesOf('RAIDS').length * 4)
+assert.deepEqual([...new Set(seriesEvents)].sort(), [...routes].sort(), 'Tous les tracés de terrain ont leur manche')
 for (const zone of zones) {
   const name = zone.slice(0, 2) + '_log'
-  assert(art.includes('"' + name + '"') && files.includes(name + '.png'))
+  assert(art.includes('zone.left(2)+"_log"') && files.includes(name + '.png'))
   for (const suffix of ['_strand', '_wall', '_west']) assert(files.includes(zone.slice(0, 2) + suffix + '.png'))
   assert(files.includes(zone + '.png'))
 }
-slices += relays
+for (const sheet of ['twelve', 'wildlife', 'freight']) assert(files.includes(sheet + '.png') && art.includes(sheet))
+slices += relays + 3 * zones.length
 
 // Cross-check the benchmark matrix, including all category-specific purses.
-// The five CSVs below use fixed, unquoted ASCII identifiers.
+// The eleven CSVs below use fixed, unquoted ASCII identifiers.
 function auditRows(name, count) {
-  const raw = read('docs/audits/2.18.0-' + name + '.csv').trim().split('\n')
+  const raw = read('docs/audits/' + latest + '.0-' + name + '.csv').trim().split('\n')
   const header = raw.shift().split(',')
   assert.equal(raw.length, count, name)
   return raw.map(line => {
@@ -173,35 +175,84 @@ assert.deepEqual([...ordering].sort(), [...chassis].sort())
 const trip = key => JSON.parse('{' + blockOf(purse, key).trim().replace(/,$/, '') + '}')
 const bench = trip('PACK')
 const trial = trip('TRIAL')
-const races = auditRows('grilles', 208)
-const roads = auditRows('circuits', 80)
-assert(races.every(row => +row.finishers === 8 && +row.resets === 0))
-assert(roads.every(row => +row.finished === 8 && +row.stalled === 0 && +row.laps === 3 && row.items === 'true'))
+const layoutIds = worlds.flatMap(world => [world, ...[1, 2, 3].map(n => world + '/v' + n)])
+const layoutId = row => (row.track || row.course) + (+row.layout ? '/v' + row.layout : '')
+const nFrames = ordering.length
+const races = auditRows('grilles', routes.length * nFrames + 3 * zones.length)
+const roads = auditRows('circuits', layoutIds.length * nFrames)
+assert(races.every(row => routes.includes(row.course) && +row.finishers === 8 && +row.resets === 0))
+assert(roads.every(row => +row.finished === 8 && +row.dnf === 0 && +row.stalled === 0 && +row.laps === 3 && row.items === 'true'))
 const regulars = races.filter(row => row.grid_policy === 'division')
-assert.equal(regulars.length, zones.length * 5 * ordering.length)
-assert.deepEqual(Object.keys(bench).sort(), [...worlds, ...routes].sort())
+assert.equal(regulars.length, routes.length * nFrames)
+assert.equal(new Set(races.filter(row => row.grid_policy === 'mixed').map(row => row.course)).size, 3 * zones.length)
+assert.deepEqual(Object.keys(bench).sort(), [...layoutIds, ...routes].sort())
+assert.deepEqual(Object.keys(trial).sort(), [...layoutIds].sort())
 const durations = new Set()
 for (const event of [...roads,...regulars]) {
-  const id = event.track || event.course
+  const id = layoutId(event)
   const i = ordering.indexOf(event.chassis)
   const key = id + '/' + event.chassis
-  assert(i >= 0 && !durations.has(key), key)
+  assert(i >= 0 && bench[id] && !durations.has(key), key)
   durations.add(key)
   assert(Math.abs(bench[id][i] - Number(event.mean_time_s)) <= 0.5001, 'Référence de prime ' + key)
 }
-const timed = auditRows('chronos', 240)
-assert.equal(new Set(timed.map(row => [row.course,row.chassis,row.style].join('/'))).size, timed.length)
+function distinct(rows, fields) {
+  assert.equal(new Set(rows.map(r => fields.map(f => r[f]).join('/'))).size, rows.length, 'Doublon ' + fields.join('/'))
+  if (fields.includes('chassis')) assert(rows.every(r => ordering.includes(r.chassis)))
+  if (fields.includes('zone')) assert(rows.every(r => zones.includes(r.zone)))
+}
+const timed = auditRows('chronos', roads.length * 3)
+distinct(timed, ['course','layout','chassis','style'])
 for (const row of timed) {
-  const aim = trial[row.course][ordering.indexOf(row.chassis)]
+  const aim = trial[layoutId(row)][ordering.indexOf(row.chassis)]
+  assert(['0','1','2'].includes(row.style))
   assert.equal(+row.target_s, aim)
   assert.equal(+row.prize_cr, Math.round(aim * (+row.total_s <= aim ? 950 : 700) / 60))
 }
-const mail = auditRows('courrier', 120)
-assert.equal(new Set(mail.map(row => [row.mission,row.chassis].join('/'))).size, mail.length)
-assert(mail.every(r => stamps.includes(r.mission) && ordering.includes(r.chassis) && r.sceau === 'true' && +r.impacts === 0))
-const pairs = auditRows('depassements', 3200)
-assert.equal(new Set(pairs.map(r => [r.course,r.mount,r.side].join('/'))).size, pairs.length)
-assert(pairs.every(r => +r.min_road_margin_m > 0 && +r.min_lane_gap_m > 0 && +r.min_tps_arm_m > 0))
+const mail = auditRows('courrier', stamps.length * nFrames)
+distinct(mail, ['mission','chassis'])
+assert(mail.every(r => stamps.includes(r.mission) && r.sceau === 'true' && +r.impacts === 0))
+const pairs = auditRows('depassements', layoutIds.length * 200 * 2)
+distinct(pairs, ['course','layout','mount','side'])
+assert(pairs.every(r => layoutIds.includes(layoutId(r)) && Math.abs(+r.side) === 1 &&
+  +r.min_road_margin_m > 0 && +r.min_lane_gap_m > 0 && +r.min_tps_arm_m > 0))
+const forks = namesOf('FORKS')
+assert.deepEqual(forks.sort(), routes.filter(id => id.endsWith('_delta')).sort())
+const ways = auditRows('deltas', forks.length * nFrames * 8)
+distinct(ways, ['course','chassis','choices'])
+assert(ways.every(r => forks.includes(r.course) && /^[0-7]$/.test(r.choices) &&
+  +r.metres > 0 && +r.resets === 0 && +r.hits === 0))
+const cards = read('godot/scripts/world/frontier_roadbook.gd')
+const parseTable = (source, key) => JSON.parse('{' + blockOf(source, key).trim().replace(/,$/, '') + '}')
+const templates = Object.entries(parseTable(cards, 'DEFAULTS')).flatMap(([zone, presets]) =>
+  presets.map(name => zone.slice(0, 2).toUpperCase() + '-' + name))
+const specials = auditRows('speciales', templates.length * (nFrames + 1))
+distinct(specials, ['course','chassis'])
+const reverse = code => code.slice(0,3) + [...code.slice(3)].reverse().join('')
+assert.deepEqual(specials.filter(r => r.grid_policy === 'mixed').map(r => r.course).sort(), templates.map(reverse).sort())
+assert(specials.every(r => +r.finishers === 8 && +r.resets === 0 &&
+  (r.grid_policy === 'mixed' || (r.grid_policy === 'division' && templates.includes(r.course)))))
+const cargo = auditRows('escortes', zones.length * nFrames)
+const deadlines = Object.fromEntries([...blockOf(atlas, 'FREIGHT').matchAll(/^\t"(\w+)": \{[\s\S]*?"goal":(\d+)/gm)].map(m => [m[1],+m[2]]))
+distinct(cargo, ['zone','chassis'])
+assert(cargo.every(r => +r.stage === 3 && +r.hits === 0 && +r.resets === 0 &&
+  +r.goal_s === deadlines[r.zone] && +r.elapsed_s <= +r.goal_s))
+const wind = parseTable(read('godot/scripts/data/wind_wells.gd'), 'GOALS')
+const bursts = auditRows('meteo', zones.length * 4 * nFrames * 2)
+distinct(bursts, ['zone','point','chassis','boost'])
+assert(bursts.every(r => +r.charges === 1 && +r.hits === 0 && +r.kmh >= 90 &&
+  wind[r.zone][+r.point] === +r.target_kmh && (r.boost === '0' || (r.boost === '1' && +r.kmh >= +r.target_kmh))))
+const floods = auditRows('marees', nFrames * 2)
+distinct(floods, ['course','chassis'])
+assert(floods.every(r => ['na_isles','na_surge'].includes(r.course) &&
+  +r.dry_s < +r.flood_s && +r.terrace_s < +r.flood_s))
+const legs = auditRows('raids', seriesEvents.length)
+distinct(legs, ['raid','leg'])
+for (const r of legs) {
+  const offset = namesOf('RAIDS').indexOf(r.raid)
+  assert(offset >= 0 && /^[1-4]$/.test(r.leg) && +r.resets === 0 && +r.rank >= 1 && +r.rank <= 8)
+  assert.equal(r.course, seriesEvents[4 * offset + Number(r.leg) - 1])
+}
 console.log('Terres libres vérifiées avec', durations.size, 'références,', timed.length, 'chronos et', pairs.length * 2, 'dépassements.')
 const catalogue = report.split('## Contenu mesurable\n')[1].trimStart().split('\n\n')[0].split('\n')
   .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
@@ -211,7 +262,9 @@ for (const [label, expected] of [
   ['Catégories et cadres', chassis.length], ['Configurations locomotrices', chassis.length * perFrame],
   ['Modules', modules.length], ['Circuits', worlds.length], ['Championnats', database('CHAMPIONSHIPS').length],
   ['Territoires ouverts', zones.length], ['Raids', namesOf('RAIDS').length], ['Ruées', rushes.length],
-  ['Sprints en terrain libre', routes.length - rushes.length], ['Relais illustrés', relays], ['Tremplins', jumps],
+  ['Sprints en terrain libre', routes.length - rushes.length - forks.length], ['Deltas', forks.length],
+  ['Modèles de spéciales', templates.length], ['Défis météo', bursts.length / 2 / nFrames],
+  ['Escortes', cargo.length / nFrames], ['Tracés chronométrés', layoutIds.length], ['Relais illustrés', relays], ['Tremplins', jumps],
   ['Missions de courrier', stamps.length], ['Voies hautes', bridges], ['Grilles de terrain', races.length],
   ['Grilles IA à trois tours', roads.length],
   ['PNG du manifeste OpenAI', files.length], ['Découpes d’interface', slices], ['Panoramas en course', worlds.length]

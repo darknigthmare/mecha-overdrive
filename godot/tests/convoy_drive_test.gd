@@ -189,7 +189,7 @@ func _course(abandon: bool) -> void:
 		_check(session.last_result.convoy_report.passed and session.last_result.reward == 700, "reward on finish")
 		_check(session.last_result.get("convoy_hits") == unit.convoy.hits, "hit telemetry")
 		print("Glacier ", race._track_length, " m, ", unit.convoy.bonus, " s/gate, ", race._elapsed, " s elapsed, ", unit.convoy.seconds, " s left")
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 	await create_timer(0.25).timeout

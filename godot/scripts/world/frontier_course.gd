@@ -30,6 +30,7 @@ var climate_index: int
 var fords: Array[Tide] = []
 var tide_leg := -1
 var starts: Dictionary = {}
+var forks := {}
 var rush := false
 var special := ""
 
@@ -37,6 +38,7 @@ var special := ""
 func _init(track_id: String, tides := true) -> void:
 	id = track_id
 	rush = Atlas.rush(id)
+	forks = Atlas.FORKS.get(id,{})
 	zone = Atlas.ROUTES[id][0]
 	world = Atlas.WORLDS[zone]
 	climate_index = Atlas.WORLDS.keys().find(zone)
@@ -51,8 +53,8 @@ func _init(track_id: String, tides := true) -> void:
 	for other_id in Atlas.routes_for(zone):
 		var other := Atlas.points_for(other_id)
 		starts[other_id] = other[0]
-		# Every pair of rush targets is audited against the same rock map.
-		if Atlas.rush(other_id):
+		# Additional layouts must not move any existing rock or tunnel.
+		if Atlas.rush(other_id) or Atlas.delta(other_id):
 			continue
 		for i in range(1, other.size()):
 			var start := other[i - 1]
@@ -74,6 +76,7 @@ func _init(track_id: String, tides := true) -> void:
 func use_card(path: String) -> void:
 	special = path
 	rush = false
+	forks = {}
 	bypass = -1
 	tide_leg = -1
 	route.clear()
@@ -90,7 +93,7 @@ func _measure_route() -> void:
 	for i in range(1, route.size()):
 		length += route[i - 1].distance_to(route[i])
 		prefix.append(length)
-		var point := VOID if rush else _detour(i)
+		var point := VOID if rush or forks.has(i) or forks.has(i-1) else _detour(i)
 		var coil := -1 if point==VOID else Atlas.flight_key(zone,point)
 		springs.append(coil)
 		pads.append(Atlas.FLIGHTS[zone][coil][0] if coil>=0 else point)
@@ -159,6 +162,9 @@ func nearby(p: Vector2) -> PackedVector3Array:
 # A secondary line cuts to a capacitor beside long straights. Keep both
 # approach and exit clear of the same rocks used by player collisions.
 func _detour(i: int) -> Vector2:
+	if not forks.is_empty():
+		var launch:Vector2i = Atlas.DELTA_JUMPS[id]
+		if launch.x==i: return Atlas.FLIGHTS[zone][launch.y][0]
 	var a := route[i-1]
 	var b := route[i]
 	var span := b - a
@@ -264,6 +270,18 @@ func raised(p: Vector2, angle: float, deck: int) -> Transform3D:
 	var right := Vector3(dir.x,0,dir.y).cross(up).normalized()
 	ground.basis=Basis(right,up,right.cross(up))
 	return ground
+
+
+# The lowest three bits record crossed branches. The fourth holds the
+# current suggestion, which never locks a human pilot into a lane.
+func point(i: int, choices: int, active := false) -> Vector2:
+	if forks.has(i) and choices & (8 if active else fork_bit(i)):
+		return forks[i]
+	return route[i]
+
+
+static func fork_bit(i: int) -> int:
+	return 1 << floori(float(i)/3.0)
 
 
 func gate_pose(i: int) -> Transform3D:

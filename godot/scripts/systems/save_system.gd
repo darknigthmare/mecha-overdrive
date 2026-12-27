@@ -22,6 +22,8 @@ signal save_failed(message: String)
 
 const Bindings := preload("res://scripts/input/pilot_bindings.gd")
 const SAVE_VERSION := 6
+const Wind := preload("res://scripts/data/wind_wells.gd")
+const Survey := preload("res://scripts/data/migration.gd")
 const Gates := preload("res://scripts/data/frontier_gates.gd")
 const Book := preload("res://scripts/world/frontier_roadbook.gd")
 const SpecialEcho := preload("res://scripts/race/frontier_echo.gd")
@@ -735,6 +737,31 @@ func record_jump(zone: String, ramp: int, metres: int) -> bool:
 	return _commit_profile(before)
 
 
+# A notebook is part of the driver profile. A failed write rolls back
+# the thumbnail, its grade and the two optional liveries together.
+func record_species(zone: String, stars: int, image: Image) -> int:
+	if not zone in Survey.SITES or stars<1 or stars>3: return -1
+	var book:Dictionary=profile.album
+	if book.has(zone) and int(book[zone].stars)>=stars:
+		return 0
+	var encoded:=Survey.preview(image)
+	if encoded.is_empty(): return -1
+	var before:=profile.duplicate(true)
+	book[zone]={"shot":encoded,"stars":stars}
+	return 1 if _commit_profile(before) else -1
+
+
+func record_wind(zone: String, slot: int, speed: int) -> bool:
+	if not zone in Wind.WELLS or slot<0 or slot>=4 or speed<Wind.MINIMUM or speed>550:
+		return false
+	var scores: Dictionary = Dictionary(profile.wind_records).get(zone,{})
+	if speed <= int(scores.get(str(slot),0)): return true
+	var before := profile.duplicate(true)
+	scores[str(slot)] = speed
+	profile.wind_records[zone] = scores
+	return _commit_profile(before)
+
+
 func record_passage(zone: String, slot: int) -> bool:
 	var other := Gates.destination(zone,slot)
 	if other.is_empty():
@@ -1035,6 +1062,8 @@ func _default_profile() -> Dictionary:
 		"records": {},
 		"relays": relays,
 		"passages": [],
+		"wind_records": {},
+		"album": {},
 		"rally_badges": {},
 		"jump_records": jump_records,
 		"skyways": skyways,
@@ -1142,6 +1171,13 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 		palette.append(Atlas.GLIDE_PAINT)
 	# Keep the original milestones when an explorer moves on to Orée and Ione.
 	var bonus: Array = clean.unlocked_paints
+	clean.wind_records = Wind.cleaned(source.get("wind_records"))
+	var climates := Wind.tally(clean.wind_records)
+	if climates.x==24: bonus.append(Wind.COPPER)
+	if climates.y==24: bonus.append(Wind.BOREAL)
+	clean.album = Survey.sanitise(source.get("album"))
+	if Dictionary(clean.album).size()==Survey.SITES.size(): bonus.append(Survey.DYE)
+	if Survey.tally(clean.album)==18: bonus.append(Survey.IRIS)
 	clean.passages = Gates.cleaned(source.get("passages"))
 	if Gates.links(clean.passages)==9: bonus.append(Gates.STELLAR)
 	if Gates.count(clean)==6: bonus.append(Gates.GLASS)

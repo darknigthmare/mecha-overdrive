@@ -1,4 +1,23 @@
-# Rapport QA — MECHA OVERDRIVE 2.23.0
+# Rapport QA — MECHA OVERDRIVE 2.24.0
+
+## Rivages · 27 décembre 2026
+
+[Revue en 18 points et captures](audits/2.24.0.md) · [Grille de la bible](PROGRESSION.md) · [Manifeste](../godot3d/build.json) · [Fiche de diffusion](RIVAGES_SORTIE.md)
+
+Les contrôles ont été menés sur Windows avec Godot 4.7.2, Chrome et une Radeon RX 6800 XT. Les essais sans écran utilisent des profils isolés. Le détail, les 11 relevés CSV et les images figurent dans la revue.
+
+| Contrôle | Résultat local |
+|---|---|
+| Moteur | 98 suites sur 98. Six territoires, trente-six épreuves, les 32 variantes de circuit, le week-end, les écuries, le vaisseau et le hangar à pied figurent dans la même version. |
+| Conduite | 7 168 arrivées en 896 grilles de huit sur les circuits, les terrains libres et les spéciales. 480 scénarios Delta, 25 600 dépassements et 960 chronos. |
+| Persistance | Interruption puis reprise du raid *De part et d’autre* sur Web après rechargement. Tests Godot de migration des profils, d’écriture refusée, des records, des cartes et du carnet. |
+| Portail et atlas | 17 formats du portail. 480 invitations et 14 refus, quatre formats de saisie, essais de l’atlas, du guide et du tableau sans réseau. Les neuf commandes tactiles du jeu léger sont testées avec plusieurs doigts simulés. |
+| Distribution | 18 parties du PCK et 27 fichiers d’export vérifiés. Serveurs Python et Node testés depuis l’archive. Exécutable Windows lancé après extraction. HTML autonome ouvert sans accès réseau jusque dans le menu d’Orée. |
+| Installation | Nouvelle tentative après un incident de fragment. Échecs simulés de fragment et d’empreinte totale. La copie valide reste disponible. La désinstallation laisse intacts les caches étrangers au jeu. |
+
+La révision locale utilise l’empreinte source `a03944452056a556717740cf93551332e0e37ecd50f7c48b08d95b08a7f93e0a`. Le [manifeste public](https://mecha-overdrive.vercel.app/godot3d/build.json) et le [service worker actif](https://mecha-overdrive.vercel.app/service-worker.js) permettent de distinguer déploiement et développement. Les essais physiques sur Android et iOS, les mesures sur trois manches et les retours des cinq premiers pilotes restent ouverts.
+
+## Historique 2.23.0
 
 ## Grand Tour et Terres libres · 27 décembre 2026
 

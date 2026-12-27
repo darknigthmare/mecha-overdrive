@@ -52,13 +52,6 @@ async function installGame(report) {
   if (!response.ok) throw new Error('manifest')
   const manifest = await response.json()
   if (manifest.schema !== 1 || !/^\d+\.\d+\.\d+$/.test(manifest.gameVersion)) throw new Error('manifest')
-  const id = await digest(new TextEncoder().encode(JSON.stringify(manifest.artifacts)))
-  const name = prefix + id
-  const info = await current()
-  if (info?.name === name) {
-    await prune(name).catch(() => {})
-    return { ...snapshot(info), text: 'La copie est à jour   /   ' + info.version }
-  }
   // The first shard keeps the historical name. Check all fragments before
   // moving the pointer, preserving existing monolithic offline copies.
   const parts = manifest.packParts || []
@@ -70,15 +63,31 @@ async function installGame(report) {
   const extra = parts.slice(1).map(p => p.file)
   const bytes = files.reduce((total, key) => total + manifest.artifacts[key].bytes, 0)
   if (!Number.isSafeInteger(bytes) || bytes > 300000000) throw new Error('manifest')
+  // Use the full transport contract as the cache id. A changed fragment
+  // list must never be treated as an already verified local installation.
+  const signature = parts.length ? [manifest.artifacts, parts] : manifest.artifacts
+  const id = await digest(new TextEncoder().encode(JSON.stringify(signature)))
+  const name = prefix + id
+  const info = await current()
+  if (info?.name === name) {
+    await prune(name).catch(() => {})
+    return { ...snapshot(info), text: 'La copie est à jour   /   ' + info.version }
+  }
   const store = await caches.open(name)
   let count = 0
   try {
+    const whole = parts.length ? new Uint8Array(manifest.artifacts[pack].bytes) : null
+    let offset = 0
     for (const key of [...files, ...extra]) {
       const expected = parts.find(p => p.file === key) || manifest.artifacts[key]
       const raw = await fetchFresh(key)
       if (!raw.ok || raw.status !== 200) throw new Error('response')
       const data = await raw.arrayBuffer()
       if (data.byteLength !== expected.bytes || await digest(data) !== expected.sha256) throw new Error('checksum')
+      if (whole && (key === pack || isPart(key))) {
+        whole.set(new Uint8Array(data), offset)
+        offset += data.byteLength
+      }
       // Clean URLs can redirect HTML. Store a direct 200 response so an
       // offline navigation does not inherit a redirect chain or encoding.
       const headers = new Headers(raw.headers)
@@ -87,6 +96,8 @@ async function installGame(report) {
       count += data.byteLength
       report({ text: 'Fichiers vérifiés   /   ' + Math.floor(count / bytes * 100) + ' %' })
     }
+    if (whole && (offset !== whole.length || await digest(whole) !== manifest.artifacts[pack].sha256))
+      throw new Error('checksum')
     const next = { name, id, bytes, extra, version: manifest.gameVersion }
     await (await caches.open(shelf)).put(slot, Response.json(next))
     await prune(name).catch(() => {})

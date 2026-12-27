@@ -1,5 +1,32 @@
 # Provenance des assets
 
+## Édition Godot 2.24.0 · Rivages
+
+Le [manifeste](../godot/assets/textures/openai/manifest.json) répertorie 80 images OpenAI originales avec leur consigne de génération, leur identifiant, leurs dimensions, leur emploi et leur SHA-256. Les vingt dernières entrées complètent les 60 de la réunion des branches. Les aperçus Web de `media/rivages` proviennent de ces originaux. Les photos du rapport de validation sont des captures du jeu et du navigateur.
+
+| Original | Pixels | Utilisation |
+|---|---|---|
+| [dock_plating.png](../godot/assets/textures/openai/dock_plating.png) | 1254 × 1254 | Plaques en titane des quais et des huit terrasses. Détail en relief, abrasion et rugosité du shader des ateliers. |
+| [oree.png](../godot/assets/textures/openai/oree.png) | 1983 × 793 | Panorama de la vallée et entrée de la carte • Orée |
+| [ione.png](../godot/assets/textures/openai/ione.png) | 1983 × 793 | Panorama de la vallée et entrée de la carte • Ione |
+| [or_west.png](../godot/assets/textures/openai/or_west.png) | 1983 × 793 | Contrechamp du panorama et reflets du ciel • Orée |
+| [io_west.png](../godot/assets/textures/openai/io_west.png) | 1983 × 793 | Contrechamp du panorama et reflets du ciel • Ione |
+| [or_strand.png](../godot/assets/textures/openai/or_strand.png) | 1254 × 1254 | Albédo et relief fin du sol • Orée |
+| [io_strand.png](../godot/assets/textures/openai/io_strand.png) | 1254 × 1254 | Albédo et relief fin du sol • Ione |
+| [or_wall.png](../godot/assets/textures/openai/or_wall.png) | 1254 × 1254 | Matériau des troncs et voûtes • Orée |
+| [io_wall.png](../godot/assets/textures/openai/io_wall.png) | 1254 × 1254 | Matériau des cristaux et voûtes • Ione |
+| [or_log.png](../godot/assets/textures/openai/or_log.png) | 1254 × 1254 | Six illustrations du journal des relais • Orée |
+| [io_log.png](../godot/assets/textures/openai/io_log.png) | 1254 × 1254 | Six illustrations du journal des relais • Ione |
+| [or_crowns.png](../godot/assets/textures/openai/or_crowns.png) | 1254 × 1254 | Feuilles découpées sur les branches à différentes hauteurs et en lisière • Orée |
+| [freight.png](../godot/assets/textures/openai/freight.png) | 1254 × 1254 | Six illustrations des convois régionaux dans les briefings et le journal de bord |
+| [cargo_skin.png](../godot/assets/textures/openai/cargo_skin.png) | 1254 × 1254 | Albédo de la coque et des nacelles des cargos régionaux |
+| [flora.png](../godot/assets/textures/openai/flora.png) | 1254 × 1254 | Six plantes de bord de piste en atlas transparent, une végétation par région |
+| [twelve.png](../godot/assets/textures/openai/twelve.png) | 1254 × 1254 | Les six chapitres de la plaque des Douze sur la ligne de transit |
+| [wildlife.png](../godot/assets/textures/openai/wildlife.png) | 1254 × 1254 | Carnet des six espèces migratrices en vol |
+| [plumage.png](../godot/assets/textures/openai/plumage.png) | 1254 × 1254 | Albédo des six espèces volantes articulées en pleine course |
+| [geology.png](../godot/assets/textures/openai/geology.png) | 1254 × 1254 | Détail du relief au sol des six régions, des berges et de la glace |
+| [rivages.png](../godot/assets/textures/openai/rivages.png) | 1672 × 941 | Illustration d’accueil d’Orée, dans Godot et sur le portail Web |
+
 ## Édition Godot 2.18.0 · Terres libres
 
 Les 22 nouveaux originaux produits avec OpenAI pour ce jeu portent le [manifeste](../godot/assets/textures/openai/manifest.json) à 60 images. Chaque entrée donne le prompt, l’identifiant de génération, les dimensions sources, les usages et l’empreinte SHA-256. Les fichiers PNG d’origine sont conservés avec leurs paramètres d’import Godot. Le jeu utilise des textures compressées avec mipmaps.

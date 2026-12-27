@@ -66,10 +66,23 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# Several staged grids can replace one another during the same sortie.
-	# Drop the generator's playback reference after the audio thread stops.
-	if is_instance_valid(_player): _player.stop()
-	_playback=null
+	close()
+
+
+func close() -> void:
+	# Several grids can replace one another in a frame. Stop the producer
+	# first, including the browser input callback, then release the stream.
+	# A paused player must leave pause before Godot can drain the tail.
+	set_process(false)
+	set_process_input(false)
+	_awaiting_web_activation = false
+	suspended = true
+	if _playback == null:
+		return
+	if is_instance_valid(_player):
+		_player.stream_paused = false
+		_player.stop()
+	_playback = null
 
 
 func configure(settings: Dictionary) -> void:

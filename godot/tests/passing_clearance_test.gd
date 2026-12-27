@@ -1,7 +1,9 @@
 extends SceneTree
 ## Overtake at the sharpest usable bend of every circuit. Run with --full for
 ## all ten drive families in both Wide and Endurance trims (or --shard=0/5).
-## The ordinary CI run samples the most demanding rigs at two tight corners.
+## --layouts covers all four layouts. The ordinary CI samples the most
+## demanding rigs at two tight corners, on each of the four layouts.
+const Variants:=preload("res://scripts/data/track_variants.gd")
 const STEP := RaceController.FIXED_STEP
 const DT := 1.0 / 30.0
 const SIDE := TrackSafety.PASSING_GAP_METERS + 0.5
@@ -36,15 +38,19 @@ func _run() -> void:
 	if start < 0 or start >= stride or stride > roster.size():
 		quit(1)
 		return
-	for spec in GameDatabase.get_all_tracks():
-		if not full and not spec.id in ["tempest","glacier"]:
+	var layouts:=4 if "--layouts" in args or not full else 1
+	for base in GameDatabase.get_all_tracks():
+		if not full and not base.id in ["tempest","glacier"]:
 			continue
-		spec["junction"]=true
-		var world := TrackFactory.build(spec) if capture else TrackFactory.begin_track(spec)
-		if not capture:
-			TrackFactory.build_stage(world, 1)
-		worlds[spec.id] = world
-		turns[spec.id] = _sharpest(world)
+		for i in layouts:
+			var spec:=Variants.spec(base.id,i)
+			spec["junction"]=true
+			var world := TrackFactory.build(spec) if capture else TrackFactory.begin_track(spec)
+			if not capture:
+				TrackFactory.build_stage(world, 1)
+			var key:=String(base.id)+"/"+str(i) if layouts>1 else String(base.id)
+			worlds[key] = world
+			turns[key] = _sharpest(world)
 	for index in range(start,roster.size(),stride):
 		var craft: String = roster[index].id
 		if not full and not craft in ["octopod","centurion"]:
@@ -61,7 +67,7 @@ func _run() -> void:
 	var expected := 0
 	for i in range(start,roster.size(),stride):
 		expected += 20 * 8 * 4
-	if count != (expected if full else 32):
+	if count != (expected if full else 32)*layouts:
 		errors += 1
 	print("PASSING ",count," runs, min edge %.3f m, min TPS arm %.3f m, peak heading error %.2f deg, %d failures" % [nearest,closest_camera,worst_aim,errors])
 	quit(1 if errors else 0)
@@ -204,7 +210,7 @@ func _pass(race: RaceController, id: String, side: int, view: String) -> void:
 				await RenderingServer.frame_post_draw
 				var dest:=ProjectSettings.globalize_path("res://../.tmp/world218")
 				DirAccess.make_dir_recursive_absolute(dest)
-				if root.get_texture().get_image().save_jpg(dest.path_join("pass-%s-%s-%s.jpg" % [id,player.chassis_id,view]),0.96)!=OK:
+				if root.get_texture().get_image().save_jpg(dest.path_join("pass-%s-%s-%s.jpg" % [id.replace("/","_"),player.chassis_id,view]),0.96)!=OK:
 					errors+=1
 	nearest=minf(nearest,edge)
 	closest_camera=minf(closest_camera,arm)

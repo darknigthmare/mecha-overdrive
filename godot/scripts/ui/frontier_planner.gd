@@ -35,6 +35,97 @@ func build(zone: String, draft: String, notice: Label) -> void:
 	set_path_text(draft)
 
 
+# Consume the gesture before BaseButton sees its release. The other input
+# devices can still activate the same pins via their normal pressed signal.
+const MOUSE := -2
+var _pointer := -1
+var _before := ""
+var _anchor := -1
+var _took := false
+
+
+func _nearest(pos: Vector2, radius: float) -> int:
+	var found:=-1
+	var closest:=radius*radius
+	for i in _pins.size():
+		var d:=pos.distance_squared_to(_pin_center(i))
+		if d<closest:
+			found=i
+			closest=d
+	return found
+
+
+func _start(index: int, owner: int) -> void:
+	_before=path
+	_anchor=index
+	_pointer=owner
+	_took=false
+	_pins[index].grab_focus()
+	# Wait for release before removing the last point. Dragging from it
+	# extends the current itinerary instead of deleting the starting pin.
+	if index in _available:
+		_take(index)
+		_took=true
+
+
+func _sweep(index: int) -> void:
+	if index<0 or index==_anchor: return
+	if not _took:
+		var earlier:=path.find(Book.LETTERS[_anchor])
+		if earlier<0: return
+		var branch:=path.left(earlier+1)
+		if not Book.possible(chart.zone,branch,index): return
+		set_path_text(branch)
+	if index in _available:
+		_take(index)
+		_took=true
+		_pins[index].grab_focus()
+
+
+func _release(cancelled: bool) -> void:
+	if _pointer==-1: return
+	_pointer=-1
+	if cancelled:
+		set_path_text(_before)
+	elif not _took:
+		_take(_anchor)
+	_anchor=-1
+	_before=""
+
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release(true)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not chart: return
+	var touch:=event as InputEventScreenTouch
+	var slide:=event as InputEventScreenDrag
+	var click:=event as InputEventMouseButton
+	var move:=event as InputEventMouseMotion
+	if not (touch or slide or click or move): return
+	if click and click.button_index!=MOUSE_BUTTON_LEFT: return
+	# Only the initiating finger or mouse can modify this draft.
+	var owner:=touch.index if touch else slide.index if slide else MOUSE
+	if _pointer!=-1 and _pointer!=owner:
+		get_viewport().set_input_as_handled()
+		return
+	var pos:=touch.position if touch else slide.position if slide else click.position if click else move.position
+	var local:=get_global_transform_with_canvas().affine_inverse()*pos
+	if _pointer==-1:
+		if not ((touch and touch.pressed) or (click and click.pressed)): return
+		var index:=_nearest(local,36.0)
+		if index<0: return
+		_start(index,owner)
+	elif touch or click:
+		if event.is_pressed(): return
+		_release(event.is_canceled())
+	else:
+		_sweep(_nearest(local,29.0))
+	get_viewport().set_input_as_handled()
+
+
 func _pin_center(index: int) -> Vector2:
 	var point: Vector2=chart.world.nodes[index]
 	return size*0.5+point*minf(size.x,size.y)*0.46/Atlas.LIMIT
@@ -71,11 +162,11 @@ func _explain(index: int) -> String:
 
 func _message() -> void:
 	if path.is_empty():
-		hint.text="Touchez un premier point sur la carte."
+		hint.text="Touchez un point, puis glissez vers le suivant."
 	elif _available.is_empty() and path.length()<Book.MIN_POINTS:
 		hint.text="Impasse. Retirez le dernier point pour bifurquer."
 	elif path.length()<Book.MIN_POINTS:
-		hint.text="Ajoutez encore %d point(s) en blanc."%(Book.MIN_POINTS-path.length())
+		hint.text="Ajoutez encore %d points en blanc."%(Book.MIN_POINTS-path.length()) if path.length()<3 else "Ajoutez un dernier point en blanc."
 	elif _available.is_empty():
 		hint.text="Arrivée fixée. Prêt pour le départ."
 	else:

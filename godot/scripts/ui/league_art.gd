@@ -35,6 +35,11 @@ static func transmission(zone: String,index: int) -> AtlasTexture:
 	return _slice(sheet,Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406))
 
 
+static func species(zone: String) -> AtlasTexture:
+	var i:=Atlas.WORLDS.keys().find(zone)
+	return _slice("wildlife",Rect2((i%2)*627+4,floori(i/2.0)*418+4,619,410)) if i>=0 else null
+
+
 static func chapter(zone: String) -> AtlasTexture:
 	var index := Atlas.WORLDS.keys().find(zone)
 	return _slice("twelve",Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406)) if index>=0 else null

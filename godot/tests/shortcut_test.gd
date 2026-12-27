@@ -145,6 +145,6 @@ func _archive() -> void:
 	saved = Archive.read(file)
 	_check(saved != null and not Cut.enabled(saved.config) and Lines.enabled(saved.config), "Legacy line only")
 	DirAccess.remove_absolute(file)
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame

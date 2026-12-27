@@ -1,6 +1,7 @@
 extends Control
 ## A common survey chart, always north-up on the planning screen. In race
 ## the compass tracks the heading and exposes the alternative line in gold.
+const Survey := preload("res://scripts/data/migration.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Navigator := preload("res://scripts/race/frontier_navigation.gd")
 var _nav: Navigator
@@ -15,6 +16,7 @@ const HIGH := Color("ff6989")
 const VIOLET := Color("ea9bff")
 const INK := Color("061422")
 var itinerary: Array[int] = []
+var bearing := ""
 var stops := PackedVector2Array()
 var prior := 0
 var chart: Course
@@ -30,6 +32,8 @@ var planning := false
 const Convoy := preload("res://scripts/race/frontier_escort.gd")
 const Gates := preload("res://scripts/data/frontier_gates.gd")
 var freight_page := false
+const Wind := preload("res://scripts/data/wind_wells.gd")
+var weather_page := false
 var draw_legend := false
 var touch := false
 var _center := Vector2.ZERO
@@ -212,9 +216,24 @@ func _draw() -> void:
 			draw_arc(q,r*0.78,0,TAU,10,Color(tint,0.29),1.6,true)
 	if planning:
 		return
-	if free_mode and car.has("fleet"):
+	if free_mode and car.has("fleet") and not weather_page:
 		_draw_fleet()
-	if free_mode and not freight_page:
+	if free_mode and (weather_page or (mini and not freight_page and not car.has("mail") and not car.has("escort"))):
+		var scores: Dictionary=car.get("wind_scores",{})
+		for i in 4:
+			var mark:=_plot(Wind.point(chart.zone,i))
+			if mini and mark.distance_to(_center)>_radius-7.5: continue
+			var speed:=int(scores.get(str(i),0))
+			var ink:=GOLD if speed>=Wind.gold(chart.zone,i) else MINT if speed else Wind.TINT
+			var r:=6.0 if mini else 15.0
+			draw_circle(mark,r,INK)
+			draw_arc(mark,r,-PI*0.88,PI*0.12,18,ink,2.4,true)
+			draw_arc(mark,r,PI*0.22,PI*1.12,18,ink,2.4,true)
+			if mini:
+				draw_line(mark-Vector2(3.0,-2.0),mark+Vector2(3.0,-2.0),ink,2,true)
+			else:
+				draw_string(ThemeDB.fallback_font,mark+Vector2(-6,7),str(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,19,ink)
+	if free_mode and not freight_page and not weather_page:
 		for i in 3:
 			var spot:=_plot(Gates.point(chart.zone,i))
 			if not mini or spot.distance_to(_center)<_radius-7:
@@ -224,6 +243,8 @@ func _draw() -> void:
 			var circle := _plot(sites[i][0])
 			if mini and circle.distance_to(_center)>_radius:
 				continue
+			if i==Survey.SITES[chart.zone][0]:
+				draw_arc(circle,9.5 if mini else 15.0,0,TAU,22,Color("ffbfe1"),2.6,true)
 			_diamond(circle,MINT if i in found else GOLD,6 if mini else 9)
 			if not i in found:
 				_diamond(circle,INK,2.4 if mini else 4)
@@ -234,20 +255,25 @@ func _draw() -> void:
 			if mini and ring.distance_to(_center)>_radius-7.5:
 				continue
 			_spring(ring,7.5 if mini else 11.0,scores.get(str(i),0)>=springs[i][2])
-	if free_mode and not freight_page:
+	if free_mode and not freight_page and not weather_page:
 		for p: Vector2 in chart.starts.values():
 			var v := _plot(p)
 			if mini and v.distance_to(_center)>_radius:
 				continue
 			draw_circle(v,8.0 if mini else 11.0,MINT)
 			_arrow(v,0,INK,4.5 if mini else 6.0)
-	elif freight_page:
+	elif freight_page or weather_page:
 		pass
 	elif chart.rush:
 		_draw_rush()
 	elif mini:
 		var gate := int(car.gate)
 		if gate < chart.route.size():
+			if chart.forks.has(gate):
+				var extra := _center+(_plot(chart.forks[gate])-_center).limit_length(_radius)
+				draw_line(_center,extra,GOLD,2.7,true)
+				_diamond(extra,GOLD,8.5)
+				_diamond(extra,INK,4)
 			var mark := _center+(_plot(chart.route[gate])-_center).limit_length(_radius)
 			draw_line(_center,mark,Color(ICE,0.86),3.0,true)
 			draw_circle(mark,Course.GATE*_scale,Color(ICE,0.22))
@@ -260,7 +286,7 @@ func _draw() -> void:
 						_spring(station,9)
 					else:
 						_diamond(station,GOLD,7.5)
-			if gate+1 < chart.route.size():
+			if gate+1 < chart.route.size() and not chart.forks.has(gate+1):
 				var leg := chart.route[gate].direction_to(chart.route[gate+1]).rotated(_dir)
 				var endpoint := mark+leg*36.0
 				draw_line(mark,endpoint,Color(ICE,0.82),2,true)
@@ -282,8 +308,29 @@ func _draw() -> void:
 				_diamond(cell,INK,3.8)
 		draw_polyline(path,INK,11.0,true)
 		draw_polyline(path,ICE,4.2,true)
+		for index: int in chart.forks:
+			var other:=_plot(chart.forks[index])
+			var branch:=PackedVector2Array([path[index-1],other,path[index+1]])
+			draw_polyline(branch,INK,10.0,true)
+			draw_polyline(branch,GOLD,4.2,true)
+			_diamond(other,GOLD,10.5)
+			_diamond(other,INK,4.2)
+			for k in 2:
+				_arrow(branch[k].lerp(branch[k+1],0.54),branch[k].angle_to_point(branch[k+1]),GOLD,8.0)
+		if not bearing.is_empty() and not chart.forks.is_empty():
+			var line:=PackedVector2Array()
+			for dest in Atlas.bearing_path(chart.id,bearing):
+				line.append(_plot(dest))
+			draw_polyline(line,INK,10.0,true)
+			draw_polyline(line,MINT,5.0,true)
+			for index: int in chart.forks:
+				draw_arc(line[index],16,0,TAU,32,MINT,3,true)
 		if car.has("gate") and car.gate>1:
-			draw_polyline(path.slice(0,int(car.gate)),Color("528b8e"),5,true)
+			var passed:=path.slice(0,int(car.gate))
+			for index: int in chart.forks:
+				if index<passed.size():
+					passed[index]=_plot(chart.point(index,int(car.get("choices",0))))
+			draw_polyline(passed,Color("528b8e"),5,true)
 		for i in path.size():
 			if i>0:
 				_arrow(path[i-1].lerp(path[i],0.54),path[i-1].angle_to_point(path[i]),Color.WHITE,8)
@@ -354,6 +401,8 @@ func _draw() -> void:
 				draw_circle(at,3.3,GOLD)
 				last=at
 		var tone := HIGH if free_mode and car.get("skyway",-1)>=0 else VIOLET if free_mode and car.get("ramp",-1)>=0 else GOLD if free_mode or chart.rush else ICE
+		if int(car.get("choices",0)) & 8:
+			tone=GOLD
 		if car.has("escort"):
 			tone=MINT if car.charging else Convoy.TINT
 		elif car.has("mail"):
@@ -390,8 +439,37 @@ func _draw() -> void:
 			var hue := GOLD if car.ford_tip=="DIGUE OR" else MINT
 			draw_rect(Rect2(at-Vector2(203,25),Vector2(406,48)),Color("061422ee"))
 			draw_string(ThemeDB.fallback_font,at+Vector2(-193,8),car.tide+"    ›    "+car.ford_tip,HORIZONTAL_ALIGNMENT_CENTER,386,20,hue)
+		elif not free_mode and not chart.forks.is_empty() and _split_tip(target):
+			return
 		elif not free_mode and not chart.rush:
 			_next_turn(target)
+
+
+# Sort by the signed turn from the incoming course. Keep both names
+# stationary as the driver changes lanes, including on the touch HUD.
+func _split_tip(center: Vector2) -> bool:
+	var gate:=int(car.gate)
+	var index:=gate if chart.forks.has(gate) else gate+1
+	if not chart.forks.has(index):
+		return false
+	if gate!=index and destination.distance_to(car.xz)>clampf(float(car.speed)/3.6 * 4.1,164,335):
+		return false
+	var node:=chart.route[index-1]
+	var gold:Vector2=chart.forks[index]
+	var right:=(chart.route[index]-node).cross(gold-node)>0.0
+	var x:=1.0 if right else -1.0
+	for hint: int in 2:
+		var active:=gate==index and (int(car.get("choices",0)) & 8 != 0)==(hint==1)
+		var shade:=GOLD if hint else ICE
+		var text:="RECHARGE" if hint else "COURT"
+		var at:=center+Vector2(x*(87.0 if hint else -87.0),60.0)
+		var rect:=Rect2(at-Vector2(82.5,23),Vector2(165.0,46))
+		draw_rect(rect,shade if active else Color("061422ee"))
+		var side:=1 if at.x>center.x else -1
+		var ink:=INK if active else shade
+		_arrow(at+Vector2(side*65,0),0.0 if side>0 else PI,ink,8.0)
+		draw_string(ThemeDB.fallback_font,at+Vector2(-67-side*8,7.0),text,HORIZONTAL_ALIGNMENT_CENTER,134,20,ink)
+	return true
 
 
 func _draw_fleet() -> void:
@@ -470,24 +548,33 @@ func _port(at: Vector2, width: float) -> void:
 
 func _legend() -> void:
 	var labels := ["Vous","Relais","Départ","Saut","Voie"] if free_mode else ["Vous","Rivaux","Voie","Arrivée"] if chart.rush else ["Vous","Rivaux","Boost","Saut","Voie","Arrivée"]
+	if weather_page:
+		draw_string(ThemeDB.fallback_font,Vector2(8,size.y+32),"Orange   /   À mesurer       •       Vert   /   Validé       •       Or   /   Objectif atteint",HORIZONTAL_ALIGNMENT_CENTER,size.x-16,20,Color.WHITE)
+		return
 	if freight_page:
 		draw_string(ThemeDB.fallback_font,Vector2(8,size.y+28),"Blanc    /    Vous      •      Orange    /    Trajet des trois cargos",HORIZONTAL_ALIGNMENT_CENTER,size.x-16,23,Color.WHITE)
 		return
 	var planning := not car.has("xz")
 	if planning:
 		labels = ["Départ","Relais","Saut","Voie"] if free_mode else ["Départ","Signaux","Voie","Arrivée"] if chart.rush else ["Départ","Boost","Saut","Voie","Arrivée"]
-	if free_mode: labels.append("Porte")
-	var font_size := 21 if labels.size()>4 else 23
+	if free_mode: labels.append_array(["Porte","Faune"])
+	elif not chart.forks.is_empty():
+		labels = ["Départ","Court","Charge","Arrivée"] if planning else ["Vous","Rivaux","Court","Charge","Arrivée"]
+	var font_size := 19 if labels.size()>6 else 21 if labels.size()>4 else 23
 	for i in labels.size():
 		var p := Vector2(17+i*size.x/labels.size(),size.y+44)
 		match labels[i]:
 			"Vous": _arrow(p,-PI*0.5,Color.WHITE,15)
 			"Rivaux": draw_circle(p,8.0,Color("ff825d"))
-			"Boost","Relais":
+			"Court": draw_circle(p,7.5,ICE)
+			"Boost","Relais","Charge":
 				_diamond(p,GOLD,12)
 				_diamond(p,INK,5)
 			"Saut": _spring(p,13)
 			"Porte": _port(p,12)
+			"Faune":
+				draw_arc(p,12.0,0,TAU,22,Color("ffbfe1"),2.6,true)
+				_diamond(p,GOLD,6)
 			"Voie": draw_line(p+Vector2(-11,7),p+Vector2(11,-7),HIGH,6,true)
 			"Signaux":
 				draw_circle(p,14,ICE)
@@ -538,8 +625,8 @@ func _next_turn(origin: Vector2) -> void:
 func _draw_rush() -> void:
 	var bits := int(car.get("rush_mask",0))
 	var chosen := int(car.get("rush_target",0))
-	if not mini and not itinerary.is_empty() and car.has("xz"):
-		var start := _plot(car.xz)
+	if not mini and not itinerary.is_empty() and (car.has("xz") or bearing!=""):
+		var start := _plot(car.get("xz",chart.route[0]))
 		for index in itinerary:
 			var end := _plot(chart.route[index])
 			var tone := GOLD if index==chosen else Color(ICE,0.93)

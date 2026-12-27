@@ -3,6 +3,16 @@ extends RefCounted
 ## filters, high frequency scatter, resonant pressure and the grain bed.
 ## The last six profiles belong to the open territories, where the bed
 ## continuously follows the same local substrate as tyre adhesion.
+const Wind := preload("res://scripts/data/wind_wells.gd")
+# Pressure / filtered rush / flutter / hiss, from sand to electric arcs.
+const GUSTS := {
+	"kharis": Vector4(0.30,0.12,0.05,0.024),
+	"nacre": Vector4(0.26,0.08,0.04,0.065),
+	"vesper": Vector4(0.22,0.035,0.12,0.009),
+	"silex": Vector4(0.49,0.11,0.03,0.007),
+	"oree": Vector4(0.11,0.055,0.17,0.021),
+	"ione": Vector4(0.30,0.09,0.03,0.083),
+}
 const PROFILES := {
 	"foundry": Vector4(0.047,0.006,0.013,0.27),
 	"dunes": Vector4(0.088,0.012,0.025,0.22),
@@ -46,6 +56,30 @@ var _carrier := 0.0
 var _rpm := 0.0
 var _hum := 0.0
 var _bearing := 0.0
+var _wind := Vector4.ZERO
+var _air := 0.0
+var _air_goal := 0.0
+var _side := 0.0
+var _side_goal := 0.0
+
+
+func wind(pilot: Vector2, heading: float, speed: float, seconds: float, front: float, cover: float) -> void:
+	# The four hearing disks never intersect. Pan collapses smoothly inside
+	# the core rather than jumping from one ear to the other at the centre.
+	_air_goal=0.0
+	for entry: Array in Wind.WELLS[zone]:
+		var source: Vector2=entry[0]
+		var offset:=source-pilot
+		if offset.length_squared()>=132.0*132.0: continue
+		var distance:=offset.length()
+		var t:=seconds*(0.6+0.3*front)+source.dot(Vector2(0.018,0.038))
+		var envelope:=0.86+0.14*sin(t*2.7)
+		# Follow the geyser height and the electric discharge of wind_column.
+		if zone=="nacre": envelope=0.76+0.24*sin(t)
+		elif zone=="ione": envelope=0.72+0.28*cos(TAU*t*1.12-PI)
+		_side_goal=0.71*Vector2.from_angle(heading).cross(offset)/maxf(distance,Wind.RADIUS)
+		_air_goal=(1.0-smoothstep(8.0,132.0,distance))*envelope*(0.65+0.39*front+0.26*clampf(speed/60.0,0,1.0))*(1.0-0.8*cover)
+		break
 
 
 func freight(ships: PackedVector2Array, pace: float, pilot: Vector2, heading: float, speed: float, linked: bool) -> void:
@@ -66,6 +100,7 @@ func freight(ships: PackedVector2Array, pace: float, pilot: Vector2, heading: fl
 func _init(id: String, hovering: bool) -> void:
 	zone = id
 	_profile = PROFILES.get(id,PROFILES.foundry)
+	_wind = GUSTS.get(id,Vector4.ZERO)
 	_skating = id in ["glacier","vesper"]
 	_spray = id in ["nacre","canopy","tempest","abyss","ione"]
 	_floating = hovering
@@ -125,4 +160,10 @@ func frame() -> Vector2:
 		var thrum:=(sin(_hum)+0.26*sin(_hum*3)+_depth*3.4+_vane*0.19)*_carrier*(0.66 if _inside else 1.0)
 		mono+=thrum
 		width-=thrum*_bearing
+	if _air_goal>0.0 or _air>0.00001:
+		_air+=(_air_goal-_air)*0.004
+		_side+=(_side_goal-_side)*0.005
+		var breeze:=(_depth*_wind.x+(_shear-_depth)*_wind.y+_vane*_wind.z+(side-_vane)*_wind.w)*_air*(0.53 if _inside else 1.0)
+		mono+=breeze
+		width-=breeze*_side
 	return Vector2(mono+width,mono-width)

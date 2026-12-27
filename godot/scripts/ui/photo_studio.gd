@@ -3,6 +3,15 @@ extends Control
 ## Frozen race, freely movable spectator camera. Every transform stays local
 ## to this shot and the transport restores its tracked shot on return.
 signal closed
+signal catalogued(result:int,stars:int)
+const Flock:=preload("res://scripts/world/migration.gd")
+const Survey:=preload("res://scripts/data/migration.gd")
+var _flock:Flock
+var _near:=false
+var _animal_plan:=false
+var _observe_button:Button
+var _note:Button
+var _notice:=0.0
 signal light_changed(sun: String, weather: String)
 const Course := preload("res://scripts/world/frontier_course.gd")
 const LIGHT := {"cycle":"CYCLE","day":"JOUR","sunset":"COUCHANT","night":"NUIT"}
@@ -37,9 +46,11 @@ var _yaw := 0.0
 var _pitch := 0.0
 
 
-func open(camera: Camera3D, territory: Course = null, pilot := Transform3D.IDENTITY, phase := "cycle") -> void:
+func open(camera: Camera3D, territory: Course = null, pilot := Transform3D.IDENTITY, phase := "cycle", flock:Flock=null) -> void:
 	_chart = territory
 	_pilot = pilot
+	_flock=flock
+	_near=flock!=null and flock.nearby(pilot.origin)
 	_phase = phase if phase in LIGHT else "cycle"
 	name = "PhotoStudio"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -76,6 +87,12 @@ func open(camera: Camera3D, territory: Course = null, pilot := Transform3D.IDENT
 	_album.visible = false
 	_album.pressed.connect(func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://NexusTV/")))
 	if _chart:
+		if _near:
+			_observe_button=_button("FocusAnimal","FAUNE")
+			_observe_button.pressed.connect(_observe)
+			_note=_button("Notebook","CARNET")
+			_note.pressed.connect(_collect)
+			_note.tooltip_text="Conserver ce cliché dans le profil sans télécharger le PNG."
 		_frame = _button("Scene","")
 		_sun = _button("Phase","")
 		_sky = _button("Weather","")
@@ -140,18 +157,22 @@ func _layout() -> void:
 	_hint.size = Vector2(text_width, 68)
 	_hint.clip_text = true
 	if _chart:
-		var slot := minf(408.0,(size.x-110.0)/3.0)
-		var x := (size.x-slot*3.0-32.0)*0.5
-		for button: Button in [_frame,_sun,_sky]:
+		var row:Array[Button]=[_frame,_sun,_sky]
+		if _near:
+			row.append(_observe_button)
+			row.append(_note)
+		var slot := minf(408.0,(size.x-78.0-16.0*(row.size()-1))/row.size())
+		var x := (size.x-slot*row.size()-16*(row.size()-1))*0.5
+		for button: Button in row:
 			button.position=Vector2(x,233.0)
 			button.size=Vector2(slot,85)
-			button.add_theme_font_size_override("font_size",26 if slot>354 else 20)
+			button.add_theme_font_size_override("font_size",26 if slot>351 else 21 if slot>285 else 16)
 			x+=slot+16
 		_album.position.y=340
 
 
 func _caption() -> void:
-	_frame.text = "PLAN   /   "+POSES[_framing]
+	_frame.text = "PLAN   /   "+("FAUNE" if _animal_plan else POSES[_framing])
 	_sun.text = "SOLEIL   /   "+LIGHT[_phase]
 	_sky.text = "CIEL   /   "+SKY[_weather]
 
@@ -188,6 +209,7 @@ func _limit(pos: Vector3) -> Vector3:
 
 
 func _compose() -> void:
+	_animal_plan=false
 	_framing = (_framing+1)%POSES.size()
 	if not _framing:
 		_reset()
@@ -204,6 +226,7 @@ func _compose() -> void:
 
 
 func _reset() -> void:
+	_animal_plan=false
 	_camera.global_transform = _initial
 	_base = _initial
 	_framing = 0
@@ -217,6 +240,83 @@ func _reset() -> void:
 
 func _lens_text() -> void:
 	_readout.text = "CAMÉRA LIBRE    /    %02d°" % roundi(_camera.fov)
+
+
+
+func _observe() -> void:
+	if not _near or _busy: return
+	var target:=_flock.focus()
+	var kind:=_flock.species
+	var options:=[Vector3(0.61,0.65,-0.94),Vector3(-0.54,0.66,-0.99),Vector3(0.46,-0.29,-1.0),Vector3(1.0,0.33,-0.56),Vector3(-1,0.35,-0.37),Vector3(0.38,0.76,1.0)]
+	var scale:float=[59.0,61.0,62.0,67.0,48.0,57.0][kind]
+	var best:=-INF
+	var previous:=_camera.global_transform
+	var lens:=_camera.fov
+	for dir: Vector3 in options:
+		if kind in [1,3,5]: dir=Vector3(dir.z,dir.y,dir.x*0.75)
+		var position_wanted:=target+_flock.adult.basis*dir.normalized()*scale
+		var point:=_limit(_initial.origin+(position_wanted-_initial.origin).limit_length(94.0))
+		if point.distance_to(_initial.origin)>95.0 or point.distance_to(target)<22.0: continue
+		_camera.global_position=point
+		_camera.look_at(target)
+		for fov: float in [20.0,26.0,32.0,38.0,44.0,51.0,59.0,68.0,79.0,92.0]:
+			_camera.fov=fov
+			var coverage:=_flock.composition(_camera)
+			if coverage.x<=0.0: continue
+			var rank:=-absf(coverage.x-0.695)-0.88*coverage.y+minf(0.0,point.y-_flock.pole.y)*0.0008
+			if coverage.y>0.19 or coverage.x<0.44: rank-=2.0
+			if kind in [0,2,4] and dir.y<0.28: rank-=0.075
+			if rank>best:
+				best=rank
+				previous=_camera.global_transform
+				lens=fov
+	_camera.global_transform=previous
+	_camera.fov=lens
+	_base=previous
+	_framing=0
+	_yaw=0.0
+	_pitch=0.0
+	_lens_text()
+	_animal_plan=true
+	_caption()
+	_notice=0.0
+	_note.grab_focus()
+	_meter()
+
+
+func _meter() -> void:
+	if not _near: return
+	var score:=_flock.stars(_camera,_phase,_weather)
+	var advice:String=Survey.ADVICE[Survey.SITES[_chart.zone][2]]
+	var text:=["Visez le sujet entier ou choisissez Faune","Centrez le sujet et rapprochez-vous", "Lumière demandée    /    "+advice,"Cliché parfait    /    "+advice]
+	_note.text="CARNET    %d / 3"%score
+	_note.disabled=score==0
+	_hint.text=String(Survey.SITES[_chart.zone][1])+"    •    "+String(text[score])
+
+
+func _collect() -> void:
+	if not _near or _busy or DisplayServer.get_name()=="headless": return
+	var stars:=_flock.stars(_camera,_phase,_weather)
+	if stars<1: return
+	_busy=true
+	hide()
+	await RenderingServer.frame_post_draw
+	var image:=get_viewport().get_texture().get_image()
+	var save:=get_node("/root/SaveSystem") as SaveSystemService
+	var recorded:=save.record_species(_chart.zone,stars,image)
+	var message:="Écriture impossible. Réessayez sans quitter le studio."
+	if recorded==0:
+		message="Vous avez déjà un cliché de ce niveau ou mieux."
+	elif recorded>0:
+		message="Cliché ajouté   /   %d sur 3 étoiles     •     %d sur 6 espèces"%[stars,Dictionary(save.profile.album).size()]
+		if Survey.tally(save.profile.album)==18: message+="     •     Iris débloquée"
+		elif Dictionary(save.profile.album).size()==6: message+="     •     Camélia débloquée"
+	_hint.text=message
+	_notice=4.5
+	_busy=false
+	show()
+	_note.grab_focus()
+	catalogued.emit(recorded,stars)
 
 
 func _leave() -> void:
@@ -309,6 +409,9 @@ func _stick(x: JoyAxis,y: JoyAxis) -> Vector2:
 func _process(delta: float) -> void:
 	if _busy or not _camera:
 		return
+	if _near and not _clean:
+		_notice=maxf(0.0,_notice-delta)
+		if _notice<=0.0: _meter()
 	var horizontal := _held("Droite", KEY_D) - _held("Gauche", KEY_A, KEY_Q)
 	var vertical := _held("Haut", KEY_E) - _held("Bas", KEY_C)
 	var depth := _held("Arrière", KEY_S) - _held("Avant", KEY_Z, KEY_W)
@@ -356,6 +459,7 @@ func _capture() -> void:
 	if path.is_empty():
 		_hint.text = "Échec de la capture. Vérifiez le stockage disponible."
 	_busy = false
+	_notice=4.5
 	show()
 	if _clean:
 		_preview()

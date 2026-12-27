@@ -71,7 +71,7 @@ func _run() -> void:
 		await _snap(race, "merge", 335.0, -0.6)
 		race._set_camera_mode("fps", false)
 		await _snap(race, "cockpit", 233.0, 0.58)
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 	await create_timer(0.25, true, false, true).timeout

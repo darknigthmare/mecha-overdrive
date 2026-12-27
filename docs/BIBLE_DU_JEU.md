@@ -2,9 +2,9 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.23.0 · Grand Tour et Terres libres** · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.24.0 · Rivages** · [Atlas](atlas-rivages.html) · [Guide](guide-circuit-zero.html) · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
-Depuis **Hangar à pied → Plan**, explorez les villes, visitez votre vaisseau, réparez les épaves ou inscrivez-vous au **Championnat**. Depuis **Terres libres**, rejoignez les quatre régions ouvertes et les raids. Une coupe, un raid et un week-end du Grand Tour peuvent être repris séparément.
+Depuis **Hangar à pied → Plan**, explorez les villes, visitez votre vaisseau, réparez les épaves ou inscrivez-vous au **Championnat**. Depuis **Terres libres**, rejoignez les six régions ouvertes et les douze raids. Une coupe, un raid et un week-end du Grand Tour peuvent être repris séparément.
 
 Les versions 2.18.0 à 2.22.0 de la branche du Grand Tour rejoignent les Terres libres de la branche principale. Les trois parcours de carrière conservent leurs données dans le profil v6. Les circuits de la Ligue ont quatre variantes. Les pistes de terrain gardent leur règlement et leur carte. Les enregistrements restent distingués par version de parcours. Le chargeur hors ligne vérifie aussi chaque morceau du paquet du jeu.
 
@@ -125,7 +125,9 @@ L’accueil sert de point de retour. La préparation distingue l’épreuve, le 
 | Sprint | Huit machines. Balises imposées, chemin libre jusqu’à la ligne. | Lire le relief et choisir entre recharge, voie haute et ligne directe. |
 | Ruée | Huit machines. Quatre signaux, puis une arrivée commune. | Préparer son ordre et profiter de la séparation du peloton. |
 | Exploration | Un pilote. Aucune limite de temps hors objectifs de sceau. | Repérer des routes, découvrir les équipages, livrer ou faire des photos. |
-| Raid | Quatre étapes à points, une seule catégorie. | Traverser les quatre territoires avec les mêmes rivaux. |
+| Delta | Trois fourches sur dix portes. | Répartir les réserves entre les deux lignes possibles. |
+| Raid | Quatre étapes à points, une seule catégorie. | Traverser quatre territoires avec les mêmes rivaux. |
+| Spéciale | Quatre à quinze repères choisis par le pilote. | Dessiner une route, affronter son fantôme ou sept rivaux. |
 
 Sur les circuits, le format ordinaire comprend trois tours. La simulation possède des paramètres utiles aux essais plus courts. Ils ne constituent pas une promesse de réglages disponibles dans les menus.
 
@@ -400,9 +402,9 @@ Ces variations concernent la course rapide, l’élimination et le Grand Prix. E
 
 [Profils et horloge](../godot/scripts/visual/weather_front.gd) · [Volume nuageux](../godot/scripts/visual/cloud_volume.gdshader) · [Essais des huit fronts](../godot/tests/weather_front_test.gd)
 
-### Les quatre Terres libres · 2.18.0
+### Les six Terres libres · Rivages
 
-Les courses des convoyeurs se jouent en dehors des huit circuits de la Ligue. **Accueil → Terres libres** ouvre quatre régions distinctes. Chacune couvre un carré de 1,92 km de côté. On choisit une région pour y entrer. Les trajets à l’intérieur sont continus. Pour changer de planète, on passe par la sélection ou par l’étape suivante d’un raid.
+Les courses des convoyeurs se jouent en dehors des huit circuits de la Ligue. **Accueil → Terres libres** donne accès à six régions de 1,92 km de côté. On choisit son premier territoire. Les déplacements dans chaque région sont continus. Les 18 portes forment neuf liaisons réciproques. On peut repartir d’un territoire vers ses deux voisins ou vers la région opposée.
 
 | Territoire | Comment le lire | Sprints du plus accessible au plus long | Ruée et teinte des six relais |
 |---|---|---|---|
@@ -410,16 +412,66 @@ Les courses des convoyeurs se jouent en dehors des huit circuits de la Ligue. **
 | Nacre · Delta des géantes | Les turbines dominent les îles. Chercher la traversée qui coupe le moins de chenaux, surveiller l’écume aux pieds des cascades. | Marée d’or, Jardins suspendus, Contre-courant, La Grande Écluse | Ruée du delta · Écume vive |
 | Vesper · Mer de minuit | Les trains dessinent l’axe des viaducs. Sur les reflets bleus, engager la rotation tôt pour éviter une seconde correction. | Ligne de nuit, Faille bleue, Feux polaires, Dernier convoi | Ruée polaire · Nuit boréale |
 | Silex · Port des cendres | Le mouvement des grues contraste avec les montées de lave. Se placer sur le bon versant avant le puits et repérer le retour de la lèvre violette. | Les Remorqueurs, Verre noir, Le Puits orbital, Dernière éruption | Ruée du port · Émail de braise |
+| Orée · Forêt des semences | Anticiper la ligne des racines claires. Les fleurs des arbres signalent les trouées où les gondoles changent de rive. | Pollen d’or, La Course des ruches, L’Ascension verte, Le Dernier Convoi | Ruée des semences · Résine solaire |
+| Ione · Salines de l’orage | Rester sur le sel clair pour conserver son élan. Les colonnes d’obsidienne annoncent les bassins de saumure. | L’Éclair blanc, Faille d’obsidienne, Accord de foudre, Silence de l’anneau | Ruée électrique · Améthyste d’Ione |
 
 **Orientation.** Quatre sprints partagent les mêmes repères, reliefs et obstacles dans une région. La suite des balises varie avec le départ. La carte de préparation regarde le nord. Le radar embarqué s’oriente avec la machine. Ouvrir la carte suspend la course. En Ruée, on peut comparer les signaux restants et orienter le guidage vers celui qu’on souhaite prendre. La proposition compare les distances à vol d’oiseau. Un pilote peut faire mieux en lisant les obstacles, les réserves et la position des adversaires. Les quatre signaux restent recevables dans les 24 ordres.
 
 **Trajectoire.** Enfoncer le frein jusqu’à l’arrêt pour reculer. Traverser la balise cyan dans son rayon de 48 m. Un détour par la cellule dorée relance la machine. Un anneau violet donne une impulsion au-delà de 87 km/h. Un saut propre rend 12 % d’énergie à la réception. Les voies roses montent à 14 m et se traversent dans les deux sens. La première traversée entière de chaque voie durant l’épreuve rend 38 % de charge. Passer dessous reste possible et un rival en hauteur ne peut pas pousser celui qui roule au sol. Deux galeries par région coupent progressivement la pluie et sa pénalité d’adhérence. Le terrain garde son propre coefficient. Ces épreuves privilégient les trajectoires, sans objets offensifs ni casse moteur.
 
-**Vie libre.** Choisir un relais depuis le journal, aller physiquement au point indiqué, puis lire sa transmission. Espace, A ou le bouton tactile fait passer à la cible suivante. Dans une aire verte, la même commande lance le départ. Depuis une course rapide de terrain, la pause permet de quitter la compétition à cet endroit pour explorer. Le podium propose la même transition après avoir validé le résultat. La vitesse retombe et le chronomètre sportif s’arrête. L’exploration n’ajoute ni victoires ni enregistrement de course. Les records des 24 tremplins et les 16 traversées complètes débloquent les teintes Pulsar et Aurore.
+**Vie libre.** Choisir un relais depuis le journal, aller physiquement au point indiqué, puis lire sa transmission. Espace, A ou le bouton tactile fait passer à la cible suivante. Dans une aire verte, la même commande lance le départ. Depuis une course rapide de terrain, la pause permet de quitter la compétition à cet endroit pour explorer. Le podium propose la même transition après avoir validé le résultat. La vitesse retombe et le chronomètre sportif s’arrête. L’exploration n’ajoute ni victoires ni enregistrement de course. Les seuils de 24 tremplins et de 16 traversées complètes conservent les teintes Pulsar et Aurore. Les 36 tremplins débloquent Halo et les 24 traversées Canopée.
 
-**Courrier.** Les trois missions de chaque territoire se choisissent au port ou dans le journal en exploration. Après collecte au dépôt, passer les un ou deux relais indiqués puis rejoindre le destinataire. Une mission délivre 400 CR à sa première arrivée. Un sceau rapporte 350 CR supplémentaires une seule fois, même s’il est obtenu lors d’un nouvel essai. La consigne concerne le temps après collecte, les impacts contre la roche ou l’usage du boost. Une faute fait perdre le sceau et laisse la livraison possible. Un recentrage replace la cargaison au dépôt. Rentrer au camp quitte la mission. Les douze livraisons ouvrent Malachite et les douze sceaux ouvrent Cuivre.
+**Courrier.** Les trois missions de chaque territoire se choisissent au port ou dans le journal en exploration. Après collecte au dépôt, passer les un ou deux relais indiqués puis rejoindre le destinataire. Une mission délivre 400 CR à sa première arrivée. Un sceau rapporte 350 CR supplémentaires une seule fois, même s’il est obtenu lors d’un nouvel essai. La consigne concerne le temps après collecte, les impacts contre la roche ou l’usage du boost. Une faute fait perdre le sceau et laisse la livraison possible. Un recentrage replace la cargaison au dépôt. Rentrer au camp quitte la mission. Douze livraisons ouvrent Malachite et douze sceaux ouvrent Cuivre. Les dix-huit livraisons donnent Nectar et les dix-huit sceaux Cobalt.
 
-**Raids.** Chaque série comporte quatre manches. Choisir une des dix catégories pour garder une grille homogène. Chaque premier titre de série donne une teinte. Les cinq séries utilisent chacune un départ par territoire et se partagent les vingt épreuves. La Première Traversée se dispute en Série pour Ambre pâle. La Poste clandestine, Les Brise-lames et Les Veilleurs se courent en Préparé pour Citron acide, Bleu abyssal et Grenat éclipse. Les Veilleurs réunissent les quatre Ruées. Le Méridien rouge propose les quatre longs sprints en Prototype pour Iris stellaire. Les titres sont conservés par catégorie. La qualification de la Ligue reste liée aux Coupes.
+**Raids.** Douze séries de quatre étapes sont ouvertes aux dix locomotions. Chaque série garde la même catégorie et le même groupe de rivaux d’une manche à l’autre. Le premier titre de chaque série débloque la peinture indiquée. Les titres sont suivis par catégorie. La qualification de la Ligue reste liée aux Coupes.
+
+| Série | Ordre des étapes | Peinture |
+|---|---|---|
+| 1 · La Première Traversée | Sillage solaire → Marée d’or → Ligne de nuit → Les Remorqueurs | Ambre pâle |
+| 2 · La Poste clandestine | Jardins suspendus → Verre noir → Veine d’ocre → Faille bleue | Citron acide |
+| 3 · Les Brise-lames | Feux polaires → Les Forges du vent → Le Puits orbital → Contre-courant | Bleu abyssal |
+| 4 · Les Veilleurs | Ruée du port → Ruée polaire → Ruée du delta → Ruée des miroirs | Grenat éclipse |
+| 5 · Le Méridien rouge | Couronne brisée → La Grande Écluse → Dernier convoi → Dernière éruption | Iris stellaire |
+| 6 · Le Vent des serres | Pollen d’or → Jardins suspendus → L’Éclair blanc → Sillage solaire | Lichen citron |
+| 7 · Verre et sève | Verre noir → Faille d’obsidienne → Feux polaires → La Course des ruches | Menthe polaire |
+| 8 · La Douzième Note | L’Ascension verte → Les Forges du vent → Contre-courant → Accord de foudre | Rose opale |
+| 9 · Quatre ciels | Ruée électrique → Ruée polaire → Ruée des semences → Ruée du port | Lilas boréal |
+| 10 · Le Retour des douze | Dernier convoi → Le Dernier Convoi → Dernière éruption → Silence de l’anneau | Or des cimes |
+| 11 · De part et d’autre | Les Deux Soleils → Jardins suspendus → Le Chant des essaims → Relève de nuit | Menthe vive |
+| 12 · Ligne de fracture | La Passe des jumeaux → Les Bouches de feu → Ruée polaire → La Ligne de partage | Cuivre solaire |
+
+### Un même paysage, plusieurs lignes
+
+**Delta.** Aux portes 2, 5 et 8, viser la balise courte ou la recharge dorée. La branche est validée au passage. La porte suivante ramène toute la grille sur un repère commun. Trois choix indépendants donnent huit itinéraires dans chacun des six Deltas. Un départ préparé avec l’[atlas](atlas-rivages.html#atlas=race.or_delta.OBO) montre les choix sur la carte. Le pilote reste libre de prendre une autre porte. La feuille d’arrivée conserve l’ordre réellement suivi.
+
+**Marées de Nacre.** Les gués proches de Jardins suspendus et de Contre-courant battent au rythme d’un cycle de 28 secondes. La bande sèche coupe le chenal au plus court. Quand elle disparaît, l’eau réduit l’adhérence et l’allure. Remonter sur la berge incurvée avant le premier flotteur évite la traversée. La prévision, les bouées, la conduite et la relecture suivent le même temps de course. Une ancienne bande sans marée rejoue ses anciennes conditions.
+
+**Spéciales d’auteur.** Choisir quatre à quinze points distincts parmi les 25 repères de la région. Les 416 liaisons praticables des six cartes sont parcourables dans les deux sens. La longueur, la place autour des rochers et l’angle du raccord déterminent les propositions suivantes. On peut annuler le dernier point, inverser le parcours, enregistrer trois cartes par territoire et transmettre un code. [OR-IMQWVU](atlas-rivages.html#atlas=OR-IMQWVU) propose une première traversée de 2,13 km. Le chrono solo conserve des intermédiaires et une silhouette à battre. Une grille à huit peut employer la même carte. Le profil garde jusqu’à 96 records et 16 fantômes personnels. Les circuits de la Ligue et les épreuves officielles ont leurs propres récompenses.
+
+**Voyage.** Demander le guidage au sol pour contourner les obstacles ou choisir Cap pour voir la direction de la cible. Sur la carte, sélectionner une porte, l’approcher au sol et confirmer le passage. La destination s’ouvre pendant un court chargement. On garde le châssis, le carnet, le temps écoulé, la caméra et les réserves du véhicule. Une livraison ou une escorte doit être terminée ou quittée avant de voyager.
+
+| Territoire | Delta | Convoi | Phénomène local | Espèce et lumière recherchée | Transmission |
+|---|---|---|---|---|---|
+| Kharis | Les Deux Soleils | Les héliographes | Diables de sable | Raie du zénith · Couchant | Le temps manquant |
+| Nacre | La Passe des jumeaux | La grande soif | Geysers de nacre | Méduse des embruns · Jour | La cloche noyée |
+| Vesper | Relève de nuit | Mémoires de glace | Voiles polaires | Sterne de givre · Nuit | La voiture treize |
+| Silex | Les Bouches de feu | La dernière coulée | Évents magmatiques | Millefeu · Tempête | Le revers du verre |
+| Orée | Le Chant des essaims | Arche de pollen | Essaims de pétales | Atlas des lanternes · Couchant | La passagère |
+| Ione | La Ligne de partage | La voix de l’anneau | Colonnes de foudre | Voile d’orage · Tempête | La relève |
+
+**Escorte.** Dans le sillage de chacun des trois cargos, rester à la bonne allure jusqu’à la fin de la liaison. Quand le guide orange vire au vert, l’induction charge. Réussir les trois liaisons rapporte 650 CR lors du premier succès. Le premier or ajoute 500 CR. Le cargo suit un horaire continu, même lorsque le pilote s’écarte. Rattraper la formation peut coûter le sceau de temps.
+
+**Météo.** Quatre phénomènes par monde se visitent depuis la carte. En exploration sans chargement, traverser leur cœur de part en part à au moins 90 km/h pour enregistrer une pointe et rendre 38 % de charge au réacteur. La cible or varie selon le lieu. Le son indique de quel côté s’approche la colonne. La cabine atténue les rafales. Les effets restent visibles pendant les courses.
+
+**Carnet de ciel.** Suivre une espèce jusqu’à sa zone d’observation. Dans le studio photo, choisir Faune, régler l’angle puis enregistrer dans Carnet. La présence du corps entier, le centrage et la lumière recherchée déterminent les étoiles. Le carnet garde une vignette de 320 × 180 pixels par espèce. L’action PNG exporte séparément le cliché en pleine résolution. Six observations débloquent Camélia, dix-huit étoiles donnent Iris.
+
+### La treizième place
+
+Au départ du bassin, Mara vous confie la plaque du siège de son frère. Douze points d’or y sont gravés. La première porte en révèle un treizième, vide. Pour faire parler une plaque, il faut retrouver un relais du monde et franchir une liaison précise. Ces deux gestes peuvent être accomplis dans n’importe quel ordre. Le menu du récit indique la trace suivante et permet de relire chaque transmission.
+
+À Nacre, Maï retrouve dans une cloche les ordres de pompage du jour du gel. Sur Vesper, Yen identifie la voiture qu’aucun manifeste ne recense. Douze soutes d’oxygène ont servi à évacuer les familles. Dans le four de Silex, Rhun fait ressortir les noms des ouvriers inscrits sur les bouteilles et une empreinte de feuille.
+
+Inâ avait huit ans quand la rame s’est arrêtée. À Orée, la graine qu’elle gardait au chaud dans sa main est devenue un arbre. Chaque année, les survivants expédient douze graines aux salines d’Ione. Nîl y organise le relais qui ramène les noms à Kharis. La place laissée vide revient à la personne qui termine le voyage. Le joueur peut ensuite reprendre la route avec la teinte de sa traversée.
 
 Sources de terrain · [Relief et obstacles](../godot/scripts/world/frontier_course.gd) · [Conduite](../godot/scripts/race/frontier_drive.gd) · [Carte](../godot/scripts/ui/frontier_map.gd) · [Courrier](../godot/scripts/race/frontier_mail.gd) · [Traversées et ambiance](../godot/scripts/world/frontier_scenery.gd)
 
@@ -514,7 +566,7 @@ Profil local version 6, championnat de schéma 4. Le fichier principal, le tempo
 
 En 2.14, le profil v6 accueille un dossier de saison de version 1. Les anciens profils arrivent sans engagement et gardent leurs titres. La signature, puis chaque résultat de manche avec ses primes, utilisent l’écriture transactionnelle du profil. En cas d’échec, le bilan reste provisoire. Réessayer la sauvegarde permet de valider la manche et son gain une seule fois.
 
-En 2.18, une Coupe et un raid peuvent rester engagés en parallèle. Depuis la pause, la suspension conserve le prochain départ, les sept rivaux et les scores. La reprise se fait depuis la grille de la manche en cours. Les progrès du courrier, les badges, les sites, les records de saut, les traversées et les titres sont conservés sur l’appareil. Les positions en exploration et les colis en cours restent propres à la session.
+En 2.24, une Coupe, un raid et un week-end du Grand Tour peuvent rester engagés en parallèle. Depuis la pause, la suspension conserve le prochain départ, les sept rivaux et les scores. La reprise se fait depuis la grille de la manche en cours. Les progrès du courrier, les badges, les sites, les records de saut, les traversées et les titres sont conservés sur l’appareil. Les positions en exploration et les colis en cours restent propres à la session.
 
 Sources carrière · [Session](../godot/scripts/systems/game_session.gd) · [Sauvegarde et migrations](../godot/scripts/systems/save_system.gd) · [Scénarios d’intégrité](../godot/tests/career_integrity_test.gd)
 
@@ -586,7 +638,7 @@ Les contrôles tactiles doivent accepter simultanément direction, accélératio
 
 En 2.14, le souffle du vent suit l’intensité du front. Sur Elysia et Stratos, le bruit de pluie s’y ajoute. Sur Stratos, le tonnerre accompagne les décharges électriques. Ces sons suivent le volume des effets. Le canal radio des cinématiques présente le texte et le portrait de l’interlocuteur, sans doublage.
 
-En 2.18, douze [signatures de contact](../godot/scripts/audio/surface_wake.gd) réagissent au terrain, à la vitesse, à la dérive et à la vue. La couverture d’une galerie module les réflexions du moteur et du sillage.
+En 2.24, quatorze [signatures de contact](../godot/scripts/audio/surface_wake.gd) réagissent au terrain, à la vitesse, à la dérive et à la vue. La couverture d’une galerie module les réflexions du moteur et du sillage.
 
 Le moteur audio local synthétise notamment propulsion, accélération et signaux de course. Sur le Web, vérifier l’activation lors d’une interaction du joueur, puis la pause et la reprise. **Cible** — hiérarchiser l’alerte de danger et le décompte au-dessus des impacts, puis des moteurs et de la musique. Différencier les dix cadres avec un rythme de pas, de roue ou de poussée que l’on reconnaît les yeux fermés. Doubler les indices essentiels par des formes ou des textes. Prévoir des ambiances propres aux huit mondes et une musique originale évolutive, avec mixage testé en haut-parleur de téléphone et au casque.
 
@@ -644,7 +696,7 @@ Proposer des Coupes personnalisées à partir des pistes validées, avec ordre c
 
 ## 10. Quand envisager la sortie commerciale
 
-En 2.13.0, le bilan comptait 39 acquis, 11 partiels et 4 ouverts. En **2.14.0 · Fronts stellaires**, le [tableau de progression](PROGRESSION.md) compte **40 objectifs acquis sur 54** (74,1 %), 10 partiels et 4 ouverts. Les rivalités persistantes et les dix maîtrises valident B06. Les critères de décision proposés ci-dessous précisent ce qu’il reste à vérifier avant la sortie commerciale.
+En **2.24.0 · Rivages**, le [tableau de progression](PROGRESSION.md) compte **46 objectifs acquis sur 54** (85,2 %), six partiels et deux ouverts. La validation sur appareils physiques et les retours de joueurs sont suivis séparément des mesures automatisées du [rapport de version](audits/2.24.0.md).
 
 1. **Intégrité.** Sur un profil isolé, terminer une Coupe, fermer le jeu après chaque manche, recharger puis finir le Grand Open. Simuler disque indisponible, profil tronqué et copie de secours. Contrôler le reçu, les points et le solde après chaque reprise.
 2. **Équité.** Mesurer au moins dix graines par combinaison piste et catégorie en conditions comparables. Comparer médianes de temps, abandons, contacts, fréquence d’utilisation des objets et gains par minute. Classer à part l’Open et le chrono.

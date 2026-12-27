@@ -1,8 +1,8 @@
 {
   "name": "mecha-overdrive-circuit-zero",
-  "version": "2.23.0",
+  "version": "2.24.0",
   "private": true,
-  "description": "MECHA OVERDRIVE 2.23.0 · Quatre territoires à explorer, seize sprints, quatre ruées, dix catégories et le Grand Tour intergalactique sous Godot.",
+  "description": "MECHA OVERDRIVE 2.24.0 · Rivages. Six territoires reliés, 36 courses en terrain libre, 12 raids, un atelier de spéciales et 32 tracés de championnat sous Godot.",
   "type": "module",
   "scripts": {
     "progress": "node tools/progress.mjs",
@@ -17,7 +17,9 @@
     "test:flow": "python3 tests/full_flow_qa.py",
     "test:godot-structure": "node tools/validate-godot.mjs",
     "stamp:godot-web": "node tools/stamp-godot-web.mjs",
-    "test": "npm run check && npm run validate && npm run test:engine && npm run test:integration",
+    "test:atlas": "node tests/atlas.mjs",
+    "test:atlas-browser": "python3 tests/atlas_browser.py",
+    "test": "npm run check && npm run validate && npm run test:atlas && npm run test:engine && npm run test:integration",
     "qa": "npm test && npm run test:godot-structure"
   },
   "engines": {

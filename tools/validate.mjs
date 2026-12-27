@@ -20,6 +20,7 @@ const runtime = [
 const godotWeb = GODOT_WEB_ARTIFACTS.map((name) => `godot3d/${name}`);
 godotWeb.push('godot3d/build.json');
 const scriptOrder = [
+  'media/rivages/departs.js',
   'js/core.js', 'js/data.js', 'js/storage.js', 'js/audio.js', 'js/input.js',
   'js/track.js', 'js/renderer.js', 'js/game.js', 'js/ui.js', 'js/main.js',
 ];

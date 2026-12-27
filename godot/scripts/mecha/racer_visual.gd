@@ -75,7 +75,36 @@ var _motion_received := false
 var _cache_ready := false
 var _drive_id := "mecha_legs"
 
+# Static bindings are read once when the machine is assembled. Each limb
+# owns four actual pivots shared by the connecting rams and their covers.
+const HIP := 0
+const KNEE := 1
+const ANKLE := 2
+const FOOT := 3
+const PIVOT := {"hip":HIP, "knee":KNEE, "ankle":ANKLE, "foot":FOOT}
+var _leg_phase := PackedFloat32Array()
+var _rest := PackedVector3Array()
+var _offsets := PackedVector3Array()
+var _foot_pitch := PackedFloat32Array()
+var _ram_ends := PackedInt32Array()
+var _ram_size := PackedVector3Array()
+var _pivots := PackedInt32Array()
+var _foot_bases: Array[Transform3D] = []
 var _body_nodes: Array[Node3D] = []
+var _body_bases: Array[Transform3D] = []
+var _cockpits := PackedByteArray()
+var _spring_base: Array[Transform3D] = []
+var _spring_specs := PackedVector4Array()
+var _link_specs := PackedVector2Array()
+var _link_scale := PackedVector3Array()
+var _rail_bases: Array[Transform3D] = []
+var _rail_params := PackedVector2Array()
+var _rotor_side := PackedFloat32Array()
+var _rotor_specs := PackedVector4Array()
+var _rotor_type := PackedStringArray()
+var _glow_size := PackedVector3Array()
+var _glow_phase := PackedFloat32Array()
+var _burners := PackedByteArray()
 var _segments: Array[Node3D] = []
 var _contacts: Array[Node3D] = []
 var _joints: Array[Node3D] = []
@@ -87,7 +116,8 @@ var _propulsion_pods: Array[Node3D] = []
 var _glow_nodes: Array[Node3D] = []
 
 
-func set_road_motion(track: Node3D, distance: float, metres_per_second: float) -> void:
+func set_road_motion(track: Node3D, distance: float, metres_per_second: float, reverse := false) -> void:
+	_reverse=reverse
 	_road = track
 	_distance = distance
 	_speed_mps = metres_per_second
@@ -164,7 +194,6 @@ func set_motion(next_speed_ratio: float, next_steering: float, is_boosting: bool
 	steering = clamped_steering
 	boosting = is_boosting
 	damage_ratio = clamped_damage
-	_enforce_native_locomotion_hidden()
 
 
 func set_accessibility(use_reduced_motion: bool) -> void:
@@ -266,7 +295,6 @@ func _process(delta: float) -> void:
 				return
 			delta = _pose_elapsed
 	_pose_elapsed = 0.0
-	_enforce_native_locomotion_hidden()
 	if not _cache_ready:
 		_rebuild_animation_cache()
 	if delta <= 0.0 or not visible:
@@ -279,7 +307,7 @@ func _process(delta: float) -> void:
 	_animate_body_response()
 	_animate_articulated_locomotion()
 	_animate_suspension()
-	_animate_track_links()
+	_animate_track_links(frame_delta)
 	_animate_rail_segments()
 	var throttle := _throttle if _throttle >= 0.0 else minf(1.0, _smoothed_speed)
 	impact_rig.advance(self, _propulsion_pods, frame_delta, _wear, _thermal, _repair_pending, reduced_motion)
@@ -344,166 +372,214 @@ func _animate_body_response() -> void:
 	var pitch := (-_longitudinal_load * _pitch_response() - _boost_blend * 0.018 - _braking * 0.075) * motion_scale
 	var vertical := (idle_servo + technology_bob + _impact_offset) * motion_scale
 	var lateral := -anticipated_steering * locomotion_speed * 0.028 * motion_scale
-	for node: Node3D in _body_nodes:
-		if not is_instance_valid(node):
-			continue
-		var base: Transform3D = node.get_meta("animation_base_transform", node.transform)
-		var cockpit_weight := 1.12 if String(node.name).to_lower().contains("cockpit") else 1.0
-		var response_basis := Basis.IDENTITY
-		response_basis = response_basis.rotated(Vector3.RIGHT, pitch * cockpit_weight)
-		response_basis = response_basis.rotated(Vector3.UP, yaw * cockpit_weight)
-		response_basis = response_basis.rotated(Vector3.BACK, roll * cockpit_weight)
-		node.transform = Transform3D(response_basis, Vector3(lateral, vertical, 0.0)) * base
+	var origin := Vector3(lateral, vertical, 0)
+	var hull := Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll),EULER_ORDER_ZYX),origin)
+	var cabin := Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll)*1.12,EULER_ORDER_ZYX),origin)
+	for i in _body_nodes.size():
+		var node := _body_nodes[i]
+		if is_instance_valid(node):
+			node.transform = (cabin if _cockpits[i] else hull)*_body_bases[i]
 
 
 func _animate_articulated_locomotion() -> void:
-	var motion_scale := _motion_scale()
-	for segment: Node3D in _segments:
-		if not is_instance_valid(segment):
-			continue
-		var phase := float(segment.get_meta("gait_phase", segment.get_meta("phase", 0.0)))
-		var start_role := String(segment.get_meta("start_role", "hip"))
-		var end_role := String(segment.get_meta("end_role", "foot"))
-		var base_start: Vector3 = segment.get_meta("base_start", segment.position)
-		var base_end: Vector3 = segment.get_meta("base_end", segment.position)
-		var start := _articulated_point(base_start, start_role, phase, motion_scale)
-		var finish := _articulated_point(base_end, end_role, phase, motion_scale)
-		_pose_segment(segment, start, finish)
-
-	for contact: Node3D in _contacts:
-		if not is_instance_valid(contact):
-			continue
-		var base_position: Vector3 = contact.get_meta("animation_base_position", contact.position)
-		var phase := float(contact.get_meta("gait_phase", 0.0))
-		contact.position = _articulated_point(base_position, "foot", phase, motion_scale)
-		var foot_pitch := -sin(_gait_time + phase) * 0.10 * _locomotion_speed() * motion_scale
-		var base_rotation: Vector3 = contact.get_meta("animation_base_rotation", contact.rotation)
-		contact.rotation = base_rotation + Vector3(foot_pitch, 0.0, 0.0)
-
-	for joint_node: Node3D in _joints:
-		if not is_instance_valid(joint_node):
-			continue
-		var base_position: Vector3 = joint_node.get_meta("animation_base_position", joint_node.position)
-		var role := String(joint_node.get_meta("joint_role", "knee"))
-		var phase := float(joint_node.get_meta("gait_phase", 0.0))
-		joint_node.position = _articulated_point(base_position, role, phase, motion_scale)
-
-
-func _articulated_point(base: Vector3, role: String, phase: float, motion_scale: float) -> Vector3:
-	var locomotion_speed := _locomotion_speed()
-	var cycle := _gait_time + phase
-	var swing := sin(cycle)
-	var lift_wave := maxf(0.0, cos(cycle))
-	var stride := _stride_length() * locomotion_speed * motion_scale
-	var lift := _step_height() * sqrt(locomotion_speed) * motion_scale
-	if speed_ratio <= IDLE_SPEED_THRESHOLD:
-		stride = 0.0
-		lift = (0.012 + sin(_time * 1.7 + phase) * 0.006) * motion_scale
-	var role_weight := 0.0
-	var lift_weight := 0.0
-	match role:
-		"knee": role_weight = 0.34; lift_weight = 0.42
-		"ankle": role_weight = 0.74; lift_weight = 0.82
-		"foot": role_weight = 1.0; lift_weight = 1.0
-		_: role_weight = 0.08; lift_weight = 0.12
-	var steer_offset := _smoothed_steering * absf(base.x) * 0.035 * role_weight * locomotion_speed * motion_scale
-	return base + Vector3(steer_offset, lift * lift_wave * lift_weight + _impact_offset * (1.0 - role_weight) * motion_scale, -swing * stride * role_weight)
+	if _leg_phase.is_empty(): return
+	var motion := _motion_scale()
+	var pace := _locomotion_speed()
+	var step := _stride_length()*pace*motion if speed_ratio>IDLE_SPEED_THRESHOLD else 0.0
+	var lift := _step_height()*sqrt(pace)*motion
+	var steer := _smoothed_steering*0.035*pace*motion
+	var shock := _impact_offset*motion
+	# Compute pitch and stride only once per leg. The translated foot pad
+	# retains its own physical contact offset relative to the end of the ram.
+	for leg in _leg_phase.size():
+		var phase := _leg_phase[leg]
+		var swing := sin(_gait_time+phase)
+		var rise := lift if speed_ratio>IDLE_SPEED_THRESHOLD else (0.012+sin(_time*1.7+phase)*0.006)*motion
+		rise *= maxf(0.0,cos(_gait_time+phase))
+		var forward := -swing*step
+		var first := leg*4
+		_offsets[first+HIP] = Vector3(steer*absf(_rest[first+HIP].x)*0.08,rise*0.12+shock*0.92,forward*0.08)
+		_offsets[first+KNEE] = Vector3(steer*absf(_rest[first+KNEE].x)*0.34,rise*0.42+shock*0.66,forward*0.34)
+		_offsets[first+ANKLE] = Vector3(steer*absf(_rest[first+ANKLE].x)*0.74,rise*0.82+shock*0.26,forward*0.74)
+		_offsets[first+FOOT] = Vector3(steer*absf(_rest[first+FOOT].x),rise,forward)
+		_foot_pitch[leg] = -swing*0.10*pace*motion
+	for i in _segments.size():
+		var index := _ram_ends[2*i]
+		var terminal := _ram_ends[2*i+1]
+		var start := _rest[index]+_offsets[index]
+		var end := _rest[terminal]+_offsets[terminal]
+		var side := end-start
+		var length := side.length()
+		if length<0.0001: continue
+		var size := _ram_size[i]
+		size.y *= length
+		var rotation := Basis(Quaternion(Vector3.UP,side/length))
+		_segments[i].transform = Transform3D(rotation.scaled_local(size),(start+end)*0.5)
+	for i in _contacts.size():
+		var pad := _foot_bases[i]
+		pad.basis = pad.basis.rotated(Vector3.RIGHT,_foot_pitch[i])
+		pad.origin += _offsets[i*4+FOOT]
+		_contacts[i].transform = pad
+	for i in _joints.size():
+		var joint := _pivots[i]
+		# The two-link rig tags its pad as the terminal joint too.
+		if joint%4!=FOOT:
+			_joints[i].position = _rest[joint]+_offsets[joint]
 
 
-func _pose_segment(node: Node3D, start: Vector3, finish: Vector3) -> void:
-	var direction := finish - start
-	var length := direction.length()
-	if length <= 0.0001:
-		return
-	node.position = (start + finish) * 0.5
-	node.quaternion = Quaternion(Vector3.UP, direction / length)
-	var base_scale: Vector3 = node.get_meta("animation_base_scale", Vector3.ONE)
-	var base_length := maxf(0.001, float(node.get_meta("segment_length", length)))
-	node.scale = Vector3(base_scale.x, base_scale.y * length / base_length, base_scale.z)
+func _bind_legs() -> void:
+	var count := _contacts.size()
+	_leg_phase.resize(count)
+	_foot_pitch.resize(count)
+	_rest.resize(count*4)
+	_offsets.resize(count*4)
+	_foot_bases.resize(count)
+	_ram_ends.resize(2*_segments.size())
+	_ram_size.resize(_segments.size())
+	_pivots.resize(_joints.size())
+	for i in count:
+		var pad := _contacts[i]
+		_foot_bases[i] = pad.get_meta("animation_base_transform")
+		_leg_phase[i] = float(pad.get_meta("gait_phase"))
+	for i in _segments.size():
+		var ram := _segments[i]
+		var leg := int(ram.get_meta("support_index"))*4
+		var a := leg+int(PIVOT[ram.get_meta("start_role")])
+		var b := leg+int(PIVOT[ram.get_meta("end_role")])
+		_ram_ends[2*i] = a
+		_ram_ends[2*i+1] = b
+		_rest[a] = ram.get_meta("base_start")
+		_rest[b] = ram.get_meta("base_end")
+		var base: Vector3 = ram.get_meta("animation_base_scale")
+		base.y /= maxf(0.001,float(ram.get_meta("segment_length")))
+		_ram_size[i] = base
+	for i in _joints.size():
+		var piece := _joints[i]
+		_pivots[i] = int(piece.get_meta("support_index"))*4+int(PIVOT[piece.get_meta("joint_role")])
 
 
 func _animate_suspension() -> void:
-	var motion_scale := _motion_scale()
-	var locomotion_speed := _locomotion_speed()
-	for suspension: Node3D in _suspension_nodes:
-		if not is_instance_valid(suspension):
-			continue
-		var base: Transform3D = suspension.get_meta("animation_base_transform", suspension.transform)
-		var phase := float(suspension.get_meta("suspension_phase", 0.0))
-		var side := float(suspension.get_meta("side", 0.0))
-		var longitudinal := float(suspension.get_meta("longitudinal", 0.0))
-		var road_flutter := sin(_gait_time * 1.7 + phase) * 0.025 * locomotion_speed
-		var load_travel := -_impact_offset * 0.72 - _longitudinal_load * longitudinal * 0.045
-		load_travel += absf(_smoothed_steering) * side * 0.018
-		var steering_factor := float(suspension.get_meta("steering_factor", 0.0))
-		var yaw := _smoothed_steering * steering_factor * 0.32 * motion_scale
-		var response_basis := base.basis.rotated(Vector3.UP, yaw)
-		var response_origin := base.origin + Vector3(0.0, (road_flutter + load_travel) * motion_scale, 0.0)
-		suspension.transform = Transform3D(response_basis, response_origin)
+	var motion := _motion_scale()
+	var pace := _locomotion_speed()
+	for i in _suspension_nodes.size():
+		var base := _spring_base[i]
+		var mount := _spring_specs[i]
+		var flutter := sin(_gait_time*1.7+mount.x)*0.025*pace
+		var load := -_impact_offset*0.72-_longitudinal_load*mount.z*0.045
+		load += absf(_smoothed_steering)*mount.y*0.018
+		# Front wheels face into the turn. Use a smaller steering angle
+		# on the outside wheel, which follows the wider arc.
+		var turn := _smoothed_steering*mount.w*0.32*motion
+		base.basis = base.basis.rotated(Vector3.UP,-turn/(1.0-mount.y*turn*0.48))
+		base.origin.y += (flutter+load)*motion
+		_suspension_nodes[i].transform = base
 
 
-func _animate_track_links() -> void:
-	var travel := _gait_time * 0.075 * _motion_scale()
-	for link: Node3D in _track_links:
-		if not is_instance_valid(link):
-			continue
-		var phase := float(link.get_meta("track_phase", 0.0))
-		var loop_position := fposmod(phase + travel, 1.0)
-		var x := float(link.get_meta("track_x", link.position.x))
-		var center_y := float(link.get_meta("track_center_y", link.position.y))
-		var z_extent := float(link.get_meta("track_z_extent", 1.0))
-		var top_y := center_y + 0.46
-		var bottom_y := center_y - 0.42
-		var base_rotation: Vector3 = link.get_meta("animation_base_rotation", link.rotation)
-		if loop_position < 0.4:
-			var ratio := loop_position / 0.4
-			link.position = Vector3(x, top_y, lerpf(-z_extent, z_extent, ratio))
-			link.rotation = base_rotation
-		elif loop_position < 0.5:
-			var ratio := (loop_position - 0.4) / 0.1
-			link.position = Vector3(x, lerpf(top_y, bottom_y, ratio), z_extent)
-			link.rotation = base_rotation + Vector3(PI / 2.0, 0.0, 0.0)
-		elif loop_position < 0.9:
-			var ratio := (loop_position - 0.5) / 0.4
-			link.position = Vector3(x, bottom_y, lerpf(z_extent, -z_extent, ratio))
-			link.rotation = base_rotation
+# Follow two straight runs joined by two semicircles. Angles are tangent
+# through both return wheels, including the wrap from the last link to zero.
+const BELT_RADIUS := 0.44
+const HALF_TURN := PI*BELT_RADIUS
+var _belt_travel := Vector2.ZERO
+var _belt_speed := Vector2.ZERO
+var _belt_span := 1.0
+var _reverse := false
+
+
+func _animate_track_links(dt:float) -> void:
+	if _track_links.is_empty(): return
+	var run := 2.0*_belt_span
+	var loop := 2.0*(run+HALF_TURN)
+	var speed := _locomotion_speed()*loop*(0.75+0.12*_boost_blend)
+	var differential := 0.45*_smoothed_steering
+	_belt_speed = Vector2(1.0+differential,1.0-differential)*_output*speed
+	if _reverse: _belt_speed = -_belt_speed
+	if reduced_motion: _belt_speed=Vector2.ZERO
+	_belt_travel = (_belt_travel+_belt_speed*dt).posmod(loop)
+	for i in _track_links.size():
+		var u := fposmod(_link_specs[i].x*loop+_belt_travel[int(_link_specs[i].y)],loop)
+		var y := 0.02
+		var z := 0.0
+		var angle := 0.0
+		if u<run:
+			z = _belt_span-u
+			y += BELT_RADIUS
+		elif u<run+HALF_TURN:
+			angle = -(u-run)/BELT_RADIUS
+			z = -_belt_span+sin(angle)*BELT_RADIUS
+			y += cos(angle)*BELT_RADIUS
+		elif u<run*2.0+HALF_TURN:
+			z = -_belt_span+(u-run-HALF_TURN)
+			y -= BELT_RADIUS
+			angle = -PI
 		else:
-			var ratio := (loop_position - 0.9) / 0.1
-			link.position = Vector3(x, lerpf(bottom_y, top_y, ratio), -z_extent)
-			link.rotation = base_rotation + Vector3(PI / 2.0, 0.0, 0.0)
+			angle = -PI-(u-run*2.0-HALF_TURN)/BELT_RADIUS
+			z = _belt_span+sin(angle)*BELT_RADIUS
+			y += cos(angle)*BELT_RADIUS
+		var rotation := Basis(Vector3.RIGHT,angle)
+		_track_links[i].transform = Transform3D(rotation.scaled_local(_link_scale[i]),Vector3(0,y,z))
 
 
 func _animate_rail_segments() -> void:
-	var locomotion_speed := _locomotion_speed()
-	var motion_scale := _motion_scale()
-	for rail: Node3D in _rail_segments:
-		if not is_instance_valid(rail):
-			continue
-		var base: Transform3D = rail.get_meta("animation_base_transform", rail.transform)
-		var index := float(rail.get_meta("rail_index", 0))
-		var side := float(rail.get_meta("side", 0.0))
-		var wave := sin(_gait_time * 0.72 - index * 0.62) * locomotion_speed * motion_scale
-		var response_basis := base.basis.rotated(Vector3.RIGHT, wave * 0.055)
-		var response_origin := base.origin + Vector3(side * _smoothed_steering * 0.015, wave * 0.055, 0.0)
-		rail.transform = Transform3D(response_basis, response_origin)
+	var pace := _locomotion_speed()*_motion_scale()
+	var tilt := _smoothed_steering*0.015*_motion_scale()
+	for i in _rail_segments.size():
+		var base:=_rail_bases[i]
+		var spec:=_rail_params[i]
+		var wave:=sin(_gait_time*0.72-spec.x*0.62)*pace*0.055
+		base.basis = base.basis.rotated(Vector3.RIGHT,wave)
+		base.origin += Vector3(spec.y*tilt,wave,0.0)
+		_rail_segments[i].transform=base
 
 
 func _animate_rotors(delta: float) -> void:
-	var accessibility_scale := 0.32 if reduced_motion else 1.0
-	for rotor: Node3D in _rotors:
-		if not is_instance_valid(rotor):
-			continue
-		var axis_value: Variant = rotor.get_meta("rotation_axis", Vector3.RIGHT)
-		var axis: Vector3 = axis_value if axis_value is Vector3 else Vector3.RIGHT
-		var rate := float(rotor.get_meta("rotation_rate", 6.0))
-		var role := String(rotor.get_meta("rotor_role", "contact"))
-		var drive_speed := _smoothed_speed
-		match role:
-			"fan": drive_speed = 0.22 + _smoothed_speed * 0.92 + _boost_blend * 0.34
-			"gyro": drive_speed = 0.08 + _smoothed_speed * 1.08
-			"track_roller": drive_speed = _smoothed_speed * 1.12
-			_: drive_speed = _smoothed_speed * (1.0 + _boost_blend * 0.12)
-		rotor.rotate_object_local(axis.normalized(), delta * rate * drive_speed * accessibility_scale)
+	var scale_motion := 0.32 if reduced_motion else 1.0
+	var rolling := -_smoothed_speed if _reverse else _smoothed_speed
+	for i in _rotors.size():
+		var spec := _rotor_specs[i]
+		var rate := spec.w
+		var side := _rotor_side[i]
+		match _rotor_type[i]:
+			"fan": rate *= 0.22+_smoothed_speed*0.92+_boost_blend*0.34
+			"gyro": rate *= 0.08+_smoothed_speed*1.08
+			"track_roller":
+				if _track_links.is_empty(): rate *= rolling*1.12
+				else: rate = _belt_speed[int(side>0.0)]/0.38
+			"wheel","sphere":
+				rate *= rolling*(1.0+_boost_blend*0.12)*(1.0-side*_smoothed_steering*0.23)
+			_: rate *= _smoothed_speed*(1.0+_boost_blend*0.12)
+		_rotors[i].rotate_object_local(Vector3(spec.x,spec.y,spec.z),delta*rate*scale_motion)
+
+
+func _bind_running_gear() -> void:
+	_spring_base.resize(_suspension_nodes.size())
+	_spring_specs.resize(_suspension_nodes.size())
+	for i in _suspension_nodes.size():
+		var holder := _suspension_nodes[i]
+		_spring_base[i] = holder.get_meta("animation_base_transform")
+		_spring_specs[i] = Vector4(holder.get_meta("suspension_phase",0.0),holder.get_meta("side",0.0),holder.get_meta("longitudinal",0.0),holder.get_meta("steering_factor",0.0))
+	_link_specs.resize(_track_links.size())
+	_link_scale.resize(_track_links.size())
+	for i in _track_links.size():
+		var pad := _track_links[i]
+		_belt_span = float(pad.get_meta("track_z_extent"))
+		_link_specs[i] = Vector2(pad.get_meta("track_phase"),int(float(pad.get_parent().get_meta("side"))>0.0))
+		_link_scale[i] = pad.get_meta("animation_base_scale")
+	_rail_bases.resize(_rail_segments.size())
+	_rail_params.resize(_rail_segments.size())
+	for i in _rail_segments.size():
+		var plate := _rail_segments[i]
+		_rail_bases[i] = plate.get_meta("animation_base_transform")
+		_rail_params[i] = Vector2(plate.get_meta("rail_index"),plate.get_meta("side"))
+	_rotor_side.resize(_rotors.size())
+	_rotor_specs.resize(_rotors.size())
+	_rotor_type.resize(_rotors.size())
+	for i in _rotors.size():
+		var wheel := _rotors[i]
+		var axis: Vector3 = wheel.get_meta("rotation_axis",Vector3.RIGHT)
+		axis=axis.normalized()
+		_rotor_specs[i] = Vector4(axis.x,axis.y,axis.z,wheel.get_meta("rotation_rate",6.0))
+		_rotor_type[i] = String(wheel.get_meta("rotor_role","contact"))
+		_rotor_side[i] = float(wheel.get_parent().get_meta("side",0.0))
 
 
 func _animate_glow() -> void:
@@ -521,21 +597,25 @@ func _animate_glow() -> void:
 		tail_lights.albedo_color = Color("ff3825").lerp(Color(1.7, 0.78, 0.45), brake)
 		_previous_brake = brake
 	var pulse_amount := 0.0 if reduced_motion else 0.035
-	for glow: Node3D in _glow_nodes:
-		if not is_instance_valid(glow):
-			continue
-		var base_scale: Vector3 = glow.get_meta("animation_glow_base_scale", glow.scale)
-		var phase := float(glow.get_meta("animation_glow_phase", 0.0))
-		var boost_scale := 0.0 if reduced_motion else _boost_blend * 0.22
-		var pulse := 1.0 + sin(_time * 1.7 + phase) * pulse_amount + boost_scale
-		if glow.is_in_group("mecha_burner"):
-			glow.scale = base_scale * Vector3(1, 1, 1 + thrust * _motion_scale())
+	var boost_scale := 0.0 if reduced_motion else _boost_blend * 0.22
+	var burner := Vector3(1,1,1+thrust*_motion_scale())
+	for i in _glow_nodes.size():
+		var glow := _glow_nodes[i]
+		if not is_instance_valid(glow): continue
+		if _burners[i]:
+			glow.scale = _glow_size[i]*burner
 		else:
-			glow.scale = base_scale * pulse
+			var pulse := 1.0 + sin(_time*1.7+_glow_phase[i])*pulse_amount + boost_scale
+			glow.scale = _glow_size[i]*pulse
 
 
 func _rebuild_animation_cache() -> void:
 	_body_nodes.clear()
+	_body_bases.clear()
+	_cockpits.clear()
+	_glow_size.clear()
+	_glow_phase.clear()
+	_burners.clear()
 	_segments.clear()
 	_contacts.clear()
 	_joints.clear()
@@ -557,7 +637,11 @@ func _rebuild_animation_cache() -> void:
 			var body_node := child as Node3D
 			_remember_transform(body_node)
 			_body_nodes.append(body_node)
+			_body_bases.append(body_node.get_meta("animation_base_transform"))
+			_cockpits.append(int(String(body_node.name).to_lower().contains("cockpit")))
 	_scan_animation_nodes(self)
+	_bind_legs()
+	_bind_running_gear()
 	pod_dynamics.bind(self, _propulsion_pods)
 	module_dynamics.bind(self)
 	set_meta("motion_animation_version", 2)
@@ -573,6 +657,8 @@ func _scan_animation_nodes(node: Node) -> void:
 	for child: Node in node.get_children():
 		if child is Node3D:
 			var spatial := child as Node3D
+			if child.is_in_group("mecha_native_locomotion"):
+				continue
 			if child.is_in_group("mecha_articulated_segment"):
 				_remember_transform(spatial)
 				_segments.append(spatial)
@@ -600,6 +686,9 @@ func _scan_animation_nodes(node: Node) -> void:
 				spatial.set_meta("animation_glow_base_scale", spatial.scale)
 				spatial.set_meta("animation_glow_phase", float(spatial.get_instance_id() % 23) * 0.31)
 				_glow_nodes.append(spatial)
+				_glow_size.append(spatial.scale)
+				_glow_phase.append(float(spatial.get_meta("animation_glow_phase")))
+				_burners.append(int(spatial.is_in_group("mecha_burner")))
 		_scan_animation_nodes(child)
 
 

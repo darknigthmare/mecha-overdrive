@@ -346,6 +346,32 @@ const ROUTES := {
 	"io_chord": ["ione","Accord de foudre","Descends par le chapelet de bassins. Garde du boost pour le retour.",3,[9,4,3,13,12,16,20,22,23,19,14,7,6,10,5,0]],
 	"io_zero": ["ione","Silence de l’anneau","Rase le miroir central, vise les crêtes nord et reviens par la haute saline.",4,[6,5,10,11,7,13,8,3,2,1,15,16,12,14,19,24,23,17,22,21,20]],
 	"io_rush": ["ione","Ruée électrique","Relie librement les quatre collecteurs puis coupe le faisceau final.",3,[4,17,22,21,12,8]],
+	"kh_delta": ["kharis","Les Deux Soleils","À la sortie de chaque fourche, surveille les ombres de la falaise.",3,[2,1,Vector2(-763,-650),5,10,Vector2(-463,164),21,23,Vector2(826,230),9,4]],
+	"na_delta": ["nacre","La Passe des jumeaux","Traverse les miroirs du lagon ou va chercher le courant sur la rive.",3,[19,18,Vector2(230,18),8,2,Vector2(-31,-362),6,11,Vector2(-484,516),22,23]],
+	"ve_delta": ["vesper","Relève de nuit","Sous les rails, on ne voit les autres pilotes qu’au dernier moment.",3,[9,18,Vector2(-242,430),20,15,Vector2(-878,-10),5,6,Vector2(-44,-772),3,4]],
+	"si_delta": ["silex","Les Bouches de feu","Contourne les évents à pleine charge ou serre les rochers pour garder la tête.",3,[8,2,Vector2(-425,-138),10,15,Vector2(-333,782),22,23,Vector2(412,387),14,4]],
+	"or_delta": ["oree","Le Chant des essaims","Suis les racines ou longe la clairière pour revenir sous la canopée.",3,[24,18,Vector2(708,133),8,2,Vector2(-182,-231),10,15,Vector2(-528,298),17,23]],
+	"io_delta": ["ione","La Ligne de partage","Reste dans le sel ou recharge sous les antennes à l’approche du dernier virage.",3,[2,7,Vector2(-509,-332),10,15,Vector2(-54,341),23,14,Vector2(612,-234),3,4]],
+}
+
+
+# Reserved induction rings on common sections of the six Deltas.
+# They are the same six physical rings as in exploration on that world.
+const DELTA_JUMPS := {
+	"kh_delta":Vector2i(1,1),"na_delta":Vector2i(1,1),"ve_delta":Vector2i(1,3),
+	"si_delta":Vector2i(7,0),"or_delta":Vector2i(1,2),"io_delta":Vector2i(10,1),
+}
+
+
+# Both lanes lead to the same checkpoint number. The direct line is
+# canonical for race distance. The gold gate refills the capacitor.
+const FORKS := {
+	"kh_delta": {2:Vector2(-402,-348),5:Vector2(-707,440),8:Vector2(348,58)},
+	"na_delta": {2:Vector2(741,-20),5:Vector2(-354,-703),8:Vector2(-62,210)},
+	"ve_delta": {2:Vector2(-278,810),5:Vector2(-569,-39),8:Vector2(-42,-245)},
+	"si_delta": {2:Vector2(-744,-452),5:Vector2(-30,341),8:Vector2(795,526)},
+	"or_delta": {2:Vector2(150,80),5:Vector2(-574,-580),8:Vector2(-384,659)},
+	"io_delta": {2:Vector2(-314,150),5:Vector2(-213,811),8:Vector2(291,-30)},
 }
 
 
@@ -372,6 +398,10 @@ const RAIDS := {
 		"intro":"Rallumez seize relais sous quatre ciels. L’ordre de passage peut décider du titre.","class":"unlimited"},
 	"roots": {"name":"Le Retour des douze","paint":"#F3D479","prize":"Or des cimes","routes":["ve_convoy","or_rescue","si_ember","io_zero"],
 		"intro":"Escortez la graine au cœur de l’orage. La vieille tribune vous y attend.","class":"unlimited"},
+	"twins": {"name":"De part et d’autre","paint":"#64E5B2","prize":"Menthe vive","routes":["kh_delta","na_isles","or_delta","ve_delta"],
+		"intro":"Le convoi des jumelles s’est séparé. Prenez la voie de votre choix et retrouvez-les aux quais de Vesper.","class":"stock"},
+	"divide": {"name":"Ligne de fracture","paint":"#D3915D","prize":"Cuivre solaire","routes":["na_delta","si_delta","ve_rush","io_delta"],
+		"intro":"Les antennes d’Ione décrochent. Faites passer la dernière balise de rive en rive avant la coupure.","class":"unlimited"},
 }
 
 
@@ -596,8 +626,56 @@ static func timing_suffix(id: String) -> String:
 	return "+rally2" if id in ROUTES and ROUTES[id][0]=="nacre" else "+rally1"
 
 
+static func delta(id: String) -> bool:
+	return FORKS.has(id)
+
+
+static func detour(id: String, gate: int) -> float:
+	var p := points_for(id)
+	var b: Vector2 = FORKS[id][gate]
+	var a := p[gate]
+	return b.distance_to(p[gate-1])+b.distance_to(p[gate+1])-a.distance_to(p[gate-1])-a.distance_to(p[gate+1])
+
+
 static func rush(id: String) -> bool:
 	return id in ROUTES and id.ends_with("_rush")
+
+
+static func waypoint_allowed(value: Variant) -> bool:
+	if not value is int: return false
+	var index: int=value
+	return (index>=0 and index<6) or (index>=12 and index<22) or (index>=26 and index<29) or (index>=30 and index<34)
+
+
+## Optional navigator presets for a quick race. Delta B and O are the blue
+## and gold gates. A rush takes each letter once, then the chequered gate.
+static func bearing_valid(id: String, raw: Variant) -> bool:
+	if not raw is String: return false
+	var value: String=raw
+	if delta(id):
+		return value.length()==3 and value.replace("B","").replace("O","").is_empty()
+	return rush(id) and value.length()==4 and "A" in value and "B" in value and "C" in value and "D" in value
+
+
+static func bearing_path(id: String, value: String) -> PackedVector2Array:
+	var pts:=points_for(id)
+	if not bearing_valid(id,value): return pts
+	if rush(id):
+		var original:=pts.duplicate()
+		for i in 4:
+			pts[i+1]=original[value.unicode_at(i)-64]
+	else:
+		for i in 3:
+			if value[i]=="O": pts[i*3+2]=FORKS[id][i*3+2]
+	return pts
+
+
+static func bearing_metres(id: String, value: String) -> float:
+	var pts:=bearing_path(id,value)
+	var total:=0.0
+	for i in range(1,pts.size()):
+		total+=pts[i-1].distance_to(pts[i])
+	return total
 
 
 static func routes_for(zone: String) -> Array[String]:
@@ -612,8 +690,8 @@ static func points_for(id: String) -> PackedVector2Array:
 	var route: Array = ROUTES[id]
 	var nodes: Array = WORLDS[route[0]].nodes
 	var points := PackedVector2Array()
-	for i: int in route[4]:
-		points.append(nodes[i])
+	for gate: Variant in route[4]:
+		points.append(gate if gate is Vector2 else nodes[gate])
 	return points
 
 

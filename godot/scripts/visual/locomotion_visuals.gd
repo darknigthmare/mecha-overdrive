@@ -190,7 +190,7 @@ static func _mecha_legs(holder: Node3D, anchors: Dictionary, dimensions: Vector3
 static func _wheels(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var x := float(anchors.x)
 	var z := float(anchors.z) * 0.72
-	var y := float(anchors.y) + 0.18
+	var y := dimensions.y*0.72+0.02
 	for side: float in [-1.0, 1.0]:
 		for longitudinal: float in [-1.0, 1.0]:
 			var position := Vector3(side * x, y, longitudinal * z)
@@ -215,27 +215,29 @@ static func _wheels(holder: Node3D, anchors: Dictionary, dimensions: Vector3, pr
 static func _treads(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var x := float(anchors.x)
 	var z := float(anchors.z)
-	var y := float(anchors.y) + 0.14
+	var y := 0.495
+	var span := 0.76*z
+	var pitch := (4.0*span+TAU*RacerVisual.BELT_RADIUS)*0.1
 	for side: float in [-1.0, 1.0]:
 		var tread := _motion_holder(holder, "TreadSuspension_%s" % int(side), Vector3(side * x, y, 0), "mecha_suspension")
 		tread.set_meta("side", side)
 		tread.set_meta("longitudinal", 0.0)
 		tread.set_meta("suspension_phase", side * 0.7)
 		tread.set_meta("steering_factor", 0.0)
-		_box(tread, Vector3(0.72, 0.68, z * 2.15), Vector3.ZERO, dark)
-		_box(tread, Vector3(0.82, 0.13, z * 2.0), Vector3(0, 0.4, 0), primary)
+		_box(tread, Vector3(0.72,0.68,span*2.0+0.3), Vector3.ZERO, dark)
+		_box(tread, Vector3(0.82,0.13,span*2.0), Vector3(0, 0.4, 0), primary)
 		for longitudinal: float in [-0.72, 0.0, 0.72]:
-			var wheel_position := Vector3(side * 0.02, 0, longitudinal * z)
+			var wheel_position := Vector3(side*0.02,0.02,signf(longitudinal)*span)
 			var wheel := _torus(tread, 0.25, 0.38, wheel_position, joint, Vector3(0, 0, PI / 2.0))
 			_rotor(wheel, Vector3.UP, 5.2, longitudinal + side, "track_roller")
 		for link_index in range(10):
 			var track_phase := float(link_index) / 10.0
-			var link := _box(tread, Vector3(0.84, 0.11, maxf(0.32, z * 0.34)), Vector3(0, 0.46, lerpf(-z * 0.92, z * 0.92, track_phase)), primary)
+			var link := _box(tread, Vector3(0.84, 0.11, pitch*0.89), Vector3(0, 0.46, lerpf(-z * 0.92, z * 0.92, track_phase)), primary)
 			link.add_to_group("mecha_track_link")
 			link.set_meta("track_phase", track_phase)
 			link.set_meta("track_x", 0.0)
 			link.set_meta("track_center_y", 0.0)
-			link.set_meta("track_z_extent", z * 0.92)
+			link.set_meta("track_z_extent",span)
 		_sphere(tread, 0.14, Vector3(0, 0.35, z * 0.82), glow)
 
 
@@ -272,7 +274,7 @@ static func _multi_support(holder: Node3D, anchors: Dictionary, dimensions: Vect
 static func _sphere_drive(holder: Node3D, anchors: Dictionary, dimensions: Vector3, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var x := float(anchors.x) * 0.9
 	var z := float(anchors.z) * 0.68
-	var y := float(anchors.y) + 0.16
+	var y := dimensions.y*0.57+0.02
 	for side: float in [-1.0, 1.0]:
 		for longitudinal: float in [-1.0, 1.0]:
 			var position := Vector3(side * x, y, longitudinal * z)
@@ -282,7 +284,7 @@ static func _sphere_drive(holder: Node3D, anchors: Dictionary, dimensions: Vecto
 			suspension.set_meta("suspension_phase", side + longitudinal)
 			suspension.set_meta("steering_factor", 0.72 if longitudinal < 0.0 else 0.18)
 			var contact := _sphere(suspension, 0.43 * dimensions.y, Vector3.ZERO, primary)
-			_rotor(contact, Vector3.RIGHT, 5.8, side + longitudinal, "sphere")
+			_rotor(contact, Vector3.LEFT, 5.8, side + longitudinal, "sphere")
 			_torus(suspension, 0.48 * dimensions.y, 0.57 * dimensions.y, Vector3.ZERO, dark, Vector3(PI / 2.0, 0, 0))
 			_sphere(suspension, 0.1, Vector3(0, 0.5, 0), glow)
 

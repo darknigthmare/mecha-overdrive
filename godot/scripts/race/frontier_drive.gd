@@ -21,6 +21,9 @@ var last_pad := 0
 var rough := 0.0
 var current := 0.0
 var _ford_choice := -1
+var choices := 0
+var _selected := -1
+var _bearing := ""
 var reversing := false
 var resets := 0
 var hit := 0.0
@@ -145,17 +148,87 @@ func advance(racer: RacerState, dt: float, steer: float, grip: float, multiplier
 	if hunt:
 		_hunt_step(racer,old,dt)
 		return
+	_gate_step(racer,old,dt)
+
+
+# Decide once per fork for a rival. A pack always contains both
+# conservative pilots and charge hunters, even on identical chassis.
+func _pick(racer: RacerState, index: int) -> bool:
+	var style := posmod(racer.grid_index * 3 + course.climate_index + index,8)
+	var need := (1.0-racer.boost_energy)*2.1 + racer.heat + racer.ai_risk
+	return style < floori(clampf(1.7+need,2,6))
+
+
+func plan(value: String) -> void:
+	if roam or next!=1 or not Course.Atlas.bearing_valid(course.id,value): return
+	_bearing=value
+	if hunt: hunt.plan(value)
+
+
+func _plan_fork() -> void:
+	if _bearing.is_empty() or not course.forks.has(next): return
+	_selected=next
+	choices=(choices & 7) | (8 if _bearing[floori(next/3.0)]=="O" else 0)
+
+
+# Looking at a gate changes the suggested line. Both gates stay active
+# until the swept chassis hits either one, including during a drift.
+func _suggest() -> void:
+	var a := course.route[next]-p
+	var b: Vector2 = course.forks[next]-p
+	var nose := Vector2.from_angle(yaw)
+	var score := absf(nose.angle_to(a))-absf(nose.angle_to(b))
+	# Treat range as a tie-break only on the final approach. A close
+	# shortcut must never steal the compass from a distant gold gate.
+	score += (1.0-smoothstep(45.0,265.0,minf(a.length(),b.length())))*clampf((a.length()-b.length())/315.0,-0.59,0.59)
+	if score>0.08:
+		choices |= 8
+	elif score< -0.08:
+		choices &= 7
+
+
+func _gate_step(racer: RacerState, old: Vector2, dt: float) -> void:
+	var split := course.forks.has(next)
+	if split and _selected!=next:
+		_suggest()
 	var target := course.route[next]
-	var gap := p.distance_to(target)
-	if gap <= Course.GATE or Geometry2D.get_closest_point_to_segment(target,old,p).distance_to(target) <= Course.GATE:
+	var direct := Geometry2D.get_closest_point_to_segment(target,old,p).distance_to(target) <= Course.GATE
+	var golden := false
+	if split and not direct:
+		var other: Vector2 = course.forks[next]
+		golden = Geometry2D.get_closest_point_to_segment(other,old,p).distance_to(other) <= Course.GATE
+	if direct or golden:
+		choices &= 7
+		if golden:
+			choices |= Course.fork_bit(next)
+			_charge(racer,-1)
+		else:
+			racer.boost_energy = minf(1.0,racer.boost_energy + 0.145)
 		racer.distance = course.prefix[next]
 		next += 1
-		racer.boost_energy = minf(1.0,racer.boost_energy + 0.145)
+		_plan_fork()
 		_time_stalled = 0
 		_closest = INF
 		return
 	var leg := course.prefix[next] - course.prefix[next-1]
-	var progress := clampf((leg - gap)/(leg - Course.GATE),0.0,0.999)
+	var span := leg
+	if not course.forks.is_empty():
+		target = course.point(next,choices,true)
+		span = course.point(next-1,choices).distance_to(target)
+	var gap := p.distance_to(target)
+	# Scale both branches to the same race distance. A longer charging
+	# lane cannot buy positions simply by accumulating metres.
+	var progress := clampf((span-gap)/(span-Course.GATE),0.0,0.999)
+	if split:
+		# Compare the two angles from the junction, never the steering
+		# angle. Blend only in a narrow sector along the bisector.
+		var other:=course.point(next,choices ^ 8,true)
+		var start:=course.route[next-1]
+		var total:=start.distance_to(other)
+		var travel:=start.direction_to(p)
+		var align:=start.direction_to(target).dot(travel)-start.direction_to(other).dot(travel)
+		var ratio:=clampf((total-p.distance_to(other))/(total-Course.GATE),0.0,0.999)
+		progress=lerpf(ratio,progress,smoothstep(-0.09,0.09,align))
 	racer.distance = course.prefix[next-1] + leg * progress
 	_watchdog(racer,gap,dt)
 
@@ -335,8 +408,8 @@ func _collide(racer: RacerState, old: Vector2) -> void:
 
 func reset(racer: RacerState) -> float:
 	var idx := hunt.last if hunt else maxi(0,next - 1)
-	p = course.route[idx]
-	var dir := p.direction_to(course.route[hunt.target if hunt else mini(idx+1,course.route.size()-1)])
+	p = course.point(idx,choices)
+	var dir := p.direction_to(course.point(hunt.target if hunt else mini(idx+1,course.route.size()-1),choices,true))
 	if not roam:
 		p -= dir.orthogonal() * ((racer.grid_index % 4) - 1.5) * 12.0
 	yaw = dir.angle()
@@ -377,6 +450,8 @@ func in_wake(id: String, traffic: Array) -> bool:
 
 
 func write(state: Dictionary) -> void:
+	if not course.forks.is_empty() and not roam:
+		state["choices"] = choices
 	if hunt:
 		state["rush_mask"] = hunt.mask
 		state["rush_target"] = hunt.target
@@ -436,11 +511,16 @@ func controls(racer: RacerState, traffic: Array, seconds := 0.0) -> Dictionary:
 	if next >= course.route.size():
 		return {}
 	var id := hunt.target if hunt else next
-	var to_gate := course.route[id] - p
+	if _selected!=next and course.forks.has(next):
+		_selected=next
+		choices = (choices & 7) | (8 if _pick(racer,next) else 0)
+	var gate := course.point(id,choices,true)
+	var origin := course.point(hunt.last if hunt else next-1,choices)
+	var to_gate := gate - p
 	var gap := to_gate.length()
-	var delta := course.route[id] - course.route[hunt.last if hunt else next-1]
+	var delta := gate - origin
 	var forward := delta.normalized()
-	var target := course.route[id]
+	var target := gate
 	var pad := course.pads[next]
 	var choice: int = posmod(racer.seed * 13 + next * 23 + racer.grid_index * 11, 97)
 	var wants_pad: bool = pad != Course.VOID and last_pad < next and _pad_skipped != next and choice < 12 + racer.ai_risk * 31
@@ -485,7 +565,9 @@ func controls(racer: RacerState, traffic: Array, seconds := 0.0) -> Dictionary:
 			using_deck=true
 	var bend := 0.0
 	if next+1 < course.route.size() and not wants_pad and not using_deck:
-		var exit := course.route[id].direction_to(course.route[hunt.following if hunt else next+1])
+		var following := hunt.following if hunt else next+1
+		var via_gold := course.forks.has(following) and _pick(racer,following)
+		var exit := gate.direction_to(course.point(following,8 if via_gold else 0,true))
 		bend = absf(to_gate.angle_to(exit))
 		if gap < Course.GATE + 43:
 			target += exit * 17.0 * (1.0 - smoothstep(Course.GATE,Course.GATE+43,gap))
@@ -502,7 +584,7 @@ func controls(racer: RacerState, traffic: Array, seconds := 0.0) -> Dictionary:
 		var across := nose.cross(diff)
 		if along > 1 and along < 27 and absf(across) < 10:
 			avoid -= (1.0 if across > 0 else -1.0) * (1.0 - along/27.0) * 0.48
-	var bypass := 0.0 if deck>=0 else _clear_angle(aim,racer.vehicle_width,racer.speed,course.route[hunt.last if hunt else next-1])
+	var bypass := 0.0 if deck>=0 else _clear_angle(aim,racer.vehicle_width,racer.speed,origin)
 	var error := wrapf(nose.angle_to(aim)+bypass,-PI,PI) + clampf(avoid,-0.43,0.43)*(1.0 if bypass==0.0 else 0.12)
 	var lead: float = turn * 0.090 + angle_difference(motion,yaw) * 0.35
 	var steer := clampf((error - lead) * (2.6 + racer.ai_precision * 1.3),-1,1)

@@ -84,6 +84,7 @@ static func read(path := PATH) -> Tape:
 			return null
 	var player := tape.grid.find_custom(func(row: Dictionary) -> bool: return row.racer_id == "player")
 	var rush := Tape.Atlas.rush(tape.config.track_id)
+	var forks := Tape.Atlas.delta(tape.config.track_id) and not tape.config.has("special")
 	var gates := 0
 	if stride==Tape.WORLD_STRIDE:
 		gates = String(tape.config.special).length() if tape.config.has("special") else Array(Tape.Atlas.ROUTES[tape.config.track_id][4]).size()
@@ -100,7 +101,7 @@ static func read(path := PATH) -> Tape:
 				13:
 					if value!=floorf(value) or value<0 or value>4 or (value>0 and tape.samples[i-2]!=0.0): return null
 				14:
-					if value!=0.0: return null
+					if value!=0.0 and (not forks or value<0 or value>15 or value!=floorf(value)): return null
 				16,17:
 					if absf(value) > Tape.Atlas.LIMIT + 10: return null
 				18:
@@ -110,6 +111,13 @@ static func read(path := PATH) -> Tape:
 					var pad := int(value) >> 5
 					if value!=floorf(value) or gate < 1 or gate > gates:
 						return null
+					if forks:
+						var choices := int(tape.samples[i-5])
+						var valid := (1 << floori(gate/3.0))-1
+						if gate in Tape.Atlas.FORKS[tape.config.track_id]:
+							valid |= 8
+						if choices & ~valid:
+							return null
 					if rush:
 						if not Rush.valid(pad & 15,pad>>4,gate): return null
 					elif pad < 0 or pad > gate:

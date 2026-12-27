@@ -64,6 +64,17 @@ static func valid(bits: int, focus: int, step: int) -> bool:
 	return step==count+1
 
 
+static func best_order(chart: Course) -> Array:
+	return _best(chart,chart.route[0],0).order
+
+
+func plan(value: String) -> void:
+	if mask or not Course.Atlas.bearing_valid(course.id,value): return
+	for i in 4:
+		_order[i]=value.unicode_at(i)-64
+	_select()
+
+
 func _select() -> void:
 	target = _order[0]
 	following = _order[1] if _order.size()>1 else FINISH

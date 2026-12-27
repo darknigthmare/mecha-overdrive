@@ -175,5 +175,5 @@ void fragment() {
 		body += vec3(1.0,0.102,0.003)*smoothstep(0.014,0.24,heat)*(1.36-0.52*illumination.w);
 	}
 	vec3 result = mix(COLOR.rgb * 1.58, body, step(0.25, COLOR.a));
-	ALBEDO = mix(result, atmosphere, (outlands && rock>=4 ? 0.15 : 0.33) * distance_fade);
+	ALBEDO = mix(result, atmosphere, (outlands ? 0.115 : 0.33) * distance_fade);
 }

@@ -183,7 +183,7 @@ func _film() -> void:
 	tape.config.track_changes = [[5,0,42,0]]
 	_check(not Archive.write(tape,path),"Invalid film rejected")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 	if not saved: return
@@ -195,7 +195,7 @@ func _film() -> void:
 	_check(restored._changes._rig.lift<0.05,"Film collapsed")
 	restored._seek_replay(0.0,0,0.0)
 	_check(restored._changes._rig.lift>2.0,"Film initial")
-	restored._audio._player.stop()
+	restored.close_feedback()
 	restored.queue_free()
 	await process_frame
 	# Discard the long load frame before waiting for the audio mixer.

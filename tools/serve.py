@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class GameRequestHandler(http.server.SimpleHTTPRequestHandler):
     """Sert le dossier du jeu avec des en-têtes adaptés au développement local."""
 
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".webp": "image/webp", ".wasm": "application/wasm", ".pck": "application/octet-stream"}
+
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, directory=str(ROOT), **kwargs)
 

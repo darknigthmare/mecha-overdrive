@@ -2,6 +2,7 @@ extends Control
 ## The pause atlas shows the current position. It changes the guidance
 ## target without moving the pilot. Only a separate, local confirmation
 ## at a transit port can request a region change.
+const Survey := preload("res://scripts/data/migration.gd")
 const Radar := preload("res://scripts/ui/frontier_map.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Art := preload("res://scripts/ui/league_art.gd")
@@ -9,6 +10,8 @@ const UI := preload("res://scripts/ui/ui_theme.gd")
 
 signal trail_changed(active: bool)
 var _navigation: Button
+const Wind := preload("res://scripts/data/wind_wells.gd")
+var _weather: Button
 signal closed
 signal selected(index: int)
 
@@ -19,8 +22,8 @@ var _copy: Label
 var _photo: TextureRect
 var _choice := 0
 var _offset := 0
-const FIRST_RAMP := 11
-const FIRST_LANE := 17
+const FIRST_RAMP := 12
+const FIRST_LANE := 18
 const Mail := preload("res://scripts/race/frontier_mail.gd")
 const Escort := preload("res://scripts/race/frontier_escort.gd")
 const Gates := preload("res://scripts/data/frontier_gates.gd")
@@ -114,7 +117,9 @@ func configure(chart: Radar, hint: String) -> void:
 	_freight = _button("Escort","ESCORTE    ›",Rect2(1178,67,290,80),show_freight)
 	_orders = _button("Mail","COURRIER    ›",Rect2(1494,67,342,80),_page.bind(Mail.FIRST))
 	_cancel = _button("CancelMail","RENDRE LE COLIS",Rect2(914,912,550,89),_leave_order)
-	_navigation=_button("Trail","GUIDAGE",Rect2(572,66,294,81),_request_guidance)
+	_navigation=_button("Trail","GUIDAGE",Rect2(613,66,274,81),_request_guidance)
+	_weather=_button("Wind","MÉTÉO    ›",Rect2(378,66,214,81),_page.bind(Wind.FIRST))
+	_weather.accessibility_description="Défis de vitesse dans les colonnes météo"
 	_navigation.add_theme_font_size_override("font_size",24)
 	_receipt = _label("",Rect2(925,480,899,200),31,UI.CYAN)
 	_receipt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -163,6 +168,9 @@ func open() -> void:
 		if _source.car.has("at_gate") or _source.car.get("portal",-1)>=0:
 			_page(Gates.FIRST)
 			return
+		if _source.car.get("well",-1)>=0:
+			_page(Wind.FIRST)
+			return
 		_page(FIRST_LANE if _source.car.get("skyway",-1)>=0 else FIRST_RAMP if _source.car.get("ramp",-1)>=0 else 0)
 		return
 	_map.set_chart(_source.chart,false,[])
@@ -178,6 +186,14 @@ func open() -> void:
 		_race_note.text = "La ligne bleue relie les balises dans l’ordre. Le cercle or indique votre prochaine balise.\n\nLes pointillés mènent aux condensateurs dorés et aux tremplins violets. Au-dessus de 87 km/h, visez le centre violet pour décoller et éviter les flaques."
 		if _source.chart.special!="":
 			_atlas_heading.text="SPÉCIALE    /    %d SUR %d BALISES"%[gate-1,total]
+		if not _source.chart.forks.is_empty():
+			_atlas_heading.text="DELTA    /    %d SUR %d BALISES"%[gate-1,total]
+			var decision := ""
+			for index: int in _source.chart.forks:
+				var taken:=int(_source.car.get("choices",0)) & Radar.Course.fork_bit(index)
+				var way := ("OR" if taken else "COURT") if gate>index else "OR   +%d m"%roundi(Atlas.detour(_source.chart.id,index))
+				decision+="%02d     %s\n"%[index,way]
+			_race_note.text="À chaque fourche, une seule porte suffit. Bleu pour couper, or pour recharger et refroidir le réacteur.\n\n"+decision
 		if _source.chart.tide_leg>=0:
 			var ford := _source.chart.fords[_source.chart.tide_leg]
 			_race_note.text = "%s    /    MARÉE %s\n\nLa zone verte est rapide à marée basse. Quand elle vire au rouge, le courant freine le mécha. Suivez les points or sur la digue pour rester au sec et recharger le boost."%[ford.label.to_upper(),ford.forecast(float(_source.car.get("tide_clock",0.0)))]
@@ -241,6 +257,8 @@ func _page(offset: int) -> void:
 	_orders.visible=offset!=Mail.FIRST and not _source.car.has("escort")
 	_freight.visible=offset!=Escort.FIRST and not _source.car.has("mail")
 	_map.freight_page=offset==Escort.FIRST
+	_map.weather_page=offset==Wind.FIRST
+	_weather.visible=_portals.visible and offset!=Wind.FIRST or offset==Gates.FIRST
 	_navigation.visible=offset!=Escort.FIRST
 	set_guidance(_source.car.get("terrain_guide",true))
 	_photo.position=Vector2(921,729)
@@ -261,6 +279,7 @@ func _page(offset: int) -> void:
 	if offset==Mail.FIRST:
 		_mail_page()
 		return
+	var weather := offset==Wind.FIRST
 	var starts := offset==6
 	var flights := offset==FIRST_RAMP
 	var high := offset==FIRST_LANE
@@ -274,13 +293,24 @@ func _page(offset: int) -> void:
 		_atlas_heading.text = "TREMPLINS   %d / 6    •    RECORD ET OBJECTIF" % Atlas.marks(zone,scores)
 	if high:
 		_atlas_heading.text = "VOIES HAUTES    %d / 4     •     SÉLECTIONNER POUR GUIDAGE" % crossed.size()
-	_next.text = "VOIR LES RELAIS     ›" if high else "VOIES HAUTES     ›" if flights else "VOIR LES TREMPLINS     ›" if starts else "VOIR LES DÉPARTS     ›"
+	var reports: Dictionary = _source.car.get("wind_scores",{})
+	if weather:
+		_atlas_heading.text = "MÉTÉO   /   %s    •    %d SUR 4"%[String(Wind.TYPES[zone]).to_upper(),reports.size()]
+		_copy.size.y=264
+	_next.text = "VOIR LES RELAIS     ›" if high or weather else "VOIES HAUTES     ›" if flights else "VOIR LES TREMPLINS     ›" if starts else "VOIR LES DÉPARTS     ›"
 	for i in 6:
 		var row := _entries[i] as Button
-		row.visible = i<_source.chart.lanes.size() if high else not starts or i < _source.chart.starts.size()
+		row.visible = i<4 if weather else i<_source.chart.lanes.size() if high else not starts or i < _source.chart.starts.size()
 		if not row.visible:
 			continue
 		var point := _point(i+offset)
+		if weather:
+			var speed:=int(reports.get(str(i),0))
+			var record:="%d km/h"%speed if speed>0 else "—"
+			var best:=speed>=Wind.gold(zone,i)
+			row.text="%s     %s    /    %s    •    à %d m"%["OR" if best else "%02d"%(i+1),Wind.WELLS[zone][i][1],record,_metres(point)]
+			row.add_theme_color_override("font_color",UI.YELLOW if best else UI.GREEN if speed else Wind.TINT)
+			continue
 		if high:
 			var way := _source.chart.lanes[i]
 			row.text = "%s     %s      /      %d m      •      à %d m" % ["OK" if i in crossed else "%02d"%(i+1),way.name,way.length,_metres(point)]
@@ -294,13 +324,17 @@ func _page(offset: int) -> void:
 			row.add_theme_color_override("font_color",UI.GREEN if done else Radar.VIOLET)
 			continue
 		var title: String = Atlas.ROUTES[_source.chart.starts.keys()[i]][1] if starts else _source.chart.world.sites[i][1]
-		var prefix := ("RUÉE" if Atlas.rush(_source.chart.starts.keys()[i]) else "SPRINT") if starts else "VU" if i in _source.found else "SIGNAL"
+		var prefix := ("RUÉE" if Atlas.rush(_source.chart.starts.keys()[i]) else "DELTA" if Atlas.delta(_source.chart.starts.keys()[i]) else "SPRINT") if starts else "VU" if i in _source.found else "SIGNAL"
+		if not starts and i==Survey.SITES[zone][0]: prefix="FAUNE"
 		row.text = "%02d      %s        /        %s        •        %d m" % [i+1,prefix,title,_metres(point)]
 		row.add_theme_color_override("font_color",UI.GREEN if starts or i in _source.found else UI.YELLOW)
-	_copy.position.y = 585 if high else 665 if starts else 735
+	_copy.position.y = 585 if high or weather else 735
 	var face := clampi(int(_source.car.get("ramp",0)),0,5) if flights else 0
 	if high:
 		face=clampi(int(_source.car.get("skyway",0)),0,3)
+	if weather:
+		face=clampi(int(_source.car.get("well",0)),0,3)
+	if offset==0 and _source.car.get("observing",false): face=Survey.SITES[zone][0]
 	_focus(face)
 	UI.connect_focus_chain(_entries)
 	_entries[face].grab_focus()
@@ -317,6 +351,8 @@ func _metres(goal: Vector2) -> int:
 func _point(index: int) -> Vector2:
 	if index<6:
 		return _source.chart.world.sites[index][0]
+	if index>=Wind.FIRST:
+		return Wind.point(_source.chart.zone,index-Wind.FIRST)
 	if index>=FIRST_LANE:
 		return _source.chart.lanes[index-FIRST_LANE].station(_source.car.xz)
 	if index>=FIRST_RAMP:
@@ -333,7 +369,7 @@ func _focus_current() -> void:
 func _focus(i: int) -> void:
 	if not _source.free_mode or _offset==Escort.FIRST:
 		return
-	if (_offset==6 and i==5) or (_offset==FIRST_LANE and i>=4):
+	if _offset in [FIRST_LANE,Wind.FIRST] and i>=4:
 		return
 	if _offset==Gates.FIRST:
 		if i<4:
@@ -345,23 +381,32 @@ func _focus(i: int) -> void:
 			_mail_card(i)
 		return
 	_choice = i+_offset
+	_copy.add_theme_font_size_override("font_size",27)
 	_photo.visible = _offset==0 and i in _source.found
 	_photo.texture = Art.transmission(_source.chart.zone,i) if _photo.visible else null
 	_copy.position.x = 1190 if _photo.visible else 925
 	_copy.size.x = 641 if _photo.visible else 900
 	_map.destination = _point(_choice)
 	_map.queue_redraw()
-	if _offset==FIRST_LANE:
+	if _offset==Wind.FIRST:
+		_copy.text="Traversez le centre de la colonne à %d km/h ou plus. Franchissez le cercle de part en part pour gagner 38 %% de boost.\n\nOr à %d km/h     •     %s pour changer de cap.\n24 relevés pour Cuivre     •     24 ors pour Boréale"%[Wind.MINIMUM,Wind.gold(_source.chart.zone,i),_item_hint]
+	elif _offset==FIRST_LANE:
 		_copy.text = "Entrez entre les deux projecteurs roses. Traversez dans un sens ou dans l’autre pour recharger 38 % du boost. Une traversée sous la voie ne compte pas.\n16 voies pour Aurore    •    24 pour Canopée"
 	elif _offset==FIRST_RAMP:
 		_copy.text = "Entrez à 87 km/h ou plus dans l’anneau violet. Atterrissez sans choc et loin des limites. Le boost allonge le vol.\n24 objectifs pour Pulsar    •    36 pour Halo"
 	elif _offset==6:
 		var id: String = _source.chart.starts.keys()[i]
 		_copy.text = "%s\n%.2f km    /    %d balises. Cercle vert puis Départ ou %s." % [Atlas.ROUTES[id][2],Atlas.length_for(id)/1000.0,Array(Atlas.ROUTES[id][4]).size()-1,_item_hint]
+		if Atlas.delta(id):
+			_copy.text = "%s\nTrois fourches. La voie dorée recharge le boost."%Atlas.ROUTES[id][2]
 		if Atlas.rush(id):
 			_copy.text = "%s\nVisez le départ vert pour lancer la Ruée." % Atlas.ROUTES[id][2]
 	else:
 		_copy.text = _source.chart.world.sites[i][2] if i in _source.found else "Approchez à moins de 48 m pour récupérer la transmission et l’ajouter au journal."
+		var details:Array=Survey.SITES[_source.chart.zone]
+		if i==details[0]:
+			_copy.text+="\nPhoto    /    %s    •    %s"%[details[1],Survey.ADVICE[details[2]]]
+			_copy.add_theme_font_size_override("font_size",23)
 
 
 func _set_target(i: int) -> void:

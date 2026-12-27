@@ -69,6 +69,7 @@ func _measure(course: Course) -> void:
 		pts.append(deck.start-deck.forward*20)
 		pts.append(deck.end+deck.forward*20)
 	for i in 3: pts.append(Gates.point(zone,i))
+	for entry: Array in preload("res://scripts/data/wind_wells.gd").WELLS[zone]: pts.append(entry[0])
 	var demo:=0.0
 	var prior:=diverted
 	var elapsed:=Time.get_ticks_usec()
@@ -150,6 +151,13 @@ func _start(course: Course,session: GameSessionService) -> void:
 	_check(not race._territory._chevrons.visible,"No intrusions in photo")
 	race._territory.photo_mode(false)
 	_check(race._territory._chevrons.visible,"Chevrons return")
-	race._audio._player.stop()
+	var sound:=race._audio
+	_check(sound._playback!=null,"Generator ready before the menu closes")
+	race.close_feedback()
+	race.close_feedback()
+	var stamp:=sound._sample_clock
+	_check(not sound.is_processing() and not sound.is_processing_input() and sound._playback==null and not sound._player.playing,"No mix on a retired grid")
+	await create_timer(0.12).timeout
+	_check(stamp==sound._sample_clock,"No writes after shutdown")
 	race.queue_free()
 	await process_frame

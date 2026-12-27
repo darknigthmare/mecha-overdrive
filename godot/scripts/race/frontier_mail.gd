@@ -2,7 +2,7 @@ extends RefCounted
 ## Active deliveries exist only in solo exploration. The first hand-off
 ## starts the clock. A missed condition only loses the optional seal.
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
-const FIRST := 21
+const FIRST := 22
 const CANCEL := -2
 const TINT := Color("44ffce")
 const RADIUS := Atlas.RELAY_RANGE

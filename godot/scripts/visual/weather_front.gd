@@ -71,6 +71,10 @@ func _init(world: String, mode: String, reduced: bool) -> void:
 	_sky_tint = Color(_profile[3])
 
 
+static func scatter(climate: String) -> float:
+	return 0.0 if climate=="orbital" else 0.13
+
+
 func attach(track: Node3D, viewport: Viewport) -> void:
 	_view = viewport
 	_territory = track.has_meta("frontier")
@@ -96,7 +100,7 @@ func attach(track: Node3D, viewport: Viewport) -> void:
 		var coating := (node as MeshInstance3D).material_override as ShaderMaterial
 		if coating and coating.shader == FINISH and not _coatings.has(coating):
 			_coatings.append(coating)
-	_env.fog_sun_scatter = 0.0 if id == "orbital" else 0.13
+	_env.fog_sun_scatter = scatter(id)
 	var shell := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 900.0
@@ -205,8 +209,9 @@ func _light(clock: float, wind: Vector2) -> void:
 		_env.tonemap_exposure *= 0.88
 		# Retain a readable silhouette on the long valley views. The weather
 		# profile is authored for a much shorter circuit viewing distance.
-		_env.fog_density = _density + strength * float(_profile[6])*0.49
-		_env.fog_light_color = _env.fog_light_color.darkened(0.11)
+		_env.fog_density = _density + strength * float(_profile[6])*0.255
+		_env.fog_light_color = _env.fog_light_color.darkened(0.18)
+		_env.fog_sky_affect = 0.052 + 0.46*strength
 	_env.tonemap_white = 5.4
 	var lamp := Vector3(sun.x, maxf(0.155,absf(solar_height)), sun.z).normalized()
 	_key.basis = Basis.looking_at(-lamp)

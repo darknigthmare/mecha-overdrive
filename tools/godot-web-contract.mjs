@@ -116,14 +116,42 @@ function mountPack(engine, packName, parts, expected) {
   engine.preloadFile = async (file, path) => {
     if (file !== packName) return preload(file, path);
     const pack = new Uint8Array(expected.bytes);
-    await Promise.all(parts.map(async (part, index) => {
-      const response = await fetch(part.file + '?v=' + part.sha256);
-      if (!response.ok) throw new Error('Chargement impossible de ' + part.file);
-      const data = await response.arrayBuffer();
-      await verify(data, part);
-      pack.set(new Uint8Array(data), index * parts[0].bytes);
-    }));
-    await verify(pack, expected);
+    const cancel = new AbortController();
+    const url = part => part.file + '?v=' + part.sha256;
+    let next = 0;
+    let done = 0;
+    async function receive() {
+      while (next < parts.length && !cancel.signal.aborted) {
+        const index = next++;
+        const part = parts[index];
+        // A brief outage or a single truncated reply should not discard a
+        // complete download. On retry ask for a fresh response for this part.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            const response = await fetch(url(part), {
+              signal: AbortSignal.any ? AbortSignal.any([cancel.signal, AbortSignal.timeout(90000)]) : cancel.signal,
+              cache: attempt ? 'reload' : 'default'
+            });
+            if (!response.ok) throw new Error('Chargement impossible de ' + part.file);
+            const data = await response.arrayBuffer();
+            await verify(data, part);
+            pack.set(new Uint8Array(data), index * parts[0].bytes);
+            done += data.byteLength;
+            packProgress(done);
+            break;
+          } catch (error) {
+            if (attempt === 2 || cancel.signal.aborted) throw error;
+            await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 450));
+          }
+        }
+      }
+    }
+    try {
+      // Limit simultaneous pieces in memory, especially on mobile WebGL.
+      await Promise.all(Array.from({ length: Math.min(4, parts.length) }, receive));
+      await verify(pack, expected);
+      packProgress(done, true);
+    } finally { cancel.abort(); }
     return preload(pack.buffer, path);
   };
 }

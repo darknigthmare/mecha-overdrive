@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D geology : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D beach : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D horizon : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler3D clouds : filter_linear, repeat_enable;
@@ -26,6 +27,10 @@ uniform int racers;
 uniform int mirrors;
 uniform bool shipping = false;
 uniform vec4 hulls[3];
+uniform vec4 migration;
+uniform vec2 wells[4];
+uniform vec3 light_well : source_color;
+uniform bool sampling = false;
 uniform int tow_ship = -1;
 uniform bool tow_link = false;
 uniform float tow_time;
@@ -35,6 +40,18 @@ uniform vec4 paints[8];
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+}
+
+
+// Mirrored repeats with two non-aligned sampling grids. Atlas texels
+// never cross a biome boundary, even on a grazing camera or a mip seam.
+vec3 mineral_cell(vec2 at) {
+	vec2 cell=vec2(float(region%2),float(region/2));
+	vec2 st=abs(fract(at*0.5)*2.0-1.0);
+	vec2 uv=(cell+vec2(0.027)+st*0.946)/vec2(2.0,3.0);
+	vec2 dx=dFdx(at)*vec2(0.473,0.31533);
+	vec2 dy=dFdy(at)*vec2(0.473,0.31533);
+	return textureGrad(geology,uv,clamp(dx,vec2(-0.013),vec2(0.013)),clamp(dy,vec2(-0.013),vec2(0.013))).rgb;
 }
 
 void fragment() {
@@ -138,7 +155,74 @@ void fragment() {
 		gloss = mix(0.74,0.22,pools);
 		ripple = grain.rg-vec2(0.21);
 	}
+	// Shape a second mineral layer with the same substrate as the
+	// suspension. Keep the two tidal banks and landing signals legible.
+	float deposit_height=0.0;
+	float layer_fade=1.0-smoothstep(56.0,230.0,dist);
+	if (dist<230.0) {
+		vec2 drift=vec2(1.11*sin(p.y*0.075+p.x*0.14),0.97*sin(p.x*0.134+p.y*0.093));
+		vec2 strata=p+drift+vec2(sin(p.x*0.054+p.y*0.038),cos(p.y*0.046))*1.74;
+		if (region==1) strata+=0.43*ripple+phase*vec2(-0.43,0.37);
+		vec2 footprint=strata*vec2(0.029,0.0435);
+		vec3 bed=mineral_cell(footprint);
+		if (detail>0) {
+			vec2 crossed=mat2(vec2(0.41,0.91),vec2(-0.91,0.41))*strata;
+			vec3 boulder=mineral_cell(crossed*vec2(0.021,0.0315));
+			float weight=smoothstep(-0.32,0.41,0.43*sin(p.x*0.072+p.y*0.155)+0.57*cos(p.y*0.076-p.x*0.068)+broad.r-0.31);
+			bed=mix(bed,boulder,weight);
+		}
+		float mineral=dot(bed,vec3(0.5,0.37,0.13));
+		if (region==0) {
+			float shelf=(1.0-soft)*layer_fade;
+			road=mix(road,bed*vec3(0.58,0.34,0.27)+road*0.36,0.66*shelf);
+			deposit_height=shelf*mineral;
+		} else if (region==1) {
+			float ebb=1.0-abs(soft*2.0-1.0);
+			float surge=0.41+0.29*front+0.16*sin(p.y*0.28+p.x*0.18-phase*2.08);
+			float surf=layer_fade*(1.4*ebb+wet*surge)*(1.0-(tides ? COLOR.a : 0.0));
+			float froth=smoothstep(0.09,0.74,bed.g)*surf;
+			road+=vec3(0.36,0.58,0.62)*froth;
+			gloss+=froth*0.29;
+			pools*=1.0-0.39*froth;
+			deposit_height=froth*0.17;
+		} else if (region==2) {
+			float rift=layer_fade*(0.15+0.85*wet);
+			road=mix(road,bed*vec3(0.69,0.92,1.05)+road*0.29,rift*0.70);
+			float lines=smoothstep(0.25,0.78,bed.g);
+			fire+=vec3(0.10,0.49,0.95)*lines*rift*(0.37+0.19*(1.0-day));
+			deposit_height=rift*lines*0.18;
+		} else if (region==3) {
+			float pressure=0.5+0.5*sin(p.y*0.033+p.x*0.052+1.66*sin(p.x*0.046)+broad.r*3.0);
+			float fault=layer_fade*(0.13+0.87*pressure)*(1.0-soft*0.86);
+			float hot=smoothstep(0.15,0.85,bed.r-bed.b*0.78)*fault;
+			road=mix(road,bed*0.76+road*0.36,layer_fade*(0.37+0.27*pressure)*(1.0-0.62*soft));
+			float convection=1.01+0.28*sin(p.x*0.084-p.y*0.13+phase*1.6)+0.36*front;
+			fire+=(vec3(1.3,0.125,0.012)+0.92*bed)*hot*convection;
+			deposit_height=layer_fade*0.68*bed.g-hot*0.31;
+		} else if (region==4) {
+			float moss=layer_fade*(1.0-soft);
+			road=mix(road,bed*vec3(0.81,1.32,0.72)+road*0.32,moss*0.69);
+			deposit_height=moss*mineral*1.22;
+		} else {
+			float ridge=smoothstep(0.17,0.76,mineral);
+			float mica=layer_fade*(1.0-wet*0.84);
+			road=mix(road,bed*vec3(0.35,0.38,0.57)+road*0.58,0.55*mica);
+			fire+=vec3(0.18,0.24,0.47)*ridge*mica*(0.25+0.11*front);
+			gloss+=0.23*ridge*mica;
+			deposit_height=ridge*mica*0.47;
+		}
+	}
 	if (detail>0 && dist<160.0) {
+		// Finite surface derivatives orient the micro-normal in view
+		// space even under a pitched cockpit or a suspended photo camera.
+		vec3 ds=dFdx(VERTEX);
+		vec3 dt=dFdy(VERTEX);
+		vec3 across=cross(dt,NORMAL);
+		vec3 along=cross(NORMAL,ds);
+		float determinant_n=dot(ds,across);
+		vec3 slope=(dFdx(deposit_height)*across+dFdy(deposit_height)*along)*sign(determinant_n);
+		float height_factor=0.092*near_detail;
+		NORMAL=normalize(NORMAL-slope*height_factor/max(0.0001,abs(determinant_n)));
 		vec2 layer = uv*vec2(4.3,4.1);
 		float micro = texture(beach,layer).g;
 		road *= 1.0+near_detail*0.42*(micro-broad.g)*(1.0-wet*0.68);
@@ -195,6 +279,14 @@ void fragment() {
 	}
 	// Exact orientation and extent of the three passing carriers. The
 	// luminous capture zone follows the actual terrain, even at a ford.
+	// Directional, soft contact under the gliding adult.
+	if (detail>0 && dot(migration.zw,migration.zw)>0.26) {
+		vec2 u=p-migration.xy+sun.xz*26.0;
+		vec2 shape=vec2(dot(u,migration.zw),dot(u,vec2(-migration.w,migration.z)));
+		vec2 footprint=region==3 || region==5 ? vec2(0.039,0.108) : vec2(0.076,0.045);
+		float mask=length(shape*footprint);
+		shade=max(shade,(1.0-smoothstep(0.08,1.28,mask))*(0.14+0.29*day));
+	}
 	vec3 tow=vec3(0.0);
 	if (shipping && dist<350.0) {
 		for (int i=0;i<3;i++) {
@@ -228,8 +320,24 @@ void fragment() {
 	float mouth = (1.0-abs(2.0*shelter-1.0));
 	vec3 bounce = minerals*(shelter*0.041+mouth*mouth*0.10)*(0.47+0.61*relief);
 	reflected *= 1.0-shelter*0.87;
+	// A foam wake or a glowing footprint, attached to the same terrain
+	// samples that measure the speed trap. The core stays clear in a cockpit.
+	for (int i=0; i<4; i++) {
+		vec2 local = p-wells[i];
+		float r2 = dot(local,local);
+		if (r2<1849.0) {
+			float r = sqrt(r2);
+			float beam = 1.0-smoothstep(0.0,38.0,r);
+			float waves = 0.5+0.5*sin(0.83*r-4.1*seconds+relief*5.7);
+			float ring = 1.0-smoothstep(0.06,0.59,abs(r-23.0));
+			float scatter = mix(0.16,0.65,waves)*beam*(0.43+0.41*front);
+			bounce += light_well*(scatter+0.19*beam*beam);
+			if (sampling) bounce += vec3(1.0,0.35,0.095)*ring*0.68;
+			shade = max(shade,beam*(0.47-0.22*waves));
+		}
+	}
 	ALBEDO = road*(1.0-shade);
-	ROUGHNESS = gloss;
+	ROUGHNESS = clamp(gloss,0.06,1.0);
 	SPECULAR = 0.14+pools*0.17;
 	METALLIC = 0.12 + pools*0.10;
 	EMISSION = (reflected + glint*solar_tint + road*(0.046+0.07*(1.0-day)))*(1.0-shade)+safety+fire+bounce+tow;

@@ -7,6 +7,12 @@ var navigator: Navigator
 var trail:=true
 const Gates := preload("res://scripts/data/frontier_gates.gd")
 var portal := -1
+const Wind := preload("res://scripts/data/wind_wells.gd")
+const Sensor := preload("res://scripts/race/frontier_anemometer.gd")
+var weather: Sensor
+var well := -1
+const Survey:=preload("res://scripts/data/migration.gd")
+var watching:=false
 var chapter := false
 var stamps: Array = []
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
@@ -47,12 +53,33 @@ func _init(chart: Course, roam: bool, save: SaveSystemService) -> void:
 		navigator=Navigator.new(chart)
 		mail=Mail.new(chart.zone,save)
 		fleet=Escort.new(chart.zone,save)
+		weather=Sensor.new(chart.zone,save,chart.route[0])
 	if save and roam:
 		trail=bool(Dictionary(save.profile.get("settings",{})).get("terrain_guide",true))
 		stamps = Array(save.profile.get("passages",[])).duplicate()
 		cleared = Array(Dictionary(save.profile.get("skyways",{})).get(chart.zone,[])).duplicate()
 		records = Dictionary(Dictionary(save.profile.get("jump_records",{})).get(chart.zone,{})).duplicate()
 		found = Array(Dictionary(save.profile.get("relays",{})).get(chart.zone,[])).duplicate()
+
+
+func advance_wind(pilot: RacerState, dt:float) -> void:
+	var busy:=mail.active() or mail.notice>0.0 or fleet.active or fleet.notice>0.0
+	weather.advance(pilot,dt,busy)
+	if weather.completed>=0 and well==weather.completed:
+		# Keep the marker ahead of a successful pass. Gold entries do not
+		# need revisiting, but a pilot can still choose them manually.
+		for j in range(1,4):
+			var other:=(well+j)%4
+			if int(weather.scores.get(str(other),0))<Wind.gold(course.zone,other):
+				well=other
+				return
+		well=-1
+		nearest(pilot.frontier.p)
+
+
+func observe() -> void:
+	select(Survey.SITES[course.zone][0])
+	watching=true
 
 
 func follow_chapter() -> void:
@@ -66,12 +93,15 @@ func select(index: int) -> void:
 	var first_ramp := count+course.starts.size()
 	var first_lane := first_ramp+Array(Atlas.FLIGHTS[course.zone]).size()
 	var transit:=index>=Gates.FIRST and index<Gates.STORY
-	if not free_mode or index<0 or (index>=first_lane+course.lanes.size() and not transit):
+	var survey:=index>=Wind.FIRST and index<Wind.FIRST+4
+	if not free_mode or index<0 or (index>=first_lane+course.lanes.size() and not transit and not survey):
 		return
 	chapter=false
+	watching=false
+	well=index-Wind.FIRST if survey else -1
 	portal=index-Gates.FIRST if transit else -1
-	skyway = index-first_lane if index>=first_lane and not transit else -1
-	ramp = index-first_ramp if index>=first_ramp and skyway<0 and not transit else -1
+	skyway = index-first_lane if index>=first_lane and not transit and not survey else -1
+	ramp = index-first_ramp if index>=first_ramp and skyway<0 and not transit and not survey else -1
 	waypoint = course.starts.keys()[index-count] if index>=count and index<first_ramp else ""
 	if launch!="":
 		_ignore_launch = launch
@@ -82,6 +112,10 @@ func select(index: int) -> void:
 
 func cycle() -> void:
 	chapter=false
+	watching=false
+	if well>=0:
+		well=(well+1)%4
+		return
 	if portal>=0:
 		portal=(portal+1)%3
 		return
@@ -136,7 +170,7 @@ func _explore(p: Vector2, seconds: float) -> void:
 					callout="Plaque des Douze    /    Passage vers "+String(Atlas.WORLDS[Gates.destination(course.zone,0)].name)
 					if Gates.missing(course.zone,found,stamps)==-1:
 						callout="Chapitre retrouvé    /    "+String(Gates.STORYLINE[course.zone][1])
-				elif portal<0 and skyway<0 and ramp<0 and waypoint.is_empty() and (signal_index == i or signal_index<0):
+				elif well<0 and not watching and portal<0 and skyway<0 and ramp<0 and waypoint.is_empty() and (signal_index == i or signal_index<0):
 					nearest(p)
 			else:
 				callout = "Écriture impossible  •  restez près du relais pour réessayer"
@@ -159,6 +193,10 @@ func _explore(p: Vector2, seconds: float) -> void:
 		_ignore_launch = ""
 	if start_dist < 37 and _ignore_launch=="":
 		launch = nearest
+	if well>=0:
+		target=Wind.point(course.zone,well)
+		hint="MÉTÉO    /    "+String(Wind.WELLS[course.zone][well][1])
+		return
 	if skyway>=0:
 		var lane:=course.lanes[skyway]
 		target=lane.station(p)
@@ -168,6 +206,12 @@ func _explore(p: Vector2, seconds: float) -> void:
 		var jump: Array = Atlas.FLIGHTS[course.zone][ramp]
 		target = jump[0]
 		hint = "%s   /   %d M"%[jump[1],jump[2]]
+		return
+	if watching:
+		# An active observation keeps its bearing, but the normal start
+		# action must remain available inside every green circle.
+		target=Survey.goal(course.zone)
+		hint=String(Survey.SITES[course.zone][1])
 		return
 	if signal_index<0 and waypoint.is_empty():
 		waypoint = nearest
@@ -268,9 +312,14 @@ func update(data: Dictionary, seconds: float) -> void:
 		_explore(p,seconds)
 		var available:=not mail.active() and mail.notice<=0.0 and not fleet.active and fleet.notice<=0.0
 		var near:=Gates.nearby(course.zone,p) if available and data.get("deck",-1)<0 and data.get("flight",-1)<0 and not data.edge else -1
+		data["wind_scores"]=weather.scores
+		data["well"]=well
 		data["passages"]=stamps
 		data["portal"]=portal
 		data["on_plate"]=chapter
+		if watching and available and launch=="" and near<0:
+			data["observing"]=true
+			data["in_sight"]=p.distance_to(Survey.goal(course.zone))<=Survey.DISTANCE
 		if near>=0:
 			launch=""
 			data["at_gate"]=near
@@ -291,16 +340,21 @@ func update(data: Dictionary, seconds: float) -> void:
 		data["trip_label"] = "ARRIVÉE" if data.gate>=5 else "SIGNAL    " + "ABCD"[int(data.rush_target)-1]
 	else:
 		var gate := mini(data.gate,course.route.size()-1)
-		target = course.route[gate]
+		var choices:=int(data.get("choices",0))
+		target = course.point(gate,choices,true)
 		if data.gate > _gate:
 			_gate = data.gate
 			callout = "Balise %02d   •   Réacteur rechargé" % (data.gate-1)
+			if course.forks.has(gate-1):
+				callout="Porte or   /   Réacteur à pleine charge" if choices & Course.fork_bit(gate-1) else "Voie courte   /   Retour en piste"
 			_until = seconds + 1.4
 		if data.pad > _pad:
 			_pad = data.pad
 			callout = "Condensateur   /   Poussée maximale"
 			_until = seconds + 1.8
 		hint = "ARRIVÉE" if gate == course.route.size()-1 else "BALISE %02d" % gate
+		if course.forks.has(gate):
+			hint = "PLEINE CHARGE" if choices & 8 else "VOIE COURTE"
 		data["trip_label"] = hint
 	_land(data,seconds)
 	_skyway(data,seconds)
@@ -339,6 +393,12 @@ func update(data: Dictionary, seconds: float) -> void:
 		data["warning"] = "Limite du territoire   /   demi-tour"
 	elif data.get("flight",-1)>=0:
 		data["warning"] = "VOL   /   %d M    •    %.1f M DE HAUT" % [floori(data.flight_m),data.lift]
+	elif free_mode and weather.message!="":
+		data["warning"]=weather.message
+	elif data.get("in_sight",false):
+		data["warning"]="Pause   ›   Studio photo   ›   Faune"
+	elif free_mode and well>=0 and target==Wind.point(course.zone,well) and distance<138.0 and seconds>_until:
+		data["warning"]="Traversez le cœur à %d km/h   •   Or à %d km/h"%[Wind.MINIMUM,Wind.gold(course.zone,well)]
 	elif callout != "":
 		data["warning"] = callout
 	if data.get("deck",-1)>=0:
@@ -363,4 +423,4 @@ func update(data: Dictionary, seconds: float) -> void:
 			break
 	if mail:
 		mail.describe(data)
-		fleet.describe(data,portal<0 and not chapter and not data.has("at_gate") and launch=="" and not mail.active() and mail.notice<=0.0 and skyway<0 and ramp<0 and waypoint.is_empty())
+		fleet.describe(data,well<0 and portal<0 and not watching and not chapter and not data.has("at_gate") and launch=="" and not mail.active() and mail.notice<=0.0 and skyway<0 and ramp<0 and waypoint.is_empty())

@@ -7,6 +7,7 @@ Le test injecte les fichiers locaux dans une page afin de rester autonome.
 from __future__ import annotations
 
 import asyncio
+import os
 import json
 import re
 import shutil
@@ -42,7 +43,9 @@ async def main() -> None:
             "args": ["--no-sandbox", "--disable-gpu", "--mute-audio"],
         }
         system_chromium = Path("/usr/bin/chromium")
-        if system_chromium.exists():
+        if os.getenv("BROWSER_CHANNEL"):
+            launch_options["channel"] = os.environ["BROWSER_CHANNEL"]
+        elif system_chromium.exists():
             launch_options["executable_path"] = str(system_chromium)
         browser = await playwright.chromium.launch(**launch_options)
         page = await browser.new_page(
@@ -67,6 +70,8 @@ async def main() -> None:
                 await page.add_script_tag(path=str(ROOT / "js" / name))
             await page.wait_for_function("window.MO && MO.app && MO.app.game && MO.app.ui")
 
+            check(await page.locator('#screen-portal').is_visible(), "Accueil absent")
+            await page.click('[data-action="light"]')
             boot = await page.evaluate(
                 "({version:MO.app.version,screen:MO.app.ui.currentScreen,"
                 "chassis:MO.Data.CHASSIS.length,tracks:MO.Data.TRACKS.length,"

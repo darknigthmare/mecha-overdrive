@@ -16,6 +16,9 @@ var _raid := ""
 var _land := false
 var _roam := false
 const Gates := preload("res://scripts/data/frontier_gates.gd")
+const Survey:=preload("res://scripts/data/migration.gd")
+var _observed:=0
+var _watching:=false
 var _tracing:=false
 var _chapter:=0
 var _visit := -1
@@ -36,11 +39,12 @@ var _world_from := "home"
 var return_course := {}
 const Art = preload("res://scripts/ui/league_art.gd")
 const UI = preload("res://scripts/ui/ui_theme.gd")
+const RIVAGES := preload("res://assets/textures/openai/rivages.png")
 const COVER = preload("res://assets/textures/openai/paddock.png")
 const MODES := {
 	"quick": ["Course rapide", "Choisissez parmi 32 tracés et affrontez sept rivaux.", "foundry"],
 	"grand_prix": ["Championnat", "Gagnez une coupe pour accéder au Grand Open des huit mondes.", "orbital"],
-	"time_trial": ["Contre-la-montre", "32 chronos en solo. Dépassez votre fantôme sans armes ni adversaires.", "glacier"],
+	"time_trial": ["Contre-la-montre", "Battez votre fantôme sur 32 tracés, en solo et sans armes.", "glacier"],
 	"elimination": ["Élimination", "Le dernier est éliminé après 42 secondes, puis toutes les 32 secondes.", "caldera"],
 }
 const INK := Color("#07101b")
@@ -109,6 +113,8 @@ func _ready() -> void:
 		_level = return_course.get("difficulty","pilot")
 		_class_id = return_course.get("performance_class_id","tuned") if not return_course.has("raid") else "tuned"
 		_craft = return_course.get("category_chassis_id","biped")
+		if Atlas.bearing_valid(_track,return_course.get("bearing")):
+			_presets[_track]=return_course.bearing
 		if return_course.has("special") and Book.valid_request(return_course):
 			for i in Book.SLOTS:
 				if Book.slot(_profile(),_zone,i)==return_course.special:
@@ -125,6 +131,12 @@ func _ready() -> void:
 	elif departure!="":
 		_enter_worlds()
 	else:
+		if OS.has_feature("web") and return_focus.is_empty():
+			var bridge:=JavaScriptBridge.get_interface("frontierCopy")
+			if bridge and bridge.get("expedition") is String:
+				var token:=String(bridge.get("expedition"))
+				bridge.set("expedition","")
+				if _atlas_link(token): return
 		_show("home", return_focus)
 
 func _profile() -> Dictionary:
@@ -160,8 +172,10 @@ func _back() -> void:
 			if departure!="": return_requested.emit()
 			else: _show(_world_from, "Frontier")
 		"memories": _show("worlds","Passages")
+		"species": _show("worlds","Species")
 		"raids": _show("worlds","Raids")
 		"routes": _show("worlds", "Zone_"+_zone)
+		"bearings": _show("brief","Bearing")
 		"plan": _show("routes","PlannerLink")
 		"archives": _show("routes","Journal")
 		"mail": _show("routes","Mail")
@@ -175,10 +189,11 @@ func _back() -> void:
 		"categories":
 			if _raid!="": _show("raids")
 			elif not _special.is_empty(): _show("plan","SpecialSolo" if _mode=="time_trial" else "SpecialPack")
+			elif _land and _watching: _show("species","Observe")
 			elif _land and _tracing: _show("memories","Trace")
 			elif _land and _escort: _show("routes","Escort")
 			elif _land and _mail!="": _show("mail","Job_"+_mail)
-			elif _land and _visit>=0: _show("archives","Visit")
+			elif _land and _visit>=0 and _visit<6: _show("archives","Visit")
 			elif _land: _show("routes")
 			elif _from_season: _show("career", "SeasonRace")
 			else: _show("modes", "Mode_" + _mode)
@@ -218,14 +233,12 @@ func _show(page: String, preferred: String = "") -> void:
 		_mail = ""
 		_escort = false
 		_tracing = false
+		_watching = false
 		_land = false
 		_raid = ""
 	if page in ["worlds","routes","raids"]:
 		_mode = "quick"
 		_land = false
-	# Delay background work until the player enters race selection.
-	if page in ["modes", "categories", "tracks", "layouts", "brief"] and (OS.has_feature("web") or OS.has_feature("mobile")):
-		preload("res://scripts/visual/grid_warmup.gd").request(self)
 	_initial = ""
 	_note = null
 	_settings = _profile().get("settings", {})
@@ -233,11 +246,11 @@ func _show(page: String, preferred: String = "") -> void:
 	_surface = Control.new()
 	add_child(_surface)
 	_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var art := OUTLANDS if page in ["worlds","raids","memories"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
+	var art := RIVAGES if page=="home" else OUTLANDS if page in ["worlds","raids","memories","species"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
 	_image(art, Rect2(0, 0, 1920, 1080)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var contrast := bool(_settings.get("high_contrast", false))
 	var shade := Gradient.new()
-	shade.colors = PackedColorArray([Color(INK, 0.98 if contrast else 0.92), Color(INK, 0.08 if page == "home" else 0.94 if contrast else 0.8)])
+	shade.colors = PackedColorArray([Color(INK, 0.98 if contrast else 0.62 if page=="home" else 0.92), Color(INK, 0.02 if page == "home" else 0.94 if contrast else 0.8)])
 	shade.offsets = PackedFloat32Array([0.16, 0.6])
 	var shadow := GradientTexture2D.new()
 	shadow.width = 256
@@ -251,9 +264,11 @@ func _show(page: String, preferred: String = "") -> void:
 	match page:
 		"worlds": _worlds()
 		"memories": _memories()
+		"species": _species()
 		"raids": _raids()
 		"routes": _routes()
 		"plan": _plan()
+		"bearings": _preview_bearings()
 		"archives": _archives()
 		"mail": _dispatches()
 		"convoy": _convoy_routes()
@@ -366,7 +381,7 @@ func _home() -> void:
 	_from_masteries = false
 	var active := _active()
 	var pilot := String(_profile().get("pilot_name", "PILOTE 01"))
-	_label("L I G U E    I N T E R G A L A C T I Q U E     /     0 3", Rect2(104, 63, 850, 50), 24, ICE)
+	_label("S A I S O N    0 3      /      R I V A G E S", Rect2(104, 63, 850, 50), 24, ICE)
 	_label(" MECHA", Rect2(90, 110, 860, 147), 115, WHITE, true)
 	_label(" OVERDRIVE", Rect2(72, 222, 965, 152), 115, GOLD, true)
 	_label("%s     /     %s CR" % [pilot, _profile().get("credits", 0)], Rect2(102, 392, 800, 54), 28)
@@ -408,11 +423,17 @@ func _card(id: String, title: String, picture: Texture2D, rect: Rect2, action: C
 	card.accessibility_description = detail
 	var art := _image(picture, Rect2(7, 7, rect.size.x - 14, art_height), card)
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if id.begins_with("Craft_") else TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_label(title, Rect2(10, art_height + 11, rect.size.x - 20, 57), 28, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, card).add_theme_font_override("font", _bold_font)
+	var heading := _label(title, Rect2(10, art_height + 11, rect.size.x - 20, 57), 28, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, card)
+	heading.add_theme_font_override("font", _bold_font)
+	var pixels:=heading.get_theme_font_size("font_size")
+	while pixels>22 and _bold_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>heading.size.x-4:
+		pixels-=1
+	heading.add_theme_font_size_override("font_size",pixels)
 	if description != "":
 		var body := _label(description, Rect2(28, art_height + 84, rect.size.x - 56, 165), 26, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		_fit_paragraph(body)
 	if _note:
 		card.focus_entered.connect(_hint.bind(detail))
 		card.mouse_entered.connect(_hint.bind(detail))
@@ -526,10 +547,10 @@ func _enter_worlds() -> void:
 func _explore_card() -> void:
 	var link := _action("Frontier","",Rect2(1124,648,700,208),_enter_worlds,false,true)
 	link.accessibility_name = "Terres libres"
-	link.accessibility_description = "Six territoires à explorer, vingt-quatre sprints de point à point et six ruées"
+	link.accessibility_description = "Six territoires à explorer, vingt-quatre sprints, six ruées et six courses à embranchements"
 	_image(OUTLANDS,Rect2(6,6,688,196),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_scrim(Rect2(6,6,688,196),link)
-	_label("6 TERRITOIRES   /   30 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
+	_label("6 TERRITOIRES   /   36 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
 	_label(" TERRES LIBRES",Rect2(23,65,620,74),49,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,link)
 	_label("Explorer     ›",Rect2(37,141,612,43),26,GOLD,false,HORIZONTAL_ALIGNMENT_LEFT,link).add_theme_font_override("font",_bold_font)
 
@@ -560,7 +581,7 @@ func _worlds() -> void:
 	_title("TERRES LIBRES","01    /    CHOISIR UN TERRITOIRE")
 	_initial = "Zone_" + _zone
 	var has_raid: bool = _session!=null and _session.raid.get("active",false)
-	_action("Raids","10 RAIDS     ›",Rect2(1390 if not has_raid else 966,169,450 if not has_raid else 330,87),_open_raids,false,false,28)
+	_action("Raids","12 RAIDS     ›",Rect2(1390 if not has_raid else 966,169,450 if not has_raid else 330,87),_open_raids,false,false,28)
 	if has_raid:
 		_action("ResumeRaid","SUITE DU RAID    /    %d SUR 4"%(int(_session.raid.round_index)+1),Rect2(1321,169,519,87),_resume_raid,true,false,26)
 	var index := 0
@@ -585,7 +606,7 @@ func _worlds() -> void:
 		_label(" "+String(world.name).to_upper(),Rect2(14,167,534,67),50,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,card)
 		_label(world.surface,Rect2(24,244,531,41),22,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
 		var crossed := Array(Dictionary(_profile().get("skyways",{})).get(zone,[])).size()
-		var counters := ["RELAIS %d/6" % _finds(zone).size(),"SAUTS %d/6" % _jumps(zone),"VOIES %d/4" % crossed,"PTS %d/15" % total]
+		var counters := ["RELAIS %d/6" % _finds(zone).size(),"SAUTS %d/6" % _jumps(zone),"VOIES %d/4" % crossed,"PTS %d/18" % total]
 		var colors := [accent,MapView.VIOLET,MapView.HIGH,GOLD]
 		for k in counters.size():
 			var x: float = [23,159,299,433][k]
@@ -594,7 +615,72 @@ func _worlds() -> void:
 		index += 1
 	var saved:=_profile()
 	_action("Passages","LA TREIZIÈME PLACE     /     %d SUR 6 CHAPITRES      ›"%Gates.count(saved),Rect2(80,984,972,78),_read_plates,false,false,24)
-	_label("TRANSIT     /     %d SUR 9 LIAISONS"%Gates.links(saved.get("passages",[])),Rect2(1096,984,736,78),25,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	_action("Species","CARNET DU CIEL     /     %d SUR 6 ESPÈCES      ›"%Dictionary(saved.get("album",{})).size(),Rect2(1072,984,764,78),_open_species,false,false,24)
+	_label("TRANSIT   /   %d SUR 9"%Gates.links(saved.get("passages",[])),Rect2(661,167,282,88),21,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _open_species() -> void:
+	var book:Dictionary=_profile().get("album",{})
+	_observed=0
+	for i in 6:
+		if int(Dictionary(book.get(Gates.CIRCUIT[i],{})).get("stars",0))<3:
+			_observed=i
+			break
+	_show("species")
+
+
+func _page_species(index:int) -> void:
+	_observed=index
+	_show("species","Species%d"%index)
+
+
+func _guide_species() -> void:
+	_zone=Gates.CIRCUIT[_observed]
+	_track=Atlas.routes_for(_zone)[0]
+	_land=true
+	_mode="quick"
+	_mixed=false
+	_roam=true
+	_watching=true
+	_visit=-1
+	_show("categories")
+
+
+func _species() -> void:
+	var book:Dictionary=_profile().get("album",{})
+	var total:=Survey.tally(book)
+	var zone:String=Gates.CIRCUIT[_observed]
+	var details:Array=Survey.SITES[zone]
+	var card:Dictionary=book.get(zone,{})
+	var stars:=int(card.get("stars",0))
+	_title("CARNET DU CIEL","OBSERVATIONS    /    %d SUR 6    •    %d SUR 18 ÉTOILES"%[book.size(),total])
+	_initial="Observe"
+	for i in 6:
+		var region:String=Gates.CIRCUIT[i]
+		var count:=int(Dictionary(book.get(region,{})).get("stars",0))
+		var label:=String(Atlas.WORLDS[region].name).to_upper()+"     "+("★".repeat(count) if count else "—")
+		var tab:=_action("Species%d"%i,label,Rect2(80+i*296,278,278,86),_page_species.bind(i),i==_observed,false,23)
+		tab.accessibility_name=String(Atlas.WORLDS[region].name)+"    %d sur 3 étoiles"%count
+		tab.focus_neighbor_bottom=NodePath("../Observe")
+	var photo:Texture2D=Survey.picture(String(card.shot)) if stars else null
+	var viewport:=Rect2(80,401,844,522)
+	var primary:Texture2D=photo if photo else Art.species(zone)
+	_image(primary,viewport).stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_label("VOTRE CLICHÉ    /    %d SUR 3 ÉTOILES"%stars if photo else "ILLUSTRATION DE REPÉRAGE",Rect2(83,931,840,51),24,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER)
+	_label(" "+String(details[1]).to_upper(),Rect2(968,400,868,73),46,WHITE,true)
+	var hint:=String(details[3]) if stars>0 else "Rejoignez le poste d’observation. Ouvrez le studio photo depuis la pause, puis visez l’animal et inscrivez votre cliché au carnet."
+	var story:=_label(hint,Rect2(977,489,846,166),28,ICE)
+	story.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	_fit_paragraph(story)
+	_label("LIEU     /     "+Survey.title(zone).to_upper(),Rect2(977,664,839,56),25,WHITE)
+	_label("PHOTO     /     "+String(Survey.ADVICE[details[2]]).to_upper()+"    •    Sujet entier et centré",Rect2(977,718,865,60),25,GOLD)
+	var reward:="Six espèces pour Camélia   •   18 étoiles pour Iris"
+	if book.size()==6:
+		reward="Camélia et Iris disponibles au hangar" if total==18 else "Camélia débloquée   •   Visez 18 étoiles pour Iris"
+	_label(reward,Rect2(977,783,846,56),24,UI.GREEN)
+	var go:=_action("Observe","GUIDER VERS L’OBSERVATOIRE    ›",Rect2(969,870,871,98),_guide_species,true,false,27)
+	go.focus_neighbor_top=NodePath("../Species%d"%_observed)
 
 
 func _read_plates() -> void:
@@ -679,10 +765,10 @@ func _raid_set(index: int) -> void:
 
 func _raids() -> void:
 	_title("RAIDS","02    /    TERRES LIBRES")
-	var page := 1 if Atlas.RAIDS.keys().find(_raid)>=5 else 0
+	var page := maxi(0,floori(Atlas.RAIDS.keys().find(_raid)/5.0))
 	var keys := Atlas.RAIDS.keys().slice(page*5,page*5+5)
-	for i in 2:
-		var tab := _action("RaidSet%d"%i,["01 – 05     /     ORIGINES","06 – 10     /     RIVAGES"][i],Rect2(974+i*439,167,425,89),_raid_set.bind(i),page==i,false,25)
+	for i in 3:
+		var tab := _action("RaidSet%d"%i,["01 – 05    ORIGINES","06 – 10    RIVAGES","11 – 12    DELTAS"][i],Rect2(825+i*343,167,329,89),_raid_set.bind(i),page==i,false,24)
 		tab.accessibility_description = "Quatre étapes, catégorie unique"
 		if i==page: tab.focus_neighbor_bottom = NodePath("../Raid_"+_raid)
 	var titles: Dictionary = _profile().get("raid_titles",{})
@@ -693,12 +779,12 @@ func _raids() -> void:
 		var raid: Dictionary = Atlas.RAIDS[key]
 		var frame := _action("Raid_"+key,"",Rect2(80,295+idx*135,838,119),_take_raid.bind(key),false,true)
 		if idx==0:
-			frame.focus_neighbor_top = NodePath("../RaidSet%d"%(1-page))
+			frame.focus_neighbor_top = NodePath("../RaidSet%d"%((page+1)%3))
 		var count := Array(titles.get(key,[])).size()
 		var progress := "%d / 10" % count
 		var resumed: bool = key==active.get("raid")
 		var tier := String(GameDatabase.get_performance_class(raid["class"]).name).to_upper()
-		var sub := ("REPRENDRE   •   ÉTAPE %d / 4"%(int(active.round_index)+1)) if resumed else tier+("    /    4 RUÉES" if Atlas.rush(raid.routes[0]) else "    /    4 SPRINTS")
+		var sub := ("REPRENDRE   •   ÉTAPE %d / 4"%(int(active.round_index)+1)) if resumed else tier+("    /    3 DELTAS" if Atlas.delta(raid.routes[0]) else "    /    4 RUÉES" if Atlas.rush(raid.routes[0]) else "    /    4 SPRINTS")
 		frame.accessibility_name = raid.name
 		frame.accessibility_description = sub+"    /    "+String(raid.intro)
 		_label("%02d"%(page*5+idx+1),Rect2(22,16,75,80),40,Color(raid.paint),true,HORIZONTAL_ALIGNMENT_CENTER,frame)
@@ -951,7 +1037,7 @@ func _routes() -> void:
 	var map := MapView.new()
 	map.name = "TerritoryMap"
 	_put(map,Rect2(83,305,646,646))
-	var note := _label("",Rect2(800,808,1032,116),26,ICE)
+	var note := _label("",Rect2(800,809,1032,109),26,ICE)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	map.draw_legend = true
@@ -959,22 +1045,23 @@ func _routes() -> void:
 		var roam := i == available.size()
 		var id := _track if roam else available[i]
 		var line: Array = Atlas.ROUTES[id]
-		var b := _action("Roam" if roam else "Route_"+id,"",Rect2(794,292+i*83,1046,74),_confirm_route.bind(id,roam),false,true)
+		var b := _action("Roam" if roam else "Route_"+id,"",Rect2(794,285+i*74,1046,67),_confirm_route.bind(id,roam),false,true)
 		var rush := Atlas.rush(id) and not roam
-		var label := "Exploration libre" if roam else String(line[1]) if rush else "%02d      %s" % [i+1,line[1]]
+		var split := Atlas.delta(id) and not roam
+		var label := "Exploration libre" if roam else String(line[1]) if rush or split else "%02d      %s" % [i+1,line[1]]
 		b.accessibility_name = label
 		b.accessibility_description = world.intro if roam else line[2]
-		_label(label,Rect2(25,3,530,68),28,accent if roam else GOLD if rush else WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,b).add_theme_font_override("font",_bold_font)
-		var detail := "%d / 6 relais" % _finds(_zone).size() if roam else "4 signaux libres" if rush else "%.2f km     •     %d balises" % [Atlas.length_for(id)/1000.0,Array(line[4]).size()-1]
-		_label(detail,Rect2(535,0,308,73),23,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT,b)
+		_label(label,Rect2(25,0,530,67),27,accent if roam else GOLD if rush else ICE if split else WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,b).add_theme_font_override("font",_bold_font)
+		var detail := "%d / 6 relais" % _finds(_zone).size() if roam else "4 signaux libres" if rush else "Delta    /    3 fourches" if split else "%.2f km     •     %d balises" % [Atlas.length_for(id)/1000.0,Array(line[4]).size()-1]
+		_label(detail,Rect2(535,0,308,67),23,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT,b)
 		if roam:
-			_label("SOLO",Rect2(859,4,167,73),23,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER,b)
+			_label("SOLO",Rect2(859,0,167,67),23,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER,b)
 		else:
 			var grade := int(badges.get(id,0))
 			for j in 3:
 				var dash := ColorRect.new()
 				dash.color = GOLD if grade > j else Color("304356")
-				_put(dash,Rect2(891+j*38,36,31,9),b)
+				_put(dash,Rect2(891+j*38,29,31,9),b)
 		var select := _plot_route.bind(id,roam,map,note)
 		b.focus_entered.connect(select)
 		b.mouse_entered.connect(select)
@@ -996,6 +1083,16 @@ func _plot_route(id: String, roam: bool, map: MapView, note: Label) -> void:
 		"skyways":Dictionary(_profile().get("skyways",{})).get(_zone,[])} if roam else {}
 	map.set_chart(MapView.Course.new(id),roam,_finds(_zone))
 	note.text = Atlas.WORLDS[_zone].intro if roam else Atlas.ROUTES[id][2]
+	if roam:
+		var records: Dictionary = Dictionary(_profile().get("wind_records",{})).get(_zone,{})
+		note.text+="\nCarte › Météo    •    %s    /    %d sur 4"%[MapView.Wind.TYPES[_zone],records.size()]
+		map.weather_page=true
+		map.car.wind_scores=records
+	else:
+		map.weather_page=false
+	_fit_paragraph(note)
+	if not roam and Atlas.delta(id):
+		note.text = "%.2f km au plus court. À chaque fourche, visez la porte bleue ou faites le plein sous la porte dorée."%(Atlas.length_for(id)/1000.0)
 
 
 func _confirm_route(id: String, free: bool) -> void:
@@ -1216,6 +1313,166 @@ func _special_brief() -> void:
 	_note=_label("",Rect2(956,973,882,75),24,UI.RED)
 
 
+static func waypoint_name(zone: String,index: int) -> String:
+	if index>=30: return MapView.Wind.WELLS[zone][index-30][1]
+	if index>=26: return Atlas.WORLDS[Gates.destination(zone,index-26)].name
+	if index>=18: return Atlas.SKYWAYS[zone][index-18][4]
+	if index>=12: return Atlas.FLIGHTS[zone][index-12][1]
+	return Atlas.WORLDS[zone].sites[index][1]
+
+
+var _presets: Dictionary = {}
+var _draft_bearing := ""
+
+
+## A shared link is only an invitation. No slot is written and no race is
+## launched until the player confirms on the existing local screens.
+func _atlas_link(link: String) -> bool:
+	if link.is_empty() or link.length()>48: return false
+	for world: String in Gates.CIRCUIT:
+		if link.to_upper().begins_with(Book.code(world,"")):
+			var path:=Book.parse(world,link)
+			if not Book.approved(world,path): return false
+			_zone=world
+			for i in Book.SLOTS:
+				var own:=Book.slot(_profile(),world,i)
+				if own==path:
+					_book_slot=i
+					break
+				if own==Book.DEFAULTS[world][i]: _book_slot=i
+			_drafts[_slot_key()]=path
+			_open_book()
+			_hint("Tracé reçu. Enregistrez pour le conserver.")
+			return true
+	var fields:=link.split(".")
+	if fields.size()<2 or fields.size()>3: return false
+	var action:=fields[0]
+	var key:=fields[1]
+	var value:=fields[2] if fields.size()==3 else ""
+	if action=="race" and key in Atlas.ROUTES:
+		if fields.size()==3:
+			if not Atlas.bearing_valid(key,value): return false
+			_presets[key]=value
+		_zone=Atlas.ROUTES[key][0]
+		_confirm_route(key,false)
+		return true
+	if action=="raid" and key in Atlas.RAIDS and fields.size()==2:
+		_raid=key
+		_show("raids")
+		return true
+	if key not in Gates.CIRCUIT: return false
+	if action=="mail" and not Atlas.mail_item(key,value).is_empty():
+		_zone=key
+		_track=Book.base(key)
+		_take_dispatch(value)
+		return true
+	if action=="free":
+		var destination:=-1
+		if fields.size()==3:
+			if not value.is_valid_int() or value.length()>2: return false
+			destination=int(value)
+			if not Atlas.waypoint_allowed(destination): return false
+			_visit=destination
+		_zone=key
+		_entry=destination if destination>=0 and destination<6 else 0
+		_confirm_route(Book.base(key),true)
+		return true
+	if fields.size()!=2 or action not in ["guide","ship","story","wild"]: return false
+	_zone=key
+	_track=Book.base(key)
+	match action:
+		"guide": _select_world(key)
+		"ship": _take_escort()
+		"wild": _page_species(Gates.CIRCUIT.find(key))
+		"story": _plate_index(Gates.CIRCUIT.find(key))
+	return true
+
+
+func _open_bearings() -> void:
+	_draft_bearing=_presets.get(_track,"")
+	_show("bearings")
+
+
+func _preview_bearings() -> void:
+	var is_rush:=Atlas.rush(_track)
+	var value:=_draft_bearing if _draft_bearing!="" else "ABCD" if is_rush else "BBB"
+	var map:=MapView.new()
+	_put(map,Rect2(78,159,862,862))
+	map.set_chart(MapView.Course.new(_track),false,[])
+	map.bearing=value
+	map.draw_legend=true
+	if is_rush:
+		for i in 4: map.itinerary.append(value.unicode_at(i)-64)
+		map.itinerary.append(5)
+		map.car={"rush_target":map.itinerary[0]}
+	var heading:=String(Atlas.ROUTES[_track][1])
+	_label("05    /    NAVIGATION",Rect2(362,58,760,80),27,ICE)
+	_label(" "+("SIGNAL PAR SIGNAL" if is_rush else "LES TROIS FOURCHES"),Rect2(962,165,886,95),55,WHITE,true)
+	_label(heading,Rect2(989,257,852,54),31,Color(Atlas.WORLDS[_zone].accent))
+	var metres:=Atlas.bearing_metres(_track,value)
+	_label("%.2f KM     /     %s"%[metres*0.001,"AUTOMATIQUE" if _draft_bearing=="" else "   ›   ".join(value.split(""))],Rect2(988,321,849,74),32,GOLD)
+	var words:="Touchez un signal pour le placer en tête de liste. Seul le guidage change. Chaque signal reste libre." if is_rush else "Choisissez votre ligne à chaque fourche. Les deux portes restent ouvertes. Votre passage fait foi."
+	var note:=_label(words,Rect2(989,408,838,121),25,ICE)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	_fit_paragraph(note)
+	if is_rush:
+		for i in 4:
+			var letter:String="ABCD"[i]
+			var rank:=value.find(letter)+1
+			var key:=_action("Signal"+letter,"%s    /    N° %d"%[letter,rank],Rect2(988+214*i,537,201,101),_change_bearing.bind(i),rank==1,false,25)
+			key.accessibility_name="Placer le signal "+letter+" en tête. Position "+str(rank)
+		_action("ReverseOrder","INVERSER",Rect2(988,660,342,83),_flip_order,false,false,24)
+		_action("Shortest","AU PLUS COURT",Rect2(1346,660,492,83),_short_order,false,false,24)
+		_initial="SignalA"
+	else:
+		for i in 3:
+			var gold:=value[i]=="O"
+			var extra:=Atlas.detour(_track,i*3+2)
+			var label:="0%d    /    "%(i+1)+("OR      +%d m     /     RECHARGE"%roundi(extra) if gold else "BLEUE     /     VOIE COURTE")
+			_action("Fork"+str(i),label,Rect2(988,525+79*i,850,69),_change_bearing.bind(i),gold,false,25)
+		_initial="Fork0"
+	_label("Distances entre balises, hors relief et évitements.",Rect2(988,777,854,67),24,ICE)
+	_action("AutoLine","AUTO",Rect2(988,867,244,105),_auto_order,false,false,28)
+	_action("ApplyLine","VALIDER     ›",Rect2(1248,867,590,105),_apply_order,true,false,30)
+
+
+func _change_bearing(index:int) -> void:
+	if Atlas.rush(_track):
+		var letter:String="ABCD"[index]
+		var current:=_draft_bearing if _draft_bearing!="" else "ABCD"
+		_draft_bearing=letter+current.replace(letter,"")
+		_show("bearings","Signal"+letter)
+	else:
+		if _draft_bearing=="": _draft_bearing="BBB"
+		_draft_bearing[index]="B" if _draft_bearing[index]=="O" else "O"
+		_show("bearings","Fork"+str(index))
+
+
+func _flip_order() -> void:
+	_draft_bearing=(_draft_bearing if _draft_bearing!="" else "ABCD").reverse()
+	_show("bearings","ReverseOrder")
+
+
+func _short_order() -> void:
+	var chart:=MapView.Course.new(_track)
+	var best:=MapView.Rush.best_order(chart)
+	_draft_bearing=""
+	for i: int in best:
+		if i<5: _draft_bearing+="ABCD"[i-1]
+	_show("bearings","Shortest")
+
+
+func _auto_order() -> void:
+	_draft_bearing=""
+	_show("bearings","AutoLine")
+
+
+func _apply_order() -> void:
+	_presets[_track]=_draft_bearing
+	_show("brief","Start")
+
+
 func _rally_brief() -> void:
 	if not _special.is_empty():
 		_special_brief()
@@ -1226,8 +1483,8 @@ func _rally_brief() -> void:
 	var track := GameDatabase.get_track(_track)
 	var world: Dictionary = Atlas.WORLDS[_zone]
 	var slots := Array(Atlas.ROUTES[_track][4]).size()-1
-	_title("EXPLORATION LIBRE" if _roam else String(track.name).to_upper(),"04    /    "+String(world.name).to_upper()+"     /     "+_grid_name())
-	_image(Art.picture(&"tracks",_track),Rect2(80,292,930,499)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_title("OBSERVATION" if _watching else "EXPLORATION LIBRE" if _roam else String(track.name).to_upper(),"04    /    "+String(world.name).to_upper()+"     /     "+_grid_name())
+	_image(Art.species(_zone) if _watching else Art.picture(&"tracks",_track),Rect2(80,292,930,499)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_label(world.surface,Rect2(80,818,931,66),31,Color(world.accent))
 	var weather := preload("res://scripts/visual/weather_front.gd").new(world.climate,"quick",false)
 	weather.advance(8.5)
@@ -1236,18 +1493,35 @@ func _rally_brief() -> void:
 	_label(machine + ("   •   SOLO" if _roam else "    /    8 PILOTES"),Rect2(1060,291,782,67),30,GOLD)
 	var text := "Trouvez les six relais dorés pour gagner la peinture %s. Visez les sauts violets et les voies hautes roses.\n\n%s pour cibler le relais suivant ou lancer la course dans un départ vert." % [world.beacon,Bindings.prompt(_settings.get("bindings",{}),"item")] if _roam else "Passez les %d balises cyan dans l’ordre. Or pour le boost, violet pour sauter dès 87 km/h. Les voies roses rechargent le réacteur en sortie.\n\n%.2f km    /    Record    %s" % [slots,Atlas.length_for(_track)/1000.0,_record(_track,"quick")]
 	var rush := not _roam and Atlas.rush(_track)
+	var split := not _roam and Atlas.delta(_track)
+	var preset:=String(_presets.get(_track,"")) if split or rush else ""
+	if split:
+		text = "Trois fourches, huit chemins. Visez une porte au choix à chaque séparation. La bleue est plus proche. La dorée recharge le boost et refroidit le réacteur."
 	if rush:
-		text = "Prenez les quatre signaux dans l’ordre de votre choix. Le dernier ouvre l’arrivée verte. Guidage    /    %s ou Cible\n\nRecord    %s" % [Bindings.prompt(_settings.get("bindings",{}),"item"),_record(_track,"quick")]
+		text = "Prenez les quatre signaux dans l’ordre de votre choix. Le dernier ouvre l’arrivée verte. Guidage    /    %s ou Cible." % Bindings.prompt(_settings.get("bindings",{}),"item")
+	if split or rush:
+		var distance:="%.2f km min."%[Atlas.length_for(_track)*0.001] if split else "Ordre libre"
+		if preset!="": distance="%.2f km sur ce tracé"%[Atlas.bearing_metres(_track,preset)*0.001]
+		text+="\n\n%s    /    Record    %s"%[distance,_record(_track,"quick")]
 	var order := Atlas.mail_item(_zone,_mail)
 	if not order.is_empty():
 		text = "%s    /    %s\nSuivez le faisceau vert pâle. Au sol, passez à moins de %d m du relais.\n\nSceau    /    %s"%[order.client,order.cargo,Atlas.RELAY_RANGE,Atlas.seal(order)]
 	if _tracing:
 		text="Rejoignez le relais « %s » puis visez le triangle cyan vers %s. Sous la porte, utilisez %s ou Passer et confirmez la traversée.\n\nLes deux indices sont sauvegardés séparément."%[world.sites[Gates.STORYLINE[_zone][0]][1],Atlas.WORLDS[Gates.destination(_zone,0)].name,Bindings.prompt(_settings.get("bindings",{}),"item")]
+	if _watching:
+		text = "Rejoignez « %s ». À moins de %d m, ouvrez le studio photo depuis la pause.\n\nChoisissez Faune, réglez la lumière et appuyez sur Carnet."%[Survey.title(_zone),Survey.DISTANCE]
 	var copy := _label(text,Rect2(1060,382,779,271),27)
+	copy.name="FrontierBrief"
 	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_fit_paragraph(copy)
+	if split or rush:
+		var subtitle:="AUTO" if preset=="" else "   ›   ".join(preset.split(""))
+		_action("Bearing","NAVIGATION    /    "+subtitle+"     ›",Rect2(80,968,931,87),_open_bearings,false,false,27)
 	if _roam:
-		var goal := "CIBLE   /   "+String(world.sites[_visit][1]).to_upper() if _visit>=0 else "FREIN MAINTENU   /   MARCHE ARRIÈRE"
+		var goal := "CIBLE   /   "+waypoint_name(_zone,_visit).to_upper() if Atlas.waypoint_allowed(_visit) else "FREIN MAINTENU   /   MARCHE ARRIÈRE"
+		if _watching:
+			goal=String(Survey.SITES[_zone][1]).to_upper()+"    /    "+String(Survey.ADVICE[Survey.SITES[_zone][2]]).to_upper()
 		if _tracing:
 			goal=String(Gates.STORYLINE[_zone][1]).to_upper()+"     /     "+String(Gates.STORYLINE[_zone][2])
 		if not order.is_empty():
@@ -1260,7 +1534,7 @@ func _rally_brief() -> void:
 			var difficulty: Dictionary = GameDatabase.DIFFICULTIES[i]
 			_action("Level_"+difficulty.id,difficulty.name,Rect2(1060+i*266,729,248,84),_select_level.bind(difficulty.id),_level==difficulty.id)
 	_initial = "Start"
-	_action("Start","PRENDRE LA MISSION    ›" if _mail!="" else "PARTIR EXPLORER    ›" if _roam else "LANCER LA RUÉE    ›" if rush else "LANCER LE SPRINT    ›",Rect2(1060,854,780,106),_launch,true)
+	_action("Start","PRENDRE LA MISSION    ›" if _mail!="" else "PARTIR EXPLORER    ›" if _roam else "LANCER LA RUÉE    ›" if rush else "LANCER LE DELTA    ›" if split else "LANCER LE SPRINT    ›",Rect2(1060,854,780,106),_launch,true)
 	_note = _label("",Rect2(1060,973,782,75),24,UI.RED)
 
 
@@ -1809,11 +2083,14 @@ func _launch() -> void:
 		"mail": _mail if _land and _roam else "",
 		"escort": _zone if _land and _roam and _escort else "",
 		"chapter": _zone if _land and _roam and _tracing else "",
+		"observation": _zone if _land and _roam and _watching else "",
 		"drive_damage": _drive_damage,
 		"division_id": GameDatabase.get_chassis(_craft).get("division_id", "command"),
 		"difficulty": _level, "grid_policy": "mixed" if _mixed else "division",
 		"championship_id": _cup, "new_championship": not _resume,
 	}
+	if _land and not _roam and _raid=="" and _mode=="quick" and Atlas.bearing_valid(_track,_presets.get(_track)):
+		request["bearing"]=_presets[_track]
 	if not _special.is_empty():
 		for field: String in ["chapter","escort","visit","mail","championship_id","new_championship"]:
 			request.erase(field)
@@ -1846,8 +2123,9 @@ func _career() -> void:
 		card.accessibility_description = intro
 		_image(Art.picture(&"pilots", line.lead), Rect2(126, 16, 316, 316), card)
 		_label(String(pilot.team).to_upper(), Rect2(24, 330, 520, 64), 38, Color(pilot.paint), true, HORIZONTAL_ALIGNMENT_CENTER, card)
-		var pitch := _label(intro, Rect2(22, 400, 524, 152), 25, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, card)
+		var pitch := _label(intro, Rect2(22, 399, 524, 161), 25, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER, card)
 		pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_fit_paragraph(pitch)
 		x += 596
 
 func _choose_partner(key: String) -> void:
@@ -1999,12 +2277,17 @@ func _offline() -> void:
 	_label(" HORS LIGNE",Rect2(356,42,970,98),52,WHITE,true)
 	_image(OUTLANDS,Rect2(80,198,823,469)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_label("TERRES LIBRES",Rect2(80,700,822,93),54,GOLD,true)
-	_label("6 territoires    /    30 épreuves    /    10 raids",Rect2(80,810,814,68),30,ICE)
+	_label("6 territoires    /    36 épreuves    /    12 raids",Rect2(80,810,814,68),30,ICE)
 	var status := _label("",Rect2(984,192,847,124),34,GOLD)
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var help := _label("Installez le jeu complet sur ce navigateur. Sans réseau, rouvrez la même adresse pour jouer.\n\nLa copie utilise environ 90 Mo. Le retrait laisse vos sauvegardes intactes. Le navigateur peut libérer cet espace en cas de besoin.",Rect2(984,320,849,326),29,WHITE)
+	var help := _label("Installez le jeu complet sur ce navigateur. Sans réseau, rouvrez la même adresse pour jouer.\n\nPrévoyez 100 Mo libres. Le retrait conserve votre progression. Le navigateur peut effacer la copie par manque de place.",Rect2(984,320,849,326),29,WHITE)
 	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var bridge := JavaScriptBridge.get_interface("frontierCopy") if OS.has_feature("web") else null
+	if bridge and bool(bridge.get("portable")):
+		help.text="Conservez ce fichier HTML pour rejouer. Les sauvegardes sont stockées dans le profil du navigateur. Gardez le même emplacement et le même navigateur pour retrouver votre pilote."
+		status.text="Édition autonome    /    Déjà disponible hors ligne"
+		_initial="Back"
+		return
 	var download := _action("Download","INSTALLER",Rect2(984,686,846,98),func() -> void:
 		if bridge: bridge.call(&"request")
 	,true)

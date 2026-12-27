@@ -138,7 +138,7 @@ func _archive() -> void:
 		tape.config["variant"] = invalid
 		_check(not Archive.write(tape,path),"Refuse malformed variant")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 	if not saved: return
@@ -151,7 +151,7 @@ func _archive() -> void:
 	_check(restored._shortcut._green,"Recorded gate opening")
 	restored._seek_replay(0.0,0,0.0)
 	_check(not restored._shortcut._green,"Recorded gate rewind")
-	restored._audio._player.stop()
+	restored.close_feedback()
 	restored.queue_free()
 	await process_frame
 	# Let the last audio playback drain even after a long load frame.

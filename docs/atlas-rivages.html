@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070e19">
+  <meta name="description" content="Préparez vos trajectoires dans les six régions de MECHA OVERDRIVE. Choisissez vos fourches et votre ordre de passage ou créez une spéciale à partager.">
+  <title>Atlas des Terres libres · MECHA OVERDRIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../media/icon.svg">
+  <link rel="stylesheet" href="../media/rivages/navigation.css">
+  <script defer src="../media/rivages/atlas.js"></script>
+  <script defer src="../media/rivages/navigation.js"></script>
+</head>
+<body>
+  <div id="landscape" aria-hidden="true"></div>
+  <a class="skip" href="#brief">Aller au parcours</a>
+  <header>
+    <a class="wordmark" href="../index.html" aria-label="MECHA OVERDRIVE, accueil"><i></i>MECHA<span>OVERDRIVE</span></a>
+    <div class="edition">ATLAS <b>/</b> TERRES LIBRES</div>
+    <a class="guide" href="guide-circuit-zero.html#terres">Guide de pilotage <span>↗</span></a>
+  </header>
+  <noscript>Activez JavaScript pour charger le relief et préparer un tracé.</noscript>
+  <nav id="worlds" aria-label="Territoires"></nav>
+  <main>
+    <div class="mission">
+      <section id="title" aria-labelledby="zone">
+        <p class="eyebrow"><span id="region"></span></p>
+        <h1 id="zone"></h1>
+        <p id="surface"></p>
+      </section>
+      <section id="brief" aria-labelledby="task" tabindex="-1">
+        <nav id="modes" aria-label="Type de sortie"></nav>
+        <div id="options"></div>
+        <div id="docket">
+          <div class="strap"><span id="kind"></span><span id="distance"></span></div>
+          <h2 id="task"></h2>
+          <p id="intro"></p>
+          <div id="choices"></div>
+          <div id="tip"></div>
+        </div>
+        <div id="deploy">
+          <a id="fly" class="launch" href="../godot3d/mecha-overdrive.html"><span>Ouvrir dans le jeu</span><b>↗</b></a>
+          <button type="button" class="copy" id="share">Copier le lien</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <section id="survey" aria-labelledby="chartlabel">
+      <div class="edge">
+        <h2 id="chartlabel">Carte du secteur</h2>
+        <div class="zoom" aria-label="Échelle">
+          <button type="button" id="out" aria-label="Réduire">−</button>
+          <button type="button" id="home" aria-label="Recentrer la carte">1×</button>
+          <button type="button" id="in" aria-label="Agrandir">+</button>
+        </div>
+      </div>
+      <div id="sketch" hidden>
+        <output id="trace" aria-label="Itinéraire en cours"></output>
+        <button type="button" id="stepback">Retirer</button>
+      </div>
+      <div id="map" role="group" aria-label="Carte interactive, nord en haut">
+        <canvas id="terrain" aria-hidden="true"></canvas>
+        <svg id="route" viewBox="-1010 -1010 2020 2020" aria-hidden="true"></svg>
+        <div id="targets"></div>
+        <div id="scale"></div><div class="north">N<span>▲</span></div>
+      </div>
+      <div id="legend"></div>
+      <p id="note">Les distances relient les balises à vol d’oiseau. Tenez compte du relief.</p>
+    </section>
+  </main>
+  <footer>
+    <span>RIVAGES <b>/</b> 2.24.0</span>
+    <a href="progression.html">Progression du jeu ↗</a>
+  </footer>
+</body>
+</html>

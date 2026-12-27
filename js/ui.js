@@ -25,7 +25,7 @@
       this.mode = 'quick';
       this.selectedTrackId = D.TRACKS[0].id;
       this.garageChassisId = this.store.get().selectedChassis;
-      this.currentScreen = 'main';
+      this.currentScreen = 'portal';
       this.lastResult = null;
       this.countdownTimer = 0;
       this.featuredCanvas = document.createElement('canvas');
@@ -35,7 +35,8 @@
       this.bind();
       this.applySettings(this.store.get().settings);
       this.refreshAll();
-      this.show('main');
+      this.bindPortal();
+      this.show(location.hash === '#arcade' ? 'main' : 'portal');
     }
 
     cacheElements() {
@@ -146,9 +147,9 @@
       this.elements.resultsPrimary.addEventListener('click', () => this.handleResultsPrimary());
 
       document.addEventListener('keydown', (event) => {
-        if (event.code === 'Escape' && !this.game.active && this.currentScreen !== 'main' && this.currentScreen !== 'results') {
+        if (event.code === 'Escape' && !this.game.active && this.currentScreen !== 'portal' && this.currentScreen !== 'results') {
           event.preventDefault();
-          this.show('main');
+          this.show(this.currentScreen === 'main' ? 'portal' : 'main');
         }
       });
 
@@ -162,8 +163,42 @@
       MO.Events.on('ui:toast', ({ text, type }) => this.toast(text, type));
     }
 
+    // Six handpicked invitations. The route preview and distances are
+    // generated alongside the rest of the atlas by the Godot catalogue test.
+    bindPortal() {
+      const strip = $('zoneFly');
+      const line = $('zoneLine');
+      let current = 0;
+      const preview = (offset) => {
+        const picks = window.MO_PORTAL;
+        if (!picks) return;
+        current = (current + picks.length + offset) % picks.length;
+        const { ticket, world, type, title, km, path } = picks[current];
+        strip.href = 'godot3d/mecha-overdrive.html#atlas=' + ticket;
+        strip.setAttribute('aria-label', 'Ouvrir ' + title + ' sur ' + world + ', ' + km + ' km');
+        $('zoneTitle').textContent = title;
+        $('zoneId').textContent = '0' + (current + 1) + '  /  0' + picks.length + '     ' + world;
+        $('zoneMeta').textContent = type + '   /   ' + km + ' km';
+        line.firstElementChild.setAttribute('points',path);
+        const start = path.split(' ')[0].split(',');
+        line.lastElementChild.setAttribute('cx', start[0]);
+        line.lastElementChild.setAttribute('cy', start[1]);
+      };
+      $('zoneNext').addEventListener('click', () => preview(1));
+      $('zonePrev').addEventListener('click', () => preview(-1));
+      $('screen-portal').addEventListener('keydown', (event) => {
+        if (['ArrowLeft','ArrowRight'].includes(event.code)) {
+          event.preventDefault();
+          preview(event.code === 'ArrowLeft' ? -1 : 1);
+        }
+      });
+      preview(0);
+    }
+
     handleAction(action) {
-      if (action === 'quick-race') this.openMode('quick');
+      if (action === 'light') this.show('main');
+      else if (action === 'portal') this.show('portal');
+      else if (action === 'quick-race') this.openMode('quick');
       else if (action === 'grand-prix') this.openMode('grand-prix');
       else if (action === 'time-trial') this.openMode('time-trial');
       else if (action === 'garage') this.show('garage');
@@ -173,7 +208,9 @@
     }
 
     show(name) {
+      const before = this.currentScreen;
       this.currentScreen = name;
+      $('topBar').classList.toggle('hidden', name === 'portal');
       for (const screen of this.elements.screens) screen.classList.toggle('active', screen.dataset.screen === name);
       const inRace = this.game.active;
       this.elements.hud.classList.toggle('hidden', !inRace);
@@ -181,7 +218,12 @@
       this.elements.homeButton.classList.toggle('hidden', name === 'main' || name === 'results' || inRace);
       if (!inRace) this.elements.touchControls.classList.add('hidden');
 
-      if (name === 'main') this.renderMain();
+      if (name === 'portal' && before === 'main') {
+        document.querySelector('.lite-launch').focus({preventScroll:true});
+      } else if (name === 'main') {
+        this.renderMain();
+        document.querySelector('[data-action="quick-race"]').focus({preventScroll:true});
+      }
       else if (name === 'mode') this.renderMode();
       else if (name === 'garage') this.renderGarage();
       else if (name === 'settings') this.renderSettings();
@@ -441,8 +483,10 @@
 
     onPause(paused) {
       this.elements.pauseOverlay.classList.toggle('hidden', !paused);
-      if (paused) this.elements.touchControls.classList.add('hidden');
-      else this.updateTouchVisibility();
+      if (paused) {
+        this.elements.touchControls.classList.add('hidden');
+        MO.Input.reset();
+      } else this.updateTouchVisibility();
     }
 
     onRaceQuit() {
@@ -571,9 +615,10 @@
     }
 
     animate(timeSeconds) {
+      if (!['main','garage'].includes(this.currentScreen)) return;
       const save = this.store.get();
       const selected = D.getChassis(save.selectedChassis);
-      this.renderer.renderGarage(this.featuredCanvas, selected, save.paints[selected.id] || selected.paint, timeSeconds, true);
+      if (this.currentScreen === 'main') this.renderer.renderGarage(this.featuredCanvas, selected, save.paints[selected.id] || selected.paint, timeSeconds, true);
       if (this.currentScreen === 'garage') {
         const chassis = D.getChassis(this.garageChassisId);
         this.renderer.renderGarage(this.elements.garageCanvas, chassis, save.paints[chassis.id] || chassis.paint, timeSeconds, false);

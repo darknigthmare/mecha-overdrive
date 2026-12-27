@@ -228,13 +228,16 @@ func install_radar(chart: Radar.Course, roam: bool, found: Array) -> void:
 	_pause_goal.visible = true
 	_pause_goal.get_parent_control().get_parent_control().custom_minimum_size.x = 746.0
 	_pause_goal.text = _roam_hint() if roam else "Cyan   balises    •    Or   boost    •    Violet   saut    •    Rose   voie haute.\n%s pour se replacer. Gardez le frein enfoncé pour reculer." % Bindings.prompt(_bindings,"reset")
+	if not chart.forks.is_empty() and not roam:
+		_mode_label.text = "DELTA"
+		_pause_goal.text = "Trois fourches. Une porte suffit à chaque fois.\nBleu pour couper, or pour recharger et refroidir le réacteur."
 	if chart.rush and not roam:
 		_mode_label.text = "RUÉE"
 		_mobile_controls.set_items_enabled(true)
 		_lap_label.text = "SIGNAUX  0 / 4"
 		_pause_goal.text = "Prenez les quatre signaux dans l’ordre de votre choix.\nGuidage   /   %s ou Cible. Puis visez l’arrivée verte." % _item_hint
-	_menu_button.text = "RETOUR AU TERRITOIRE" if roam else "ABANDONNER LA RUÉE" if chart.rush else "ABANDONNER LE SPRINT"
-	_retry_button.text = "REVENIR AU CAMP" if roam else "RECOMMENCER LA RUÉE" if chart.rush else "RECOMMENCER LE SPRINT"
+	_menu_button.text = "RETOUR AU TERRITOIRE" if roam else "ABANDONNER LA RUÉE" if chart.rush else "ABANDONNER LE DELTA" if not chart.forks.is_empty() else "ABANDONNER LE SPRINT"
+	_retry_button.text = "REVENIR AU CAMP" if roam else "RECOMMENCER LA RUÉE" if chart.rush else "RECOMMENCER LE DELTA" if not chart.forks.is_empty() else "RECOMMENCER LE SPRINT"
 	if roam:
 		_mobile_controls.set_items_enabled(true)
 		_pause_title.text = "EXPLORATION"
@@ -373,6 +376,11 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 			_briefing_lore.text=String(region.intro)
 			_briefing_session.text="%.2f KM    /    %d BALISES    /    %s"%[book.metres(route[0],path)/1000.0,path.length()-1,"SOLO" if config.mode=="time_trial" else "8 PILOTES"]
 			_briefing_rules.text = "RECORD PERSONNEL    /    SANS PRIME"
+		if Atlas.delta(config.track_id) and not config.has("special"):
+			_briefing_eyebrow.text = "TERRES LIBRES   /   DELTA"
+			_briefing_session.text = "3 FOURCHES   •   8 CHEMINS   •   1 ARRIVÉE"
+			_briefing_announcer.text = "Une porte suffit. Bleu pour couper, or pour recharger le réacteur."
+			_briefing_conditions.text = "Choisissez votre ligne au volant, sans appuyer sur un bouton.\n"+String(region.surface)
 		if Atlas.rush(config.track_id):
 			_briefing_eyebrow.text = "TERRES LIBRES   /   RUÉE"
 			_briefing_session.text = "4 SIGNAUX AU CHOIX    •    1 ARRIVÉE    •    8 PILOTES"
@@ -504,13 +512,18 @@ func update_race(snapshot: Dictionary) -> void:
 				_objective_label.text = "LANCER LA COURSE" if snapshot.launch != "" else "CHANGER DE RELAIS"
 				if snapshot.launch != "" and String(snapshot.get("warning","")).is_empty():
 					snapshot["warning"] = "DÉPART   •   Lancer la course"
-			if snapshot.get("skyway",-1)>=0 and snapshot.launch=="":
+			if snapshot.get("well",-1)>=0 and snapshot.launch=="":
+				_position_label.text = "%d / 4   RELEVÉS" % Dictionary(snapshot.wind_scores).size()
+				_objective_label.text = "AUTRE COLONNE" if _touch_layout_enabled else _item_hint.to_upper()+"    •    AUTRE COLONNE"
+			elif snapshot.get("skyway",-1)>=0 and snapshot.launch=="":
 				_position_label.text = "%d / 4   VOIES" % Array(snapshot.skyways).size()
 				_objective_label.text = "VOIE SUIVANTE" if _touch_layout_enabled else _item_hint.to_upper()+"    •    VOIE SUIVANTE"
 			elif snapshot.get("ramp",-1)>=0 and snapshot.launch=="":
 				_objective_label.text = "TREMPLIN SUIVANT" if _touch_layout_enabled else _item_hint.to_upper()+"    •    TREMPLIN SUIVANT"
 			elif snapshot.all_relays and snapshot.launch == "":
 				_objective_label.text = "CHANGER DE DÉPART" if _touch_layout_enabled else _item_hint.to_upper()+"    •    DÉPART SUIVANT"
+			if snapshot.has("observing"):
+				_objective_label.text="PAUSE   /   PHOTO" if snapshot.in_sight else "REJOINDRE L’OBSERVATOIRE"
 			if snapshot.has("at_gate") or snapshot.get("portal",-1)>=0:
 				_position_label.text="%d / 9  LIAISONS"%Radar.Gates.links(snapshot.passages)
 				var action:="PASSAGE" if snapshot.has("at_gate") else "PORTE SUIVANTE"
@@ -555,6 +568,12 @@ func update_race(snapshot: Dictionary) -> void:
 			elif snapshot.has("receipt"):
 				_position_label.text="LIVRÉ"
 				_objective_label.text="LIRE LE REÇU" if _touch_layout_enabled else _item_hint.to_upper()+"    •    LIRE LE REÇU"
+		elif not radar.chart.forks.is_empty():
+			var post:=int(snapshot.gate)
+			_lap_label.text="BALISES   %02d / %02d"%[post-1,radar.chart.route.size()-1]
+			if snapshot.get("weather","")=="":
+				_mode_label.text="DELTA   /   "+String(radar.chart.world.name).to_upper()
+			_objective_label.text = "UNE PORTE AU CHOIX" if radar.chart.forks.has(post) else "FOURCHE EN VUE" if radar.chart.forks.has(post+1) else "VISER LA BALISE"
 		elif radar.chart.rush:
 			_lap_label.text = "SIGNAUX   %d / 4" % mini(4,int(snapshot.gate)-1)
 			_mode_label.text = "RUÉE    /    "+String(radar.chart.world.name).to_upper()

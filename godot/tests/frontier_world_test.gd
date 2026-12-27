@@ -62,6 +62,8 @@ func _run() -> void:
 			_check(station.position.y-race._chart.height(Vector2(boulder.x,boulder.y))>=21.9,"Station deck clearance")
 		var world := race._territory
 		var verge:=world.plants
+		var geological_atlas:=race._territory._freight_surface.get_shader_parameter("geology") as Texture2D
+		_check(geological_atlas!=null and geological_atlas.get_size()==Vector2(1254,1254),"Soil atlas")
 		_check(verge.amount>8000 and verge._tiles.size()<=324,"Instanced ground cover")
 		_check(verge.coat.get_shader_parameter("window")==verge.WINDOWS[race._chart.climate_index],"Regional plant")
 		print("PLANTS ",zone," ",verge.amount," in ",verge._tiles.size()," clusters")
@@ -177,7 +179,7 @@ func _run() -> void:
 				break
 		# Stop the procedural generator before destroying this repeated
 		# headless scene. Otherwise its last buffer may outlive SceneTree.
-		race._audio._player.stop()
+		race.close_feedback()
 		race.queue_free()
 		await process_frame
 	await create_timer(0.35).timeout

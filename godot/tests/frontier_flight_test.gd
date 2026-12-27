@@ -133,7 +133,7 @@ func _render(save: SaveSystemService) -> void:
 		var me := race._player as RacerState
 		_line_up(me,"kharis",0)
 		if roam:
-			race._select_waypoint(11)
+			race._select_waypoint(12)
 		var drive := me.frontier
 		var clock := -1.0
 		var peak := 0.0

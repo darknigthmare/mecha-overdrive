@@ -172,9 +172,15 @@ func _apply_result() -> void:
 			result_summary.text="%d balises    •    %.2f km parcourus    •    Classement local"%[_result.gates,float(_result.metres)/1000.0]
 	elif _result.has("frontier"):
 		var rush := GameDatabase.Atlas.rush(_result.track_id)
-		result_eyebrow.text = ("RUÉE   /   " if rush else "SPRINT   /   ")+track_name.to_upper()
+		var split := GameDatabase.Atlas.delta(_result.track_id)
+		result_eyebrow.text = ("RUÉE   /   " if rush else "DELTA   /   " if split else "SPRINT   /   ")+track_name.to_upper()
 		if not dnf:
 			result_summary.text = "%s   •   %.2f km parcourus   •   %d / 3 insignes" % ["4 signaux" if rush else "%d balises" % _result.gates,float(_result.metres)/1000.0,_result.badges]
+			if split:
+				var path:=PackedStringArray()
+				for flag: int in [1,2,4]:
+					path.append("OR" if int(_result.get("choices",0)) & flag else "COURT")
+				result_summary.text = "%s    •    %.2f km parcourus    •    %d / 3 insignes"%["   ›   ".join(path),float(_result.metres)/1000.0,_result.badges]
 	if _result.has("drive_peak_loss") and not dnf:
 		var loss: Vector2 = _result.drive_peak_loss
 		var count := int(_result.get("drive_repairs", 0))

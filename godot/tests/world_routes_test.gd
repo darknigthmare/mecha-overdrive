@@ -113,7 +113,7 @@ func _world(id: String, widths: Dictionary) -> void:
 		await _snap(race, id + "-high", fork._length + fork.split_at + 9.0, -0.56)
 		race._set_camera_mode("fps", false)
 		await _snap(race, id + "-inside", fork.split_at + 18.0, 0.56)
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 

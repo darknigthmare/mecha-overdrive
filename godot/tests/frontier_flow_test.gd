@@ -115,6 +115,8 @@ func _run() -> void:
 	# textures on creation and prepares their mip chain on the first frame.
 	await process_frame
 	await process_frame
+	visit.close_feedback()
+	await create_timer(0.10).timeout
 	visit.queue_free()
 	await process_frame
 	session.abort_race()
@@ -185,7 +187,7 @@ func _run() -> void:
 	race._hud.journal_button.pressed.emit()
 	await _snap("lore")
 	_check(race._hud.journal._photo.visible,"Newly decoded image")
-	_check(race._hud.journal._copy.text==Atlas.WORLDS.vesper.sites[0][2],"Restore relay story")
+	_check(race._hud.journal._copy.text.begins_with(Atlas.WORLDS.vesper.sites[0][2]+"\nPhoto"),"Restore relay story")
 	race._hud.journal._set_target(0)
 	_check(race._guide.found.size()==6,"Discover all relays only once")
 	_check(session.abort_race().is_empty(),"No rewards for abandoning free mode")
@@ -195,9 +197,12 @@ func _run() -> void:
 	var change := "ve_fault"
 	player.frontier.p = race._chart.starts[change]
 	race._update_feedback()
+	_check(race._guide.watching and race._guide.launch==change and not race._hud.radar.car.has("observing"),"The green start takes precedence over photography")
 	race.retry_requested.connect(func(cfg: Dictionary) -> void: launched = cfg)
 	race._navigate()
 	_check(not launched.roam and launched.track_id==change and launched.racer_count==8 and launched.category_chassis_id=="monowheel","Launch sprint in world")
+	race.close_feedback()
+	await create_timer(0.10).timeout
 	race.queue_free()
 	await process_frame
 	race = RaceController.new()
@@ -246,9 +251,11 @@ func _run() -> void:
 	_check(player.finished and session.last_result.get("badges")==3,"Sprint recorded")
 	var result := session.last_result.duplicate(true)
 	loaded = save.load_profile()
-	_check(loaded.rally_badges[change]==3 and Dictionary(loaded.class_records).has(launched.record_key),"Sprint record and grade survive reload")
+	_check(Dictionary(loaded.rally_badges).get(change)==3 and Dictionary(loaded.class_records).has(launched.record_key),"Sprint record and grade survive reload")
 	_check(loaded.stats.races==int(stats.races)+1 and loaded.credits>money,"One podium transaction")
 	await create_timer(1.8).timeout
+	race.close_feedback()
+	await create_timer(0.10).timeout
 	race.queue_free()
 	await process_frame
 	menu = Menu.instantiate() as MainMenuScreen

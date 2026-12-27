@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a12">
   <meta name="description" content="MECHA OVERDRIVE — Circuit Zero, Grand Tour intergalactique de méchas en Godot 3D avec édition web légère.">
-  <meta property="og:image" content="media/openai/mecha-overdrive-hero.png">
-  <meta property="og:description" content="Explorez quatre territoires en mécha, choisissez votre trajectoire dans vingt épreuves ou visez la Couronne du Grand Tour. Édition Godot 3D 2.23.0.">
+  <meta property="og:image" content="media/rivages/rivages.webp">
+  <meta property="og:description" content="En mécha, explorez six territoires reliés, composez vos propres spéciales ou visez la Couronne du Grand Tour. Édition Godot 3D 2.24.0.">
   <title>MECHA OVERDRIVE — Circuit Zero</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="media/icon.svg" type="image/svg+xml">
@@ -19,7 +19,7 @@
     <div id="scanlines" aria-hidden="true"></div>
     <div id="vignette" aria-hidden="true"></div>
 
-    <header id="topBar" class="top-bar">
+    <header id="topBar" class="top-bar hidden">
       <button id="homeButton" class="icon-button hidden" type="button" aria-label="Retour au menu">⌂</button>
       <div class="brand-mini">MO<span>//</span>CZ</div>
       <div class="wallet"><span>CRÉDITS</span><strong id="creditsValue">0</strong></div>
@@ -27,17 +27,45 @@
     </header>
 
     <main id="screens" class="screens">
-      <section id="screen-main" class="screen active" data-screen="main">
+      <section id="screen-portal" class="screen active" data-screen="portal" aria-labelledby="rivages-title">
+        <nav class="season-nav" aria-label="Ressources de la Ligue">
+          <span class="league-emblem"><i aria-hidden="true"></i> Nexus <b>Grand League</b></span>
+          <a href="docs/guide-circuit-zero.html"><span>Guide</span> de pilotage</a>
+          <a href="docs/progression.html">Progression</a>
+        </nav>
+        <div class="season-start">
+          <div class="season-id"><i></i> Circuit Zero <b>/</b> Saison 03</div>
+          <h1 id="rivages-title"><span>Mecha</span> Overdrive</h1>
+          <p>Rivages</p>
+          <div class="season-actions">
+            <a class="godot-launch-card" href="godot3d/mecha-overdrive.html"><strong>Jouer en 3D</strong><span>↗</span></a>
+            <a class="atlas-launch" id="atlasLaunch" href="docs/atlas-rivages.html"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/></svg> Atlas des Terres libres</span><b>›</b></a>
+          </div>
+        </div>
+        <div class="season-strip">
+          <div class="season-feature" role="group" aria-label="Six départs à découvrir">
+            <button type="button" class="zone-switch" id="zonePrev" aria-label="Territoire précédent">‹</button>
+            <a class="zone-fly" id="zoneFly" href="godot3d/mecha-overdrive.html#atlas=race.or_delta.OBO">
+              <svg id="zoneLine" viewBox="-985 -985 1970 1970" fill="none" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="62"/><circle r="127"/></svg>
+              <span class="zone-detail" aria-live="polite">
+                <small id="zoneId">01 / 06 &nbsp; Orée</small>
+                <strong id="zoneTitle">Le Chant des essaims</strong>
+                <span id="zoneMeta">Delta &nbsp; / &nbsp; 4,80 km</span>
+              </span><b aria-hidden="true">↗</b>
+            </a>
+            <button type="button" class="zone-switch" id="zoneNext" aria-label="Territoire suivant">›</button>
+          </div>
+          <button type="button" class="lite-launch" data-action="light"><span>Édition légère</span> <b>›</b></button>
+          <span class="season-build">V. 2.24.0</span>
+        </div>
+      </section>
+
+      <section id="screen-main" class="screen" data-screen="main">
         <div class="hero-panel glass-panel">
-          <p class="eyebrow">PORTAIL DE LA LIGUE // SAISON 03</p>
+          <button class="text-button portal-back" data-action="portal" type="button">‹ &nbsp; Accueil de la Ligue</button>
+          <p class="eyebrow">ÉDITION LÉGÈRE &nbsp; / &nbsp; ARCADE 2D</p>
           <h1>MECHA<br><span>OVERDRIVE</span></h1>
           <p class="subtitle">Circuit Zero</p>
-          <p class="lead">Entrez dans le Grand Tour des Huit Mondes avec l’édition Godot 3D complète, ou lancez cette édition web légère.</p>
-          <a class="godot-launch-card" href="godot3d/mecha-overdrive.html">
-            <span>ÉDITION PRINCIPALE · GODOT 3D 2.23.0</span>
-            <strong>LANCER LA VERSION 3D</strong>
-            <small>Grand Tour · 8 villes · 32 tracés · 4 territoires ouverts · 5 raids</small>
-          </a>
           <div class="menu-grid">
             <button class="menu-button primary" data-action="quick-race" type="button"><span>COURSE RAPIDE</span><small>1 circuit · 7 rivaux</small></button>
             <button class="menu-button" data-action="grand-prix" type="button"><span>GRAND PRIX</span><small>4 circuits · classement</small></button>
@@ -58,7 +86,7 @@
           </div>
           <div class="news-card">
             <span class="live-dot"></span>
-            <p><strong>COURONNE LIBRE EN JEU</strong><br>Cinq divisions, huit mondes et une finale sur Circuit Zero.</p>
+            <p><strong>GRAND PRIX ARCADE</strong><br>Quatre circuits, huit pilotes, un titre.</p>
           </div>
         </aside>
       </section>
@@ -234,6 +262,7 @@
 
   <noscript>JavaScript est nécessaire pour piloter MECHA OVERDRIVE.</noscript>
 
+  <script defer src="media/rivages/departs.js"></script>
   <script defer src="js/core.js"></script>
   <script defer src="js/data.js"></script>
   <script defer src="js/storage.js"></script>

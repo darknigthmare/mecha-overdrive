@@ -15,6 +15,12 @@
       const dt = MO.Util.clamp((now - previous) / 1000, 0, 0.05);
       previous = now;
 
+      // The portal is static. Skip the historical arcade renderer until
+      // the player opens it, especially on battery-powered devices.
+      if (ui.currentScreen === 'portal') {
+        requestAnimationFrame(frame);
+        return;
+      }
       game.update(dt);
       if (game.active && game.player && game.track) {
         renderer.render(game, game.paused ? 0 : dt);

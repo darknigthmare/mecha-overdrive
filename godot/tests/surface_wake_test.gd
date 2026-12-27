@@ -12,7 +12,35 @@ func _expect(condition: bool, message: String) -> void:
 		push_error(message)
 
 
+func _wind() -> void:
+	var patterns := {}
+	for zone: String in Wake.Wind.WELLS:
+		var p := Wake.Wind.point(zone,0)
+		var total := PackedVector2Array()
+		for place: Vector2 in [Vector2(0,40),Vector2(0,-40),Vector2.ZERO,Vector2(0,180)]:
+			var wake := Wake.new(zone,false)
+			wake.wind(p+place,0,45,7.2,0.8,0)
+			var energy := Vector2.ZERO
+			for i in 4096:
+				var f := wake.frame()
+				if i>=500: energy+=f*f
+			total.append(energy)
+		_expect(total[0].x>total[0].y*4.0 and total[1].y>total[1].x*4.0 and is_equal_approx(total[0].x,total[1].y),zone+" wind orientation")
+		_expect(total[2].x>0.1 and total[2].x==total[2].y and total[3]==Vector2.ZERO,zone+" core and distance")
+		var wake := Wake.new(zone,false)
+		wake.motion(0,0,0,0,true)
+		wake.wind(p,0,45,7.2,0.8,0)
+		var attenuated := 0.0
+		for i in 4096:
+			var f := wake.frame()
+			if i>=500: attenuated+=f.x*f.x
+		_expect(is_equal_approx(attenuated/total[2].x,0.53*0.53),zone+" wind cockpit filter")
+		patterns[hash(total)] = true
+	_expect(patterns.size()==6,"Distinct local winds")
+
+
 func _initialize() -> void:
+	_wind()
 	var seen := {}
 	var level := 0.0
 	for zone: String in Wake.PROFILES:
@@ -50,6 +78,7 @@ func _initialize() -> void:
 		mix.set_motion(1,true,0)
 		mix.play_event("capacitor")
 		mix.play_event("signal")
+		if zone in Wake.Wind.WELLS: wake.wind(Wake.Wind.point(zone,0),0,59,3.8,1,0)
 		mix.weather_level = 1.0
 		mix.thunder = 0.7
 		for i in 9200:
@@ -85,6 +114,7 @@ func _render() -> void:
 			mix.thunder = smoothstep(18,18.3,t)*(1.0-smoothstep(18.7,22,t))
 			mix.set_motion(speed*(0.99-0.34*slide),speed>0.65 and drink<0.24,0,1.05)
 			mix.surface.motion(mix.speed_ratio,drink,slide,sin(t*0.8),t>16)
+			mix.surface.wind(Wake.Wind.point(id,0)+Vector2(48*(t-12),-13),0,48,t,mix.weather_level,0)
 			match frame:
 				0,50,100: mix.play_event("count")
 				150: mix.play_event("go")

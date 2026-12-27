@@ -3,7 +3,7 @@ extends RefCounted
 ## with the third component giving the safe heading into the new territory.
 
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
-const FIRST := 25
+const FIRST := 26
 const STORY := FIRST+3
 const RANGE := 36.0
 const TINT := Color("78f8ff")

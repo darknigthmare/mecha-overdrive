@@ -153,16 +153,20 @@ var _plume_phase := 0.0
 var _bend := 0.0
 
 
+static func program() -> Shader:
+	if _compiled == null:
+		_compiled = Shader.new()
+		_compiled.code = SHADER
+	return _compiled
+
+
 func install(holder: Node3D, hero: bool, paint: Color, jet_type := 0) -> void:
 	_hero = hero
 	name = "ExhaustStream"
 	add_to_group("mecha_exhaust")
 	_find_ports(holder)
 	_vectored = _left != null and _right != null and _left.has_meta("pod_power") and _right.has_meta("pod_power")
-	if _compiled == null:
-		_compiled = Shader.new()
-		_compiled.code = SHADER
-	_material.shader = _compiled
+	_material.shader = program()
 	_material.set_shader_parameter("tint", paint if jet_type == 0 else TINTS[jet_type])
 	_material.set_shader_parameter("jet_type", jet_type)
 	material_override = _material

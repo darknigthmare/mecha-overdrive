@@ -1,14 +1,28 @@
 # MECHA OVERDRIVE — Circuit Zero
 
-**Pilotez les méchas de la Ligue sur huit circuits et dans quatre territoires ouverts. Godot 3D est l’édition principale. Le jeu Canvas historique reste disponible à la racine du site.**
+**Sur Orée, coupez par les racines ou montez vers les gondoles. Sur Ione, profitez d’une accalmie pour traverser les salines. Rivages propose six territoires ouverts, 36 courses de terrain et 32 tracés de Ligue.**
 
-![Key art original de MECHA OVERDRIVE](media/openai/mecha-overdrive-hero.png)
+[**Jouer en 3D**](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive) · [**Préparer un départ**](https://mecha-overdrive.vercel.app/docs/atlas-rivages) · [**Guide de pilotage**](https://mecha-overdrive.vercel.app/docs/guide-circuit-zero) · [**Édition légère**](https://mecha-overdrive.vercel.app/#arcade)
+
+![Un Pod sur Orée, illustration de l’édition Rivages](media/rivages/rivages.webp)
 
 Le visuel de présentation est une création originale générée avec OpenAI pour ce projet. Sa provenance est documentée dans [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md).
 
 ## Saison 03 · La Couronne libre
 
-[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.18.0.md)
+[**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
+
+### 2.24.0 · Rivages
+
+**Premier départ conseillé** · Ouvrez [Le Chant des essaims](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive#atlas=race.or_delta.OBO) et choisissez votre châssis. Gardez une grille de votre catégorie ou activez Open. À chaque fourche, la porte bleue raccourcit le trajet et l’or recharge le réacteur. Vous pouvez changer d’avis pendant la course.
+
+- **Retrouver les lieux de la course.** Après l’arrivée, passez en exploration. Ouvrez la carte pour choisir un convoi, une espèce à photographier, un front local ou le prochain relais du récit *La treizième place*. Trois portes par monde permettent de poursuivre le voyage ailleurs.
+- **Dessiner sa spéciale.** Reliez de quatre à quinze repères au doigt, à la souris ou à la manette. Essayez [OR-IMQWVU](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive#atlas=OR-IMQWVU) en solo pour enregistrer un fantôme. Inversez le sens puis partez à huit. Les records des parcours personnels sont séparés du classement officiel.
+- **Partir en raid.** Douze séries de quatre étapes se jouent en catégorie unique. Le menu Terres libres permet de reprendre la série suspendue. La Coupe et le Grand Tour gardent leur propre progression.
+
+![Départ en terrain ouvert sur Orée](media/preview-rivages.jpg)
+
+[Atlas local](docs/atlas-rivages.html) · [Captures en jeu et essais](docs/audits/2.24.0.md) · [Crédits](CREDITS.md)
 
 ### 2.23.0 · Grand Tour et Terres libres
 
@@ -154,15 +168,15 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 
 | Édition | Emplacement | Contenu | Exécution |
 |---|---|---|---|
-| **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 4 territoires, 20 épreuves supplémentaires, 5 raids, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
+| **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 32 tracés, 6 territoires, 36 courses de terrain, 12 raids, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.23.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.24.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 
 - **Godot 3D** [`mecha-overdrive.vercel.app/godot3d/mecha-overdrive`](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive)
-- **Édition web légère** : [`mecha-overdrive.vercel.app`](https://mecha-overdrive.vercel.app)
+- [**Portail**](https://mecha-overdrive.vercel.app) et [édition web légère](https://mecha-overdrive.vercel.app/#arcade)
 
 L’export Godot est mono-thread et WebGL2. Il prend en charge clavier, manette et une surface tactile responsive à dix commandes sur mobile. Son premier chargement transfère le runtime WebAssembly et requiert une connexion ; l’édition web légère reste la variante PWA hors ligne.
 
@@ -261,8 +275,11 @@ La branche Godot contient huit objets : décharge ion, EMP, bouclier phase, cell
 | Dérive | `Ctrl` ou `C` | `B` | DRIFT |
 | Surcharge | `Maj` ou `X` | `X` | BOOST |
 | Utiliser l’objet | `Espace`, `E` ou `Entrée` | `A` | OBJET |
-| Recaler le mécha | `R` | — | RESET |
-| Pause | `Échap` ou `P` | `Start` | PAUSE |
+| Recaler le mécha | `R` | `L3` | RESET |
+| Pause | `Échap` | `Start` | PAUSE |
+| Réserver un arrêt | `P` | Croix haut | STANDS |
+| Réacteurs du Pod | `F`, `J` | `LT`, `RT` | Double commande en option |
+| Carte en terrain libre | `M` | `Select` | CARTE |
 | Basculer TPS / vue interne | `V` ou `Tab` | `Y` | CAM |
 
 Le menu et les écrans garage, codex et résultats acceptent aussi les actions d’interface standard de Godot.

@@ -137,10 +137,16 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/skyway_test.gd
       - name: Sheltered passages, weather transitions, headroom and reflections
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_gallery_test.gd
+      - name: Eight lines per Delta, steering, recovery, minimap, classification and TV
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_delta_test.gd
       - name: Nacre tides and permanent dry banks
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_tide_test.gd
       - name: Free exploration, cargo escort, route clearance and clean reload
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_escort_test.gd
+      - name: Atlas links, navigation choices, gate credit and mission isolation
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_bearings_test.gd
+      - name: Check public atlas against simulation geometry and course codes
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_catalogue_test.gd
       - name: Roadbook, share codes and real 3D ghosts
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_roadbook_test.gd
       - name: Check nine reciprocal links and six recovered chapters
@@ -151,6 +157,12 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_mail_test.gd -- --full
       - name: Exploration photography, frozen courier, weather and return to cockpit
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_photo_test.gd
+      - name: Verify field menus with large text, high contrast and complete saves
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_readability_test.gd
+      - name: Wind wells, field records, storm geometry and adaptive rendering
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_phenomena_test.gd
+      - name: Six aerial migrations, photo composition, album, rollback and recovery
+        run: .godot-bin/godot --headless --path godot --script res://tests/migration_test.gd
       - name: Surface trails, bounded history, resets and playback
         run: .godot-bin/godot --headless --path godot --script res://tests/surface_trails_test.gd
       - name: Twelve adaptive stereo wakes, pause and effects

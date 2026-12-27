@@ -159,21 +159,33 @@ func start_staged(request: Dictionary, progress: Callable) -> void:
 	set_process_unhandled_input(false)
 	_prepare(request)
 	var stages := TrackFactoryType.STAGES.size()
+	var frontier: bool = _config.track_id in GameDatabase.Atlas.ROUTES
+	var labels := ["Horizon","Sol et végétation","Relief","Architecture","Balises","Faune et météo"] if frontier else TrackFactoryType.STAGES
+	var batch := Warmup.plan(frontier,_has_wake(),_reduced_motion) if OS.has_feature("web") or OS.has_feature("mobile") else []
 	var count := _grid_size()
-	var total := stages + count + 2
+	var total := stages + batch.size() + count + 2
 	var origin := Time.get_ticks_msec()
 	_track = TrackFactoryType.begin_track(_track_spec())
 	add_child(_track)
 	_build_camera()
 	_update_grid_camera(2.0)
 	for i in stages:
-		progress.call(TrackFactoryType.STAGES[i], i + 1, total)
+		if i==1 and not batch.is_empty():
+			var unit := Warmup.new()
+			_camera.add_child(unit)
+			for k in batch.size():
+				unit.prime(batch[k])
+				progress.call("Préparation    /    "+str(batch[k]),k+2,total)
+				await get_tree().process_frame
+			unit.free()
+			await get_tree().process_frame
+		progress.call(labels[i], i + 1 + (0 if i==0 else batch.size()), total)
 		TrackFactoryType.build_stage(_track, i)
 		await get_tree().process_frame
 	_finish_track()
 	var track_done := Time.get_ticks_msec()
 	for i in count:
-		progress.call("Grille de départ    %02d / %02d" % [i + 1, count], stages + i + 1, total)
+		progress.call("Grille de départ    %02d / %02d" % [i + 1, count], stages + batch.size() + i + 1, total)
 		_build_racers(i)
 		# Prime the two detail levels separately. Rivals reuse a single
 		# program family, so avoid rendering the entire grid after each one.
@@ -348,6 +360,9 @@ func _finish_grid() -> void:
 					break
 		elif _config.get("escort","")==_chart.zone:
 			_select_waypoint(Guide.Escort.FIRST)
+		elif _config.get("observation","")==_chart.zone:
+			_guide.observe()
+			_update_feedback()
 		elif _config.get("chapter","")==_chart.zone:
 			_select_waypoint(Gates.STORY)
 		elif _config.has("visit"):
@@ -413,10 +428,14 @@ func _process(delta: float) -> void:
 	while _accumulator >= FIXED_STEP and not _finished:
 		_step_simulation(FIXED_STEP)
 		_accumulator -= FIXED_STEP
-	if _changes: _changes.present(_elapsed)
-	_update_racer_visuals(delta)
-	_update_camera(delta)
-	_update_feedback()
+	# In a gate race the last physics tick already includes every contact.
+	# In free drive and on circuits, jobs, repairs and items may still have
+	# changed a racer. Re-sample those here and share the player reading.
+	var grid: Array[Dictionary] = []
+	if _chart and not _roam and not _finished: grid=_snapshots
+	var sample:=_update_racer_visuals(delta,{},grid)
+	_update_camera(delta,false,sample)
+	_update_feedback(sample)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -568,8 +587,8 @@ func _pose(state: Dictionary) -> Transform3D:
 
 
 func _step_frontier(dt: float) -> void:
-	var traffic := _snapshots.duplicate()
-	_snapshots.clear()
+	var traffic := _snapshots
+	_snapshots=[]
 	var grip := _soil_grip * (_weather.grip if _weather else 1.0)
 	var tier := GameDatabase.get_difficulty(_config.get("difficulty","pilot"))
 	var context := {"elapsed":_elapsed, "grip":grip, "racers":traffic, "race_active":_running}
@@ -604,7 +623,7 @@ func _step_frontier(dt: float) -> void:
 				_audio.play_event("launch")
 			elif racer.frontier.landing>0.0:
 				_audio.play_event("land")
-			elif after.pad > pad:
+			elif after.pad > pad or (after.gate>gate and _chart.forks.has(gate) and (int(after.choices) & Frontier.fork_bit(gate))):
 				_audio.play_event("capacitor")
 			elif after.gate > gate and not after.finished:
 				_audio.play_event("signal" if _chart.rush else "gate")
@@ -612,6 +631,8 @@ func _step_frontier(dt: float) -> void:
 			_finish_order.append(racer.racer_id)
 		_snapshots.append(after)
 	if _roam:
+		_guide.advance_wind(_player as RacerState,dt)
+		if _guide.weather.event!="" and _audio: _audio.play_event(_guide.weather.event)
 		var dispatch := _guide.mail
 		dispatch.advance(_player as RacerState,dt)
 		var fleet := _guide.fleet
@@ -1220,20 +1241,21 @@ func _handle_elimination_mode() -> void:
 func _check_end_conditions() -> void:
 	if _player == null:
 		return
-	var player_state: Dictionary = _player.call(&"snapshot")
-	if _config.has("outing") and _config.outing.segment and float(player_state.distance)>=float(_config.outing.end):
-		_finish_race(player_state)
+	var driver:=_player as RacerState
+	if _config.has("outing") and _config.outing.segment and driver.distance>=float(_config.outing.end):
+		_finish_race(driver.snapshot())
 		return
 	var active_count := 0
 	if _config.get("mode") == "elimination":
 		for racer: RacerState in _racers:
 			if not racer.eliminated and not racer.dnf and not racer.finished:
 				active_count += 1
-	if String(_config.get("mode", "quick")) == "elimination" and active_count <= 1 and not bool(player_state.get("eliminated", false)):
-		player_state["finished"] = true
-		_finish_race(player_state)
-	elif bool(player_state.get("finished", false)) or bool(player_state.get("dnf", false)) or bool(player_state.get("eliminated", false)):
-		_finish_race(player_state)
+	if _config.get("mode","quick") == "elimination" and active_count<=1 and not driver.eliminated:
+		var winner:=driver.snapshot()
+		winner["finished"] = true
+		_finish_race(winner)
+	elif driver.finished or driver.dnf or driver.eliminated:
+		_finish_race(driver.snapshot())
 	elif _elapsed >= float(_config.get("time_limit", MAX_RACE_SECONDS)):
 		_player.call(&"mark_dnf", "timeout")
 		_finish_race(_player.call(&"snapshot"))
@@ -1419,8 +1441,7 @@ func _simulation_speed_multiplier(state: Dictionary, base_multiplier: float) -> 
 func _bounded_ai_catchup(state: Dictionary) -> float:
 	if _player == null or _racers.size() <= 1:
 		return 1.0
-	var player_state: Dictionary = _player.call(&"snapshot")
-	var gap := float(player_state.get("distance", 0.0)) - float(state.get("distance", 0.0))
+	var gap := (_player as RacerState).distance - float(state.get("distance", 0.0))
 	var normalized_gap := clampf(gap / maxf(220.0, _track_length * 0.55), -1.0, 1.0)
 	var race_progress := clampf(float(state.get("distance", 0.0)) / maxf(1.0, _track_length * int(_config.get("laps", 3))), 0.0, 1.0)
 	var late_race_falloff := lerpf(1.0, 0.55, race_progress)
@@ -1499,6 +1520,13 @@ func _build_track() -> void:
 	_finish_track()
 
 
+const Warmup := preload("res://scripts/visual/grid_warmup.gd")
+
+
+func _has_wake() -> bool:
+	return _weather.id in ["tempest","canopy","glacier","abyss","dunes","caldera"]
+
+
 func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
 	if _track.has_meta("frontier"):
@@ -1523,7 +1551,7 @@ func _finish_track() -> void:
 			_living = LivingWorld.new()
 			_track.add_child(_living)
 			_living.setup(_track, _weather.id, _reduced_motion, _weather.quality)
-		if _weather.id in ["tempest", "canopy", "glacier", "abyss", "dunes", "caldera"]:
+		if _has_wake():
 			_wake = Wake.new()
 			_track.add_child(_wake)
 			_wake.territory = _chart != null
@@ -1675,6 +1703,8 @@ func _build_racers(only_index: int = -1) -> void:
 		_racers.append(racer)
 		if is_player:
 			_player = racer
+			if _chart and _config.has("bearing") and _config.bearing is String:
+				racer.frontier.plan(_config.bearing)
 			if racer.convoy and racer.convoy.total_gates > 0:
 				_mark_relay(racer.convoy.bonus)
 		var customization := loadout.duplicate(true)
@@ -1937,7 +1967,7 @@ func _open_field_camera() -> void:
 	_hud.get_parent().add_child(_studio)
 	_studio.closed.connect(_close_field_camera.bind(original,lens,phase))
 	_studio.light_changed.connect(_compose_light)
-	_studio.open(_camera,_chart,_pose(_player.call(&"snapshot")),_weather.phase)
+	_studio.open(_camera,_chart,_pose(_player.call(&"snapshot")),_weather.phase,_territory.flight)
 
 
 func _compose_light(phase: String, front: String) -> void:
@@ -1947,6 +1977,7 @@ func _compose_light(phase: String, front: String) -> void:
 	_weather.filter = front
 	_weather.advance(_elapsed)
 	_weather.present(_elapsed)
+	_territory.present(_elapsed,(_player as RacerState).snapshot(),_weather.strength)
 
 
 func _close_field_camera(original: Transform3D, lens: float, phase: String) -> void:
@@ -2028,7 +2059,10 @@ func _select_waypoint(index: int) -> void:
 	if _roam:
 		var mail := _guide.mail
 		var fleet := _guide.fleet
-		if index>=Gates.FIRST:
+		if index>=Guide.Wind.FIRST:
+			if index>=Guide.Wind.FIRST+4 or fleet.active or mail.active() or fleet.notice>0.0 or mail.notice>0.0: return
+			_guide.select(index)
+		elif index>=Gates.FIRST:
 			if fleet.active or mail.active() or fleet.notice>0.0 or mail.notice>0.0 or index>Gates.STORY:
 				return
 			var state:=_player as RacerState
@@ -2066,7 +2100,10 @@ func _select_waypoint(index: int) -> void:
 		elif not mail.active():
 			fleet.cancel()
 			mail.cancel()
-			_guide.select(index)
+			if index==Guide.Survey.SITES[_chart.zone][0]:
+				_guide.observe()
+			else:
+				_guide.select(index)
 	elif _chart and _chart.rush and _paused:
 		var drive := (_player as RacerState).frontier
 		if not drive.hunt.guide(index,drive.p):
@@ -2155,6 +2192,7 @@ func _navigate() -> void:
 	chosen["grid_policy"] = "division"
 	chosen.erase("mail")
 	chosen.erase("visit")
+	chosen.erase("observation")
 	chosen.erase("seed")
 	var ready_grid := session.configure(chosen)
 	if not ready_grid.is_empty():
@@ -2221,6 +2259,7 @@ func _request_retry() -> void:
 		next_config.erase("mail")
 		next_config.erase("escort")
 		next_config.erase("chapter")
+		next_config.erase("observation")
 		next_config.erase("visit")
 	var session := get_node_or_null("/root/GameSession")
 	if session != null and session.has_method(&"configure"):
@@ -2249,25 +2288,26 @@ func _request_menu() -> void:
 	menu_requested.emit()
 
 
-func _update_racer_visuals(_delta: float, replay: Dictionary = {}) -> void:
+func _update_racer_visuals(_delta: float, replay: Dictionary = {}, grid: Array[Dictionary] = []) -> Dictionary:
 	var shadows := 0
 	var near_ground := 0
-	var rows: Array = _racers if replay.is_empty() else replay.values()
+	var player_sample:={}
+	var rows: Array = grid if not grid.is_empty() else _racers if replay.is_empty() else replay.values()
 	for racer: Variant in rows:
-		var state: Dictionary = (racer as RefCounted).call(&"snapshot") if replay.is_empty() else racer
+		var state: Dictionary = (racer as RacerState).snapshot() if racer is RacerState else racer
 		var id := String(state.get("racer_id", ""))
+		if id=="player": player_sample=state
 		var visual: RacerVisual = _visuals.get(id)
 		if visual == null:
 			continue
 		var distance := float(state.get("distance", 0.0))
 		var lane := float(state.get("lane", 0.0))
 		visual.transform = _pose(state)
-		visual.set_road_motion(_track, distance, float(state.speed))
+		visual.set_road_motion(_track,distance,float(state.speed),state.get("reverse",false))
 		visual.visible = not bool(state.get("eliminated", false))
 		if _road_surface and visual.visible and shadows < GRID_SIZE and int(state.get("deck",-1))<0:
 			# The road UVs are arc length and lateral position. Project the
 			# footprint directly there, including banked turns and lap seams.
-			_footprints[shadows] = Vector4(lane * _track_width * TrackSafetyType.LANE_SCALE, fposmod(distance, _track_length), 1.45 / float(state.vehicle_width), 1.37 / float(state.vehicle_length))
 			if _chart:
 				var pos: Vector2 = state.xz
 				var radius := (1.52+float(state.get("lift",0))*0.25)/maxf(state.vehicle_width,state.vehicle_length)
@@ -2276,6 +2316,8 @@ func _update_racer_visuals(_delta: float, replay: Dictionary = {}) -> void:
 					var v:=Vector2.from_angle(state.heading)*float(state.speed)*0.27778
 					_crop_wakes[near_ground]=Vector4(pos.x,pos.y,v.x,v.y)
 					near_ground+=1
+			else:
+				_footprints[shadows] = Vector4(lane * _track_width * TrackSafetyType.LANE_SCALE, fposmod(distance, _track_length), 1.45 / float(state.vehicle_width), 1.37 / float(state.vehicle_length))
 			shadows += 1
 		visual.set_drive_condition(state.drive_wear, state.drive_heat, bool(state.get("drive_repaired", false)))
 		visual.set_module_inputs(float(state.throttle), float(state.heat), bool(state.drifting), float(state.shield_time), float(state.emp_time))
@@ -2292,13 +2334,14 @@ func _update_racer_visuals(_delta: float, replay: Dictionary = {}) -> void:
 			_territory.plants.coat.set_shader_parameter("count",near_ground)
 		if _junction:
 			_junction.footprints(_footprints, shadows)
+	return player_sample
 
 
-func _update_camera(delta: float, prestart := false) -> void:
+func _update_camera(delta: float, prestart := false, sample: Dictionary = {}) -> void:
 	if _camera == null or _player == null or _track == null:
 		return
 	var view := "tps" if prestart else _camera_mode
-	var state: Dictionary = _player.call(&"snapshot")
+	var state: Dictionary = sample if not sample.is_empty() else _player.call(&"snapshot")
 	var player_visual: RacerVisual = _visuals.get("player")
 	var pose := _pose(state)
 	var forward := -pose.basis.z.normalized()
@@ -2403,7 +2446,7 @@ func _resolve_tps_camera_collision(origin: Vector3, desired_position: Vector3) -
 	return hit_position + hit_normal.normalized() * 0.55
 
 
-func _present_world(time: float, replay: Dictionary = {}) -> void:
+func _present_world(time: float, replay: Dictionary = {}, sample: Dictionary = {}) -> void:
 	if _changes: _changes.present(time)
 	if _pits: _pits.present(time)
 	if _shortcut:
@@ -2413,8 +2456,8 @@ func _present_world(time: float, replay: Dictionary = {}) -> void:
 	_weather.advance(time)
 	_weather.present(time)
 	if _territory:
-		var frame: Dictionary = replay.player if replay.has("player") else _player.call(&"snapshot")
-		_territory.present(time,frame)
+		var frame: Dictionary = replay.player if replay.has("player") else sample if not sample.is_empty() else _player.call(&"snapshot")
+		_territory.present(time,frame,_weather.strength)
 	else:
 		_living.present(time, _weather.strength, _weather.quality)
 	if _trails:
@@ -2428,14 +2471,14 @@ func _present_junction(distance: float) -> void:
 		_junction.present(distance)
 
 
-func _update_feedback() -> void:
+func _update_feedback(sample: Dictionary = {}) -> void:
 	if _player == null:
 		return
-	var player_state: Dictionary = _player.call(&"snapshot")
+	var player_state: Dictionary = sample if not sample.is_empty() else _player.call(&"snapshot")
 	_present_junction(float(player_state.distance))
 	var cover := _chart.shelter(player_state.xz) if _chart else 0.0
 	if _weather and _running:
-		_present_world(_elapsed)
+		_present_world(_elapsed,{},player_state)
 		_audio.weather_level = _weather.strength * (1.0-0.84*cover)
 		_audio.canopy = cover
 		_audio.thunder = _weather.burst
@@ -2505,7 +2548,7 @@ func _update_feedback() -> void:
 			if _roam:
 				_territory.carriers(_guide.fleet,_elapsed)
 				_territory.directions(hud_snapshot.xz,hud_snapshot.get("guidance",PackedVector2Array()))
-				var lit:=_guide.fleet.active and Vector2(hud_snapshot.xz).distance_to(_guide.target)<105.0
+				var lit:=(_guide.fleet.active or _guide.well>=0) and Vector2(hud_snapshot.xz).distance_to(_guide.target)<105.0
 				_territory.guide_to(Frontier.VOID if lit else _guide.target,_guide.mail.active(),_guide.fleet.active)
 				_territory.courier(_guide.mail,_visuals["player"].transform,_elapsed,_camera_mode=="fps")
 			_hud.radar.update_state(hud_snapshot,_snapshots,_guide.found,_guide.target,hud_snapshot.guide)
@@ -2521,6 +2564,7 @@ func _update_feedback() -> void:
 			hud_snapshot["run_status"] = telemetry.indicator(_config.outing,player_state.distance)
 		_hud.call(&"update_race", hud_snapshot)
 	if _audio.surface:
+		if _chart: _audio.surface.wind(player_state.xz,player_state.heading,player_state.speed,_elapsed,_weather.strength,cover)
 		if _roam: _audio.surface.freight(_guide.fleet.ships,_guide.fleet.pace,player_state.xz,player_state.heading,player_state.speed,_guide.fleet.aligned)
 		_audio.surface.motion(player_state.speed_ratio,player_state.get("loose",0.30),1.0 if player_state.drifting else absf(player_state.steer)*0.28,player_state.steer,_camera_mode=="fps")
 	_audio.drive_power = player_state.drive_output
@@ -2568,8 +2612,14 @@ const K17 := preload("res://scripts/race/k17_contract.gd")
 var _contract: K17
 
 
-func _exit_tree() -> void:
+func close_feedback() -> void:
 	_commentary.stop()
+	if is_instance_valid(_audio):
+		_audio.close()
+
+
+func _exit_tree() -> void:
+	close_feedback()
 
 
 func has_replay() -> bool:
@@ -2579,10 +2629,9 @@ func has_replay() -> bool:
 func park_for_results() -> void:
 	# Keep the already loaded grid for review. Only the overlay can process
 	# input. No race step, inventory or reward operation runs behind results.
-	_commentary.stop()
+	close_feedback()
 	_hud.hide()
 	_hud.set_process_unhandled_input(false)
-	_audio.process_mode = Node.PROCESS_MODE_DISABLED
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED
 

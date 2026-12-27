@@ -31,6 +31,7 @@ func _run_tests() -> void:
 	_test_collision_sparks()
 	_test_wheel_suspension_and_rotation()
 	_test_tread_link_cycle()
+	_test_running_gear()
 	_test_propulsion_variation()
 	_test_polygon_budget()
 	if _failures.is_empty():
@@ -216,6 +217,50 @@ func _test_tread_link_cycle() -> void:
 	_expect(_count_transform_changes(links, baseline) >= 16, "les patins doivent circuler autour du train de chenille")
 	_expect(int(visual.animation_snapshot().get("cached_nodes", 9999)) < 220, "le cache d'un mécha à chenilles doit rester dans le budget Web/mobile")
 	visual.free()
+
+
+func _test_running_gear() -> void:
+	for id: String in ["biped","octopod","centurion"]:
+		var chassis := DatabaseScript.get_chassis(id)
+		for drive: String in ["mecha_legs","multi_support","treads","wheels","sphere_drive","articulated_rail"]:
+			var mech := FactoryScript.build(chassis,Color("65d9ee"),false,{"locomotion_id":id+"__"+drive+"__wide"})
+			mech.set_process(false)
+			root.add_child(mech)
+			mech.set_motion(1,0.82,false,0)
+			_step_visual(mech,30)
+			if drive in ["mecha_legs","multi_support"]:
+				for j in mech._segments.size():
+					var arm := mech._segments[j]
+					var a := mech._ram_ends[2*j]
+					var b := mech._ram_ends[2*j+1]
+					_expect((arm.position-arm.basis.y*0.5).distance_to(mech._rest[a]+mech._offsets[a])<0.0001,"Pivot supérieur")
+					_expect((arm.position+arm.basis.y*0.5).distance_to(mech._rest[b]+mech._offsets[b])<0.0001,"Pivot inférieur")
+			elif drive=="treads":
+				_expect(mech._belt_speed.x>mech._belt_speed.y and mech._belt_speed.y>0.0,"Différentiel de chenille")
+				var pad := mech._track_links[0]
+				var last := pad.transform
+				for i in 200:
+					mech._animate_track_links(1.0/120.0)
+					var separation := last.origin.distance_to(pad.position)
+					_expect(separation>0.012 and separation<0.2,"Patin continu")
+					_expect(last.basis.y.normalized().dot(pad.basis.y.normalized())>0.88,"Angle continu du galet")
+					last=pad.transform
+				mech.set_road_motion(null,0,6,true)
+				_step_visual(mech,1)
+				_expect(mech._belt_speed.x<0.0 and mech._belt_speed.y<0.0,"Chenilles en marche arrière")
+				mech.set_accessibility(true)
+				var fixed:=mech._belt_travel
+				_step_visual(mech,16)
+				_expect(mech._belt_travel.is_equal_approx(fixed),"Patins immobiles en mouvement réduit")
+			elif drive in ["wheels","sphere_drive"]:
+				var left:=mech._suspension_nodes[0].rotation.y
+				var right:=mech._suspension_nodes[2].rotation.y
+				_expect(right<left and left<0.0,"Braquage différentiel")
+				var tyre:=mech._rotors[0] as MeshInstance3D
+				_expect(absf(mech._spring_base[0].origin.y-tyre.get_aabb().size.x*0.5)<0.2,"Contact au sol")
+			else:
+				_expect(mech._rail_params.size()==10,"Le rail garde ses dix appuis")
+			mech.free()
 
 
 func _test_propulsion_variation() -> void:

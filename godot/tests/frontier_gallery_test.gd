@@ -155,7 +155,7 @@ func _run() -> void:
 					race._update_camera(2)
 					race._update_feedback()
 					await _snap(zone+"-shelter")
-		race._audio._player.stop()
+		race.close_feedback()
 		race.queue_free()
 		await process_frame
 	await create_timer(0.35).timeout

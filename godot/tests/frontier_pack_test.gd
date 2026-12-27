@@ -1,5 +1,5 @@
 extends SceneTree
-## --quick is the CI sample. --shard=0/5 ... 4/5 exercise all 300
+## --quick is the CI sample. --shard=0/5 ... 4/5 exercise all 360
 ## dedicated eight-pilot sprints with the real 120 Hz controller.
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Book := preload("res://scripts/world/frontier_roadbook.gd")
@@ -57,7 +57,9 @@ func _run() -> void:
 		return
 	var ids := Atlas.ROUTES.keys()
 	if quick:
-		ids = ["kh_solar","or_seed","io_flash","si_port","na_isles","ve_night","or_rush","io_rush","kh_forge","na_reef"]
+		ids = ["kh_solar","or_seed","io_flash","si_port","na_isles","ve_night","or_rush","io_rush","kh_delta","na_delta"]
+	if args.has("--delta"):
+		ids = Atlas.FORKS.keys()
 	if args.has("--rivers"):
 		ids = ["na_rise","na_isles","na_surge","na_reef","na_rush","or_rush","io_rush"]
 	for i in range(shard,roster.size(),total):
@@ -66,8 +68,8 @@ func _run() -> void:
 			_grid(id,roster[i].id,quick,"division")
 			await process_frame
 	if shard==0:
-		for id: String in ["kh_crown","na_reef","ve_convoy","si_vault","or_rescue","io_zero","kh_rush","na_rush","ve_rush","si_rush","or_rush","io_rush"]:
-			if args.has("--rivers") and id not in ids: continue
+		for id: String in Atlas.FORKS.keys()+["kh_crown","na_reef","ve_convoy","si_vault","or_rescue","io_zero","kh_rush","na_rush","ve_rush","si_rush","or_rush","io_rush"]:
+			if (args.has("--rivers") or args.has("--delta")) and id not in ids: continue
 			_grid(id,"tracked",quick,"mixed")
 			await process_frame
 	await process_frame
@@ -136,6 +138,8 @@ func _grid(id: String, craft: String, quick: bool, policy: String, path := "") -
 	var crossings := 0
 	var bad := 0
 	for r: RacerState in race._racers:
+		if Atlas.delta(id):
+			orders[r.frontier.choices] = true
 		resets += r.frontier.resets
 		launches += r.frontier.jumps
 		crossings += r.frontier.crossings
@@ -149,6 +153,15 @@ func _grid(id: String, craft: String, quick: bool, policy: String, path := "") -
 		pace += r.frontier.travelled
 		if not quick and (not r.finished or r.frontier.resets>0):
 			print("ATTENTION ",r.racer_id," ",r.frontier.next," ",r.frontier.resets," ",r.frontier.p)
+	if not quick and Atlas.delta(id):
+		var common := 7
+		var used := 0
+		for bits: int in orders:
+			common &= bits
+			used |= bits
+		if common != 0 or used != 7:
+			bad += 1
+			push_error("Missing one lane "+id)
 	if not quick and not gates.is_empty() and orders.size()<2:
 		bad += 1
 		push_error("No split "+id)

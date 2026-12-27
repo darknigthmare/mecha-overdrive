@@ -8,6 +8,7 @@ les paramètres, les objets, la pause et les commandes tactiles.
 from __future__ import annotations
 
 import asyncio
+import os
 import json
 import re
 import sys
@@ -47,6 +48,8 @@ async def inject_application(page: Page) -> None:
     for script in SCRIPTS:
         await page.add_script_tag(path=str(ROOT / "js" / script))
     await page.wait_for_function("() => !!window.MO?.app?.game && !!window.MO?.app?.ui")
+    require(await page.locator('#screen-portal').is_visible(), "Le portail de la Ligue manque.")
+    await page.click('[data-action="light"]')
     await page.wait_for_timeout(180)
 
 
@@ -241,15 +244,52 @@ async def mobile_suite(browser: Browser) -> dict[str, Any]:
     visible = not await page.locator("#touchControls").evaluate(
         "node => node.classList.contains('hidden')"
     )
-    buttons = await page.locator("#touchControls [data-touch]").count()
+    controls = page.locator("#touchControls [data-touch]")
+    keys = await controls.evaluate_all("nodes => nodes.map(n => n.dataset.touch)")
+    expected = {"left","right","drift","pause","reset","brake","item","boost","accelerate"}
+    buttons = len(keys)
+    require(visible and set(keys) == expected and buttons == len(expected), "Actions manquantes ou en double.")
+    for key in keys:
+        hittable = await page.locator(f'[data-touch="{key}"]').evaluate("""button => {
+            const r = button.getBoundingClientRect();
+            return r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+                document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === button;
+        }""")
+        require(hittable, "Commande tactile masquée " + key)
     await page.evaluate(
         "MO.app.game.state='racing'; MO.app.game.countdown=0; MO.app.game.player.item='shield'"
     )
-    await page.locator('[data-touch="item"]').dispatch_event("pointerdown")
-    await page.locator('[data-touch="item"]').dispatch_event("pointerup")
+    await page.locator('[data-touch="item"]').tap()
     await page.wait_for_timeout(80)
     used = await page.evaluate("MO.app.game.player.stats.itemsUsed")
-    require(visible and buttons == 6, "Les commandes tactiles sont incomplètes.")
+    driver = await context.new_cdp_session(page)
+    async def gesture(kind: str, *actions: str) -> None:
+        points = []
+        for i, key in enumerate(actions):
+            box = await page.locator(f'[data-touch="{key}"]').bounding_box()
+            assert box
+            points.append({"x":box["x"]+box["width"]*.5+i, "y":box["y"]+box["height"]*.5, "id":i+1})
+        await driver.send("Input.dispatchTouchEvent",{"type":kind, "touchPoints":points})
+        await page.wait_for_timeout(85)
+    await gesture("touchStart", "accelerate", "left", "drift")
+    require(await page.evaluate("MO.Input.touch.accelerate && MO.Input.touch.left && MO.Input.touch.drift"),"Trois contacts")
+    await gesture("touchCancel")
+    require(not await page.evaluate("Object.values(MO.Input.touch).some(Boolean)"),"Libération tactile")
+    await gesture("touchStart","accelerate","accelerate")
+    await page.evaluate("""() => {
+        const button = document.querySelector('[data-touch="accelerate"]');
+        const contacts = MO.Input.contacts.get(button);
+        if (contacts.size !== 2) throw Error("Double appui absent");
+        button.dispatchEvent(new PointerEvent("pointercancel",{pointerId:[...contacts][0]}));
+    }""")
+    require(await page.evaluate("MO.Input.touch.accelerate"),"Maintien du second contact")
+    await gesture("touchEnd")
+    await gesture("touchStart","boost","accelerate","pause")
+    require(await page.evaluate("MO.app.game.paused && !Object.values(MO.Input.touch).some(Boolean)"),"Pause tactile")
+    await gesture("touchEnd")
+    await page.locator('#resumeButton').tap()
+    await page.wait_for_timeout(100)
+    require(not await page.evaluate("MO.app.game.paused || MO.Input.touch.accelerate"), "Reprise au neutre")
     require(used == 1, "Le bouton tactile d'objet ne fonctionne pas.")
     require(not errors, "Une erreur est survenue en mode mobile.")
     await context.close()
@@ -263,7 +303,9 @@ async def main() -> None:
             "args": ["--no-sandbox", "--disable-gpu", "--mute-audio"],
         }
         system_chromium = Path("/usr/bin/chromium")
-        if system_chromium.exists():
+        if os.getenv("BROWSER_CHANNEL"):
+            options["channel"] = os.environ["BROWSER_CHANNEL"]
+        elif system_chromium.exists():
             options["executable_path"] = str(system_chromium)
         browser = await playwright.chromium.launch(**options)
         try:

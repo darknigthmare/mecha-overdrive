@@ -176,7 +176,7 @@ func _film() -> void:
 	tape.config.pit_log=[{"pilot":"x","at":1,"duration":0,"kind":1}]
 	_check(not Archive.write(tape,path),"Reject corrupt service")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	race._audio._player.stop()
+	race.close_feedback()
 	race.queue_free()
 	await process_frame
 	if not saved: return
@@ -195,7 +195,7 @@ func _film() -> void:
 	_check(restored._pits._gate.visible,"Rewind service")
 	restored._seek_replay(0.0,0,0.0)
 	_check(not restored._pits._gate.visible,"Rewind before entry")
-	restored._audio._player.stop()
+	restored.close_feedback()
 	restored.queue_free()
 	await process_frame
 	# Discard the long load frame before waiting for the audio mixer.

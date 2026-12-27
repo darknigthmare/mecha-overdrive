@@ -99,20 +99,23 @@ func _run() -> void:
 	var restored := save.load_profile()
 	_check(Workshop.for_chassis(restored, id) == draft and Workshop.for_chassis(restored, "other") == Workshop.sanitize({}), "Per-chassis JSON")
 	_check(not save.purchase_and_apply_garage(id, "invalid", {}, "", {"sfx": 4}) and Workshop.for_chassis(save.profile, id) == draft, "Invalid transaction")
-	var menu := Node.new()
-	root.add_child(menu)
-	Warmup.request(menu)
-	Warmup.request(menu)
-	_check(menu.get_child_count() == 1, "Duplicate warmup")
-	var unit := menu.get_child(0) as Warmup
-	unit.set_process(false)
-	for n in Warmup.STEPS:
-		for tick in 3:
-			unit._process(0.05)
-		if capture:
-			await process_frame
-	_check(Warmup._primed.size() == Warmup.STEPS, "Missing program")
-	menu.free()
+	var unit := Warmup.new()
+	root.add_child(unit)
+	var first := Warmup.plan(true,true,true)
+	_check("Bitume" not in first and "Prairies" in first and "Embruns" not in first, "Terrain and motion settings")
+	var batch := Warmup.plan(true,true,false)
+	_check("Précipitations" in batch and "Embruns" in batch and "Empreintes" in batch,"Prime the effects before departure")
+	for task: String in batch:
+		unit.prime(task)
+		_check(unit._batch.visible == (task in Warmup.INSTANCED) and unit._batch.visible!=unit._tile.visible,"Draw mode "+task)
+		if capture: await process_frame
+	_check(Warmup.plan(true,true,false).is_empty(),"No duplicate draw")
+	var road := Warmup.plan(false,false,false)
+	_check(road.size()==3 and "Bitume" in road and "Pilotes" not in road,"Only circuit programs remain")
+	for task: String in road:
+		unit.prime(task)
+	_check(Warmup.plan(false,true,false).is_empty(),"All grid programs retained")
+	unit.free()
 	var session := root.get_node("GameSession") as GameSessionService
 	var race := RaceController.new()
 	root.add_child(race)

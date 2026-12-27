@@ -423,13 +423,31 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	meter.size = Vector2(0, 9)
 	var hint := Label.new()
 	hint.text = "Moteur touché ? Coupez le boost ou suivez la clé verte vers l’atelier." if config.get("drive_damage", false) else "Levez le pied avant le virage puis accélérez dès la sortie."
+	if config.has("special"):
+		hint.text="Spéciale partagée. Les records et les fantômes restent propres à ce code."
+	elif config.has("mail"):
+		hint.text="Colis orange à embarquer. Passez près des relais indiqués dans l’ordre du contrat."
+	elif config.has("escort"):
+		hint.text="Restez dans le sillage orange de chaque cargo. La liaison devient verte une fois aligné."
+	elif config.has("observation"):
+		hint.text="À moins de 105 m du site, ouvrez le studio photo et sélectionnez Faune."
+	elif config.get("roam",false):
+		hint.text="Ouvrez la carte depuis la pause pour guider le mécha vers un relais ou une porte."
+	elif GameDatabase.Atlas.delta(track_id):
+		hint.text="Aux trois fourches, prenez la porte bleue au plus court ou la dorée pour recharger le boost."
+	elif GameDatabase.Atlas.rush(track_id):
+		hint.text="Quatre signaux à activer dans l’ordre de votre choix. Le dernier ouvre l’arrivée."
+	elif track_id in GameDatabase.Atlas.ROUTES:
+		hint.text = circuit.description
 	if config.has("convoy"):
 		hint.text = "Hangar 08   /   " + String(config.convoy.goal) + "   •   " + ("Prime au podium" if config.convoy.risk else "Prime à l’objectif")
 	if config.has("crossing"):
 		hint.text="Le réacteur garde sa charge. Trois portes vous attendent dans chaque territoire."
 	hint.add_theme_font_size_override("font_size", 32)
 	hint.add_theme_color_override("font_color", Color("e1ecf5"))
-	hint.position = Vector2(108, 802)
+	hint.size = Vector2(1704,84)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.position = Vector2(108, 790)
 	card.add_child(hint)
 	return card
 
@@ -546,6 +564,7 @@ func _start_next_round() -> void:
 
 func _end_race_node() -> void:
 	if is_instance_valid(_race):
+		_race.close_feedback()
 		_race.queue_free()
 	_race = null
 

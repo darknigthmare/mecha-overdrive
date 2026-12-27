@@ -3,6 +3,17 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.24.0] — 2026-12-27 · Rivages
+
+- Orée et Ione portent les Terres libres à six régions reliées par neuf liaisons. Une enquête sur le convoi disparu associe six relais à six traversées.
+- 36 courses de terrain, dont six Deltas à trois fourches, et douze raids. Deux gués de Nacre changent d’état avec la marée. La berge reste franchissable.
+- L’atelier de spéciales et l’atlas partagent les mêmes repères. Tracé tactile, codes d’invitation, grille dédiée ou Open, records et fantômes personnels.
+- Six convois à escorter, 18 livraisons, 24 phénomènes à traverser et six espèces à photographier. Le carnet conserve un cliché par espèce.
+- Sélection des quatre tracés de chaque circuit sur un écran dédié. Historique, chronos, primes et fantômes propres au tracé. Retour au hangar et au vaisseau depuis les territoires.
+- Réacteurs du Pod indépendants et commandes réaffectables. Correction des contacts tactiles en cas d’annulation, des conflits entre pause et stands, et de la fermeture des générateurs sonores.
+- Chenilles articulées, roues directrices, empreintes et ombres au sol, végétation au passage des machines, effets météo locaux. Vingt images originales supplémentaires dans le manifeste.
+- Portail illustré, atlas consultable hors ligne, vérification des 18 parties du jeu et protection de la dernière copie installée. [Rapport complet](docs/audits/2.24.0.md).
+
 ## [2.23.0] — 2026-12-27 · Grand Tour et Terres libres
 
 Les versions 2.18.0 à 2.22.0 de la branche du Grand Tour rejoignent les Terres libres de la branche principale. Les trois parcours de carrière conservent leurs données dans le profil v6. Les circuits de la Ligue ont quatre variantes. Les pistes de terrain gardent leur règlement et leur carte. Les enregistrements restent distingués par version de parcours. Le chargeur hors ligne vérifie aussi chaque morceau du paquet du jeu.

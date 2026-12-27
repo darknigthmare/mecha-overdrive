@@ -233,13 +233,17 @@ func configure(request: Dictionary) -> Dictionary:
 		var visit: Variant = request.get("visit",-1)
 		var order: Variant = request.get("mail","")
 		var zone: String = GameDatabase.Atlas.ROUTES[track_id][0]
+		if not roam and mode=="quick" and not custom and GameDatabase.Atlas.bearing_valid(track_id,request.get("bearing")):
+			config["bearing"]=request.bearing
 		if roam and order is String and not GameDatabase.Atlas.mail_item(zone,order).is_empty():
 			config["mail"]=order
 		elif roam and request.get("escort") is String and request.escort==zone and track_id==GameDatabase.Atlas.FREIGHT[zone].start:
 			config["escort"]=zone
+		elif roam and request.get("observation","")==zone:
+			config["observation"]=zone
 		elif roam and request.get("chapter","")==zone:
 			config["chapter"]=zone
-		elif roam and visit is int and int(visit)>=0 and int(visit)<6:
+		elif roam and GameDatabase.Atlas.waypoint_allowed(visit):
 			config["visit"] = int(visit)
 		config["items_enabled"] = false
 		config["drive_damage"] = false
@@ -348,6 +352,8 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		result["badges"] = 0 if not finished else 3 if position == 1 else 2 if position <= 3 else 1
 		result["gates"] = maxi(int(raw_result.get("gate",1))-1,0)
 		result["metres"] = float(raw_result.get("travelled",0.0))
+		if GameDatabase.Atlas.delta(config.track_id) and not config.has("special"):
+			result["choices"] = int(raw_result.get("choices",0)) & 7
 	if config.get("drive_damage", false):
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)
 		result["drive_peak_loss"] = loss.clamp(Vector2.ZERO, Vector2.ONE)

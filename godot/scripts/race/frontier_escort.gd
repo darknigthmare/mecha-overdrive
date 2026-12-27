@@ -2,7 +2,7 @@ extends RefCounted
 ## Low freight never counts as a competitor. Three ships, radar, induction
 ## trail and interception marker all sample the same arc length and race clock.
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
-const FIRST := 24
+const FIRST := 25
 const CANCEL := -3
 const TINT := Color("ff9950")
 const REAR := 91.0

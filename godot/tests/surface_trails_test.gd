@@ -117,7 +117,7 @@ func _run() -> void:
 		_check(not wake.visible,"Clear future")
 		wake.present(checkpoint,race._racers,2,replay)
 		_check(peak>=125 and peak==wake._serial and wake.multimesh.get_instance_transform(peak-1)==last_pose,"Seek reproduces final wake")
-		race._audio._player.stop()
+		race.close_feedback()
 		race.queue_free()
 		await process_frame
 	await create_timer(0.3).timeout

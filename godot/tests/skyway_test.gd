@@ -84,7 +84,7 @@ func _run() -> void:
 					_check(ok,"%s %s %d at %s h %.2f bonus %.3f" % [lane.name,craft.id,side,drive.p,height,bonus])
 					if side==1 and craft.id=="biped":
 						var guide:=Guide.new(chart,true,save)
-						guide.select(17+index)
+						guide.select(18+index)
 						var data:=state.snapshot()
 						guide.update(data,3.0)
 						_check(index in guide.cleared and guide.skyway==index and index in data.skyways,"Journal")
@@ -127,7 +127,7 @@ func _run() -> void:
 	rival.frontier.motion=rival.frontier.yaw
 	rival.speed=46.0
 	var moving := Guide.new(vault,true,save)
-	moving.select(17)
+	moving.select(18)
 	var hint := rival.snapshot()
 	moving.update(hint,1.0)
 	_check(moving.target==road.end,"Aim up ramp")
@@ -240,7 +240,7 @@ func _world(save: SaveSystemService) -> void:
 		var logbook:=solo._hud.journal
 		for j in 3:
 			logbook._next.pressed.emit()
-		_check(logbook._offset==17 and logbook._entries[3].visible and not logbook._entries[4].visible,"Four roads in journal")
+		_check(logbook._offset==logbook.FIRST_LANE and logbook._entries[3].visible and not logbook._entries[4].visible,"Four roads in journal")
 		await _snap(zone+"-lanes")
 		(logbook._entries[0] as Button).pressed.emit()
 		_check(solo._guide.skyway==0 and not solo._paused and not logbook.visible,"Select and return")

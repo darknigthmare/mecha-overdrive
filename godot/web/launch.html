@@ -55,7 +55,7 @@
 	<canvas id="canvas" tabindex="0" aria-label="MECHA OVERDRIVE">Le jeu nécessite WebGL 2.</canvas>
 	<section id="status">
 		<img id="status-splash" src="$GODOT_SPLASH" fetchpriority="high" alt="">
-		<header><div><i class="mark"></i>Circuit Zero</div><span>Grand Tour &nbsp; + &nbsp; Terres libres &nbsp; / &nbsp; 2.23.0</span></header>
+		<header><div><i class="mark"></i>Circuit Zero</div><span>Rivages &nbsp; / &nbsp; Grand Tour &nbsp; / &nbsp; 2.24.0</span></header>
 		<main><h1>MECHA<strong>OVERDRIVE</strong></h1><aside>Kharis &nbsp; / &nbsp; Bassin des héliostats</aside></main>
 		<div id="transfer">
 			<footer><span id="phase" role="status">Ouverture de la Ligue</span><span id="count"></span></footer>
@@ -81,6 +81,10 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 	// details in Cache Storage. Save files remain in Godot's own filesystem.
 	const copy = window.frontierCopy = {
 		available: false, version: '', text: 'Recherche de la copie locale…', busy: false, local: localMode,
+		portable: location.protocol === 'file:',
+		// Inert invitations only. Godot checks the region, code and every edge
+		// before presenting a draft. The fragment never enters HTTP requests.
+		expedition: new URLSearchParams(location.hash.slice(1)).get('atlas')?.slice(0, 49) || '',
 		request() {}, remove() {},
 		launch() { location.assign(location.pathname + (localMode ? '' : '?horsligne=1')) },
 	}
@@ -92,7 +96,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 		try {
 			const reg = await navigator.serviceWorker.getRegistration('./')
 			const current = reg?.scope === new URL('./', location.href).href && reg.active
-			const installed = current || (await navigator.serviceWorker.register('./offline.js', { scope: './', updateViaCache: 'none' }))
+			const installed = current ? reg : await navigator.serviceWorker.register('./offline.js', { scope: './', updateViaCache: 'none' })
 			if (current && !localMode) reg.update().catch(() => {})
 			const target = current || installed.active || installed.waiting || installed.installing
 			if (target.state !== 'activated') await new Promise((resolve, reject) => {
@@ -123,10 +127,13 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 					} else timer = setTimeout(expire, 100000)
 				}
 				timer = setTimeout(expire, 100000)
-				target.postMessage({ action }, [channel.port2])
+				const worker = installed.active || target
+				try { worker.postMessage({ action }, [channel.port2]) }
+				catch { clearTimeout(timer); expire() }
 			}
 			copy.request = () => send('save')
 			copy.remove = () => { if (!localMode) send('remove') }
+			navigator.serviceWorker.addEventListener('controllerchange', () => send('state'))
 			send('state')
 		} catch {
 			copy.available = false
@@ -144,13 +151,38 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 		document.querySelector('#transfer').hidden = true
 		document.querySelector('#failure').hidden = false
 	}
+	// Godot sees the WASM through its loader. The numbered PCK travels
+	// alongside it, outside that loader. Count each verified piece once.
+	const sizes = GODOT_CONFIG.fileSizes
+	const codeBytes = sizes[GODOT_CONFIG.executable + '.wasm']
+	const packBytes = sizes[GODOT_CONFIG.executable + '.pck']
+	let codeLoaded = 0
+	let packLoaded = 0
+	let checked = false
+	function packProgress(bytes, verified = false) {
+		packLoaded = bytes
+		checked = verified
+		showTransfer()
+	}
 	function onProgress(current, total) {
 		if (!total) return
+		// In the self-contained HTML both files use Godot's loader.
+		if (location.protocol === 'file:') {
+			codeLoaded = Math.min(codeBytes, current)
+			packLoaded = Math.max(0, current - codeBytes)
+			checked = current >= codeBytes + packBytes
+		} else codeLoaded = Math.max(codeLoaded, Math.min(codeBytes, current))
+		showTransfer()
+	}
+	function showTransfer() {
+		const loaded = codeLoaded + packLoaded
+		const total = codeBytes + packBytes
+		const ready = checked && loaded >= total
 		bar.max = total
-		bar.value = current
-		const done = current >= total
-		phase.textContent = done ? 'Initialisation du hangar' : localMode ? 'Lecture de la copie hors ligne' : 'Chargement du jeu'
-		count.textContent = Math.floor(Math.min(1, current / total) * 100) + ' %'
+		bar.value = ready ? total : Math.min(total * 0.99, loaded)
+		phase.textContent = ready ? 'Initialisation du hangar' : loaded >= total ? 'Vérification des fichiers'
+			: localMode || location.protocol === 'file:' ? 'Lecture de la copie locale' : 'Chargement du jeu'
+		count.textContent = Math.floor(bar.value / total * 100) + ' %'
 	}
 	try {
 		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED })

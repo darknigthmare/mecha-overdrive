@@ -208,7 +208,7 @@ func _private_grid() -> void:
 		race._check_end_conditions()
 		_check(ends.size()==1 and ends[0].outing.kind==kind and ends[0].report.success,"Une seule arrivée privée "+kind)
 		_check(session.last_result==last_result and _save.profile==previous,"Aucune arrivée officielle "+kind)
-		race._audio._player.stop()
+		race.close_feedback()
 		race.queue_free()
 		await process_frame
 

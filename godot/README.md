@@ -1,6 +1,12 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.23.0 · Grand Tour et Terres libres** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.24.0 · Rivages** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.24.0 · Rivages
+
+**Terres libres → Orée → Le Chant des essaims** permet de comparer trois choix de trajectoire. Le portail et le hangar à pied conduisent au même mode. Six zones de 1,92 km de côté accueillent 24 sprints, six Ruées à ordre libre, six Deltas à trois fourches et douze raids. L’atelier de spéciales édite les itinéraires personnels. La carte et le carnet de ciel servent à l’exploration.
+
+Les reliefs et les obstacles relèvent de [frontier_course](scripts/world/frontier_course.gd). [frontier_atlas](scripts/data/frontier_atlas.gd) et [frontier_roadbook](scripts/world/frontier_roadbook.gd) alimentent le jeu et l’[atlas Web](../docs/atlas-rivages.html). Après une modification de la géographie, exécuter `godot --headless --path godot --script res://tests/frontier_catalogue_test.gd -- --write` depuis la racine, puis `npm run qa` après réexport. [Contrôles et captures](../docs/audits/2.24.0.md).
 
 ## 2.23.0 · Grand Tour et Terres libres
 
@@ -196,9 +202,12 @@ Les classes **Série**, **Préparé** et **Prototype** imposent leurs politiques
 | Dérive | `Ctrl`, `C` | `B` |
 | Surcharge | `Maj`, `X` | `X` |
 | Objet | `Espace`, `E`, `Entrée` | `A` |
-| Recalage | `R` | — |
+| Recalage | `R` | `L3` |
 | Basculer TPS / cockpit | `V`, `Tab` | `Y` |
-| Pause | `Échap`, `P` | `Start` |
+| Pause | `Échap` | `Start` |
+| Stands | `P` | Croix haut |
+| Réacteurs du Pod | `F` et `J` | `LT` et `RT` |
+| Carte | `M` | `Select` |
 
 ## Sauvegarde v6
 

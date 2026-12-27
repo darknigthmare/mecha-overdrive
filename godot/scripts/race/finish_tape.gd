@@ -56,6 +56,8 @@ func record(time: float, entries: Array[Dictionary], final := false) -> void:
 			pose.deck = entry.get("deck",-1)
 			pose.lift = entry.get("lift",0.0)
 			pose.vertical = entry.get("vertical",0.0)
+			if entry.has("choices"):
+				pose.choices = entry.choices
 			if entry.has("rush_mask"):
 				pose.rush_mask = entry.rush_mask
 				pose.rush_target = entry.rush_target
@@ -139,7 +141,7 @@ func _pack(frame: Dictionary) -> void:
 				samples[offset + 11] = pose.lift
 				samples[offset + 12] = pose.vertical
 				samples[offset + 13] = int(pose.deck)+1
-				samples[offset + 14] = 0
+				samples[offset + 14] = int(pose.get("choices",0))
 				samples[offset + 16] = pose.xz.x
 				samples[offset + 17] = pose.xz.y
 				samples[offset + 18] = pose.heading
@@ -174,6 +176,8 @@ func _unpack(index: int) -> Dictionary:
 				pose.heading = samples[offset+18]
 				pose.gate = int(samples[offset+19]) & 31
 				pose.pad = int(samples[offset+19]) >> 5
+				if Atlas.delta(config.track_id) and not config.has("special"):
+					pose.choices = int(samples[offset+14])
 				if Atlas.rush(config.track_id):
 					pose.rush_mask = int(pose.pad) & 15
 					pose.rush_target = int(pose.pad) >> 4

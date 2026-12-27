@@ -57,6 +57,71 @@ func _press(id: String) -> void:
 		item.pressed.emit()
 
 
+func _finger(letter: String, action: String, finger: int=2) -> void:
+	var pin:=_button("Pin_"+letter)
+	var pos:=pin.get_global_transform_with_canvas()*(pin.size*0.5)
+	if action=="move":
+		var drag:=InputEventScreenDrag.new()
+		drag.index=finger
+		drag.position=pos
+		root.push_input(drag,true)
+	else:
+		var tap:=InputEventScreenTouch.new()
+		tap.index=finger
+		tap.pressed=action=="start"
+		tap.canceled=action=="cancel"
+		tap.position=pos
+		root.push_input(tap,true)
+
+
+func _stroke() -> void:
+	_finger("I","start")
+	_finger("Y","move")
+	_finger("M","move")
+	_finger("Q","move",7)
+	_check(menu._draft()=="IM","Drag skips locked pin and ignores second finger")
+	_finger("M","cancel")
+	_check(menu._draft()=="","Cancelled drag restores route")
+	_finger("I","start")
+	for letter:String in ["M","Q","W","V","U"]:
+		_finger(letter,"move")
+	_finger("U","end")
+	_check(menu._draft()=="IMQWVU","Six gates in one touch")
+	_finger("Q","start")
+	_finger("W","move")
+	_finger("W","end")
+	_check(menu._draft()=="IMQW","Branch from existing pin")
+	_finger("W","start")
+	_finger("W","end")
+	_check(menu._draft()=="IMQ","Tap to remove last point")
+	_finger("Q","start")
+	_finger("W","move")
+	menu._map_editor.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(menu._draft()=="IMQ","Loss of focus reverts draft")
+	_press("Clear")
+	for k in 6:
+		var pin:=_button("Pin_"+"IMQWVU"[k])
+		var pos:=pin.get_global_transform_with_canvas()*(pin.size*0.5)
+		if not k:
+			_mouse(pos,true)
+		var slide:=InputEventMouseMotion.new()
+		slide.position=pos
+		slide.button_mask=MOUSE_BUTTON_MASK_LEFT
+		root.push_input(slide,true)
+		if k==5:
+			_mouse(pos,false)
+	_check(menu._draft()=="IMQWVU","Mouse trace mirrors touch")
+	_press("Clear")
+
+
+func _mouse(pos:Vector2,pressed:bool) -> void:
+	var click:=InputEventMouseButton.new()
+	click.button_index=MOUSE_BUTTON_LEFT
+	click.position=pos
+	click.pressed=pressed
+	root.push_input(click,true)
+
+
 func _run() -> void:
 	save=root.get_node("SaveSystem") as SaveSystemService
 	save._save_path="user://autotest224_card.json"
@@ -111,6 +176,7 @@ func _run() -> void:
 	await _snap("planner-long")
 	_press("Clear")
 	_check(_button("SpecialSolo").disabled and _button("SpecialPack").disabled and _button("SaveCard").disabled,"No empty route")
+	_stroke()
 	_press("Pin_I")
 	_press("Pin_Y")
 	_check(menu._draft()=="I","No cross-map jumps")
@@ -318,7 +384,7 @@ func _return_to_grid(path: String) -> void:
 	app._retry_last_race()
 	_check(app._race._chart.special==path and app._race._racers.size()==8 and app._race._config.grid_policy=="mixed","Real results rematch")
 	_check(app._race._config.record_key==id and app._race._config.book_slot==1,"Slot retained")
-	app._race._audio._player.stop()
+	app._race.close_feedback()
 	app.queue_free()
 	await process_frame
 	await create_timer(0.35).timeout
