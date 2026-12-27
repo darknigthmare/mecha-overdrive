@@ -40,6 +40,7 @@ var _cup := ""
 var _mixed := false
 var _resume := false
 var _resume_home := false
+var has_recording := false
 var _settings: Dictionary
 var _save: SaveSystemService
 var _session: GameSessionService
@@ -115,6 +116,9 @@ func _show(page: String, preferred: String = "") -> void:
 		remove_child(_surface)
 		_surface.queue_free()
 	_page = page
+	# Delay background work until the player enters race selection.
+	if page in ["modes", "categories", "tracks", "brief"] and (OS.has_feature("web") or OS.has_feature("mobile")):
+		preload("res://scripts/visual/grid_warmup.gd").request(self)
 	_initial = ""
 	_note = null
 	_settings = _profile().get("settings", {})
@@ -251,6 +255,16 @@ func _home() -> void:
 	_action("Options", "OPTIONS", Rect2(104, y + 316, 652 if web else 318, 88), _show.bind("options"))
 	if not web:
 		_action("Quit", "QUITTER", Rect2(438, y + 316, 318, 88), _show.bind("quit"))
+	if has_recording:
+		_action("NexusTV", "NEXUS TV    /    DERNIÈRE COURSE     ›", Rect2(1124, 883, 700, 106), screen_requested.emit.bind(&"nexus"), false, false, 29)
+
+
+func recording_unavailable() -> void:
+	var button := _surface.find_child("NexusTV", false, false) as Button
+	if button:
+		button.text = "NEXUS TV    /    ARCHIVE ILLISIBLE"
+		button.disabled = true
+		restore_focus()
 
 func _card(id: String, title: String, picture: Texture2D, rect: Rect2, action: Callable, detail: String, art_height: float, description: String = "") -> void:
 	var card := _action(id, "", rect, action, false, true)

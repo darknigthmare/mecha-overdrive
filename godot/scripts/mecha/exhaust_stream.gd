@@ -2,6 +2,7 @@ extends MeshInstance3D
 
 ## Both engines, wakes, smoke and the short spray of hot metal share one
 ## surface per racer. No texture reads, lights, particles or per-frame mesh edits.
+const TINTS := [Color("57a8ca"), Color("ff7a19"), Color("6660ff"), Color("21feb9"), Color("ff31bc"), Color("dcefff")]
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
@@ -15,6 +16,7 @@ uniform float plume_phase;
 uniform vec3 hit; // age, strength, side
 uniform vec4 fracture; // optional local origin for a torn-off panel
 uniform vec3 tint : source_color;
+uniform int jet_type;
 varying vec3 light;
 varying float shape;
 varying float density;
@@ -36,6 +38,31 @@ void vertex() {
 	vec3 axis = jet.xyz * (k * length_z * flare) + vec3(-drive.z, 0.1, 0.0) * (k * k * 0.62);
 	vec3 blue = mix(vec3(0.055, 0.35, 1.0), tint, 0.23);
 	vec3 hot = vec3(0.81, 1.0, 1.0);
+	float girth = 1.;
+	if (jet_type > 0) {
+		blue = tint;
+		hot = mix(vec3(1.),tint,0.38);
+		vec2 twist = vec2(cos(phase*0.52-k*12.),sin(phase*0.52-k*12.));
+		if (jet_type == 1) {
+			// A broad, short flame with travelling compression nodes.
+			girth = 1.46 + 0.39*sin(phase*0.67-k*18.);
+			axis *= 0.82;
+		} else if (jet_type == 2) {
+			girth = 0.72;
+			axis *= 1.46;
+			axis.xy += twist*port.w*k*0.21;
+		} else if (jet_type == 3) {
+			girth = 1. + 0.54*sin(k*17.-phase*0.63);
+			axis.y += port.w*k*k*0.46;
+		} else if (jet_type == 4) {
+			girth = kind < 0.5 ? 2.1 : 0.4;
+			axis.x += side*k*port.w*0.51;
+		} else {
+			float tick = floor(phase*0.8);
+			axis.xy += vec2(sin(tick+k*48.),cos(tick*0.7-k*33.))*port.w*k*0.49;
+			girth = 0.56 + 0.30*sin(k*23.-phase);
+		}
+	}
 	shape = kind;
 	density = 0.0;
 	if (kind < 1.5) {
@@ -43,7 +70,7 @@ void vertex() {
 		float radius = port.w * (0.44 + 0.10 * burn) * (1.0 - 0.87 * k);
 		radius *= 1.0 + 0.12 * sin(27.0 * k - phase * 1.7);
 		vec3 lateral = kind < 0.5 ? vec3(1.,0.,0.) : vec3(0.,1.,0.);
-		VERTEX = port.xyz + axis + lateral * v * radius;
+		VERTEX = port.xyz + axis + lateral * v * radius * girth;
 		light = mix(hot, blue, smoothstep(0.02,0.48,k)) * power * (1.0-k) * 1.10;
 	} else if (kind < 2.5) {
 		// Short wake filaments lag the chassis on turns and fade downrange.
@@ -126,7 +153,7 @@ var _plume_phase := 0.0
 var _bend := 0.0
 
 
-func install(holder: Node3D, hero: bool, paint: Color) -> void:
+func install(holder: Node3D, hero: bool, paint: Color, jet_type := 0) -> void:
 	_hero = hero
 	name = "ExhaustStream"
 	add_to_group("mecha_exhaust")
@@ -136,7 +163,8 @@ func install(holder: Node3D, hero: bool, paint: Color) -> void:
 		_compiled = Shader.new()
 		_compiled.code = SHADER
 	_material.shader = _compiled
-	_material.set_shader_parameter("tint", paint)
+	_material.set_shader_parameter("tint", paint if jet_type == 0 else TINTS[jet_type])
+	_material.set_shader_parameter("jet_type", jet_type)
 	material_override = _material
 	mesh = _geometry(hero and not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()))
 	custom_aabb = AABB(Vector3(-7,-3,-1), Vector3(14,11,11))

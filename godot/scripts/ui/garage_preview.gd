@@ -40,7 +40,13 @@ var _chassis: Dictionary = {}
 var _paint := DEFAULT_PAINT
 var _loadout: Dictionary = {}
 var _visual: RacerVisual
-var _pit_crew: Node3D
+const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
+const Workshop := preload("res://scripts/data/workshop_style.gd")
+var _lineup := false
+var _pilot: Node3D
+var _pilot_key := ""
+var _jet_demo := 0.0
+var _pit_crew: PitCrewType
 var _stage_inset := Vector2.ZERO
 var _camera_target := Vector3(0.0, 2.1, 0.0)
 var _base_camera_distance := 8.5
@@ -74,7 +80,47 @@ func _ready() -> void:
 	call_deferred(&"_sync_viewport_size")
 
 
+func show_team(active: bool) -> void:
+	if not is_node_ready():
+		return
+	_lineup = active
+	_pit_crew.lineup(active)
+	if active:
+		_dress_team()
+	if is_instance_valid(_pilot):
+		_pilot.visible = active
+	_apply_camera()
+
+
+func _dress_team() -> void:
+	var style := Workshop.sanitize(_loadout.get("style"))
+	_pit_crew.dress(style.crew, style.workwear)
+	if not _lineup:
+		return
+	var key := "%d:%d:%s" % [style.pilot, style.suit, _paint.to_html()]
+	if _pilot_key != key:
+		_pilot_key = key
+		if is_instance_valid(_pilot):
+			_pilot.free()
+		_pilot = Wardrobe.pilot(style, _paint)
+		_preview_world.add_child(_pilot)
+		_pilot.position = Vector3(0, 0, 5.59)
+
+
+func show_exhaust() -> void:
+	if _visual and not _bench_active:
+		if not reduced_motion:
+			_turntable.rotation.y = 0.36
+		_manual_rotation_pause = 3.2
+		_jet_demo = 2.4
+		_visual.set_motion(0.78, 0.0, true, 0.0)
+
+
 func _process(delta: float) -> void:
+	if _jet_demo > 0.0 and not _bench_active and _visual:
+		_jet_demo -= delta
+		if _jet_demo <= 0.0:
+			_visual.set_motion(0.12, 0.0, false, 0.0)
 	if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_dragging = false
 	if _bench_active:
@@ -241,6 +287,8 @@ func _bind_controls() -> void:
 
 func _rebuild_visual(reset_frame: bool = true) -> void:
 	_clear_visual()
+	_jet_demo = 0.0
+	_dress_team()
 	if _chassis.is_empty():
 		return
 
@@ -337,6 +385,12 @@ func _apply_camera() -> void:
 		distance = maxf(3.9, _rack_radius / (tangent * maxf(0.18, room)))
 		target = _bench_rack.to_global(_rack_centre)
 		view_direction = Vector3(0.62, 0.58, 1.0).normalized()
+	if _lineup:
+		target = Vector3(0, 1.07, 5.34)
+		view_direction = Vector3(0, 0.102, 1.0).normalized()
+		var height_fit := 1.36 / maxf(0.26, 0.78 - _stage_inset.y)
+		var width_fit := 2.04 / maxf(0.32, (0.98 - _stage_inset.x) * aspect)
+		distance = maxf(height_fit, width_fit) / (tangent * _zoom_factor)
 	_camera.position = target + view_direction * (distance * _zoom_factor)
 	_camera.look_at(target, Vector3.UP)
 	var half_height := tangent * distance * _zoom_factor

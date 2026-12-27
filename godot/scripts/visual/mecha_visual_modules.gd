@@ -11,6 +11,7 @@ const MODULE_SPHERE_RINGS := 8
 const MODULE_TORUS_RINGS := 20
 const MODULE_TORUS_SEGMENTS := 8
 const AeroMesh := preload("res://scripts/visual/aero_mesh.gd")
+const WorksPart := preload("res://scripts/mecha/works_part.gd")
 
 static func install(root: RacerVisual, chassis: Dictionary, customization: Dictionary, primary: Material, dark: Material, joint: Material, glow: Material) -> void:
 	var authored: Dictionary = chassis.get("default_loadout", {}) if chassis.get("default_loadout", {}) is Dictionary else {}
@@ -231,6 +232,8 @@ static func _finish_module(
 				(piece as Node3D).position -= (child as Node3D).position
 	var detail := _holder(holder, "ManufacturingDetail", "mecha_module_detail")
 	detail.set_meta("module_slot", slot)
+	var frame := holder.get_parent() as RacerVisual
+	detail.set_meta("cut", frame.style_index(slot))
 	detail.set_meta("module_id", module_id)
 	detail.set_meta("detail_part_limit", MODULE_DETAIL_PART_LIMIT)
 	detail.set_meta("triangle_budget", MODULE_DETAIL_TRIANGLE_BUDGET)
@@ -256,7 +259,7 @@ static func _core_manufacturing_detail(root: Node3D, module_id: String, panel: M
 	_module_box(root, Vector3(2.18, 0.12, 0.44), Vector3(0, 2.7, 0.26), panel, Vector3.ZERO, "CoreMountRail")
 	for side: float in [-1.0, 1.0]:
 		_module_box(root, Vector3(0.28, 0.34, 0.72), Vector3(side * 1.02, 2.84, 0.42), panel, Vector3(0, 0, side * 0.08), "CoreClamp")
-		if module_id != "core_bastion":
+		if module_id != "core_bastion" and int(root.get_meta("cut")) == 0:
 			_module_sphere(root, 0.09, Vector3(side * 0.86, 2.74, 0.04), joint, Vector3(1.0, 0.54, 1.0), "CoreFastener")
 	match module_id:
 		"core_overdrive", "core_phase_lattice":
@@ -280,7 +283,7 @@ static func _mobility_manufacturing_detail(root: Node3D, module_id: String, pane
 	_module_box(root, Vector3(3.16, 0.12, 0.38), Vector3(0, 1.18, 1.22), panel, Vector3.ZERO, "MobilityCrossRail")
 	for side: float in [-1.0, 1.0]:
 		_module_box(root, Vector3(0.34, 0.42, 0.82), Vector3(side * 1.46, 1.34, 1.18), panel, Vector3(0, 0, side * 0.07), "MobilityShroud")
-		if module_id != "mobility_adaptive":
+		if module_id != "mobility_adaptive" and int(root.get_meta("cut")) == 0:
 			_module_sphere(root, 0.13, Vector3(side * 1.45, 1.12, 1.48), joint, Vector3(1.2, 0.72, 1.0), "MobilityGimbal")
 	match module_id:
 		"mobility_vector":
@@ -305,7 +308,8 @@ static func _utility_manufacturing_detail(root: Node3D, module_id: String, panel
 	_module_box(root, Vector3(1.86, 0.12, 0.52), Vector3(0, 2.72, 0.28), panel, Vector3.ZERO, "UtilityBackplane")
 	for side: float in [-1.0, 1.0]:
 		_module_box(root, Vector3(0.26, 0.38, 0.64), Vector3(side * 0.92, 2.86, 0.42), panel, Vector3(0, 0, side * 0.07), "UtilityLatch")
-		_module_sphere(root, 0.08, Vector3(side * 0.72, 2.7, 0.02), joint, Vector3(1.0, 0.54, 1.0), "UtilityFastener")
+		if int(root.get_meta("cut")) == 0:
+			_module_sphere(root, 0.08, Vector3(side * 0.72, 2.7, 0.02), joint, Vector3(1.0, 0.54, 1.0), "UtilityFastener")
 	match module_id:
 		"utility_scanner", "utility_command_uplink":
 			for side: float in [-1.0, 1.0]:
@@ -352,6 +356,11 @@ static func _module_box(
 		return null
 	var node := _box(root, size, position, material)
 	node.rotation = rotation
+	var cut := int(root.get_meta("cut"))
+	if cut > 0 and kind in ["CoreClamp", "MobilityShroud", "UtilityLatch"]:
+		var coat := root.get_parent().get_parent().get_meta("works_paint", Color.WHITE) as Color
+		var panel := (material as StandardMaterial3D).albedo_texture
+		WorksPart.new().fit(node, String(root.get_meta("module_slot")), cut, coat, panel)
 	return _tag_module_detail(root, node, kind)
 
 

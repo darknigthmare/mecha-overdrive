@@ -12,6 +12,8 @@ const RESULTS_SCENE := preload("res://scenes/results.tscn")
 const SeasonReel := preload("res://scripts/ui/season_cinematic.gd")
 const RaceControllerType := preload("res://scripts/race/race_controller.gd")
 const RenderQuality := preload("res://scripts/visual/render_quality.gd")
+const ReplayArchive := preload("res://scripts/race/replay_archive.gd")
+const FinishTape := preload("res://scripts/race/finish_tape.gd")
 const SEASON_INTRO_SETTING := "season_intro_arc_2_seen"
 
 var _active_screen: Node
@@ -20,6 +22,7 @@ var _last_config: Dictionary = {}
 var _menu_focus := ""
 var _preparing_grid := false
 var _render_quality: RenderQuality
+var _archive_path := ReplayArchive.PATH
 
 
 func _ready() -> void:
@@ -89,6 +92,7 @@ func _show_main_menu() -> void:
 	menu.screen_requested.connect(_show_secondary_screen)
 	menu.quit_requested.connect(_quit_game)
 	menu.return_focus = _menu_focus
+	menu.has_recording = FileAccess.file_exists(_archive_path)
 	_menu_focus = ""
 	_replace_screen(menu)
 
@@ -96,6 +100,13 @@ func _show_main_menu() -> void:
 func _show_secondary_screen(screen_id: StringName) -> void:
 	_menu_focus = "GarageButton" if screen_id == &"garage" else "CodexButton"
 	match screen_id:
+		&"nexus":
+			_menu_focus = "NexusTV"
+			var tape := ReplayArchive.read(_archive_path)
+			if tape:
+				_start_race(tape.config, tape)
+			elif _active_screen is MainMenuScreen:
+				(_active_screen as MainMenuScreen).recording_unavailable()
 		&"garage":
 			var garage := GARAGE_SCENE.instantiate() as GarageScreen
 			if garage == null:
@@ -122,11 +133,12 @@ func _season_reel(result: Dictionary = {}) -> void:
 	reel.hide()
 
 
-func _start_race(config: Dictionary) -> void:
+func _start_race(config: Dictionary, recording: FinishTape = null) -> void:
 	if _preparing_grid:
 		return
 	_preparing_grid = true
-	_last_config = config.duplicate(true)
+	if not recording:
+		_last_config = config.duplicate(true)
 	_end_race_node()
 	if config.has("season"):
 		await _season_reel()
@@ -163,6 +175,8 @@ func _start_race(config: Dictionary) -> void:
 		cover.queue_free()
 	else:
 		race.start(config)
+	if recording:
+		race.open_recording(recording, _show_main_menu)
 	_preparing_grid = false
 
 
@@ -217,8 +231,10 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 func _show_results(result: Dictionary) -> void:
 	var can_replay := is_instance_valid(_race) and _race.has_replay()
+	var archived := false
 	if can_replay:
 		_race.park_for_results()
+		archived = ReplayArchive.write(_race._tape, _archive_path)
 	else:
 		_end_race_node()
 	if result.has("season") and _last_config.has("season"):
@@ -235,6 +251,7 @@ func _show_results(result: Dictionary) -> void:
 	results.next_requested.connect(_start_next_round)
 	results.contract_requested.connect(_start_race)
 	if can_replay:
+		results.recording_saved = archived
 		results.replay_requested.connect(_open_replay.bind(results))
 	_replace_screen(results)
 	results.call_deferred(&"present", result)

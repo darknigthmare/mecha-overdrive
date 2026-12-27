@@ -162,6 +162,8 @@ func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:
 	if not GameDatabase.has_chassis(chassis_id):
 		return null
 	var racer_id := String(entry.get("racer_id", ""))
+	if not (entry.get("appearance", {}) as Dictionary).is_empty():
+		spec = entry.appearance
 	var chassis := GameDatabase.get_chassis(chassis_id)
 	var pilot := GameDatabase.get_pilot(racer_id)
 	var paint := Color.from_string(String(spec.get("paint", pilot.get("paint", chassis.get("paint", "#63eeff")))), Color.WHITE)
@@ -170,6 +172,12 @@ func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:
 		modules["locomotion_id"] = spec.locomotion_id
 	var pivot := Node3D.new()
 	base.add_child(pivot)
+	modules["style"] = spec.get("style", {})
+	var driver := preload("res://scripts/visual/paddock_wardrobe.gd").pilot(modules.style, paint)
+	driver.position = Vector3(-1.27 if base.position.x <= 0 else 1.27, 0.01, 1.53)
+	driver.scale = Vector3.ONE * 0.69
+	driver.rotation.y += -0.21 if base.position.x >= 0 else 0.21
+	base.add_child(driver)
 	var model := Factory.build(chassis, paint, racer_id == "player", modules)
 	pivot.add_child(model)
 	model.set_accessibility(true)

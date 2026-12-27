@@ -5,6 +5,10 @@ extends Node3D
 ## roles and animation language are original to the Nexus racing paddock.
 
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
+const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
+var _uniform := Vector2i(-1, -1)
+var _radius := 2.2
+var _lineup := false
 const CREW_TEXTURE: Texture2D = preload("res://assets/textures/openai/garage_crew.png")
 
 const CYAN := Color("61E7FF")
@@ -43,6 +47,7 @@ var _yellow_glow: StandardMaterial3D
 func _ready() -> void:
 	_build_materials()
 	_build_crew()
+	dress(0, 0)
 	set_meta(&"pit_crew_actor_count", 4)
 	set_meta(&"web_lightweight", true)
 	set_reduced_motion(reduced_motion)
@@ -84,6 +89,13 @@ func set_reduced_motion(enabled: bool) -> void:
 ## Keeps the crew outside the selected frame, including the widest locomotion
 ## modules, while preserving the centre sightline to the mecha.
 func arrange_around(vehicle_radius: float) -> void:
+	_radius = vehicle_radius
+	if _lineup:
+		_inspector.position = Vector3(-1.22, 0, 5.18)
+		_engineer.position = Vector3(1.22, 0, 5.18)
+		_inspector.rotation.y = PI + 0.26
+		_engineer.rotation.y = PI - 0.26
+		return
 	var spread := clampf(vehicle_radius + 1.14, 3.86, 4.62)
 	# The camera approaches from +X/+Z. Distribute actors along its image plane
 	# so every silhouette stays human-sized instead of looming in the foreground.
@@ -103,6 +115,22 @@ func arrange_around(vehicle_radius: float) -> void:
 		_drone.position.z = -spread * 0.98
 	if is_instance_valid(_toolbox):
 		_toolbox.position = Vector3(spread * 0.91, 0.34, -spread * 0.02)
+
+
+func lineup(active: bool) -> void:
+	_lineup = active
+	arrange_around(_radius)
+
+
+func dress(crew: int, uniform: int) -> void:
+	if _uniform == Vector2i(crew, uniform):
+		return
+	_uniform = Vector2i(crew, uniform)
+	# Nexus pairs a human inspector with a Veyri technician.
+	var pair := [0, 2] if crew == 0 else ([0, 1] if crew == 1 else [crew, crew])
+	for index in 2:
+		var actor := _inspector if index == 0 else _engineer
+		Wardrobe.dress(actor, pair[index], uniform, Color("3299b0") if index == 0 else Color("da6829"), false)
 
 
 func actor_count() -> int:
@@ -161,42 +189,14 @@ func _build_humanoid(
 	add_child(actor)
 	_face_stage(actor)
 
-	var accent := Color("3299b0") if is_inspector else Color("da6829")
-	var shell := Batch.new()
-	# Fitted suit, harness and separate joint guards. Only the helmet and
-	# arms need their own transform; boots stay planted on the deck.
-	shell.piston(Vector3(0, 1.22, 0), 0.22, 0.56, NAVY, Vector3.ZERO, 1.38)
-	shell.piston(Vector3(0, 1.02, 0), 0.25, 0.09, STEEL)
-	shell.piston(Vector3(0, 1.47, 0), 0.31, 0.14, accent, Vector3.ZERO, 0.78)
-	shell.piston(Vector3(0, 1.57, 0), 0.17, 0.15, STEEL)
-	shell.box(Vector3(0, 1.29, 0.25), Vector3(0.34, 0.47, 0.26), STEEL)
-	for side: float in [-1.0, 1.0]:
-		var x := side * 0.151
-		var z := side * 0.082
-		shell.box(Vector3(x, 1.39, -0.212), Vector3(0.075, 0.31, 0.07), STEEL, Vector3(0, 0, side * -0.2))
-		shell.piston(Vector3(x, 0.77, z * 0.5), 0.106, 0.46, STEEL, Vector3(side * -0.17, 0, 0), 1.23)
-		shell.piston(Vector3(x, 0.35, z), 0.129, 0.42, NAVY, Vector3.ZERO, 0.78)
-		shell.piston(Vector3(x, 0.44, z), 0.124, 0.06, accent)
-		shell.box(Vector3(x, 0.56, z - 0.072), Vector3(0.179, 0.164, 0.149), STEEL)
-		shell.box(Vector3(x, 0.115, z - 0.045), Vector3(0.218, 0.172, 0.397), NAVY)
-		shell.box(Vector3(x, 0.032, z - 0.045), Vector3(0.232, 0.06, 0.412), STEEL)
-	shell.mount(actor, "PressureSuit", _chassis_mat)
+
 	_part(actor, "ChestGuard", _box(Vector3(0.22, 0.21, 0.13)), suit_material, Vector3(0, 1.35, -0.217))
 	var head := Node3D.new()
 	head.name = "Helmet"
 	head.position = Vector3(0, 1.78, 0)
 	actor.add_child(head)
 	_heads.append(head)
-	var helmet := Batch.new()
-	helmet.dome(Vector3.ZERO, Vector3(0.238, 0.249, 0.243), accent)
-	helmet.dome(Vector3(0, 0, -0.116), Vector3(0.229, 0.155, 0.188), NAVY)
-	for side: float in [-1.0, 1.0]:
-		helmet.piston(Vector3(side * 0.236, 0.004, 0), 0.099, 0.063, STEEL, Vector3(0, 0, PI / 2))
-		helmet.piston(Vector3(side * 0.273, 0.004, 0), 0.056, 0.029, NAVY, Vector3(0, 0, PI / 2))
-	helmet.mount(head,"Headset", _chassis_mat)
-	var lens := Batch.new()
-	lens.dome(Vector3(0, 0.034, -0.185), Vector3(0.192, 0.045, 0.132), VISOR)
-	lens.mount(head, "Lens", _light_mat)
+
 	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -0.321, -0.06)
 	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", 0.321, 0.06)
 	if is_inspector:

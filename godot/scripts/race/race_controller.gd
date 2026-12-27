@@ -10,6 +10,7 @@ signal menu_requested
 signal retry_requested(config: Dictionary)
 
 const TrackFactoryType := preload("res://scripts/world/track_factory.gd")
+const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
@@ -51,6 +52,7 @@ const DANGER_NAMES := {
 var _config: Dictionary = {}
 var _track: Node3D
 var _track_length := 1.0
+var _junction: FoundryJunction
 var _hazards: Array[Dictionary] = []
 var _hazard_track_id := ""
 var _hazard_length := -1.0
@@ -68,6 +70,8 @@ var _camera: Camera3D
 var _camera_mode := "tps"
 var _reduced_motion := false
 var _hud: RaceHUD
+const Workshop := preload("res://scripts/data/workshop_style.gd")
+var _appearances: Dictionary = {}
 var _audio: AudioDirector
 var _accumulator := 0.0
 var _elapsed := 0.0
@@ -95,6 +99,7 @@ var _finish_order: Array[String] = []
 var _road_surface: ShaderMaterial
 var _footprints := PackedVector4Array()
 var _tape: FinishTape
+var _film_roster: Array[Dictionary] = []
 var _replay: ReplayConsole
 var _replay_side := 1.0
 var _commentary := Commentator.new()
@@ -138,7 +143,10 @@ func start_staged(request: Dictionary, progress: Callable) -> void:
 	for i in count:
 		progress.call("Grille de départ    %02d / %02d" % [i + 1, count], stages + i + 1, total)
 		_build_racers(i)
-		await get_tree().process_frame
+		# Prime the two detail levels separately. Rivals reuse a single
+		# program family, so avoid rendering the entire grid after each one.
+		if i <= 1 or i == count - 1 or i % 3 == 1:
+			await get_tree().process_frame
 	var grid_done := Time.get_ticks_msec()
 	progress.call("Instruments et communications", total - 1, total)
 	_finish_grid()
@@ -153,6 +161,7 @@ func start_staged(request: Dictionary, progress: Callable) -> void:
 
 
 func _prepare(request: Dictionary) -> void:
+	_film_roster.clear()
 	_config = request.duplicate(true)
 	_config["track_id"] = request.get("track_id", "foundry")
 	_config["drive_damage"] = DriveCondition.allowed(String(_config.get("mode", "quick"))) and bool(request.get("drive_damage", false))
@@ -191,7 +200,21 @@ func _finish_grid() -> void:
 	_build_feedback()
 	_commentary.configure(_profile().get("settings", {}))
 	_tape = FinishTape.new()
-	_tape.record(0.0, _snapshots)
+	_tape.config = {
+		"track_id": _config.track_id, "mode": _config.get("mode", "quick"),
+		"laps": _config.get("laps", 3), "grid_policy": _config.get("grid_policy", "division"),
+		"category_chassis_id": _config.get("category_chassis_id", _config.get("chassis_id", "biped")),
+		"performance_class_id": _config.get("performance_class_id", "tuned"),
+		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase,
+		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
+	}
+	if _config.has("k17_id"):
+		_tape.config["k17_id"] = _config.k17_id
+	# Record the grid without altering the first physics tick's context.
+	var grid: Array[Dictionary] = []
+	for racer in _racers:
+		grid.append(racer.call(&"snapshot"))
+	_tape.record(0.0, grid)
 	_update_racer_visuals(0.0)
 	_set_camera_mode(_camera_mode, false)
 	if _hud != null and _hud.has_method(&"configure"):
@@ -319,10 +342,14 @@ func _step_simulation(delta: float) -> void:
 		context["position"] = _rank_in_snapshots(String(before.get("racer_id", "")), Array(base_context.get("racers", [])))
 		context["race_progress"] = clampf(racer_distance / maxf(1.0, _track_length * int(_config.get("laps", 3))), 0.0, 1.0)
 		context["speed_multiplier"] = _simulation_speed_multiplier(before, float(base_context.get("speed_multiplier", 1.0)))
+		if _junction:
+			_junction.prepare(context, before)
 		if racer != _player:
 			_service_approach(before, context)
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
 		var after: Dictionary = racer.call(&"step", delta, controls, context)
+		if racer == _player and context.get("charge_fired", false):
+			_audio.play_event("boost")
 		# Trigger once on reaching the rail, never on every tick of a scrape.
 		var edge := float(after.lane_limit) - 0.001
 		if absf(float(before.lane)) < edge and absf(float(after.lane)) >= edge and float(after.speed) > 15.0:
@@ -501,7 +528,7 @@ func _nearest_racer_gap(source: RefCounted, direction: int, reach: float) -> flo
 		if target == source:
 			continue
 		var state: Dictionary = target.call(&"snapshot")
-		if not _is_active_racer_state(state):
+		if not _is_active_racer_state(state) or (_junction and _junction.separated(source_state, state)):
 			continue
 		var signed_gap := float(state.get("distance", 0.0)) - source_distance
 		if direction > 0 and signed_gap <= 0.0:
@@ -522,6 +549,8 @@ func _nearby_racer_count(source: RefCounted, reach: float) -> int:
 		if target == source:
 			continue
 		var state: Dictionary = target.call(&"snapshot")
+		if _junction and _junction.separated(source_state, state):
+			continue
 		if _is_active_racer_state(state) and absf(float(state.get("distance", 0.0)) - source_distance) <= reach:
 			count += 1
 	return count
@@ -547,6 +576,8 @@ func _apply_item(source: RefCounted, item_id: String) -> void:
 				if target == source:
 					continue
 				var state: Dictionary = target.call(&"snapshot")
+				if _junction and _junction.separated(source_state, state):
+					continue
 				if _is_active_racer_state(state) and absf(float(state.get("distance", 0.0)) - source_distance) < 24.0:
 					var shove := signf(float(state.get("lane", 0.0)) - source_lane) * 0.35
 					target.call(&"apply_hit", _item_damage(10.0 if item_id == "emp" else 16.0), shove, false, item_id != "emp")
@@ -598,6 +629,8 @@ func _nearest_racer(source: RefCounted, forward: bool, reach: float) -> RefCount
 		if target == source:
 			continue
 		var state: Dictionary = target.call(&"snapshot")
+		if _junction and _junction.separated(source_state, state):
+			continue
 		if bool(state.get("dnf", false)) or bool(state.get("eliminated", false)):
 			continue
 		var gap := float(state.get("distance", 0.0)) - source_distance
@@ -620,7 +653,7 @@ func _nearest_racer_behind(source: RefCounted, reach: float) -> RefCounted:
 		if target == source:
 			continue
 		var state: Dictionary = target.call(&"snapshot")
-		if not _is_active_racer_state(state):
+		if not _is_active_racer_state(state) or (_junction and _junction.separated(source_state, state)):
 			continue
 		var signed_gap := float(state.get("distance", 0.0)) - source_distance
 		if signed_gap >= 0.0:
@@ -967,6 +1000,9 @@ func _finish_race(player_state: Dictionary) -> void:
 		var normalized: Variant = session.call(&"complete_race", result)
 		if normalized is Dictionary:
 			result = normalized
+	# Cosmetics stay outside official scores and the championship save.
+	for row: Dictionary in result.get("classification", []):
+		row["appearance"] = _appearances.get(row.get("racer_id", ""), {})
 	result["ruleset_id"] = String(_config.get("ruleset_id", "division_locked"))
 	result["performance_class_id"] = String(_config.get("performance_class_id", "tuned"))
 	_audio.play_event("finish" if bool(result.get("finished", false)) else "impact")
@@ -1070,6 +1106,7 @@ func _hazard_at(distance: float, lane: float = INF) -> String:
 
 func _track_spec() -> Dictionary:
 	var spec := GameDatabase.get_track(String(_config.get("track_id", "foundry")))
+	spec["junction"] = FoundryJunction.enabled(_config)
 	var options: Dictionary = _profile().get("settings", {})
 	spec["dynamic_shadows"] = options.get("dynamic_shadows", not OS.has_feature("web"))
 	return spec
@@ -1083,9 +1120,10 @@ func _build_track() -> void:
 
 func _finish_track() -> void:
 	_track_length = TrackFactoryType.track_length(_track)
+	_junction = _track.get_node_or_null("FoundryJunction") as FoundryJunction
 	if _weather and is_inside_tree():
 		var preferences: Dictionary = _profile().get("settings", {})
-		_weather.phase = str(preferences.get("sun_phase", "cycle"))
+		_weather.phase = str(_config.get("tape_sun", preferences.get("sun_phase", "cycle")))
 		_weather.attach(_track, get_viewport())
 		_living = LivingWorld.new()
 		_track.add_child(_living)
@@ -1204,6 +1242,17 @@ func _build_racers(only_index: int = -1) -> void:
 			_player = racer
 		var customization := loadout.duplicate(true)
 		customization["locomotion_id"] = locomotion_id
+		var style := Workshop.for_chassis(profile, chassis_id) if is_player else Workshop.rival(racer_id)
+		if entrant.has("identity"):
+			style = Workshop.sanitize(entrant.identity)
+		customization["style"] = style
+		_appearances[racer_id] = {"paint": paint_text, "loadout": loadout, "locomotion_id": locomotion_id, "style": style}
+		_film_roster.append({
+			"racer_id": racer_id, "name": spec.display_name, "pilot_id": pilot_id,
+			"is_player": is_player, "chassis_id": chassis_id, "paint": paint_text,
+			"locomotion_id": locomotion_id, "loadout": loadout,
+			"identity": customization.get("style", {}),
+		})
 		var visual: RacerVisual = MechaFactoryType.build(chassis, Color(paint_text), is_player, customization)
 		if _wake:
 			_wake.register(visual, Color(paint_text))
@@ -1327,6 +1376,7 @@ func _player_upgrades(profile: Dictionary, chassis_id: String, performance_class
 
 
 func _set_rival_detail(visual: RacerVisual) -> void:
+	visual.adaptive_pose = true
 	# Keep animated silhouettes, tyres and burners. Retire trim that projects
 	# to a handful of pixels before spending a shadow draw on every fastener.
 	for part in visual.find_children("*", "MeshInstance3D", true, false):
@@ -1335,7 +1385,11 @@ func _set_rival_detail(visual: RacerVisual) -> void:
 			continue
 		var dimensions := mesh.get_aabb().size * mesh.scale.abs()
 		var span := dimensions[dimensions.max_axis_index()]
-		if mesh.is_in_group(&"mecha_chassis_detail_part") or span < 0.58:
+		if span < 0.24:
+			mesh.visibility_range_end = 31.0
+			mesh.visibility_range_end_margin = 3.0
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif mesh.is_in_group(&"mecha_chassis_detail_part") or span < 0.58:
 			mesh.visibility_range_end = 48.0 if span < 0.58 else 75.0
 			mesh.visibility_range_end_margin = 4.0
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1437,6 +1491,7 @@ func _build_feedback() -> void:
 	_audio = AudioDirectorType.new()
 	add_child(_audio)
 	_audio.configure(_profile().get("settings", {}))
+	_audio.engine_voice = int(_appearances.player.style.sfx) if _appearances.has("player") else 0
 	_hud = RaceHUDType.new()
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 20
@@ -1492,7 +1547,9 @@ func _try_reset_player() -> bool:
 	if _player == null or not bool(_player.call(&"can_reset")):
 		return false
 	var snapshot: Dictionary = _player.call(&"snapshot")
-	var reset := bool(_player.call(&"reset_to_checkpoint", maxf(0.0, float(snapshot.get("distance", 0.0)) - 15.0), 0.0))
+	var checkpoint := maxf(0.0, float(snapshot.distance) - 15.0)
+	var lane := _junction.reset_lane(checkpoint, snapshot.lane) if _junction else 0.0
+	var reset := bool(_player.call(&"reset_to_checkpoint", checkpoint, lane))
 	if reset:
 		_audio.play_event("shield")
 	return reset
@@ -1551,6 +1608,8 @@ func _update_racer_visuals(_delta: float, replay: Dictionary = {}) -> void:
 	if _road_surface:
 		_road_surface.set_shader_parameter("footprints", _footprints)
 		_road_surface.set_shader_parameter("racers", shadows)
+		if _junction:
+			_junction.footprints(_footprints, shadows)
 
 
 func _update_camera(delta: float) -> void:
@@ -1645,10 +1704,16 @@ func _present_world(time: float, replay: Dictionary = {}) -> void:
 		_wake.present(time, _weather, _racers, replay)
 
 
+func _present_junction(distance: float) -> void:
+	if _junction:
+		_junction.present(distance)
+
+
 func _update_feedback() -> void:
 	if _player == null:
 		return
 	var player_state: Dictionary = _player.call(&"snapshot")
+	_present_junction(float(player_state.distance))
 	if _weather and _running:
 		_present_world(_elapsed)
 		_audio.weather_level = _weather.strength
@@ -1690,6 +1755,8 @@ func _update_feedback() -> void:
 		hud_snapshot["hazard_active"] = bool(hazard_sample.get("active", false))
 		hud_snapshot["hazard_intensity"] = float(hazard_sample.get("intensity", 0.0))
 		hud_snapshot["hazard_lane_center"] = float(hazard_sample.get("lane_center", 0.0))
+		if _junction and _running:
+			hud_snapshot["warning"] = _junction.notice(player_state.distance, player_state.lane)
 		if absf(float(player_state.lane)) > float(player_state.offroad_lane) + 0.04 and float(player_state.speed) > 12.0:
 			hud_snapshot["warning"] = "BORD DE PISTE   ·   REVENEZ À GAUCHE" if float(player_state.lane) > 0 else "BORD DE PISTE   ·   REVENEZ À DROITE"
 		if bool(hazard_sample.get("active", false)):
@@ -1701,7 +1768,7 @@ func _update_feedback() -> void:
 			hud_snapshot["tv"] = _commentary.update(hud_snapshot)
 		_hud.call(&"update_race", hud_snapshot)
 	_audio.drive_power = player_state.drive_output
-	_audio.set_motion(float(player_state.get("speed_ratio", 0.0)), bool(player_state.get("boosting", false)), 1.0 - float(player_state.get("armor_ratio", 1.0)), _chassis_tone(String(player_state.get("chassis_id", "biped"))))
+	_audio.set_motion(float(player_state.get("speed_ratio", 0.0)), bool(player_state.get("boosting", false)), 1.0 - float(player_state.get("armor_ratio", 1.0)), AudioDirectorType.chassis_pitch(String(player_state.get("chassis_id", "biped"))))
 
 
 func _update_marker_cooldowns(delta: float) -> void:
@@ -1728,13 +1795,6 @@ func _first_person_fov(chassis_id: String) -> float:
 	return clampf(float(first_person.get("fov", 79.0)), 55.0, 110.0)
 
 
-func _chassis_tone(chassis_id: String) -> float:
-	match chassis_id:
-		"hover", "monowheel": return 1.35
-		"tracked", "octopod": return 0.72
-		"orb": return 1.18
-		"centurion": return 0.86
-		_: return 1.0
 
 
 func _profile() -> Dictionary:
@@ -1771,7 +1831,19 @@ func park_for_results() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 
 
-func open_replay(return_to_board: Callable) -> void:
+func open_recording(tape: FinishTape, back: Callable) -> void:
+	# A restored scene never participates in GameSession.
+	_tape = tape
+	_elapsed = tape.clock[-1]
+	_finished = true
+	_set_start_lights(0)
+	if _echo and _echo.visual:
+		_echo.visual.hide()
+	park_for_results()
+	open_replay(back, true)
+
+
+func open_replay(return_to_board: Callable, archived := false) -> void:
 	if not has_replay() or is_instance_valid(_replay):
 		return
 	show()
@@ -1783,7 +1855,7 @@ func open_replay(return_to_board: Callable) -> void:
 	_hud.get_parent().add_child(_replay)
 	_replay.seek.connect(_seek_replay)
 	_replay.closed.connect(_close_replay.bind(return_to_board))
-	_replay.open(_tape.times[0], _tape.times[-1], _profile().get("settings", {}))
+	_replay.open(_tape, _camera, _profile().get("settings", {}), archived)
 
 
 func _seek_replay(time: float, angle: int, delta: float) -> void:
@@ -1792,6 +1864,7 @@ func _seek_replay(time: float, angle: int, delta: float) -> void:
 		_visuals[id].visible = replay.has(id)
 	_update_racer_visuals(delta, replay)
 	var state: Dictionary = replay.player
+	_present_junction(float(state.distance))
 	var pose := _visuals["player"].global_transform
 	var above := pose.basis.y
 	var focus := pose.origin + above * 1.55

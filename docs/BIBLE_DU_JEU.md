@@ -2,9 +2,15 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.15.0 · Nexus TV** · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.16.0 · Signatures de piste** · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
-**Nexus TV** suit la Ligue depuis les navettes de contrôle. Les images des dix dernières secondes permettent au pilote de relire sa trajectoire. Les quatre caméras reprennent les positions enregistrées. Aucun résultat ne peut être modifié depuis cette régie.
+**Le règlement de la Fonderie.** Au deuxième passage, les mécanos de Nexus guettent le changement des balises sur le viaduc. Un pilote peut viser la recharge ou plonger dans le tunnel pour économiser des mètres. Une fois les voies réunies, la Ligue compare l’avancement sur le même tracé. Les chronos du parcours modifié ont leur propre référence. K-17 garde ses repères d’origine.
+
+**Les visages du paddock.** Sol et Lou sont originaires de la Terre. Taal porte les nageoires des Veyri, qui lisaient les courants de convection dans les halles de coulée. Les cornes de Rhun obligent les équipementiers korr à ouvrir leurs arceaux de sécurité. Ina, des Orris, contrôle les départs de ses trois yeux. Yû, de Sélène, protège ses antennes du souffle des turbines. Chaque pilote peut aussi diriger un cadre sans habitacle depuis la régie. Son apparence reste celle du paddock et de la remise des prix.
+
+Les équipes de stand choisissent entre cinq origines et une brigade mixte. L’inspection à la tablette, le réglage à la clé, le robot et le drone restent complémentaires. Les tenues de piste, de travail sous pression, de soudure et de diagnostic distinguent les métiers. Les pilotes disposent de quatre combinaisons. L’identité de course associe à chaque châssis une coupe de coque, un habillage par module, un motif, un jet et un timbre. Aucun de ces réglages ne modifie les performances ni les prix des modules.
+
+**Nexus TV** conserve la dernière course sur l’appareil. Les dix dernières secondes s’ouvrent au podium, l’intégrale depuis la régie ou l’accueil. Les quatre caméras et le studio libre relisent les positions enregistrées. La Ligue ne recalcule ni classement ni récompense pendant une projection.
 
 La lumière accompagne chaque manche. Le pilote choisit le cycle local ou une ambiance fixe sans modifier les règles sportives. Les voiliers de la Faille, les sternes de l’Arc Polaire, les drakes d’Azura et les mantas de la Tranchée vivent hors des voies homologuées. Les commissaires maintiennent le public derrière les protections de la grille. Les incidents du décor annoncent le passage des fronts sans ajouter de collision invisible.
 

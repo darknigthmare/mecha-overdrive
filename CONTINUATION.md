@@ -1,19 +1,21 @@
-# Reprise de MECHA OVERDRIVE 2.15.0 · Nexus TV
+# Reprise de MECHA OVERDRIVE 2.16.0 · Signatures de piste
 
-[Rapport illustré](docs/audits/2.15.0.md) · [Qualification](docs/QA_REPORT.md) · [Progression](docs/progression.html) · [Bible](docs/BIBLE_DU_JEU.md) · [Manifeste](godot3d/build.json)
+[Revue et fichiers modifiés](docs/audits/2.16.0.md) · [Essais](docs/QA_REPORT.md) · [Progression](docs/progression.html) · [Bible](docs/BIBLE_DU_JEU.md) · [Manifeste](godot3d/build.json)
 
-Les quatre axes de cette version sont intégrés dans la branche Godot. Profil v6 compatible avec les parties existantes. Les 36 suites locales ont réussi. La grille de sortie reste à 40 acquis, 10 partiels et 4 ouverts. Vérifier la révision publique en comparant [son manifeste](https://mecha-overdrive.vercel.app/godot3d/build.json) à l’empreinte b2864e0e72d42ce1cf0cdabadd969be96c22465e9f0ea4bb39f4a47f21f9156a.
+L’édition principale est dans godot. Le profil v6 reçoit les styles par châssis. Nexus TV stocke la dernière épreuve séparément dans user://nexus-tv.mor. La grille atteint 41 critères acquis, 10 partiels et 3 ouverts. Les 40 suites locales passent. Le serveur local distribue le jeu 3D à /godot3d/mecha-overdrive.html. L’index à la racine conserve l’édition Canvas.
 
-## Prochaine action
+## Première vérification
 
-1. Rejouer cinq fois la mesure de la grille sur un PC au repos. Lancer node tools/server.mjs 8134 puis py tools/measure-grid.py --trace --out .tmp/grid-next dans un autre terminal. Comparer les journaux GRIDLOAD et les pauses de compilation. Pour caractériser un téléphone, jouer ensuite dix minutes sur Android et iOS, observer mémoire et température, activer Voix TV avec une synthèse française et vérifier la restitution sonore.
-2. Sur un profil isolé, mettre Soleil sur Nuit et Qualité sur Auto. Choisir Course rapide, Pod vectoriel et Couronne Tempête. Finir trois tours, ouvrir Rediffusion, déplacer le curseur, changer les quatre angles. Vérifier le classement au retour, puis relancer une course. Contrôler que la scène conservée pour la rediffusion est libérée en quittant le résultat.
-3. Reprendre les contacts de l’Octopode en orbite et les dix grilles d’endurance avec objets. Les [mesures de la 2.14](docs/audits/2.14.0-grilles.md) donnent les références et les commandes. Étendre ensuite aux variantes extrêmes et au Grand Open.
+Comparer https://mecha-overdrive.vercel.app/godot3d/build.json à 9240b82e31e3efe14354ac39170c1d4393e94174a394ac5491fcace8b499a361. Si la production sert encore une autre source, vérifier le statut Vercel de main et la disponibilité du quota. Déployer la révision déjà testée à la réouverture du quota. Vérifier la révision du manifeste, les neuf fichiers de jeu et le retour d’une sauvegarde après rechargement.
 
-## Points de modification
+## Prochain chantier
 
-- Les [fichiers du rendu](docs/audits/2.15.0.md#16-fichiers-principaux) reprennent l’horloge de simulation dans RaceController._present_world. Conserver les protections de K-17 et des chronos. La pluie utilise des volumes colorés pour les reflets proches. Les rayons sont limités au ciel.
-- Les mouvements des nouvelles populations et les projections ne doivent jamais influencer une collision. Garder les tests des budgets et des trois variantes des arbres et récifs.
-- Conserver les seuils de rupture par flanc de 60 et 84 %. Tester les interactions entre réparation, cockpit, arrêt, Éco et réduction des mouvements.
-- FinishTape et ReplayConsole n’écrivent jamais de classement. Faire passer broadcast_test.gd pour toute évolution de la scène de résultats. L’activation de la voix est facultative.
-- Réexporter après modification des sources Godot, puis npm run stamp:godot-web, npm run qa et npm run progress. Refaire les [36 commandes de contrôle](.github/workflows/quality.yml) avec une sauvegarde isolée. Lors d’une évolution du tableau, générer docs/progression.html avec node tools/progress.mjs --write.
+1. Refaire cinq fois sur PC au repos le parcours de chargement, puis trois courses sur Android et iOS. Depuis la racine, lancer node tools/server.mjs 8134 puis py tools/measure-grid.py --trace --out .tmp/grid-next. Relever les temps d’image, la mémoire et le confort audio. Examiner scripts/visual/grid_warmup.gd et scripts/visual/render_quality.gd sous godot.
+2. Sur un profil isolé, choisir le Pod dans Hangar, changer les onze réglages dans Atelier, enregistrer et recharger. Jouer trois tours sur Fonderie Néon. Prendre le viaduc, le tunnel puis le viaduc avec boost. Contrôler le classement et les tenues au podium. Recharger, ouvrir Nexus TV, chercher les deux jonctions, cadrer puis enregistrer une photo.
+3. Étendre l’essai sur les [dix grilles de référence](docs/audits/2.16.0-grilles.csv) à trois tours et trois graines. Mesurer les contacts et les trajectoires des plus grands cadres dans les deux vues avant une seconde bifurcation. Les fonctions de choix et de distance sont dans godot/scripts/world/foundry_junction.gd.
+4. Ajouter des préréglages nommés dans le profil par châssis, avec comparaison, coût des pièces manquantes et vérification de restauration en cas d’échec. Conserver les indices du catalogue dans godot/scripts/data/workshop_style.gd. Tester le passage depuis les profils v6 sans champ styles.
+5. Pour étendre les archives, partir de godot/scripts/race/replay_archive.gd. Prévoir un espace borné et la suppression explicite des courses. Conserver le rejet des fichiers corrompus et les résultats indépendants de la relecture.
+
+## Vérification après modification
+
+Avec Godot 4.7.2, importer le projet puis exécuter les suites de .github/workflows/quality.yml. Les tests workshop_style_test.gd et director_test.gd acceptent -- --capture sous GPU. works_test.gd accepte -- --all-mounts. Après toute modification du jeu, exporter le preset Web dans godot3d/mecha-overdrive.html, exécuter npm run stamp:godot-web, node tools/progress.mjs --write, npm run progress et npm run qa. Le fichier build.json doit correspondre aux véritables fichiers exportés.

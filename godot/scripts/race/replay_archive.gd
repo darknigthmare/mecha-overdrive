@@ -1,0 +1,148 @@
+extends RefCounted
+
+## Last completed race only. The profile, rewards and session are independent.
+## Read JSON + fixed-width numeric channels, never objects or resource paths.
+const Tape := preload("res://scripts/race/finish_tape.gd")
+const PATH := "user://nexus-tv.mor"
+const MAGIC := 0x31524F4D # MOR1
+const HEADER_MAX := 98304
+const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.STRIDE * 4) + 40
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id"]
+
+
+static func _digest(bytes: PackedByteArray) -> PackedByteArray:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(bytes)
+	return digest.finish()
+
+
+static func write(tape: Tape, path := PATH) -> bool:
+	var meta := {
+		"config": tape.config, "grid": tape.grid, "moments": tape.moments,
+		"count": tape.clock.size(),
+	}
+	if not _valid(meta):
+		return false
+	var body := JSON.stringify(meta).to_utf8_buffer()
+	var size := body.size()
+	if size > HEADER_MAX:
+		return false
+	body.append_array(tape.clock.to_byte_array())
+	body.append_array(tape.samples.to_byte_array())
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if not file:
+		return false
+	var ok := file.store_32(MAGIC) and file.store_32(size) and file.store_buffer(_digest(body)) and file.store_buffer(body)
+	file.flush()
+	ok = ok and file.get_error() == OK
+	file.close()
+	if ok and DirAccess.rename_absolute(temp, path) == OK:
+		return true
+	DirAccess.remove_absolute(temp)
+	return false
+
+
+static func read(path := PATH) -> Tape:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file or file.get_length() < 40 or file.get_length() > FILE_MAX or file.get_32() != MAGIC:
+		return null
+	var size := file.get_32()
+	var checksum := file.get_buffer(32)
+	var body := file.get_buffer(file.get_length() - 40)
+	if size < 2 or size > HEADER_MAX or size >= body.size() or checksum != _digest(body):
+		return null
+	var json := JSON.new()
+	if json.parse(body.slice(0, size).get_string_from_utf8()) != OK or not json.data is Dictionary:
+		return null
+	var meta: Dictionary = json.data
+	if not _valid(meta):
+		return null
+	var count := int(meta.count)
+	if size + count * (8 + Array(meta.grid).size() * Tape.STRIDE * 4) != body.size():
+		return null
+	var tape := Tape.new()
+	tape.clock = body.slice(size, size + count * 8).to_float64_array()
+	tape.samples = body.slice(size + count * 8).to_float32_array()
+	tape.config = meta.config
+	tape.grid.assign(meta.grid)
+	tape.moments.assign(meta.moments)
+	if tape.clock[0] != 0.0 or tape.clock[-1] < 0.5 or tape.clock[-1] > Tape.MAX_SECONDS + 1:
+		return null
+	for i in range(1, count):
+		if not is_finite(tape.clock[i]) or tape.clock[i] <= tape.clock[i - 1]:
+			return null
+	var player := tape.grid.find_custom(func(row: Dictionary) -> bool: return row.racer_id == "player")
+	for i in tape.samples.size():
+		var value := tape.samples[i]
+		if not is_finite(value) or absf(value) > (1000000.0 if i % Tape.STRIDE == 0 else 1000.0):
+			return null
+	for i in count:
+		if (int(tape.samples[(i * tape.grid.size() + player + 1) * Tape.STRIDE - 1]) & 1) == 0:
+			return null
+	tape.restore_finish()
+	return tape
+
+
+static func _number(value: Variant, low: float, high: float) -> bool:
+	return (value is float or value is int) and value >= low and value <= high
+
+
+static func _valid(meta: Dictionary) -> bool:
+	if not _number(meta.get("count"), 2, Tape.MAX_SAMPLES) or not meta.get("config") is Dictionary:
+		return false
+	var config: Dictionary = meta.config
+	for key: String in config:
+		if not key in CONFIG_KEYS:
+			return false
+	for key: String in ["track_id", "mode", "category_chassis_id", "performance_class_id", "grid_policy", "tape_sun"]:
+		if not config.get(key) is String:
+			return false
+	if not GameDatabase.has_track(config.track_id) or not GameDatabase.has_chassis(config.category_chassis_id):
+		return false
+	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
+		return false
+	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
+		return false
+	if not config.get("k17_id", "") is String or not _number(config.get("laps"), 1, 100):
+		return false
+	if not meta.get("grid") is Array or not config.get("roster") is Array or not _number(config.get("racer_count"), 1, 8):
+		return false
+	var roster: Array = config.roster
+	var grid: Array = meta.grid
+	if config.racer_count != roster.size() or config.racer_count != grid.size() or (config.mode == "time_trial" and config.racer_count != 1):
+		return false
+	if not meta.get("moments") is Array or Array(meta.moments).is_empty() or Array(meta.moments).size() > 720:
+		return false
+	for value: Variant in meta.moments:
+		if not value is Dictionary:
+			return false
+		var mark: Dictionary = value
+		if not _number(mark.get("time"), 0, Tape.MAX_SECONDS + 1) or not mark.get("title") is String or String(mark.title).length() > 32:
+			return false
+	var seen := {}
+	for index in grid.size():
+		if not grid[index] is Dictionary or not roster[index] is Dictionary:
+			return false
+		var row: Dictionary = grid[index]
+		var entrant: Dictionary = roster[index]
+		if not _number(row.get("vehicle_width"), 0.1, 100) or not _number(row.get("vehicle_length"), 0.1, 100):
+			return false
+		for key: String in ["racer_id", "name", "pilot_id", "paint", "chassis_id", "locomotion_id"]:
+			if not entrant.get(key) is String or String(entrant[key]).length() > 128:
+				return false
+		var id: String = entrant.racer_id
+		if id.is_empty() or id != id.validate_node_name() or id != row.get("racer_id") or seen.has(id) or entrant.get("is_player") != (id == "player"):
+			return false
+		seen[id] = true
+		if not GameDatabase.has_chassis(entrant.chassis_id) or not entrant.get("loadout") is Dictionary or not entrant.get("identity") is Dictionary:
+			return false
+		for value: Variant in Dictionary(entrant.loadout).values():
+			if not value is String:
+				return false
+		for key: String in entrant.identity:
+			if not _number(entrant.identity[key], 0, 255):
+				return false
+			entrant.identity[key] = int(entrant.identity[key])
+	return seen.has("player")

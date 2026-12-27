@@ -1,0 +1,11 @@
+chassis,track,seed,finished,dnf,mean_time,contacts,strips,repairs,hull,stalled,laps,items
+biped,foundry,3423,8,0,18.520,15,6,1,82.5,0,1,true
+tripod,foundry,3423,8,0,17.907,18,6,2,88.0,0,1,true
+quadruped,foundry,3423,8,0,15.209,6,5,0,86.1,0,1,true
+hexapod,foundry,3423,8,0,17.156,17,6,0,81.1,0,1,true
+octopod,foundry,3423,8,0,18.429,55,4,0,85.2,0,1,true
+hover,foundry,3423,8,0,13.843,3,5,1,82.9,0,1,true
+tracked,foundry,3423,8,0,13.614,50,3,2,74.3,0,1,true
+monowheel,foundry,3423,8,0,13.881,0,6,3,72.5,0,1,true
+orb,foundry,3423,8,0,15.220,13,5,1,85.2,0,1,true
+centurion,foundry,3423,8,0,13.954,6,5,0,76.9,0,1,true

@@ -8,6 +8,7 @@ class Joint:
 	var role: String
 	var side: float
 	var phase: float
+	var last_state := Vector3.ONE * -1.0
 
 
 class Rack:
@@ -16,6 +17,7 @@ class Rack:
 	var slot: String
 	var material: StandardMaterial3D
 	var joints: Array[Joint] = []
+	var fittings: Array[Joint] = []
 	var load := 0.0
 	var lift := 0.0
 	var previous_tint := Color.TRANSPARENT
@@ -51,6 +53,15 @@ func bind(root: Node3D) -> void:
 		rack.material.emission_texture = null
 		rack.material.emission_energy_multiplier = 0.78
 		rack.material.uv1_scale = Vector3(1.2, 1.2, 1.0)
+		for fitting in child.get_node("ManufacturingDetail").get_children():
+			if not fitting.is_in_group("mecha_works_part"):
+				continue
+			var mount := Joint.new()
+			mount.node = fitting as Node3D
+			mount.rest = mount.node.transform
+			mount.side = signf(mount.node.position.x)
+			mount.role = String((mount.node as MeshInstance3D).mesh.resource_name)
+			rack.fittings.append(mount)
 		for member in child.get_children():
 			if not member.is_in_group("mecha_module_joint"):
 				continue
@@ -143,12 +154,45 @@ func advance(dt: float, speed: float, steer: float, throttle: float, brake: floa
 				offset = Vector3(0, 0.4, -1.3) if rack.id == "utility_impact_ram" else Vector3(0, 1.55, 0.6)
 			rack.node.position += offset * smoothstep(0, 1, rack.lift)
 		_tint(rack)
+		for fitting in rack.fittings:
+			_articulate(fitting, rack.load, dent, reduced)
 		for joint in rack.joints:
 			if reduced:
 				joint.node.transform = joint.rest
 			else:
 				_pose(joint, rack, dent)
 	_hit *= exp(-dt * 5.6)
+
+
+func _articulate(mount: Joint, load_value: float, dent: Vector2, reduced: bool) -> void:
+	var side := mount.side
+	var wear := dent.x if side < 0 else dent.y
+	var state := Vector3(load_value,_heat,wear).snapped(Vector3.ONE * 0.025)
+	if mount.last_state != state:
+		mount.last_state = state
+		var mat := (mount.node as MeshInstance3D).material_override as ShaderMaterial
+		mat.set_shader_parameter("state",state)
+	if reduced:
+		mount.node.transform = mount.rest
+		return
+	var effect := load_value * (1.0 - 0.6*wear)
+	var angle := Vector3.ZERO
+	var pose := mount.rest
+	match mount.role:
+		"core1": pose.origin.y += effect * 0.14
+		"core2": angle.x = 0.48 * effect
+		"core3": angle.x = -0.57 * _heat
+		"mobility1": angle.z = side * (_brake * 0.54 + _drift * 0.29) - _steer * 0.25
+		"mobility2":
+			angle.y = -_steer * 0.31
+			pose.origin.z += effect * 0.23
+		"mobility3": angle.z = -_steer * 0.37 + side * _drift * 0.23
+		"utility1": pose.origin.y += effect * 0.16
+		"utility2": angle.z = -side * effect * 0.31 - _steer * 0.13
+		"utility3": angle.z = -side * effect * 0.46
+	angle.z -= side * wear * 0.18
+	pose.basis = Basis.from_euler(angle) * pose.basis
+	mount.node.transform = pose
 
 
 func _tint(rack: Rack) -> void:

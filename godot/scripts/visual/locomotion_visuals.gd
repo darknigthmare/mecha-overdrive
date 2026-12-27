@@ -85,7 +85,9 @@ static func install(
 		root.accumulators.append(pack)
 	# Count the complete active effects in peak budgets, even at idle.
 	root.exhaust = RacerVisual.ExhaustStream.new()
-	root.exhaust.install(root, bool(holder.get_meta("hero")), (primary as StandardMaterial3D).albedo_color)
+	var jet := root.style_index("vfx", RacerVisual.ExhaustStream.TINTS.size())
+	root.burner_tint = RacerVisual.ExhaustStream.TINTS[jet]
+	root.exhaust.install(root, bool(holder.get_meta("hero")), (primary as StandardMaterial3D).albedo_color, jet)
 	var locomotion_triangles := _visible_triangle_count(holder)
 	var render_triangles := _visible_triangle_count(root)
 	var budget_status := "race" if render_triangles <= RACE_TRIANGLE_BUDGET else ("hero" if render_triangles <= HERO_TRIANGLE_BUDGET else "over_budget")
@@ -365,8 +367,11 @@ static func _twin_antigrav(holder: Node3D, anchors: Dictionary, dimensions: Vect
 		var nacelle := _mesh_node(pod_holder, AeroMesh.build("turbine", hero), Vector3.ZERO, primary)
 		nacelle.name = "Nacelle"
 		nacelle.scale = Vector3(1.26, 1.26, z * 2.0)
-		var shield := _mesh_node(pod_holder, AeroMesh.build("fairing", hero), Vector3(0, 0.53, -0.18 * z), enamel)
+		var racer := holder.get_parent() as RacerVisual
+		var shield := _mesh_node(pod_holder, AeroMesh.build("fairing", hero, racer.style_index("hull")), Vector3(0, 0.53, -0.18 * z), enamel)
 		shield.scale = Vector3(0.89, 0.32, z * 1.56)
+		racer.impact_rig.print_panel(nacelle, racer.style_index("livery", 8))
+		racer.impact_rig.print_panel(shield, racer.style_index("livery", 8))
 		var nozzle := _outlet(pod_holder, Vector3(0, 0, z * 0.66), z * 0.53, 0.75, heat, hero)
 		var intake := _torus(pod_holder, 0.44, 0.61, Vector3(0, 0, -z), joint, Vector3(PI / 2.0, 0, 0))
 		_rotor(intake, Vector3.UP, 5.4, side, "gyro")

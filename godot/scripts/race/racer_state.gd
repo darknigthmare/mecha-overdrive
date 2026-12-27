@@ -97,6 +97,7 @@ var drive := DriveCondition.new()
 var drive_enabled := false
 var _rail_cooldown := 0.0
 var _contact_cooldown := 0.0
+var _last_charge := -1.0
 
 
 func configure(spec: Dictionary) -> RacerState:
@@ -104,6 +105,7 @@ func configure(spec: Dictionary) -> RacerState:
 	drive_enabled = bool(spec.get("drive_damage", false))
 	_rail_cooldown = 0.0
 	_contact_cooldown = 0.0
+	_last_charge = -1.0
 	racer_id = String(spec.get("racer_id", "racer"))
 	display_name = String(spec.get("display_name", racer_id)).to_upper()
 	chassis_id = String(spec.get("chassis_id", "biped"))
@@ -279,6 +281,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	var current_speed_ratio := speed / maxf(1.0, top_speed)
 	var pair := Vector2.ONE
 	var boost_requested := bool(controls.get("boost", false)) and race_active and boost_energy > 0.015 and heat < 0.96
+	if context.get("boost_isolated", false):
+		boost_requested = false
 	if drive_enabled and race_active:
 		_rail_cooldown = maxf(0.0, _rail_cooldown - dt)
 		_contact_cooldown = maxf(0.0, _contact_cooldown - dt)
@@ -304,6 +308,11 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
 	var was_at_rail := absf(lane) >= lane_limit - 0.001
 	lane = clampf(lane + lane_velocity * dt, -lane_limit, lane_limit)
+	if context.has("median"):
+		var median := float(context.median)
+		if lane * signf(median) < absf(median):
+			lane = clampf(median, -lane_limit, lane_limit)
+			lane_velocity = 0.0
 	if drive_enabled and race_active and _rail_cooldown <= 0.0 and not was_at_rail and absf(lane) >= lane_limit - 0.001 and speed > 15.0:
 		var severity := clampf(0.08 + absf(lane_velocity) * 0.23 + 0.12 * current_speed_ratio, 0.10, 0.68)
 		if _shield_time <= 0.0:
@@ -347,6 +356,10 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		speed = minf(speed, top_speed * 0.72)
 	var ability_speed_factor := 1.06 if drive_id == "mono_gyro" and _drift_exit_thrust_time > 0.0 else 1.0
 	var allowed_speed := top_speed * maxf(1.23 if boosting else 1.0, ability_speed_factor)
+	if context.get("boost_isolated", false):
+		# The induction field bleeds excess speed smoothly. A charged pilot
+		# can beat the short line on the viaduct by spending boost.
+		allowed_speed = minf(allowed_speed, maxf(top_speed * 0.90, previous_speed - acceleration * dt))
 	if power < 1.0:
 		# Ease down to the damaged limit. A hit never teleports speed to a
 		# lower cap and a repair never supplies free acceleration.
@@ -354,6 +367,9 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		allowed_speed = minf(allowed_speed, maxf(damaged_limit, previous_speed - dt * 7.0))
 	speed = clampf(speed, 0.0, allowed_speed)
 	distance += speed * speed_multiplier * dt
+	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
+		_last_charge = float(context.charge_distance)
+		context["charge_fired"] = apply_boost_pad()
 	_update_lap_and_finish()
 
 	if speed < 1.0 and throttle > 0.55:
@@ -425,6 +441,8 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		var reachable := absf(service_lane - lane) * 0.64 * speed <= distance_to_pad + 18.0
 		if reachable and not (traffic.get("found", false) and absf(float(traffic.lane) - service_lane) < 0.21):
 			target_lane = lerpf(target_lane, service_lane, smoothstep(0.0, 42.0, 95.0 - distance_to_pad))
+	if context.has("junction_target"):
+		target_lane = float(context.junction_target)
 	# Don't cut back to the apex or a repair strip before the rear clears.
 	# A boxed-in driver holds its line, then lifts to let the pack separate.
 	if float(traffic.left) > float(traffic.right):

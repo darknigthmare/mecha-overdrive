@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.15.0 · Nexus TV** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.16.0 · Signatures de piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,14 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.16.0 · Signatures de piste
+
+Dans **Hangar → Atelier**, choisissez la livrée, essayez les effets et écoutez le moteur. Dans **Pièces**, changez le profil de chaque élément. **Équipe** cadre le pilote entre les deux mécaniciens. Enregistrez pour conserver ces choix sur ce châssis. Ils sont gratuits et ne changent aucune statistique.
+
+Dans **Jouer → Course rapide → Fonderie Néon**, comparez le tunnel de droite et le viaduc de gauche. À l’arrivée, ouvrez la rediffusion puis **Intégrale**. Le bouton **Nexus TV** à l’accueil permet de rouvrir la dernière course. La touche **P** ouvre le studio photo.
+
+Le [style](scripts/data/workshop_style.gd) est enregistré dans le profil v6, par châssis. Les anciennes sauvegardes reçoivent les réglages de série à la lecture. Les indices connus restent stables. La [préparation GL](scripts/visual/grid_warmup.gd) démarre pendant le choix de la course sur Web et mobile. [Atelier](tests/workshop_style_test.gd) et [réalisation](tests/director_test.gd) acceptent -- --capture sous Godot avec GPU. [Le test de fabrication](tests/works_test.gd) accepte -- --all-mounts.
 
 ## 2.15.0 · Nexus TV
 

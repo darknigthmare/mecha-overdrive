@@ -3,6 +3,7 @@ extends RefCounted
 ## Distance fixes the road tangent and bank. A sample adds lane, steering
 ## and boost to reconstruct the pose on the same version of the circuit.
 const PHYSICS := "cz2"
+const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const FORMAT := 1
 const HZ := 120
 const STRIDE := 12
@@ -30,6 +31,8 @@ static func bracket(config: Dictionary, profile: Dictionary) -> String:
 	# do not change physics. Reduced motion is the selectable driving aid.
 	var settings: Dictionary = profile.get("settings", {})
 	var rules := String(config.get("ruleset_id", "division_locked"))
+	if FoundryJunction.enabled(config):
+		rules += "+junction1"
 	if config.get("mode") in ["quick", "elimination", "grand_prix"] and not config.has("k17_id"):
 		rules += "+front1"
 	if config.get("drive_damage", false) and config.get("mode") in ["quick", "elimination"]:

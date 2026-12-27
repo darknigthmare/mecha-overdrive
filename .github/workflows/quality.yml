@@ -117,3 +117,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/hydraulic_pack_test.gd
       - name: Check broadcast replay and podium flow
         run: .godot-bin/godot --headless --path godot --script res://tests/broadcast_test.gd
+      - name: Workshop, driver selection, engine waveforms and shader staging
+        run: .godot-bin/godot --headless --path godot --script res://tests/workshop_style_test.gd
+      - name: Bodywork, module geometry, liveries and exhaust
+        run: .godot-bin/godot --headless --path godot --script res://tests/works_test.gd
+      - name: Foundry junction, AI and lap timing
+        run: .godot-bin/godot --headless --path godot --script res://tests/junction_test.gd
+      - name: Full replay save, reload, camera and photo mode
+        run: .godot-bin/godot --headless --path godot --script res://tests/director_test.gd

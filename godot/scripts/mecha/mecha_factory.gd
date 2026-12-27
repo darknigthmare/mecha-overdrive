@@ -26,6 +26,8 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	var root := RacerVisual.new()
 	root.name = "Mecha_%s" % String(chassis.get("id", "unknown"))
 	root.set_meta("chassis_id", chassis.get("id", "biped"))
+	root.set_meta("works_paint", paint)
+	root.style = customization.get("style", {}) if customization.get("style") is Dictionary else {}
 	var chassis_id := String(chassis.get("id", "biped"))
 	var detail_tier := 2 if is_player else 1
 	root.set_meta("visual_detail_tier", detail_tier)
@@ -35,6 +37,9 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	var native_locomotion := _native_locomotion_holder(root, chassis_id)
 
 	var primary := MaterialLibrary.mecha_for(chassis, paint, "primary")
+	primary.set_meta("paintwork", true)
+	var enamel := MaterialLibrary.enamel(paint)
+	enamel.set_meta("paintwork", true)
 	var dark := MaterialLibrary.mecha_for(chassis, paint.darkened(0.64), "secondary")
 	var detail_surface := MaterialLibrary.mecha_detail(paint.lerp(Color.WHITE, 0.35), 1.0)
 	var joint := MaterialLibrary.actuator()
@@ -43,17 +48,17 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	var glow := MaterialLibrary.status_lens(glow_color)
 
 	match chassis_id:
-		"tripod": _radial(root, native_locomotion, 3, 2.35, primary, dark, joint, glow, 0.0)
+		"tripod": _radial(root, native_locomotion, 3, 2.35, primary, dark, glow, 0.0)
 		"quadruped": _quadruped(root, native_locomotion, primary, dark, joint, glow)
-		"hexapod": _radial(root, native_locomotion, 6, 2.7, primary, dark, joint, glow, PI / 6.0)
-		"octopod": _radial(root, native_locomotion, 8, 3.1, primary, dark, joint, glow, PI / 8.0)
+		"hexapod": _radial(root, native_locomotion, 6, 2.7, primary, dark, glow, PI / 6.0)
+		"octopod": _radial(root, native_locomotion, 8, 3.1, primary, dark, glow, PI / 8.0)
 		"hover": _hover(root, native_locomotion, primary, dark, glow)
 		"tracked": _tracked(root, native_locomotion, primary, dark, joint, glow)
 		"monowheel": _monowheel(root, native_locomotion, primary, dark, joint, glow)
 		"orb": _orb(root, native_locomotion, primary, dark, glow)
 		"centurion": _centurion(root, native_locomotion, primary, dark, joint, glow)
 		_: _biped(root, native_locomotion, primary, dark, joint, glow)
-	_bodywork(root, chassis_id, MaterialLibrary.enamel(paint), MaterialLibrary.trim(), cockpit, MaterialLibrary.heat_shield(), glow, is_player)
+	_bodywork(root, chassis_id, enamel, MaterialLibrary.trim(), cockpit, MaterialLibrary.heat_shield(), glow, is_player)
 	_fit_burners(root, chassis_id, is_player)
 	var detail_holder := _detail_holder(root, chassis_id, is_player)
 	_architecture_details(detail_holder, chassis_id, primary, detail_surface, dark, joint, cockpit, glow, detail_tier)
@@ -111,19 +116,20 @@ static func _quadruped(root: Node3D, native_locomotion: Node3D, primary: Materia
 	_reactor(root, Vector3(0, 1.85, 2.15), Vector3(2.2, 0.34, 0.22), glow)
 
 
-static func _radial(root: Node3D, native_locomotion: Node3D, count: int, radius: float, primary: Material, dark: Material, joint: Material, glow: Material, offset: float) -> void:
+static func _radial(root: RacerVisual, native_locomotion: Node3D, count: int, radius: float, primary: Material, dark: Material, glow: Material, offset: float) -> void:
 	var body_radius := 1.55 + count * 0.08
-	_cylinder(root, body_radius, 0.75, Vector3(0, 1.9, 0), primary)
+	var skirt := _cylinder(root, body_radius, 0.75, Vector3(0, 1.9, 0), primary)
+	root.impact_rig.print_panel(skirt, root.style_index("livery", 8))
 	_sphere(root, body_radius * 0.72, Vector3(0, 2.25, -0.15), dark, Vector3(1.0, 0.55, 1.15))
 	for index in range(count):
 		var angle := TAU * float(index) / float(count) + offset
 		var direction := Vector3(cos(angle), 0, sin(angle))
-		var hip := direction * body_radius * 0.72 + Vector3.UP * 1.8
-		var knee := direction * radius + Vector3.UP * 0.9
-		var foot := direction * (radius + 0.65) + Vector3.UP * 0.1
-		_limb(native_locomotion, hip, knee, 0.18 + count * 0.008, dark, angle)
-		_limb(native_locomotion, knee, foot, 0.21 + count * 0.008, joint, angle + PI)
-		_sphere(native_locomotion, 0.26, foot, primary, Vector3(1.35, 0.55, 1.0))
+		# LocomotionVisuals supplies every actual leg, including the stock
+		# configuration. Keep native contact markers without a second rig.
+		var foot := Marker3D.new()
+		foot.name = "Foot_%02d" % index
+		foot.position = direction * (radius + 0.65) + Vector3.UP * 0.1
+		native_locomotion.add_child(foot)
 	_reactor(root, Vector3(0, 1.95, body_radius * 0.9), Vector3(body_radius * 1.15, 0.3, 0.2), glow)
 
 
@@ -172,8 +178,9 @@ static func _monowheel(root: Node3D, native_locomotion: Node3D, primary: Materia
 	_reactor(root, Vector3(0, 1.75, 1.35), Vector3(1.0, 0.25, 0.18), glow)
 
 
-static func _orb(root: Node3D, native_locomotion: Node3D, primary: Material, dark: Material, glow: Material) -> void:
-	_sphere(root, 1.75, Vector3(0, 1.8, 0), primary, Vector3(1.0, 1.0, 1.15))
+static func _orb(root: RacerVisual, native_locomotion: Node3D, primary: Material, dark: Material, glow: Material) -> void:
+	var globe := _sphere(root, 1.75, Vector3(0, 1.8, 0), primary, Vector3(1.0, 1.0, 1.15))
+	root.impact_rig.print_panel(globe, root.style_index("livery", 8))
 	for axis in range(3):
 		var ring := TorusMesh.new()
 		ring.inner_radius = 1.78
@@ -386,9 +393,11 @@ static func _centurion_detail(root: Node3D, panel: Material, dark: Material, joi
 	_detail_vent_bank(root, Vector3(0, 1.70, 2.62), Vector3(0.32, 0, 0), Vector3(0.18, 0.10, 0.44), 5 if detail_tier > 1 else 3, dark)
 
 
-static func _shell(root: Node3D, label: String, profile: String, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+static func _shell(root: RacerVisual, label: String, profile: String, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	node.mesh = AeroMesh.build(profile, int(root.get_meta("visual_detail_tier", 1)) == 2)
+	var painted := material.has_meta("paintwork")
+	var cut := root.style_index("hull") if painted else 0
+	node.mesh = AeroMesh.build(profile, int(root.get_meta("visual_detail_tier", 1)) == 2, cut)
 	node.name = label + "_%02d" % root.get_child_count()
 	node.position = position
 	node.rotation = rotation
@@ -397,6 +406,8 @@ static func _shell(root: Node3D, label: String, profile: String, size: Vector3, 
 	node.add_to_group("mecha_damage_part")
 	node.add_to_group("mecha_fps_occluder")
 	node.add_to_group("mecha_bodywork")
+	if painted:
+		root.impact_rig.print_panel(node, root.style_index("livery", 8))
 	root.add_child(node)
 	return node
 

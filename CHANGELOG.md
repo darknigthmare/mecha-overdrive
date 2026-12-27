@@ -3,6 +3,14 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.16.0] — 2026-12-27 · Signatures de piste
+
+- Quatre habillages par emplacement sur les dix châssis, huit livrées, six jets et six timbres de moteur avec écoute au hangar.
+- Pilote, équipe de stand et deux garde-robes 3D. Styles gratuits enregistrés par châssis.
+- Fonderie Néon à deux voies avec tunnel, viaduc et recharge alternée.
+- Dernière course enregistrée, temps forts, studio libre et export PNG.
+- Préparation progressive de onze matériaux sur Web et mobile, cadence adaptée des articulations lointaines, géométrie et déformations localisées.
+
 ## [2.15.0] — 2026-12-27 · Nexus TV
 
 - Soleil mobile ou fixe, ombre des nuages, diffusion atmosphérique, trouées lumineuses, projections GPU et reflets locaux approximatifs sur piste humide.

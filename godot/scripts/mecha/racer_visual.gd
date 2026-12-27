@@ -47,6 +47,8 @@ var first_person := false
 # Independent per vehicle. All its burners share a single colour update.
 var tail_lights := MaterialLibrary.light_array(Color("fa3225"))
 var engine_lights := MaterialLibrary.light_array(Color("56cadf"))
+var burner_tint := Color("57a8ca")
+var style: Dictionary = {}
 var _braking := 0.0
 var _brake_input := -1.0
 var _previous_thrust := -1.0
@@ -88,6 +90,11 @@ func set_road_motion(track: Node3D, distance: float, metres_per_second: float) -
 	_road = track
 	_distance = distance
 	_speed_mps = metres_per_second
+
+
+func style_index(slot: String, count := 4) -> int:
+	var value := int(style.get(slot, 0))
+	return value if value >= 0 and value < count else 0
 
 
 func set_module_inputs(throttle: float, heat: float, drift: bool, shield: float = 0.0, emp: float = 0.0) -> void:
@@ -232,7 +239,30 @@ func set_camera_mode(mode: String) -> void:
 	_enforce_native_locomotion_hidden()
 
 
+var adaptive_pose := false
+var _pose_elapsed := 0.0
+
+
+func pose_interval(metres_squared: float) -> float:
+	if metres_squared > 120.0 * 120.0:
+		return 1.0 / 20.0
+	if metres_squared > 65.0 * 65.0:
+		return 1.0 / 30.0
+	return 0.0
+
+
 func _process(delta: float) -> void:
+	# The vehicle transform and contact state still arrive every simulation tick.
+	# Only the articulation of distant rivals can skip work. Camera cuts,
+	# impacts, repairs and offline replay seeks must respond immediately.
+	if adaptive_pose and _cache_ready and delta > 0 and is_inside_tree() and is_processing():
+		var camera := get_viewport().get_camera_3d()
+		if camera and not _contact_pending and _repair_pending == Vector2.ZERO:
+			_pose_elapsed += delta
+			if _pose_elapsed < pose_interval(global_position.distance_squared_to(camera.global_position)):
+				return
+			delta = _pose_elapsed
+	_pose_elapsed = 0.0
 	_enforce_native_locomotion_hidden()
 	if not _cache_ready:
 		_rebuild_animation_cache()
@@ -478,7 +508,7 @@ func _animate_glow() -> void:
 	# Critical damage leaves an amber thermal warning, never a strobing hull.
 	var warning := smoothstep(0.65, 0.94, damage_ratio)
 	if thrust != _previous_thrust or warning != _previous_warning:
-		engine_lights.albedo_color = Color("57a8ca").lerp(Color("faffff"), thrust).lerp(Color("ff8643"), warning)
+		engine_lights.albedo_color = burner_tint.lerp(Color("faffff"), thrust).lerp(Color("ff8643"), warning)
 		_previous_thrust = thrust
 		_previous_warning = warning
 	var brake := snappedf(_braking, 0.05)

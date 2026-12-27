@@ -12,7 +12,7 @@ const EXCHANGERS := ["Exchanger", "Diffuser", "CycleExhaust", "CoolingPort", "Ax
 
 class Plate:
 	var part: MeshInstance3D
-	var original: StandardMaterial3D
+	var original: Material
 	var surface: ShaderMaterial
 	var hinged: bool
 
@@ -32,6 +32,32 @@ var sides: Array[FlankState] = [FlankState.new(), FlankState.new()]
 var dent := Vector2.ZERO
 var _hero := false
 var _bound := false
+var _prints := {}
+
+
+## One pristine print per finish and racer. Impact shaders are copied on
+## first contact only, preserving this paint for the other side and repair.
+func print_panel(part: MeshInstance3D, livery: int) -> void:
+	if livery == 0:
+		return
+	var coat := part.material_override as StandardMaterial3D
+	if not _prints.has(coat):
+		var print_material := _finish(coat)
+		print_material.set_shader_parameter("livery", livery)
+		if part.mesh is PrimitiveMesh:
+			print_material.set_shader_parameter("wrap", true)
+		_prints[coat] = print_material
+	part.material_override = _prints[coat]
+
+
+func _finish(coat: StandardMaterial3D) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SkinShader
+	material.set_shader_parameter("coat", coat.albedo_texture)
+	material.set_shader_parameter("paint", coat.albedo_color)
+	material.set_shader_parameter("metal", coat.metallic)
+	material.set_shader_parameter("polish", coat.roughness)
+	return material
 
 
 ## Keep the zero-damage path allocation free. Reuse one shader material per
@@ -66,8 +92,8 @@ func _bind(root: Node3D, pods: Array[Node3D]) -> void:
 
 
 func _add(part: MeshInstance3D, flank: float, hinged: bool) -> void:
-	var coat := part.material_override as StandardMaterial3D
-	if coat == null:
+	var coat := part.material_override
+	if not (coat is StandardMaterial3D or (coat is ShaderMaterial and (coat as ShaderMaterial).shader == SkinShader)):
 		return
 	var piece := Plate.new()
 	piece.part = part
@@ -91,12 +117,7 @@ func _skin(piece: Plate, side: FlankState, sign_x: float) -> ShaderMaterial:
 	var coat := piece.original
 	if side.skins.has(coat):
 		return side.skins[coat] as ShaderMaterial
-	var material := ShaderMaterial.new()
-	material.shader = SkinShader
-	material.set_shader_parameter("coat", coat.albedo_texture)
-	material.set_shader_parameter("paint", coat.albedo_color)
-	material.set_shader_parameter("metal", coat.metallic)
-	material.set_shader_parameter("polish", coat.roughness)
+	var material := (coat.duplicate() as ShaderMaterial) if coat is ShaderMaterial else _finish(coat)
 	material.set_shader_parameter("flank", sign_x)
 	material.set_shader_parameter("feed", String(piece.part.name).begins_with("Feed_"))
 	material.set_shader_parameter("detailed", _hero)

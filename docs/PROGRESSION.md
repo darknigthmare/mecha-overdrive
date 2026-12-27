@@ -2,7 +2,9 @@
 
 [Ouvrir le tableau interactif](progression.html) · [Lire la bible du jeu](BIBLE_DU_JEU.md) · [Retrouver le socle historique](GAME_DESIGN_DOCUMENT.md)
 
-**Périmètre.** Jeu solo Godot 3D. Le point de comparaison est la [version 2.7.0](https://github.com/darknigthmare/mecha-overdrive/commit/64f1c4d) et sa [qualification](https://github.com/darknigthmare/mecha-overdrive/commit/e7f4952). La grille suit les mêmes objectifs jusqu’à la 2.15.0. Les revues [2.8.0](audits/2.8.0.md) et [2.9.0](audits/2.9.0.md) documentent les étapes intermédiaires. Les résultats d’exécution et de diffusion de chaque version se lisent séparément dans le [rapport QA](QA_REPORT.md). Le jeu Canvas historique ne contribue pas aux compteurs.
+**Périmètre.** Jeu solo Godot 3D. Le point de comparaison est la [version 2.7.0](https://github.com/darknigthmare/mecha-overdrive/commit/64f1c4d) et sa [qualification](https://github.com/darknigthmare/mecha-overdrive/commit/e7f4952). La grille suit les mêmes objectifs jusqu’à la 2.16.0. Les revues [2.8.0](audits/2.8.0.md) et [2.9.0](audits/2.9.0.md) documentent les étapes intermédiaires. Les résultats d’exécution et de diffusion de chaque version se lisent séparément dans le [rapport QA](QA_REPORT.md). Le jeu Canvas historique ne contribue pas aux compteurs.
+
+[Revue de la 2.16.0](audits/2.16.0.md) · [Atelier](../godot/tests/workshop_style_test.gd) · [Modèles](../godot/tests/works_test.gd) · [Jonction](../godot/tests/junction_test.gd) · [Intégrale](../godot/tests/director_test.gd)
 
 [Revue de la 2.15.0](audits/2.15.0.md) · [Test solaire](../godot/tests/solar_light_test.gd) · [Faune et public](../godot/tests/living_world_test.gd) · [Hydraulique](../godot/tests/hydraulic_pack_test.gd) · [Régie](../godot/tests/broadcast_test.gd)
 
@@ -17,6 +19,18 @@
 [Revue de la 2.10.0](audits/2.10.0.md) · [Hangar](audits/assets/2.10.0-after/07-hangar.jpg) · [Pod en piste](audits/assets/2.10.0-after/14-course.jpg)
 
 ## Lecture rapide
+
+### 2.16.0 · Signatures de piste
+
+**41 objectifs acquis sur 54 en 2.16.0, soit 75,9 %.** La jonction de la Fonderie valide D06. Dix objectifs restent partiels et trois ouverts. Cette proportion mesure les critères de la bible, sans préjuger de la préparation commerciale.
+
+| Évolution de la 2.16.0 | Critères | Contrôle |
+|---|---|---|
+| Viaduc, raccourci et IA en course | D06 | [Essais des deux branches](../godot/tests/junction_test.gd) |
+| Livrées, pièces, équipe de stand et sons moteur | E04, F01, F02, H05 | [Atelier et persistance](../godot/tests/workshop_style_test.gd) |
+| État de surface, hydraulique et propulsion | F01, F02 | [Dix architectures et budget de géométrie](../godot/tests/works_test.gd) |
+| Course complète, temps forts et mode photo | E01, G04 | [Relecture locale et retour à l’accueil](../godot/tests/director_test.gd) |
+| Préparation graphique et distances | I04 | [Mesures Chrome, téléphones à vérifier](audits/2.16.0.md) |
 
 ### 2.15.0 · Nexus TV
 
@@ -104,18 +118,18 @@ La 2.8.0 a fait passer le bilan de 24 à 36 objectifs acquis sur 54 avec les men
 [Accueil 2.8](audits/assets/2.8.0-after/01-accueil.jpg) · [Montage 2.8](audits/assets/2.8.0-after/08-montage.jpg) · [Examiner le parcours de navigation](../godot/tests/menu_flow_test.gd)
 
 <!-- progress:start -->
-| Axe | Objectifs | Acquis 2.7 | Acquis 2.8 | Acquis 2.9 | Acquis 2.10 | Acquis 2.11 | Acquis 2.12 | Acquis 2.13 | Acquis 2.14 | Acquis 2.15 | Partiels 2.15 | Ouverts 2.15 | Couverture 2.15 | Écart depuis 2.7 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Course et adversaires | 6 | 4 | 4 | 4 | 5 | 5 | 6 | 6 | 6 | 6 | 0 | 0 | 100,0 % | +2 |
-| Saison et carrière | 6 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 5 | 1 | 0 | 83,3 % | +2 |
-| Châssis et préparation | 6 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 1 | 0 | 83,3 % | +1 |
-| Circuits et physique | 6 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 1 | 1 | 66,7 % | +1 |
-| Menus et hangar | 6 | 0 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 | 1 | 83,3 % | +5 |
-| Image et animation | 6 | 3 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 0 | 0 | 100,0 % | +3 |
-| Profil et économie | 6 | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 2 | 0 | 66,7 % | +2 |
-| Accessibilité, mobile et son | 6 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 1 | 50,0 % | 0 |
-| Validation et diffusion | 6 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 1 | 33,3 % | 0 |
-| **Ensemble** | 54 | 24 | 36 | 36 | 38 | 38 | 39 | 39 | 40 | 40 | 10 | 4 | 74,1 % | +16 |
+| Axe | Objectifs | Acquis 2.7 | Acquis 2.8 | Acquis 2.9 | Acquis 2.10 | Acquis 2.11 | Acquis 2.12 | Acquis 2.13 | Acquis 2.14 | Acquis 2.15 | Acquis 2.16 | Partiels 2.16 | Ouverts 2.16 | Couverture 2.16 | Écart depuis 2.7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Course et adversaires | 6 | 4 | 4 | 4 | 5 | 5 | 6 | 6 | 6 | 6 | 6 | 0 | 0 | 100,0 % | +2 |
+| Saison et carrière | 6 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 1 | 0 | 83,3 % | +2 |
+| Châssis et préparation | 6 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 1 | 0 | 83,3 % | +1 |
+| Circuits et physique | 6 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 1 | 0 | 83,3 % | +2 |
+| Menus et hangar | 6 | 0 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 | 1 | 83,3 % | +5 |
+| Image et animation | 6 | 3 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 0 | 0 | 100,0 % | +3 |
+| Profil et économie | 6 | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 2 | 0 | 66,7 % | +2 |
+| Accessibilité, mobile et son | 6 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 1 | 50,0 % | 0 |
+| Validation et diffusion | 6 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 1 | 33,3 % | 0 |
+| **Ensemble** | 54 | 24 | 36 | 36 | 38 | 38 | 39 | 39 | 40 | 40 | 41 | 10 | 3 | 75,9 % | +17 |
 <!-- progress:end -->
 
 La comparaison applique **la même grille aux huit versions**. Les lignes sont de taille variable. La couverture compte les critères acquis à poids égal. Un critère partiellement rempli ne rapporte aucun point. Le résultat ne mesure ni les heures de production ni une probabilité de sortie commerciale. Par exemple, un défaut de sauvegarde sur une plateforme peut empêcher la sortie quel que soit le total.
@@ -128,34 +142,41 @@ La comparaison applique **la même grille aux huit versions**. Les lignes sont d
 
 ## Contenu mesurable
 
-| Élément | 2.7.0 | 2.8.0 | 2.9.0 | 2.10.0 | 2.11.0 | 2.12.0 | 2.13.0 | 2.14.0 | 2.15.0 | Unité de comptage |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Catégories et cadres | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | Un cadre par catégorie |
-| Configurations locomotrices | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 10 cadres × 10 technologies × 5 montages |
-| Modules | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 6 choix dans chacun des 3 emplacements |
-| Circuits | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Tracés distincts, longueurs mesurées depuis la 2.8 |
-| Championnats | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 10 Coupes dédiées et 1 Grand Open |
-| Vues internes | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 7 cockpits et 3 sensoriums |
-| PNG du manifeste OpenAI | 21 | 32 | 36 | 36 | 36 | 36 | 36 | 38 | 38 | Reliefs et façades de la Couronne Tempête en 2.14 |
-| Découpes d’interface | 0 | 35 | 35 | 35 | 35 | 35 | 35 | 35 | 35 | 10 catégories, 8 mondes, 9 pilotes et 8 objets |
-| Panoramas en course | 0 | 0 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 4 bandes par planche de ciel, deux planches |
-| Temps intermédiaires par tour | 0 | 0 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | Passages enregistrés au tiers, aux deux tiers et à la ligne |
-| Traces personnelles archivées | 0 | 0 | 0 | 16 max. | 16 max. | 16 max. | 16 max. | 16 max. | 16 max. | Une par condition de course, dans la limite de la taille des données |
-| Modules à pivots indépendants | — | — | — | — | 18 | 18 | 18 | 18 | 18 | Chaque option essayée sur deux niveaux de détail |
-| Commandes du banc | 0 | 0 | 0 | 0 | 10 | 10 | 10 | 10 | 10 | Hors cycle et arrêt |
-| Mesures du banc et du cockpit | 0 | 0 | 0 | 0 | 5 | 5 | 5 | 5 | 5 | Trois emplacements et deux côtés de propulsion |
-| Ateliers de piste | 0 | 0 | 0 | 0 | 0 | 16 | 16 | 16 | 16 | Deux zones par tracé quand les avaries sont actives |
-| Commandes de panne | 0 | 0 | 0 | 0 | 0 | 6 | 6 | 6 | 6 | Deux chocs, plein gaz, relâcher, croisière et réparation |
-| Tours de comparaison IA | — | — | — | — | — | 72 | 72 | 72 | 72 | 3 pilotes × 3 difficultés × 8 mondes, graine 733, sans front météo |
-| Contrats de K-17 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 3 | Trois missions sur trois circuits et trois châssis |
-| Grilles IA d’un tour comparées sur les huit mondes | — | — | — | — | — | — | 80 | 80 | 80 | 10 châssis × 8 circuits, 8 pilotes par grille |
-| Écuries et sponsors à choisir | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 + 3 | 3 + 3 | Une écurie et un sponsor par contrat signé |
-| Primes de maîtrise | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 10 | Une par Coupe dédiée après signature |
-| Profils météo évolutifs | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 8 | Un scénario par circuit |
-| Modes de qualité 3D | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | Auto et trois niveaux fixes |
-| Angles de rediffusion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | Poursuite, face, vue aérienne et côté |
-| Réglages du soleil | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | Cycle, jour, couchant et nuit |
-| Espèces animées | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | Voiliers, sternes, drakes et mantas |
+| Élément | 2.7.0 | 2.8.0 | 2.9.0 | 2.10.0 | 2.11.0 | 2.12.0 | 2.13.0 | 2.14.0 | 2.15.0 | 2.16.0 | Unité de comptage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Catégories et cadres | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | Un cadre par catégorie |
+| Configurations locomotrices | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 10 cadres × 10 technologies × 5 montages |
+| Modules | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 18 | 6 choix dans chacun des 3 emplacements |
+| Circuits | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | Tracés distincts, longueurs mesurées depuis la 2.8 |
+| Championnats | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 10 Coupes dédiées et 1 Grand Open |
+| Vues internes | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 7 cockpits et 3 sensoriums |
+| PNG du manifeste OpenAI | 21 | 32 | 36 | 36 | 36 | 36 | 36 | 38 | 38 | 38 | Reliefs et façades de la Couronne Tempête en 2.14 |
+| Découpes d’interface | 0 | 35 | 35 | 35 | 35 | 35 | 35 | 35 | 35 | 35 | 10 catégories, 8 mondes, 9 pilotes et 8 objets |
+| Panoramas en course | 0 | 0 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 4 bandes par planche de ciel, deux planches |
+| Temps intermédiaires par tour | 0 | 0 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | Passages enregistrés au tiers, aux deux tiers et à la ligne |
+| Traces personnelles archivées | 0 | 0 | 0 | 16 max. | 16 max. | 16 max. | 16 max. | 16 max. | 16 max. | 16 max. | Une par condition de course, dans la limite de la taille des données |
+| Modules à pivots indépendants | — | — | — | — | 18 | 18 | 18 | 18 | 18 | 18 | Chaque option essayée sur deux niveaux de détail |
+| Commandes du banc | 0 | 0 | 0 | 0 | 10 | 10 | 10 | 10 | 10 | 10 | Hors cycle et arrêt |
+| Mesures du banc et du cockpit | 0 | 0 | 0 | 0 | 5 | 5 | 5 | 5 | 5 | 5 | Trois emplacements et deux côtés de propulsion |
+| Ateliers de piste | 0 | 0 | 0 | 0 | 0 | 16 | 16 | 16 | 16 | 16 | Deux zones par tracé quand les avaries sont actives |
+| Commandes de panne | 0 | 0 | 0 | 0 | 0 | 6 | 6 | 6 | 6 | 6 | Deux chocs, plein gaz, relâcher, croisière et réparation |
+| Tours de comparaison IA | — | — | — | — | — | 72 | 72 | 72 | 72 | 72 | 3 pilotes × 3 difficultés × 8 mondes, graine 733, sans front météo |
+| Contrats de K-17 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 3 | 3 | Trois missions sur trois circuits et trois châssis |
+| Grilles IA d’un tour comparées sur les huit mondes | — | — | — | — | — | — | 80 | 80 | 80 | — | 10 châssis × 8 circuits, 8 pilotes par grille |
+| Écuries et sponsors à choisir | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 + 3 | 3 + 3 | 3 + 3 | Une écurie et un sponsor par contrat signé |
+| Primes de maîtrise | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 10 | 10 | Une par Coupe dédiée après signature |
+| Profils météo évolutifs | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 8 | 8 | Un scénario par circuit |
+| Modes de qualité 3D | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | 4 | Auto et trois niveaux fixes |
+| Angles de rediffusion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | Poursuite, face, vue aérienne et côté |
+| Réglages du soleil | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | Cycle, jour, couchant et nuit |
+| Espèces animées | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | Voiliers, sternes, drakes et mantas |
+| Profils par élément | — | — | — | — | — | — | — | — | — | 4 | Coque, réacteur, mobilité et auxiliaire |
+| Livrées | — | — | — | — | — | — | — | — | — | 8 | Finition unie comprise |
+| Signatures du moteur | — | — | — | — | — | — | — | — | — | 6 + 6 | Six jets et six timbres indépendants |
+| Personnages du pilote | — | — | — | — | — | — | — | — | — | 6 | Deux humains et quatre espèces extrasolaires |
+| Tenues | — | — | — | — | — | — | — | — | — | 4 + 4 | Pilote et équipe de stand |
+| Circuits à embranchement | — | — | — | — | — | — | — | — | — | 1 | Fonderie Néon |
+| Archives de course | — | — | — | — | — | — | — | — | — | 1 | Dernière intégrale sur cet appareil |
 
 Un tiret indique qu’aucun nouveau relevé comparable n’est présenté pour la version. Les **38 PNG** sont les fichiers physiques du manifeste OpenAI. Les **35 découpes d’interface** et **8 panoramas** désignent des régions de ces fichiers. Chaque circuit a désormais une vignette de sélection et un horizon en course.
 
@@ -178,99 +199,99 @@ Chaque lien renvoie à un point d’entrée pour reproduire ou examiner la déci
 
 ### A. Course et adversaires
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| A01 | Les quatre modes se terminent avec un résultat cohérent avec leur règle | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Départ et verdict par mode](../godot/tests/runtime_flow_test.gd) |
-| A02 | Grille dédiée par défaut, Open explicite, rejet d’une catégorie incohérente | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Politique de grille et normalisation](../godot/tests/race_category_test.gd) |
-| A03 | Briefing, décompte, faux départ, pause et présentation d’arrivée | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Préparation du départ, caméra de grille et feux](../godot/scripts/race/race_controller.gd) |
-| A04 | Huit objets jouables, ciblage et effets pour le joueur et les IA | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Systèmes et décisions des rivaux](../godot/tests/gameplay_safety_test.gd) |
-| A05 | Trois difficultés et profils IA avec preuve d’écarts cohérents sur les huit mondes | Partiel | Partiel | Partiel | Partiel | Partiel | Acquis | Acquis | Acquis | Acquis | [Trois profils, huit circuits, 72 temps et neuf réactions aux avaries](../godot/tests/ai_pace_test.gd) |
-| A06 | Chrono avec fantôme local compatible, temps de secteur et reprise après version incompatible | Ouvert | Ouvert | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Fantôme personnel, secteurs et trace incompatible](../godot/tests/time_trial_echo_test.gd) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A01 | Les quatre modes se terminent avec un résultat cohérent avec leur règle | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Départ et verdict par mode](../godot/tests/runtime_flow_test.gd) |
+| A02 | Grille dédiée par défaut, Open explicite, rejet d’une catégorie incohérente | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Politique de grille et normalisation](../godot/tests/race_category_test.gd) |
+| A03 | Briefing, décompte, faux départ, pause et présentation d’arrivée | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Préparation du départ, caméra de grille et feux](../godot/scripts/race/race_controller.gd) |
+| A04 | Huit objets jouables, ciblage et effets pour le joueur et les IA | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Systèmes et décisions des rivaux](../godot/tests/gameplay_safety_test.gd) |
+| A05 | Trois difficultés et profils IA avec preuve d’écarts cohérents sur les huit mondes | Partiel | Partiel | Partiel | Partiel | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | [Trois profils, huit circuits, 72 temps et neuf réactions aux avaries](../godot/tests/ai_pace_test.gd) |
+| A06 | Chrono avec fantôme local compatible, temps de secteur et reprise après version incompatible | Ouvert | Ouvert | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Fantôme personnel, secteurs et trace incompatible](../godot/tests/time_trial_echo_test.gd) |
 
 ### B. Saison et carrière
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| B01 | Dix Coupes dédiées de quatre manches et un Grand Open de huit | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Calendriers et finale](../godot/scripts/data/game_database.gd) |
-| B02 | Qualification après une Coupe, reprise du plateau et classement cumulé | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Conditions d’accès et continuité](../godot/tests/narrative_progression_test.gd) |
-| B03 | Introduction, huit entrées de Codex et trois issues selon le champion | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Voir aussi le Codex et le bilan de saison](../godot/scripts/data/race_broadcast.gd) |
-| B04 | Chrono solo sans victoire, podium ou multiplicateur de difficulté IA | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôles des compteurs, du gain et du record](../godot/tests/career_integrity_test.gd) |
-| B05 | Départage sportif annoncé avant le départ et bilan détaillé | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Remplacer le dernier tri par identifiant](../godot/scripts/systems/game_session.gd) |
-| B06 | Contrats de rivalité persistants et récompenses de maîtrise par catégorie | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Partiel | Acquis | Acquis | [Trois rivalités, contrat de sponsor et dix primes de maîtrise enregistrées](../godot/tests/career_season_test.gd) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B01 | Dix Coupes dédiées de quatre manches et un Grand Open de huit | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Calendriers et finale](../godot/scripts/data/game_database.gd) |
+| B02 | Qualification après une Coupe, reprise du plateau et classement cumulé | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Conditions d’accès et continuité](../godot/tests/narrative_progression_test.gd) |
+| B03 | Introduction, huit entrées de Codex et trois issues selon le champion | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Voir aussi le Codex et le bilan de saison](../godot/scripts/data/race_broadcast.gd) |
+| B04 | Chrono solo sans victoire, podium ou multiplicateur de difficulté IA | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôles des compteurs, du gain et du record](../godot/tests/career_integrity_test.gd) |
+| B05 | Départage sportif annoncé avant le départ et bilan détaillé | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Remplacer le dernier tri par identifiant](../godot/scripts/systems/game_session.gd) |
+| B06 | Contrats de rivalité persistants et récompenses de maîtrise par catégorie | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Partiel | Acquis | Acquis | Acquis | [Trois rivalités, contrat de sponsor et dix primes de maîtrise enregistrées](../godot/tests/career_season_test.gd) |
 
 ### C. Châssis et préparation
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| C01 | Dix cadres avec dix profils de conduite distincts | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Réponse des commandes et paramètres](../godot/tests/race_category_test.gd) |
-| C02 | Cinquante configurations modulaires par cadre avec géométrie et statistiques | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Dix technologies et cinq montages](../godot/tests/locomotion_catalog_test.gd) |
-| C03 | Dix-huit modules en trois emplacements et quatre familles d’améliorations | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Essai des dix-huit pièces sur deux niveaux de détail](../godot/tests/module_dynamics_test.gd) |
-| C04 | Montage de repli autorisé pour les 500 combinaisons dans les trois classes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Exception du montage constructeur du Pod](../godot/tests/career_integrity_test.gd) |
-| C05 | Coût, comparaison et prévisualisation 3D avant achat | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Aperçu, achat et inspection avant validation](../godot/tests/garage_preview_test.gd) |
-| C06 | Choix du règlement avec détail de chaque pièce conservée ou remplacée avant le départ | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Homologation en course, détail préalable à compléter](../godot/scripts/race/race_controller.gd) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C01 | Dix cadres avec dix profils de conduite distincts | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Réponse des commandes et paramètres](../godot/tests/race_category_test.gd) |
+| C02 | Cinquante configurations modulaires par cadre avec géométrie et statistiques | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Dix technologies et cinq montages](../godot/tests/locomotion_catalog_test.gd) |
+| C03 | Dix-huit modules en trois emplacements et quatre familles d’améliorations | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Essai des dix-huit pièces sur deux niveaux de détail](../godot/tests/module_dynamics_test.gd) |
+| C04 | Montage de repli autorisé pour les 500 combinaisons dans les trois classes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Exception du montage constructeur du Pod](../godot/tests/career_integrity_test.gd) |
+| C05 | Coût, comparaison et prévisualisation 3D avant achat | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Aperçu, achat et inspection avant validation](../godot/tests/garage_preview_test.gd) |
+| C06 | Choix du règlement avec détail de chaque pièce conservée ou remplacée avant le départ | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Homologation en course, détail préalable à compléter](../godot/scripts/race/race_controller.gd) |
 
 ### D. Circuits et physique
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| D01 | Huit tracés avec adhérence, identité visuelle et deux risques par monde | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Huit événements météo, variations d’adhérence et signalement en piste](../godot/tests/weather_front_test.gd) |
-| D02 | Longueurs indiquées sur les huit fiches conformes à l’axe réellement parcouru | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Mesure de la courbe au mètre](../godot/tests/career_integrity_test.gd) |
-| D03 | Largeur minimale de 35 m et départ en quatre rangées de deux | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrat de gabarit et de dégagement](../godot/scripts/world/track_safety.gd) |
-| D04 | Volumes de collision, zones de danger par voie et anticipation par l’IA | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Marge de dépassement, trafic côte à côte et accès aux ateliers](../godot/tests/category_pack_test.gd) |
-| D05 | Dépassements vérifiés pour tous les grands montages dans les virages et les deux vues | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Grilles avec météo. Grands montages et vues TPS et FPS à compléter](../docs/audits/2.14.0-grilles.md) |
-| D06 | Itinéraire alternatif homologué avec jonction, IA et décompte des tours | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Prototyper La Cale renversée au §9 |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| D01 | Huit tracés avec adhérence, identité visuelle et deux risques par monde | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Huit événements météo, variations d’adhérence et signalement en piste](../godot/tests/weather_front_test.gd) |
+| D02 | Longueurs indiquées sur les huit fiches conformes à l’axe réellement parcouru | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Mesure de la courbe au mètre](../godot/tests/career_integrity_test.gd) |
+| D03 | Largeur minimale de 35 m et départ en quatre rangées de deux | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrat de gabarit et de dégagement](../godot/scripts/world/track_safety.gd) |
+| D04 | Volumes de collision, zones de danger par voie et anticipation par l’IA | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Marge de dépassement, trafic côte à côte et accès aux ateliers](../godot/tests/category_pack_test.gd) |
+| D05 | Dépassements vérifiés pour tous les grands montages dans les virages et les deux vues | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Grilles avec météo. Grands montages et vues TPS et FPS à compléter](../docs/audits/2.14.0-grilles.md) |
+| D06 | Itinéraire alternatif homologué avec jonction, IA et décompte des tours | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Acquis | [Deux voies, tours, chrono et IA à la Fonderie](../godot/tests/junction_test.gd) |
 
 ### E. Menus et hangar
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| E01 | Accueil autonome et navigation séparée mode, catégorie, circuit puis départ | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Parcours dédié et étapes conditionnelles](../godot/scripts/ui/main_menu.gd) |
-| E02 | Reprise de la Coupe depuis l’accueil et confirmation avant de la remplacer | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Écrans de reprise et de confirmation](../godot/scripts/ui/main_menu.gd) |
-| E03 | Pages carrière, son, accessibilité et guide des commandes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Écuries, sponsors, contrats K-17 et réglages de qualité 3D](../godot/scripts/ui/main_menu.gd) |
-| E04 | Hangar plein écran, tiroirs refermables et second niveau de détail | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Banc du hangar, perte d’un carénage et retour en atelier](../godot/tests/breakaway_panel_test.gd) |
-| E05 | Confirmation avant dépense et protection du brouillon à la sortie | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Validation ou annulation](../godot/scripts/ui/garage.gd) |
-| E06 | Parcours de première prise en main validé par cinq joueurs sur profil vierge | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Observer les hésitations et les erreurs du §3 |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E01 | Accueil autonome et navigation séparée mode, catégorie, circuit puis départ | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Parcours dédié et étapes conditionnelles](../godot/scripts/ui/main_menu.gd) |
+| E02 | Reprise de la Coupe depuis l’accueil et confirmation avant de la remplacer | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Écrans de reprise et de confirmation](../godot/scripts/ui/main_menu.gd) |
+| E03 | Pages carrière, son, accessibilité et guide des commandes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Écuries, sponsors, contrats K-17 et réglages de qualité 3D](../godot/scripts/ui/main_menu.gd) |
+| E04 | Hangar plein écran, tiroirs refermables et second niveau de détail | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Banc du hangar, perte d’un carénage et retour en atelier](../godot/tests/breakaway_panel_test.gd) |
+| E05 | Confirmation avant dépense et protection du brouillon à la sortie | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Validation ou annulation](../godot/scripts/ui/garage.gd) |
+| E06 | Parcours de première prise en main validé par cinq joueurs sur profil vierge | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Observer les hésitations et les erreurs du §3 |
 
 ### F. Image et animation
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| F01 | Profils de coque détaillés, compresseurs et matériaux distincts des vérins, optiques et surfaces chaudes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôler aussi les matériaux au §8](../godot/scripts/visual/aero_mesh.gd) |
-| F02 | Animations des architectures et activité des quatre mécanos du hangar | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Carénages, étincelles, rebonds et remontage sur les dix châssis](../godot/scripts/mecha/breakaway_panel.gd) |
-| F03 | Sept habitacles, trois sensoriums et transition TPS/FPS liée au départ | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Mesures et impacts dans les dix vues internes](../godot/tests/fps_presentation_test.gd) |
-| F04 | Illustration d’accueil et visuels dédiés aux dix catégories et huit tracés | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Identifiants et découpes des planches](../godot/scripts/ui/league_art.gd) |
-| F05 | Neuf portraits et huit pictogrammes d’objet raccordés au Codex et au HUD selon leur usage | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Portraits dans le Codex et objets aussi en course](../godot/scripts/ui/codex_screen.gd) |
-| F06 | Origine, dimensions, empreintes et usages des PNG documentés | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Manifeste des 38 PNG, dont les reliefs de strata.png et les façades de stratos.png](../godot/assets/textures/openai/manifest.json) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F01 | Profils de coque détaillés, compresseurs et matériaux distincts des vérins, optiques et surfaces chaudes | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôler aussi les matériaux au §8](../godot/scripts/visual/aero_mesh.gd) |
+| F02 | Animations des architectures et activité des quatre mécanos du hangar | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Carénages, étincelles, rebonds et remontage sur les dix châssis](../godot/scripts/mecha/breakaway_panel.gd) |
+| F03 | Sept habitacles, trois sensoriums et transition TPS/FPS liée au départ | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Mesures et impacts dans les dix vues internes](../godot/tests/fps_presentation_test.gd) |
+| F04 | Illustration d’accueil et visuels dédiés aux dix catégories et huit tracés | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Identifiants et découpes des planches](../godot/scripts/ui/league_art.gd) |
+| F05 | Neuf portraits et huit pictogrammes d’objet raccordés au Codex et au HUD selon leur usage | Ouvert | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Portraits dans le Codex et objets aussi en course](../godot/scripts/ui/codex_screen.gd) |
+| F06 | Origine, dimensions, empreintes et usages des PNG documentés | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Manifeste des 38 PNG, dont les reliefs de strata.png et les façades de stratos.png](../godot/assets/textures/openai/manifest.json) |
 
 ### G. Profil et économie
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| G01 | Migration des anciennes Coupes et profils vers le format courant | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Profil v6 et schéma de Coupe v4](../godot/scripts/systems/save_system.gd) |
-| G02 | Écriture temporaire, secours et isolement d’un fichier illisible | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Ordre de récupération local](../godot/scripts/systems/save_system.gd) |
-| G03 | Retour au solde et au profil précédents avant le signal d’échec d’écriture | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Échec de signature, restauration des primes et nouvelle tentative sans double versement](../godot/tests/career_season_test.gd) |
-| G04 | Reprise de manche et de réglages vérifiée après fermeture sur le Web public et mobile | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Conserver les relevés des deux navigateurs et profils réels](../godot/tests/runtime_flow_test.gd) |
-| G05 | Records séparés par piste, mode, classe, aides et version de physique | Partiel | Partiel | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Conditions de comparaison et archivage](../godot/scripts/race/time_trial_echo.gd) |
-| G06 | Références chrono, prix et gains par minute calibrés sur des courses mesurées | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Comparer les temps du §7 et la fréquence du bonus](../godot/scripts/systems/game_session.gd) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G01 | Migration des anciennes Coupes et profils vers le format courant | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Profil v6 et schéma de Coupe v4](../godot/scripts/systems/save_system.gd) |
+| G02 | Écriture temporaire, secours et isolement d’un fichier illisible | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Ordre de récupération local](../godot/scripts/systems/save_system.gd) |
+| G03 | Retour au solde et au profil précédents avant le signal d’échec d’écriture | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Échec de signature, restauration des primes et nouvelle tentative sans double versement](../godot/tests/career_season_test.gd) |
+| G04 | Reprise de manche et de réglages vérifiée après fermeture sur le Web public et mobile | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Conserver les relevés des deux navigateurs et profils réels](../godot/tests/runtime_flow_test.gd) |
+| G05 | Records séparés par piste, mode, classe, aides et version de physique | Partiel | Partiel | Partiel | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Conditions de comparaison et archivage](../godot/scripts/race/time_trial_echo.gd) |
+| G06 | Références chrono, prix et gains par minute calibrés sur des courses mesurées | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Comparer les temps du §7 et la fréquence du bonus](../godot/scripts/systems/game_session.gd) |
 
 ### H. Accessibilité, mobile et son
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| H01 | Clavier, manette et commandes tactiles intégrés en course | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Entrées et actions de course](../godot/scripts/input/mobile_touch_controls.gd) |
-| H02 | Contraste renforcé, grands textes et réduction des animations disponibles | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Quatre réglages de qualité 3D compatibles avec les options d’accessibilité](../godot/scripts/visual/render_quality.gd) |
-| H03 | Réaffectation persistante des commandes et détection des conflits | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Prévoir aussi remise à zéro et annulation |
-| H04 | Parcours intégral grands textes, contraste et mouvement réduit sur appareils physiques | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Options vérifiées en paysage sur PC. Parcours sur appareils physiques à compléter](../godot/tests/render_quality_test.gd) |
-| H05 | Moteur sonore, événements et activation audio Web après interaction | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Moteurs, impacts et événements météo en course](../godot/scripts/audio/audio_director.gd) |
-| H06 | Signature sonore de chaque monde et mixage validé au casque et sur téléphone | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Effets météo à équilibrer avec le décompte et les alertes sur casque et téléphone](../godot/scripts/audio/audio_director.gd) |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| H01 | Clavier, manette et commandes tactiles intégrés en course | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Entrées et actions de course](../godot/scripts/input/mobile_touch_controls.gd) |
+| H02 | Contraste renforcé, grands textes et réduction des animations disponibles | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Quatre réglages de qualité 3D compatibles avec les options d’accessibilité](../godot/scripts/visual/render_quality.gd) |
+| H03 | Réaffectation persistante des commandes et détection des conflits | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Prévoir aussi remise à zéro et annulation |
+| H04 | Parcours intégral grands textes, contraste et mouvement réduit sur appareils physiques | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Options vérifiées en paysage sur PC. Parcours sur appareils physiques à compléter](../godot/tests/render_quality_test.gd) |
+| H05 | Moteur sonore, événements et activation audio Web après interaction | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Moteurs, impacts et événements météo en course](../godot/scripts/audio/audio_director.gd) |
+| H06 | Signature sonore de chaque monde et mixage validé au casque et sur téléphone | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Effets météo à équilibrer avec le décompte et les alertes sur casque et téléphone](../godot/scripts/audio/audio_director.gd) |
 
 ### I. Validation et diffusion
 
-| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | Preuve et portée |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| I01 | Suites de régression Godot référencées dans l’intégration continue | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôle de la liste des scripts, exécution séparée](../.github/workflows/quality.yml) |
-| I02 | Export Web contrôlé et procédure de vérification du contenu versionné | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Présence du processus, qualification à répéter par version](../docs/QA_REPORT.md) |
-| I03 | Parcours réel complet après déploiement, reprise hors ligne et retour de version testés | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Conserver URL, version, captures et incident de reprise simulé](../docs/QA_REPORT.md) |
-| I04 | Temps d’image et mémoire mesurés sur PC, Android et iOS après trois manches | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Partiel | Partiel | Partiel | [Qualité adaptative et captures Windows. Fluidité et mémoire à mesurer sur trois manches et téléphones](../docs/audits/2.14.0.md) |
-| I05 | Langues de sortie testées, crédits, licences et dossier boutique revus ensemble | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Provenance des images disponible, dossier global à établir](../godot/assets/textures/openai/manifest.json) |
-| I06 | Enquête de satisfaction, incidents bloquants classés et décision de sortie tracée sur la version finale | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Établir le bilan de sortie par plateforme |
+| ID | Critère | 2.7 | 2.8 | 2.9 | 2.10 | 2.11 | 2.12 | 2.13 | 2.14 | 2.15 | 2.16 | Preuve et portée |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| I01 | Suites de régression Godot référencées dans l’intégration continue | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Contrôle de la liste des scripts, exécution séparée](../.github/workflows/quality.yml) |
+| I02 | Export Web contrôlé et procédure de vérification du contenu versionné | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | Acquis | [Présence du processus, qualification à répéter par version](../docs/QA_REPORT.md) |
+| I03 | Parcours réel complet après déploiement, reprise hors ligne et retour de version testés | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Conserver URL, version, captures et incident de reprise simulé](../docs/QA_REPORT.md) |
+| I04 | Temps d’image et mémoire mesurés sur PC, Android et iOS après trois manches | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Partiel | Partiel | Partiel | Partiel | [Qualité adaptative et captures Windows. Fluidité et mémoire à mesurer sur trois manches et téléphones](../docs/audits/2.14.0.md) |
+| I05 | Langues de sortie testées, crédits, licences et dossier boutique revus ensemble | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | Partiel | [Provenance des images disponible, dossier global à établir](../godot/assets/textures/openai/manifest.json) |
+| I06 | Enquête de satisfaction, incidents bloquants classés et décision de sortie tracée sur la version finale | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Ouvert | Établir le bilan de sortie par plateforme |

@@ -39,7 +39,7 @@ const PRESETS: Dictionary = {
 @onready var select_button: Button = %SelectButton
 @onready var back_button: Button = %BackButton
 @onready var status_message: Label = %StatusMessage
-@onready var garage_preview: Control = %GaragePreview
+@onready var garage_preview: GaragePreview = %GaragePreview
 @onready var preset_balanced: Button = %PresetBalanced
 @onready var preset_speed: Button = %PresetSpeed
 @onready var preset_control: Button = %PresetControl
@@ -72,6 +72,17 @@ var _entries: Array[Dictionary] = []
 var _current_id := ""
 var _profile: Dictionary = {}
 var _drafts: Dictionary = {}
+const Workshop := preload("res://scripts/data/workshop_style.gd")
+const Mixer := preload("res://scripts/audio/audio_director.gd")
+const STYLE_SECTIONS := ["Livrée", "Effets", "Pièces", "Équipe"]
+const STYLE_KEYS := [["livery"], ["vfx", "sfx"], ["hull", "core", "mobility", "utility"], ["pilot", "suit", "crew", "workwear"]]
+const STYLE_CAPTIONS := ["Motif", "Sillage", "Moteur", "Coque", "Réacteur", "Mobilité", "Auxiliaire", "Pilote", "Combinaison", "Mécanos", "Uniforme"]
+var _draft_style: Dictionary = {}
+var _style_options: Dictionary = {}
+var _style_tabs: Array[Button] = []
+var _section := 0
+var _audition: AudioDirector
+var _listen: Button
 var _draft_paint := "#5EE7FF"
 var _draft_loadout: Dictionary = {}
 var _draft_locomotion_id := ""
@@ -80,7 +91,7 @@ var _syncing := false
 
 
 const DRAWERS := {
-	"fleet": "Flotte", "drive": "Locomotion", "modules": "Modules", "paint": "Peinture",
+	"fleet": "Flotte", "drive": "Locomotion", "modules": "Modules", "paint": "Atelier",
 	"upgrades": "Évolutions", "specs": "Fiche", "camera": "Caméra", "bench": "Banc d’essai",
 }
 @onready var bench: GarageBench = %Bench
@@ -104,7 +115,93 @@ var _palette: Array = []
 var _spin_enabled := true
 
 
+func _setup_styles() -> void:
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	%Paint.add_child(tabs)
+	%Paint.move_child(tabs, 0)
+	(%FinishTitle as Label).hide()
+	(%FinishHint as Label).hide()
+	for index in STYLE_SECTIONS.size():
+		var tab := Button.new()
+		tab.text = STYLE_SECTIONS[index]
+		tab.clip_text = true
+		tab.toggle_mode = true
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		tab.size_flags_stretch_ratio = 1.08 if index == 3 else 1.0
+		tab.pressed.connect(_open_section.bind(index))
+		tabs.add_child(tab)
+		_style_tabs.append(tab)
+		for key: String in STYLE_KEYS[index]:
+			var row := HBoxContainer.new()
+			row.name = key.capitalize()
+			row.add_theme_constant_override("separation", 12)
+			var label := Label.new()
+			label.text = STYLE_CAPTIONS[_style_options.size()]
+			label.size_flags_horizontal = SIZE_EXPAND_FILL
+			label.theme_type_variation = &"MutedLabel"
+			var menu := OptionButton.new()
+			menu.fit_to_longest_item = false
+			menu.clip_text = true
+			menu.size_flags_horizontal = SIZE_EXPAND_FILL
+			menu.size_flags_stretch_ratio = 1.65
+			menu.accessibility_name = label.text
+			for title: String in Workshop.CHOICES[key]:
+				menu.add_item(title)
+			menu.item_selected.connect(_choose_style.bind(key))
+			_style_options[key] = menu
+			row.add_child(label)
+			row.add_child(menu)
+			%Paint.add_child(row)
+	_listen = Button.new()
+	_listen.text = "Écouter le moteur"
+	_listen.pressed.connect(_play_engine)
+	%Paint.add_child(_listen)
+	_open_section(0)
+
+
+func _open_section(index: int) -> void:
+	_section = index
+	for i in STYLE_SECTIONS.size():
+		_style_tabs[i].set_pressed_no_signal(i == index)
+		for key: String in STYLE_KEYS[i]:
+			((_style_options[key] as OptionButton).get_parent() as Control).visible = i == index
+	(%PaintRow as Control).visible = index == 0
+	(%Swatches as Control).visible = index == 0
+	_listen.visible = index == 1
+	sheet_scroll.scroll_vertical = 0
+	if _drawer_id == "paint":
+		_style_tabs[index].grab_focus()
+		garage_preview.show_team(index == 3)
+		_configure_focus()
+
+
+func _choose_style(index: int, key: String) -> void:
+	_draft_style[key] = index
+	_store_current_draft()
+	_refresh_configuration()
+	if key == "sfx":
+		_play_engine()
+	elif key == "vfx":
+		garage_preview.show_exhaust()
+
+
+func _play_engine() -> void:
+	if is_instance_valid(_audition):
+		_audition.free()
+	_audition = Mixer.new()
+	_audition.configure(_settings())
+	_audition.engine_voice = _draft_style.sfx
+	_audition.chassis_tone = Mixer.chassis_pitch(_current_id)
+	_audition.music_gain = 0
+	_audition.audition = true
+	add_child(_audition)
+	if _audition.muted or _audition.master_gain * _audition.engine_gain == 0.0:
+		_notify("Le moteur est coupé dans les réglages audio.")
+
+
 func _setup_sheet() -> void:
+	_setup_styles()
 	bench.layout_changed.connect(_configure_focus)
 	for key: String in DRAWERS:
 		var tab := actions.get_node(key.capitalize() + "Tab") as Button
@@ -185,6 +282,8 @@ func _layout() -> void:
 	for node: Node in find_children("*", "Button", true, false):
 		var button := node as Button
 		button.custom_minimum_size.y = height
+		if button in _style_tabs:
+			button.add_theme_font_size_override(&"font_size", roundi(21 * unit))
 		if button.get_parent() == actions:
 			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 24) * unit))
 			button.add_theme_constant_override(&"icon_max_width", roundi(28 * ratio))
@@ -251,6 +350,7 @@ func open_drawer(key: String) -> void:
 	if last_page == "bench":
 		bench.stop()
 	_drawer_id = key
+	garage_preview.show_team(key == "paint" and _section == 3)
 	_detail_open = false
 	_show_page(key)
 	drawer.show()
@@ -277,7 +377,7 @@ func _show_page(key: String) -> void:
 		(page as Control).visible = page.name == StringName(key.capitalize())
 	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS[_drawer_id])
 	(%CloseDrawer as Button).text = "Retour" if _detail_open else "Fermer"
-	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench"]
+	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench", "paint"]
 	details_button.text = "Fiche technique" if key != "specs" else "Montage et constructeur"
 	for name_id: String in DRAWERS:
 		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
@@ -317,6 +417,7 @@ func close_drawer() -> void:
 		bench.stop()
 	var previous := actions.get_node(_drawer_id.capitalize() + "Tab") as Button
 	_drawer_id = ""
+	garage_preview.show_team(false)
 	_detail_open = false
 	drawer.hide()
 	for tab: Node in actions.get_children():
@@ -626,6 +727,7 @@ func _load_draft(chassis: Dictionary) -> void:
 	var saved_loadout: Dictionary = all_loadouts.get(_current_id, chassis.get("default_loadout", {})) if all_loadouts.get(_current_id, {}) is Dictionary else {}
 	var saved_locomotion := String(all_locomotions.get(_current_id, LocomotionCatalog.get_default_configuration_id(_current_id)))
 	var draft: Dictionary = _drafts.get(_current_id, {}) if _drafts.get(_current_id, {}) is Dictionary else {}
+	_draft_style = Workshop.sanitize(draft.get("style", Workshop.for_chassis(_profile, _current_id)))
 	_draft_paint = String(draft.get("paint", saved_paint))
 	_draft_loadout = Dictionary(draft.get("loadout", saved_loadout)).duplicate(true)
 	var requested_locomotion := String(draft.get("locomotion_id", saved_locomotion))
@@ -640,6 +742,7 @@ func _store_current_draft() -> void:
 		_drafts.erase(_current_id)
 		return
 	_drafts[_current_id] = {
+		"style": _draft_style.duplicate(),
 		"paint": _draft_paint,
 		"loadout": _draft_loadout.duplicate(true),
 		"locomotion_id": _draft_locomotion_id,
@@ -786,6 +889,8 @@ func _apply_preset(preset_id: String) -> void:
 
 
 func _refresh_configuration() -> void:
+	for key: String in _style_options:
+		(_style_options[key] as OptionButton).select(_draft_style.get(key, 0))
 	if _drawer_id == "bench":
 		bench.stop()
 	_update_preview()
@@ -824,6 +929,7 @@ func _update_preview() -> void:
 	if garage_preview.has_method(&"configure"):
 		var customization := _draft_loadout.duplicate(true)
 		customization["locomotion_id"] = _draft_locomotion_id
+		customization["style"] = _draft_style.duplicate()
 		garage_preview.call(&"configure", chassis, Color(_draft_paint), customization)
 	if garage_preview.has_method(&"set_reduced_motion"):
 		garage_preview.call(&"set_reduced_motion", bool(settings.get("reduced_motion", false)))
@@ -954,12 +1060,13 @@ func _apply_draft() -> void:
 		_show_error("SERVICE GARAGE INDISPONIBLE")
 		return
 	var retained := {
+		"style": _draft_style.duplicate(),
 		"paint": _draft_paint,
 		"loadout": _draft_loadout.duplicate(true),
 		"locomotion_id": _draft_locomotion_id,
 	}
 	_drafts.erase(_current_id)
-	var result: Variant = save.call(&"purchase_and_apply_garage", _current_id, _draft_paint, _draft_loadout.duplicate(true), _draft_locomotion_id)
+	var result: Variant = save.call(&"purchase_and_apply_garage", _current_id, _draft_paint, _draft_loadout.duplicate(true), _draft_locomotion_id, _draft_style.duplicate())
 	if not (result is bool and result):
 		_drafts[_current_id] = retained
 		_show_error("ACHAT OU MONTAGE REFUSÉ")
@@ -987,6 +1094,8 @@ func _current_loadout_cost() -> int:
 
 
 func _is_draft_dirty() -> bool:
+	if not _draft_style.is_empty() and _draft_style != Workshop.for_chassis(_profile, _current_id):
+		return true
 	var chassis := GameDatabase.get_chassis(_current_id)
 	var paints: Dictionary = _profile.get("paints", {}) if _profile.get("paints", {}) is Dictionary else {}
 	var saved_paint := String(paints.get(_current_id, chassis.get("paint", "#5EE7FF")))

@@ -1,4 +1,21 @@
-# Rapport QA — MECHA OVERDRIVE 2.15.0
+# Rapport QA — MECHA OVERDRIVE 2.16.0
+
+## Signatures de piste · 27 décembre 2026
+
+[Revue en 18 points](audits/2.16.0.md) · [Manifeste](../godot3d/build.json) · [Progression](progression.html)
+
+Godot 4.7.2 Compatibility. Empreinte de la source 9240b82e31e3efe14354ac39170c1d4393e94174a394ac5491fcace8b499a361. Export Web monothread de 21 389 808 octets de données et 39 514 754 octets de moteur. Les vérifications locales ci-dessous concernent cette édition.
+
+- **Tests du jeu** — 40 suites Godot réussies localement, sur 40 déclarées dans Quality. La première passe avait relevé une fuite de bouton dans smoke_test. Création déplacée dans la construction de l’atelier, puis passe complète sans erreur. 1 080 montages dans la vérification étendue. Six sons moteur distincts mesurés dans le synthétiseur, dont un contrôle de silence. Aucune écoute physique certifiée.
+- **Circuits** — [Dix grilles](audits/2.16.0-grilles.csv), chacune sur un tour, difficulté Pilote, graine 3423, objets et avaries actifs. 80 arrivées, aucun abandon ni blocage. Plus grands montages des dix cadres sur les deux branches. Chronos isolés dans la catégorie +junction1. K-17 inchangé.
+- **Images** — 35 captures natives ou Web. Rendu natif OpenGL 3.3 sur Radeon RX 6800 XT. Le [test de réalisation](../godot/tests/director_test.gd) a enregistré 178 instants de huit concurrents et une archive de 96 681 octets, puis vérifié sa relecture. Le test de durée maximale est synthétique en solo.
+- **Profil Web** — Chrome local, sélection tactile [Orris · Ina avant validation](audits/assets/2.16.0-after/web-brouillon.jpg), puis [après enregistrement et rechargement](audits/assets/2.16.0-after/web-reprise.jpg). Solde maintenu à 1 800 CR.
+- **Course Web** — trois tours en Pod sur Couronne Tempête, [classement](audits/assets/2.16.0-after/podium.jpg), ouverture du [studio](audits/assets/2.16.0-after/web-studio.jpg) par P puis récupération d’un [PNG de 1 068 999 octets](audits/assets/2.16.0-after/web-photo.png). L’intégrale de la course reste [lisible depuis l’accueil après rechargement](audits/assets/2.16.0-after/web-archive.jpg). Ces parcours n’ont produit aucune erreur de console.
+- **Tactile simulé** — 844 × 390, [gaz et direction simultanés en cockpit](audits/assets/2.16.0-after/tactile.jpg), [changement de caméra](audits/assets/2.16.0-after/tps.jpg) puis [pause](audits/assets/2.16.0-after/pause.jpg). Le téléphone physique, le confort de lecture, la température et les performances après trois courses restent à évaluer.
+- **Structure** — npm run qa, 39 fichiers JavaScript contrôlés, 115 validations, 12 tests moteur, 21 contrôles d’intégration et vérification statique Godot. Le tableau recense 41 critères acquis, 10 partiels et 3 ouverts. Les 38 PNG OpenAI existants sont vérifiés.
+- **Diffusion** — pour distinguer l’export local de la production, comparer le champ sourceSha256 du [manifeste public](https://mecha-overdrive.vercel.app/godot3d/build.json) à celui de cette édition. La 2.15 a été refusée par le quota Vercel. Un envoi GitHub réussi ne prouve pas une mise en ligne.
+
+## Archives 2.15.0
 
 ## Qualification du 27 décembre 2026
 

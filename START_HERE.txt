@@ -1,4 +1,9 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.15.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.16.0
+
+SIGNATURES DE PISTE
+Hangar > Atelier pour les quatre volets de personnalisation.
+Fonderie Néon pour le tunnel à droite et le viaduc à gauche.
+Nexus TV à l’accueil pour la dernière course intégrale. P ouvre le studio photo.
 
 NEXUS TV
 Dans Options, choisissez le soleil et la voix TV facultative.
@@ -69,7 +74,7 @@ DÉVELOPPEMENT ET SUIVI
 - docs/BIBLE_DU_JEU.md décrit la saison et ses prolongements possibles.
 - docs/progression.html compare les versions et permet de filtrer les objectifs.
 - docs/PROGRESSION.md contient les critères et les preuves.
-- docs/audits/2.15.0.md présente la revue des écrans et les limites observées.
+- docs/audits/2.16.0.md présente la revue des écrans et les limites observées.
 - docs/audits/2.14.0-grilles.md détaille les 100 courses simulées à huit pilotes.
 - npm run qa et npm run progress contrôlent l’export et le bilan.
 - Les essais Godot sont détaillés dans .github/workflows/quality.yml.

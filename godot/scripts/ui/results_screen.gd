@@ -44,6 +44,7 @@ var _result: Dictionary = {}
 var _entrance: Tween
 var _toggle := Button.new()
 var _replay := Button.new()
+var recording_saved := false
 var _series_visible := false
 var _present_when_ready := false
 
@@ -409,7 +410,8 @@ func _build_presentation() -> void:
 	_toggle.custom_minimum_size.y = 56
 	_toggle.pressed.connect(_switch_standings)
 	_leaderboard.add_child(_toggle)
-	_replay.text = "REDIFFUSION"
+	_replay.text = "NEXUS TV" if recording_saved else "REVOIR ICI"
+	_replay.tooltip_text = "Rediffusion enregistrée à l’accueil" if recording_saved else "Rediffusion disponible uniquement depuis ce podium"
 	_replay.name = "Replay"
 	_replay.pressed.connect(replay_requested.emit)
 	_actions.add_child(_replay)

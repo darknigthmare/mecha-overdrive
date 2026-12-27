@@ -5,6 +5,7 @@ extends RefCounted
 var _tool := SurfaceTool.new()
 var _count := 0
 static var _unit_box: Array = []
+static var _unit_dome: Array = []
 static var _drums: Dictionary = {}
 
 func _init() -> void:
@@ -25,12 +26,14 @@ func piston(pos: Vector3, radius: float, height: float, color: Color, angles := 
 	part(shape, pos, color, angles)
 
 func dome(pos: Vector3, size: Vector3, color: Color) -> void:
-	var shape := SphereMesh.new()
-	shape.radius = size.x
-	shape.height = size.y * 2.0
-	shape.radial_segments = 16
-	shape.rings = 6
-	part(shape, pos, color, Vector3.ZERO, Vector3(1,1,size.z / size.x))
+	if _unit_dome.is_empty():
+		var shape := SphereMesh.new()
+		shape.radius = 1.0
+		shape.height = 2.0
+		shape.radial_segments = 16
+		shape.rings = 6
+		_unit_dome = shape.get_mesh_arrays()
+	_append(_unit_dome, pos, color, Vector3.ZERO, size)
 
 func part(mesh: PrimitiveMesh, pos: Vector3, color: Color, angles := Vector3.ZERO, scale := Vector3.ONE) -> void:
 	# All dimensions are applied to the cached unit geometry on the CPU.

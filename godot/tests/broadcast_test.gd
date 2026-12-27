@@ -77,6 +77,7 @@ func _run() -> void:
 	_check(not save.profile.settings.tv_voice and save.profile.settings.sun_phase == "cycle", "defaults")
 	_check(not save.update_settings({"sun_phase":"bad"}), "invalid phase")
 	var app := MechaOverdriveApp.new()
+	app._archive_path = prefix + ".mor"
 	root.add_child(app)
 	_press(app._active_screen, "Options")
 	_press(app._active_screen, "tv_voice")
@@ -115,6 +116,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		await _board(app, race, session)
+	if FileAccess.file_exists(app._archive_path):
+		DirAccess.remove_absolute(app._archive_path)
 	app.free()
 	await create_timer(0.25).timeout
 	for key: String in paths:

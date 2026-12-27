@@ -133,17 +133,41 @@ static func compressor() -> ArrayMesh:
 	return mesh
 
 
-static func build(profile: String, hero: bool) -> ArrayMesh:
+## Alternate shells retain the same hinge, trim and cockpit hardpoints.
+## Refit the loft before constructing faces so normals follow the new skin.
+static func _form(station: Vector4, cut: int) -> Vector4:
+	var z := station.x
+	var nose := 1.0 - smoothstep(-0.49, 0.02, z)
+	var tail := smoothstep(-0.06, 0.5, z)
+	match cut:
+		1: # Narrow, lowered prow and a raised delta tail.
+			return Vector4(z - 0.18 * nose, station.y * (1.0 - 0.62 * nose + 0.42 * tail),
+				station.z * (0.96 - 0.24 * nose), station.w - 0.13 * nose + 0.22 * tail)
+		2: # Projecting shock shoulders, flat glacis and short return lip.
+			var flange := 1.0 - smoothstep(0.35, 0.50, absf(z))
+			return Vector4(z * 0.99, lerpf(station.y, 1.0, 0.75) + 0.23 * flange,
+				lerpf(station.z, 1.0, 0.60) + 0.12 * flange, station.w * 0.42)
+		3: # Arched spine with a pinched waist and tapered, swept rear tip.
+			var arch := 1.0 - smoothstep(0.03, 0.44, absf(z + 0.13))
+			return Vector4(z + 0.12 * tail, station.y * (1.09 - 0.25 * arch - 0.54 * tail),
+				station.z * (0.97 + 0.28 * arch - 0.42 * tail), station.w + 0.07 * arch - 0.13 * tail)
+	return station
+
+
+static func build(profile: String, hero: bool, cut := 0) -> ArrayMesh:
 	var key := profile + ("_hero" if hero else "_rival")
+	if cut != 0:
+		key += "_%d" % cut
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
-	var round_profile := profile in ["turbine", "ram", "canopy"]
+	var round_profile := profile in ["turbine", "ram", "canopy"] and cut != 2
 	var points := (32 if hero else 16) if round_profile else (20 if hero else 8)
 	var stations: Array = STATIONS[profile]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows: Array[PackedVector3Array] = []
-	for station: Vector4 in stations:
+	for source: Vector4 in stations:
+		var station := _form(source, cut)
 		var row := PackedVector3Array()
 		for i in range(points):
 			var arc := TAU * float(i) / float(points)
@@ -155,7 +179,11 @@ static func build(profile: String, hero: bool) -> ArrayMesh:
 				var quadrant := i / per_corner
 				var corner := Vector2.from_angle((float(quadrant) + 0.5) * PI / 2.0).sign()
 				var progress := float(i % per_corner) / float(per_corner - 1)
-				xy = corner * 0.28 + Vector2.from_angle((quadrant + progress) * PI / 2.0) * 0.22
+				var radius := 0.11 if cut == 2 else 0.22
+				xy = corner * (0.5 - radius) + Vector2.from_angle((quadrant + progress) * PI / 2.0) * radius
+			if cut == 3:
+				xy.y += maxf(xy.y, 0.0) * (0.40 - 1.8 * absf(xy.x))
+				xy.x *= 1.0 - 0.5 * xy.y
 			var point := Vector3(xy.x * station.y, xy.y * station.z + station.w, station.x)
 			if profile == "ram":
 				point = Vector3(point.x, point.z, -point.y)

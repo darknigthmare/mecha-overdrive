@@ -6,6 +6,7 @@ extends RefCounted
 ## as metadata so the race simulation remains independent from the visuals.
 
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
+const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const RaceCollisionSystemType := preload("res://scripts/race/race_collision_system.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 
@@ -55,11 +56,14 @@ static func build_stage(root: Node3D, step: int) -> void:
 	var width := float(root.get_meta("width"))
 	match step:
 		0: _build_environment(root, spec)
-		1: _build_road(root, curve, length, width, spec)
+		1:
+			_build_road(root, curve, length, width, spec)
+			if spec.get("junction", false):
+				FoundryJunction.new().install(root)
 		2: _build_hazard_zones(root, curve, length, width, spec)
 		3: _build_scenery(root, curve, length, width, spec)
 		4: _build_start_finish_complex(root, curve, length, width, spec)
-		5: _build_gameplay_markers(root, curve, length, width, spec)
+		5: _build_gameplay_markers(root, length, spec)
 
 
 static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, reverse: bool = false) -> Transform3D:
@@ -69,6 +73,8 @@ static func sample_pose(track: Node3D, distance: float, lane: float = 0.0, rever
 	var pose := curve.sample_baked_with_rotation(offset, true, true)
 	var width: float = float(track.get_meta("width"))
 	pose.origin += pose.basis.x.normalized() * clampf(lane, -1.12, 1.12) * width * TrackSafetyType.LANE_SCALE
+	if lane < 0 and offset > FoundryJunction.SPLIT and offset < FoundryJunction.MERGE and track.has_node("FoundryJunction"):
+		pose = FoundryJunction.on_bridge(pose, offset)
 	if reverse:
 		pose.basis = pose.basis.rotated(pose.basis.y.normalized(), PI)
 	return pose
@@ -1121,7 +1127,7 @@ static func _build_start_finish_complex(root: Node3D, curve: Curve3D, length: fl
 	root.set_meta("start_complex", complex)
 
 
-static func _build_gameplay_markers(root: Node3D, curve: Curve3D, length: float, width: float, spec: Dictionary) -> void:
+static func _build_gameplay_markers(root: Node3D, length: float, spec: Dictionary) -> void:
 	var markers: Array = []
 	var holder := Node3D.new()
 	holder.name = "GameplayMarkers"
@@ -1137,20 +1143,22 @@ static func _build_gameplay_markers(root: Node3D, curve: Curve3D, length: float,
 		var kind := "boost" if index % 4 == 0 else "pickup"
 		var progress := fposmod(length * (float(index) + 1.25) / 19.0, length)
 		var lane := rng.randf_range(-0.72, 0.72)
+		if spec.get("junction", false) and progress >= FoundryJunction.ENTRY and progress <= FoundryJunction.MERGE:
+			lane = FoundryJunction.CENTRE if index % 2 == 0 else -FoundryJunction.CENTRE
 		markers.append({"id": "%s_%02d" % [kind, index], "kind": kind, "progress": progress, "lane": lane, "active": true})
-		var pose := curve.sample_baked_with_rotation(progress, true, true)
+		var pose := sample_pose(root, progress, lane)
 		var visual := MeshInstance3D.new()
 		visual.name = "%s_%02d" % [kind.capitalize(), index]
 		if kind == "pickup":
 			Presentation.build_cell(visual, pickup_color)
-			visual.position = pose.origin + pose.basis.x.normalized() * lane * width * 0.42 + Vector3.UP * 1.36
+			visual.position = pose.origin + Vector3.UP * 1.36
 			visual.basis = pose.basis
 		else:
 			var pad := BoxMesh.new()
 			pad.size = Vector3(2.8, 0.08, 4.8)
 			visual.mesh = pad
 			visual.material_override = Presentation.pad(boost_color, false)
-			visual.position = pose.origin + pose.basis.x.normalized() * lane * width * 0.42 + Vector3.UP * 0.06
+			visual.position = pose.origin + Vector3.UP * 0.06
 			visual.basis = pose.basis
 		holder.add_child(visual)
 	root.set_meta("gameplay_markers", markers)

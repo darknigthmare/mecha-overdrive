@@ -1,5 +1,6 @@
 class_name SaveSystemService
 extends Node
+const Workshop := preload("res://scripts/data/workshop_style.gd")
 ## Versioned, defensive profile persistence for MECHA OVERDRIVE.
 ##
 ## Every public mutation validates its input, writes through a temporary file,
@@ -263,7 +264,7 @@ func purchase_and_equip_loadout(chassis_id: String, requested_loadout: Dictionar
 	return purchase_and_apply_garage(chassis_id, current_paint, requested_loadout)
 
 
-func purchase_and_apply_garage(chassis_id: String, paint_hex: String, requested_loadout: Dictionary, locomotion_id: String = "") -> bool:
+func purchase_and_apply_garage(chassis_id: String, paint_hex: String, requested_loadout: Dictionary, locomotion_id: String = "", style: Dictionary = {}) -> bool:
 	if not Color.html_is_valid(paint_hex):
 		return false
 	if locomotion_id.is_empty():
@@ -295,6 +296,8 @@ func purchase_and_apply_garage(chassis_id: String, paint_hex: String, requested_
 	profile["loadouts"] = loadouts
 	profile["paints"] = paints
 	profile["locomotions"] = locomotions
+	if not style.is_empty():
+		profile["styles"][chassis_id] = Workshop.sanitize(style)
 	profile["credits"] = credits - cost
 	return _commit_profile(snapshot)
 
@@ -562,6 +565,7 @@ func _default_profile() -> Dictionary:
 		"selected_chassis": "biped",
 		"owned_chassis": chassis_ids,
 		"paints": paints,
+		"styles": {},
 		"unlocked_paints": GameDatabase.DEFAULT_PAINTS.duplicate(),
 		"k17_completed": 0,
 		"season": Season.read(null),
@@ -611,6 +615,11 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 		if Color.html_is_valid(paint_value):
 			clean_paints[chassis_id] = Color(paint_value).to_html(false).to_upper()
 	clean["paints"] = clean_paints
+	var styles: Variant = source.get("styles")
+	if styles is Dictionary:
+		for chassis_id: String in clean_paints:
+			if (styles as Dictionary).get(chassis_id) is Dictionary:
+				clean["styles"][chassis_id] = Workshop.sanitize(styles[chassis_id])
 
 	var source_upgrades: Dictionary = source.get("upgrades", {}) if source.get("upgrades", {}) is Dictionary else {}
 	var clean_upgrades: Dictionary = clean["upgrades"]

@@ -13,6 +13,8 @@ var damage_ratio := 0.0
 var drive_power := Vector2.ONE
 var _motor_gain := Vector2.ONE
 var chassis_tone := 1.0
+var engine_voice := 0
+var audition := false
 var master_gain := 0.72
 var music_gain := 0.46
 var sfx_gain := 0.8
@@ -109,7 +111,7 @@ func _start_playback() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _awaiting_web_activation or not _is_activation_event(event):
+	if audition or not _awaiting_web_activation or not _is_activation_event(event):
 		return
 	# Browser AudioContext activation must happen synchronously in the trusted
 	# input callback. Restarting the stream here is safe and releases autoplay.
@@ -139,7 +141,26 @@ func _process(_delta: float) -> void:
 		return
 	var frames := _playback.get_frames_available()
 	for _index in range(frames):
-		_playback.push_frame(_sample_frame())
+		if audition:
+			if _sample_clock >= 2.45:
+				# Let the last buffer drain before removing the preview player.
+				set_process(false)
+				get_tree().create_timer(0.30).timeout.connect(queue_free)
+				return
+			speed_ratio = smoothstep(0.0, 1.6, _sample_clock) * (1.0 - smoothstep(1.7, 2.4, _sample_clock))
+			var envelope := smoothstep(0.0, 0.05, _sample_clock) * (1.0 - smoothstep(2.2, 2.44, _sample_clock))
+			_playback.push_frame(_sample_frame() * envelope)
+		else:
+			_playback.push_frame(_sample_frame())
+
+
+static func chassis_pitch(chassis_id: String) -> float:
+	match chassis_id:
+		"hover", "monowheel": return 1.35
+		"tracked", "octopod": return 0.72
+		"orb": return 1.18
+		"centurion": return 0.86
+		_: return 1.0
 
 
 func _sample_frame() -> Vector2:
@@ -151,6 +172,13 @@ func _sample_frame() -> Vector2:
 
 	var saw := _phase_engine * 2.0 - 1.0
 	var motor := sin(_phase_motor * TAU) * 0.5 + saw * 0.32
+	# All timbres follow the same RPM, damage and independent left/right drive gains.
+	match engine_voice:
+		1: motor = sin(_phase_engine * TAU) * (0.62 + 0.30 * sin(_phase_motor * TAU))
+		2: motor = sin(_phase_motor * TAU * 3.0) * 0.29 + sin(_phase_motor * TAU * 2.0) * 0.32
+		3: motor = sin(_phase_engine * TAU + 1.5 * sin(_phase_motor * TAU)) * 0.56
+		4: motor = (absf(saw) * 2.0 - 1.0) * (0.52 + 0.38 * sin(_sample_clock * (36.0 + speed_ratio * 3.0)))
+		5: motor = sin(_phase_motor * TAU + 0.9 * sin(_phase_engine * TAU * 5.0)) * 0.55
 	motor *= (0.055 + speed_ratio * 0.07 + boost_amount * 0.035) * engine_gain
 	motor *= 1.0 - damage_ratio * 0.2
 
