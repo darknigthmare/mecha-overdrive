@@ -1,6 +1,6 @@
 # Hangar 08 · Du quai à la grille
 
-**MECHA OVERDRIVE · Circuit Zero · Édition Godot 3D · 2.19.0**
+**MECHA OVERDRIVE · Circuit Zero · Édition Godot 3D · 2.20.0**
 
 [Bible du jeu](BIBLE_DU_JEU.md) · [Commerce et remise en état](COMMERCES_219.md) · [Les huit choix de trajectoire](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md)
 
@@ -14,7 +14,7 @@ Au premier tour, dépensez le boost avant le palan et cherchez le losange bleu �
 
 ## Circuler dans le hangar
 
-La zone à pied mesure **94 × 49 m**. Les quais, les soutes, les cabines et la rue des ateliers communiquent sans changement de scène. Les courses et l’atelier de réglage s’ouvrent séparément. En revenant de l’un ou de l’autre, vous retrouvez votre point de départ sur le quai. Quitter les quais pour l’accueil réinitialise la position de visite.
+La zone à pied mesure **94 × 49 m**. Les quais, les soutes, les cabines et la rue des ateliers communiquent sans changement de scène. Les courses et l’atelier de réglage s’ouvrent séparément. L’atelier vous ramène au même point. Après une course lancée des quais, vous revenez devant le mécha endommagé ou devant votre rampe. Quitter les quais pour l’accueil réinitialise la position de visite.
 
 | Action | Commande |
 |---|---|
@@ -44,21 +44,17 @@ Dans le plan, choisissez **Voir mon mécha au sol**. La plate-forme à l’ouest
 
 ### Une pièce neuve ou une pièce à reprendre
 
-Le comptoir **Pièces neuves** permet de comparer les modules compatibles avec le châssis actif. À **La casse**, deux références sont proposées. Inspectez la pièce, ramenez le capteur au centre, puis confirmez le prix réduit de 30 %. Sur un Bipède lourd, un Relais Tactique récupéré à 1 155 CR économise 495 CR sur le neuf, à performances égales.
+Le comptoir **Pièces neuves** permet de comparer les modules compatibles avec le châssis actif. À **La casse**, deux références sont proposées. Inspectez la pièce, ramenez le capteur au centre, puis confirmez le prix réduit de 30 %. À Meridian sur un Bipède lourd, un Relais Tactique récupéré à 1 155 CR économise 495 CR sur le neuf, à performances égales.
 
 L’achat ajoute la pièce au stock commun. **Monter** l’installe gratuitement sur la machine compatible. L’ancien module reste disponible. Les arrivages changent par tranches de 500 CR gagnés. Fermer puis rouvrir l’échoppe conserve l’arrivage. Les pièces prêtées pendant les Convois libres suivent leur propre règlement.
 
-Le **PC de piste** donne les mêmes indications de trajectoire que les consoles de bord. Faites défiler les huit pistes. **Régler mon mécha** ouvre l’atelier. Pour une modification rapide depuis l’accueil, choisissez directement **Atelier**. La visite reste facultative.
+Le **PC de piste** donne les mêmes indications de trajectoire que les consoles de bord. Faites défiler les huit pistes. **Atelier** ouvre l’atelier. Pour une modification rapide depuis l’accueil, choisissez directement **Atelier**. La visite reste facultative.
 
-## Trois améliorations proposées
+## Après la ligne
 
-Ces pistes restent à développer. Chacune peut être essayée sur un seul quai et un seul circuit avant de l’étendre aux autres.
+Le classement modifie le comportement des pilotes. Le rapport de dégâts place les mécaniciens à hauteur des panneaux touchés. À la casse, deux manutentionnaires déposent les références du vendeur.
 
-| Priorité | Situation à prototyper | Ce que l’essai doit vérifier |
-|---|---|---|
-| 1 · Un retour de course qui se voit | Après un choc à droite, le mécanicien du quai 01 inspecterait la nacelle correspondante. Le pilote pourrait revoir l’impact sur Nexus TV, puis reproduire l’avarie au banc. | Le joueur identifie le côté touché et le geste de récupération. L’animation se termine sans attente imposée ni frais de réparation. |
-| 2 · Apprendre le tracé depuis la cabine | Sur la table de Rook, rejouer les quelques secondes avant le palan avec la réserve réelle du pilote. Montrer où commence le changement de voie, puis proposer un essai du secteur. | Au deuxième passage, le pilote choisit sa ligne avant le portique. L’essai isolé ne verse aucune prime et ne touche pas aux chronos. |
-| 3 · Faire vivre l’arrivage | Quand le stock change, un manutentionnaire apporterait les deux pièces à la casse. Les caisses porteraient les mêmes références que les fiches du vendeur. | Le joueur repère un nouvel arrivage depuis le quai. Le vendeur reste accessible pendant le déchargement et rouvrir le jeu ne renouvelle pas le stock. |
+[Escales et reconnaissance](ESCALES_220.md) · [Réparations](RETOUR_220.md) · [Rivaux et livraisons](VIE_QUAIS_220.md) · [Raccourcis](RACCOURCIS_220.md)
 
 ## Références et vérification
 

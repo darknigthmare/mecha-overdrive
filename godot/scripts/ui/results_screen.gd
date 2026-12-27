@@ -47,6 +47,7 @@ var _entrance: Tween
 var _toggle := Button.new()
 var _replay := Button.new()
 var recording_saved := false
+var return_to_dock := false
 var _series_visible := false
 var _present_when_ready := false
 
@@ -235,7 +236,7 @@ func _apply_result() -> void:
 		menu_button.text = "QUITTER SANS SAUVEGARDER"
 	else:
 		retry_button.text = "REJOUER LA SAISON" if championship_complete else "RECOMMENCER"
-		menu_button.text = "RETOUR AU PADDOCK" if championship_complete else "MENU PRINCIPAL"
+		menu_button.text = "RETOUR AU PADDOCK" if championship_complete or return_to_dock else "MENU PRINCIPAL"
 		if _result.has("season"):
 			menu_button.text = "BILAN DE CARRIÈRE"
 			if championship_complete:

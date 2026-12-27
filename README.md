@@ -10,6 +10,14 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.17.0.md)
 
+### 2.20.0 · Les huit escales
+
+Dans **Hangar à pied → Plan → Escales**, voyagez vers Elysia. Au quai 01, ouvrez la console de bord et choisissez **Reconnaissance**. Repérez la serre, lancez la course, puis ouvrez la grille de droite avec le boost. Les concurrents peuvent emprunter le passage jusqu’à l’arrivée.
+
+Après la course, revenez voir les mécaniciens, parlez aux pilotes et suivez le déchargement à la casse. Chaque escale a deux marchands et une spécialité.
+
+[Escales et reconnaissance](docs/ESCALES_220.md) · [Réparations](docs/RETOUR_220.md) · [Rivaux et livraisons](docs/VIE_QUAIS_220.md) · [Raccourcis](docs/RACCOURCIS_220.md)
+
 ### 2.19.0 · Hangar à pied
 
 **Accueil → Hangar à pied**. Marchez jusqu’au quai 02 avec les flèches ou ZQSD. Suivez la rampe et ouvrez la console avec E. Rook explique où placer le mécha sous le palan de la Fonderie. Essayez ses deux trajectoires depuis la cabine. Pour rejoindre la casse, ouvrez le plan avec M. Pour un réglage immédiat, **Atelier** reste disponible dès l’accueil.
@@ -110,7 +118,7 @@ En course, placez-vous dans le sillage d’un rival à plus de 80 km/h. Dès que
 | **Godot 3D — principale** | `godot/` + `godot3d/` | 10 catégories, 500 locomotions, 8 circuits, 10 coupes dédiées + 1 Open, garage 3D, mobile, TPS/cockpit/sensorium et sauvegarde v6 | Godot **4.7.2** ou navigateur WebGL2 |
 | **Web — compagnon autonome** | racine du dépôt | 8 châssis, Course rapide, Grand Prix et Contre-la-montre, PWA hors ligne | Navigateur moderne, Node.js facultatif |
 
-Le projet Godot déclare la version `2.19.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
+Le projet Godot déclare la version `2.20.0`. Le [rapport de qualification](docs/QA_REPORT.md) recense les essais réalisés et leurs limites.
 
 ## Jouer en ligne
 

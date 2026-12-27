@@ -13,6 +13,7 @@ const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbi
 const MAX_RACERS := 8
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const DockRepair := preload("res://scripts/world/dock_repair.gd")
 const K17 := preload("res://scripts/race/k17_contract.gd")
 const Convoy := preload("res://scripts/systems/convoy.gd")
 const Season := preload("res://scripts/systems/league_season.gd")
@@ -246,6 +247,7 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"reward": _calculate_reward(position, finished, elapsed),
 		"record_valid": finished and elapsed > 0.0,
 		"classification": _sanitize_classification(raw_result.get("classification", [])),
+		"dock_repair": DockRepair.capture(raw_result, config),
 	}
 	if config.get("drive_damage", false):
 		var loss: Vector2 = raw_result.get("drive_peak_loss", Vector2.ZERO)

@@ -1,8 +1,8 @@
-# Reprise de MECHA OVERDRIVE 2.19.0 · Hangar à pied
+# Reprise de MECHA OVERDRIVE 2.20.0 · Les huit escales
 
-[Visite et trois améliorations](docs/HANGAR_08.md) · [Circuit et mesures](docs/TRACES_219.md) · [Économie des stands](docs/COMMERCES_219.md) · [Vérifications](docs/QA_REPORT.md)
+[Escales et reconnaissance](docs/ESCALES_220.md) · [Réparations](docs/RETOUR_220.md) · [Rivaux et livraisons](docs/VIE_QUAIS_220.md) · [Raccourcis](docs/RACCOURCIS_220.md)
 
-Le prochain essai proposé porte sur la réparation visible d’une avarie après une course. S’appuyer sur l’impact enregistré, déclencher un geste du mécanicien du bon côté et permettre une revue dans Nexus TV. Préserver l’accès immédiat à l’atelier.
+Les six évolutions sont intégrées. Les contrôles à compléter sur appareil physique concernent la manette et la lisibilité du tableau de bord sur téléphone. [Rapport des essais](docs/QA_REPORT.md).
 
 ## Reprise historique de MECHA OVERDRIVE 2.18.0 · Les Convois libres
 

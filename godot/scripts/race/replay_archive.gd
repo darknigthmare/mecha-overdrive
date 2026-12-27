@@ -7,7 +7,7 @@ const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
 const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.STRIDE * 4) + 40
-const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version"]
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at"]
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:
@@ -18,8 +18,14 @@ static func _digest(bytes: PackedByteArray) -> PackedByteArray:
 
 
 static func write(tape: Tape, path := PATH) -> bool:
+	# A solo film can reuse a previous grid's config. Never carry the
+	# opening from a different event onto its fixed time-trial route.
+	var config: Dictionary = tape.config
+	if config.get("mode") == "time_trial" and config.has("cut_at"):
+		config = config.duplicate()
+		config.erase("cut_at")
 	var meta := {
-		"config": tape.config, "grid": tape.grid, "moments": tape.moments,
+		"config": config, "grid": tape.grid, "moments": tape.moments,
 		"count": tape.clock.size(),
 	}
 	if not _valid(meta):
@@ -103,7 +109,9 @@ static func _valid(meta: Dictionary) -> bool:
 		return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false
-	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2)):
+	if config.has("route_version") and not (_number(config.route_version, 1, 1) or _number(config.route_version, 2, 2) or _number(config.route_version, 3, 3)):
+		return false
+	if config.has("cut_at") and (config.get("route_version") != 3 or config.mode == "time_trial" or config.has("k17_id") or not _number(config.cut_at, 0, Tape.MAX_SECONDS)):
 		return false
 	if not config.tape_sun in ["day", "sunset", "night", "cycle"] or not config.get("drive_damage") is bool:
 		return false

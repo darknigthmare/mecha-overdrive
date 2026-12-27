@@ -1,4 +1,24 @@
-# Rapport QA — MECHA OVERDRIVE 2.19.0
+# Rapport QA — MECHA OVERDRIVE 2.20.0
+
+## Les huit escales · 27 décembre 2026
+
+Les 56 suites Godot 4.7.2 ont réussi localement. Les 55 suites du premier passage ont été relancées après correction du comparateur de prix. La dernière vérifie la transition complète avec une arrivée simulée. La [procédure de qualification](../.github/workflows/quality.yml) contient les mêmes 56 commandes.
+
+| Essai | Résultat et portée |
+|---|---|
+| [Ports](../godot/tests/dock_ports_test.gd) | 8 escales, 10 châssis par escale, 24 secteurs ordonnés et bornés par la longueur du tour. Une remise locale affecte la caisse. Un échec de sauvegarde annule le voyage. |
+| [Retour](../godot/tests/dock_return_test.gd) | Depuis la cabine, départ sur Canopée d’Azura, injection d’un état final avec 78 % d’usure à gauche et 32 % de blindage perdu, résultat, retour devant le mécha et clôture de l’intervention. |
+| [Réparations](../godot/tests/dock_repair_test.gd) | Dix châssis, coque, flanc gauche, flanc droit, double intervention, interruption et crédits inchangés. |
+| [Équipes](../godot/tests/dock_life_test.gd) | Références et ordre des colis, fin de déchargement, routines et classement des trois pilotes. |
+| [Grilles](../godot/tests/shortcut_test.gd) | Huit virages, vitesse d’ouverture, rebond, accès partagé, franchissement et archives. Les gains sont des mètres de trajectoire. Les chronos en conditions de compétition restent à mesurer. |
+
+La visite dans Chromium utilise le HTML autonome en WebGL 2 logiciel. Le contrôle a couvert le plan, Meridian, Elysia, la navigation à bord, les trois secteurs de la Canopée, la casse et Khepri. À Elysia, le Rail Gyrovectoriel est affiché à 1 085 CR face à 1 395 CR chez Jade. Le vendeur compare le prix de l’occasion au neuf de son escale, même en cas de remise sur le neuf.
+
+Le test de retour et les essais des huit grilles sont exécutés sans écran. La validation visuelle des réparations et des collisions en course sur appareil physique, les mesures de performance, la manette et le téléphone restent à faire.
+
+Le [manifeste](../godot3d/build.json) décrit huit fragments totalisant 21 639 656 octets. L’empreinte des sources est `b7e937ea6bd02dfdd9f212367362b7a829ec6124cc0d9c9fe45c5226089b94d3`.
+
+## Archives 2.19.0
 
 ## Du quai à la grille · 27 décembre 2026
 

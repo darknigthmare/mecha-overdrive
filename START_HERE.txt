@@ -1,4 +1,11 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.19.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.20.0
+
+LES HUIT ESCALES
+Hangar à pied > Plan > Escales pour changer de monde.
+Cabine 01 > Console de bord > Reconnaissance pour lire les 3 secteurs du tracé.
+Grille orange en course rapide, boost actif ou vitesse suffisante pour l’ouvrir à tous.
+Retour au paddock pour retrouver le mécha, les rivaux et les colis de la casse.
+Guide des commandes et tarifs dans docs/ESCALES_220.md.
 
 HANGAR À PIED
 Depuis l’accueil, choisissez Hangar à pied. Marchez avec les flèches ou ZQSD.

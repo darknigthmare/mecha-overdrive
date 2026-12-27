@@ -1,6 +1,9 @@
 extends Node3D
 ## Metres in deck space. The open forecourt and service street are connected
 ## around both sides of each stall. A walkable route never crosses a counter.
+signal delivery_completed
+
+const Shift := preload("res://scripts/world/dock_shift.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
 const Ship := preload("res://scripts/world/dock_ship.gd")
@@ -17,6 +20,8 @@ const PALE := Color("ccdeec")
 const MERCHANTS := ["PIÈCES NEUVES", "PC DE PISTE", "LA CASSE"]
 const COUNTERS := [-21, 0, 21]
 const COLORS := [Color("5af2b9"), Color("86ceff"), Color("ff914f")]
+var shift: Shift
+var port: Dictionary = {}
 var obstacles: Array[Rect2] = []
 var locations: Array[Dictionary] = []
 var traffic: Array[Pilot] = []
@@ -207,21 +212,54 @@ func _stall(i: int) -> void:
 		for j in 4:
 			_crate(shell,Vector3(6.88+1.41*(j%2),0.02,13.53+1.44*(j/2)),GOLD)
 		obstacles.append(Rect2(x+6.18,12.81,2.8,3.0))
-	shell.box(Vector3(-2.87,1.38,16.4), Vector3(1.54,0.64,0.19), DARK, Vector3(-0.2,0,0))
-	light.box(Vector3(-2.87,1.42,16.54), Vector3(1.25,0.19,0.04), tint)
+	var till := -4.74 if i==2 else -2.87
+	shell.box(Vector3(till,1.38,16.4), Vector3(1.54,0.64,0.19), DARK, Vector3(-0.2,0,0))
+	light.box(Vector3(till,1.42,16.54), Vector3(1.25,0.19,0.04), tint)
+	var species := int([2,0,4][i])
+	var suit := i
+	var paint := tint
+	if i != 1 and not port.is_empty():
+		var local := int(port.index)
+		species = (species + local) % Pilot.Portrait.SKIN.size()
+		suit = (suit + local) % Pilot.Wardrobe.COATS.size()
+		paint = tint.lerp(port.color,0.71)
+		var merchant := String(port.vendor if i==0 else port.breaker)
+		shell.box(Vector3(0,2.38,14.01),Vector3(3.84,0.4,0.16),DARK)
+		_letter(room,merchant,Vector3(0,2.38,14.15),paint.lightened(0.35),0.0058)
 	shell.mount(room, "Stand", Batch.coating())
 	light.mount(room, "Néons", Batch.coating(true))
-	_worker(Vector3(x,0.02,15.46),[2,0,4][i],i,tint)
+	_worker(Vector3(x,0.02,15.46),species,suit,paint)
 	obstacles.append(Rect2(x-6.1,12.51,12.2,4.6))
 	locations.append({"pos":Vector2(x,18.55),"label":MERCHANTS[i],"tint":tint,"kind":"stall","index":i})
 	_marker(x,18.55,tint)
 	_letter(self, MERCHANTS[i], Vector3(x,0.044,10.86),tint,0.008,true)
 
+func start_shift(result: Dictionary, offers: Array[Dictionary], delivery: bool) -> void:
+	if is_instance_valid(shift):
+		shift.release()
+		shift.free()
+	shift = Shift.new()
+	shift.name = "Equipe"
+	add_child(shift)
+	shift.delivery_completed.connect(delivery_completed.emit)
+	shift.setup(workers,TINT,result,offers,delivery,_quiet,locations[10].pos)
+
+
+func rival_line(index: int) -> String:
+	return shift.line(index) if shift else ""
+
+
+func delivery_hint() -> String:
+	return shift.hint() if shift else ""
+
+
 func advance(delta: float, player: Vector2) -> void:
 	_time += delta
 	pad.visible = player.distance_to(PAD)<27.0
 	if _quiet: return
+	if shift: shift.advance(delta,player)
 	for i in workers.size():
+		if shift and i in [1,2,3]: continue
 		workers[i].pose(Vector2.ZERO,0,_time+i,true)
 	for i in traffic.size():
 		var person := traffic[i]

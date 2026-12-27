@@ -91,10 +91,16 @@ func _open_dock() -> void:
 	_menu_focus = "WalkButton"
 	var dock := DockWalk.new()
 	dock.at = _dock_at
+	dock.port_requested.connect(_travel)
 	dock.back_requested.connect(_show_main_menu)
 	dock.garage_requested.connect(_dock_garage)
 	dock.race_requested.connect(_dock_course)
 	_replace_screen(dock)
+
+
+func _travel() -> void:
+	_dock_at = DockWalk.START
+	_open_dock()
 
 
 func _dock_garage(at: Vector2) -> void:
@@ -280,6 +286,9 @@ func _show_results(result: Dictionary) -> void:
 		push_error("Results scene root must use ResultsScreen.")
 		_show_main_menu()
 		return
+	if _from_deck:
+		results.return_to_dock = true
+		_dock_at = DockWalk.SERVICE if not Dictionary(result.get("dock_repair",{})).is_empty() else DockWalk.START
 	results.retry_requested.connect(_retry_last_race)
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
 	results.menu_requested.connect(_show_main_menu)

@@ -3,6 +3,14 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.20.0] — 2026-12-27 · Les huit escales
+
+- Huit paddocks locaux et seize commerçants, avec des remises sur le neuf et un stock de récupération lié au châssis.
+- Reconnaissance sur la table de navigation, lecture et déplacement du curseur sur 24 secteurs.
+- Huit grilles de raccourci. L’ouverture reste commune aux pilotes et se retrouve dans les nouvelles archives.
+- Retour du mécha endommagé, mécaniciens placés selon les avaries, activité des pilotes liée aux résultats et livraisons physiques à la casse.
+- Mise à jour du profil à la lecture. Les anciens profils arrivent à Meridian avec leurs achats.
+
 ## [2.19.0] — 2026-12-27 · Du quai à la grille
 
 - Déplacement libre du pilote, guidage à pied, quatre navettes équipées, six agents en déplacement et aire de présentation du mécha actif.

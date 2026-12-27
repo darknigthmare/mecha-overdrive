@@ -1,5 +1,7 @@
 class_name SaveSystemService
 extends Node
+const Ports := preload("res://scripts/data/dock_ports.gd")
+const Repair := preload("res://scripts/world/dock_repair.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 ## Versioned, defensive profile persistence for MECHA OVERDRIVE.
 ##
@@ -201,7 +203,36 @@ func is_module_owned(module_id: String) -> bool:
 
 
 ## Stock depends on earned credits, never on a purchase or on reopening the stall.
+func choose_port(id: String) -> bool:
+	if not Ports.PORTS.has(id): return false
+	if id == profile.port_id: return true
+	var snapshot := profile.duplicate(true)
+	profile.port_id = id
+	profile.dock_visit = {}
+	return _commit_profile(snapshot)
+
+
+func shipment_stamp() -> String:
+	return "%s/%d" % [profile.selected_chassis, floori(int(profile.stats.credits_earned) / 500.0)]
+
+
+func receive_shipment(id: String, stamp: String) -> bool:
+	if id != profile.port_id or stamp != shipment_stamp(): return false
+	if Dictionary(profile.deliveries).get(id) == stamp: return true
+	var snapshot := profile.duplicate(true)
+	profile.deliveries[id] = stamp
+	return _commit_profile(snapshot)
+
+
+func finish_repairs(report: Dictionary) -> bool:
+	if report.is_empty() or profile.dock_repair != report: return false
+	var snapshot := profile.duplicate(true)
+	profile.dock_repair = {}
+	return _commit_profile(snapshot)
+
+
 func get_dock_offers(scrapyard: bool) -> Array[Dictionary]:
+	var port := Ports.get_port(profile.port_id)
 	var offers: Array[Dictionary] = []
 	var frame := GameDatabase.get_chassis(String(profile.selected_chassis))
 	var shipment := floori(int(profile.stats.credits_earned) / 500.0)
@@ -211,12 +242,22 @@ func get_dock_offers(scrapyard: bool) -> Array[Dictionary]:
 				continue
 			var item := module.duplicate(true)
 			item.slot = slot.id
-			item.price = roundi(int(item.cost) * 0.70) if scrapyard else int(item.cost)
+			var rebate := int(port.rebate) if slot.id == port.slot else 0
+			item.discount = 30 if scrapyard else rebate
+			item.new_price = roundi(int(item.cost) * (100 - rebate) / 100.0)
+			item.price = roundi(int(item.cost) * 0.70) if scrapyard else item.new_price
 			item.drift = 0
 			if scrapyard:
 				var sensor := posmod(String(item.id).hash() + shipment, 6)
 				item.drift = sensor - 3 if sensor < 3 else sensor - 2
 			offers.append(item)
+	# Keep catalog order within each family, then rotate over every item.
+	var local: Array[Dictionary] = []
+	for offer: Dictionary in offers:
+		if offer.slot == port.slot: local.append(offer)
+	for offer: Dictionary in offers:
+		if offer.slot != port.slot: local.append(offer)
+	offers = local
 	if scrapyard and offers.size() > 2:
 		var first := shipment % offers.size()
 		return [offers[first], offers[(first + 1) % offers.size()]]
@@ -570,7 +611,7 @@ func record_race_result(result: Dictionary) -> bool:
 		profile.convoy = score.after
 		profile.credits += score.reward
 		profile.stats.credits_earned += score.reward
-		return _commit_profile(snapshot)
+		return _arrive(snapshot, result)
 	if result.has("k17_id"):
 		# Training cannot create podiums, records, or repeat payouts. Commit
 		# progress and credits together, including on a failed-write retry.
@@ -586,7 +627,7 @@ func record_race_result(result: Dictionary) -> bool:
 		profile["k17_completed"] = completed + 1
 		profile["credits"] += int(job.credits)
 		profile.stats.credits_earned += int(job.credits)
-		return _commit_profile(snapshot)
+		return _arrive(snapshot, result)
 	var bonus := 0
 	if result.has("season"):
 		var before := get_championship()
@@ -627,7 +668,7 @@ func record_race_result(result: Dictionary) -> bool:
 
 	# DNF results deliberately stop here: no credits, no best time, no record.
 	if not finished:
-		return _commit_profile(snapshot)
+		return _arrive(snapshot, result)
 
 	var reward := maxi(0, int(result.get("reward", 0))) + bonus
 	profile["credits"] = maxi(0, int(profile.get("credits", 0))) + reward
@@ -658,6 +699,20 @@ func record_race_result(result: Dictionary) -> bool:
 					newest.merge(echoes)
 					echoes = newest
 				profile["echoes"] = echoes
+	return _arrive(snapshot, result)
+
+
+func _arrive(snapshot: Dictionary, result: Dictionary) -> bool:
+	var id := String(result.get("track_id",""))
+	if Ports.PORTS.has(id):
+		var places := {}
+		for row: Variant in result.get("classification", []):
+			if row is Dictionary and Dictionary(row).get("racer_id") in ["rook","iris","vex","player"]:
+				places[row.racer_id] = Dictionary(row).get("position")
+		profile.port_id = id
+		profile.dock_visit = {"track":id, "positions":places}
+		if result.has("dock_repair"):
+			profile.dock_repair = Repair.read(result.dock_repair)
 	return _commit_profile(snapshot)
 
 
@@ -694,6 +749,10 @@ func _default_profile() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"pilot_name": "PILOTE 01",
+		"port_id": "foundry",
+		"dock_visit": {},
+		"dock_repair": {},
+		"deliveries": {},
 		"credits": 1800,
 		"selected_chassis": "biped",
 		"owned_chassis": chassis_ids,
@@ -729,6 +788,15 @@ func _default_profile() -> Dictionary:
 
 func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var clean := _default_profile()
+	if source.get("port_id") is String and Ports.PORTS.has(source.port_id):
+		clean.port_id = source.port_id
+	clean.dock_visit = Ports.visit(source.get("dock_visit"), clean.port_id)
+	clean.dock_repair = Repair.read(source.get("dock_repair"))
+	if source.get("deliveries") is Dictionary:
+		for id: String in Ports.PORTS:
+			var stamp: Variant = Dictionary(source.deliveries).get(id)
+			if stamp is String and String(stamp).length() <= 48:
+				clean.deliveries[id] = stamp
 	clean["convoy"] = Convoy.read(source.get("convoy"))
 	clean["season"] = Season.read(source.get("season"))
 	var saved_jobs: Variant = source.get("k17_completed", 0)

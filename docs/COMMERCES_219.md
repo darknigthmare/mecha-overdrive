@@ -2,9 +2,11 @@
 
 Dans le hangar, le pilote peut comparer deux façons de préparer son mécha. Le comptoir propose immédiatement les pièces neuves adaptées au châssis actif. La casse expose seulement deux références récupérées, chacune avec un capteur à recentrer. Le garage classique reste accessible pour ajuster tout le montage.
 
+En 2.20.0, les [commerçants locaux](ESCALES_220.md) appliquent leurs prix au neuf. À la casse, deux [livreurs](VIE_QUAIS_220.md) apportent les références en vente.
+
 ## Essayer les deux circuits d’achat
 
-1. Choisissez le Bipède lourd dans l’atelier. Au comptoir, repérez le Relais Tactique à **1 650 CR**. Comparez ses indices à ceux du noyau installé. Le signe indique ce que la pose ferait gagner ou perdre. Annulez avant paiement.
+1. À Meridian, choisissez le Bipède lourd dans l’atelier. Au comptoir, repérez le Relais Tactique à **1 650 CR**. Comparez ses indices à ceux du noyau installé. Le signe indique ce que la pose ferait gagner ou perdre. Annulez avant paiement.
 2. Sur un profil neuf, allez à la casse. Le même relais coûte **1 155 CR**. La remise de 495 CR rémunère le travail de remise en état. Ouvrez **Inspecter la pièce** et regardez le décalage. À −2, avancez le capteur de deux crans. À +1, reculez-le d’un cran. Le repère doit revenir au centre.
 3. Choisissez **Acheter**. La confirmation indique le solde restant. Avec les 1 800 CR de départ, il restera **645 CR**. Annuler conserve le réglage tant que vous examinez cette pièce. Changer de pièce ou quitter le stand interrompt l’inspection.
 4. Confirmez le paiement. Le relais rejoint le stock commun sans toucher aux plans ni au noyau installé. Choisissez **Monter** pour le poser gratuitement, ou revenez plus tard à l’atelier. Le noyau déposé reste disponible.

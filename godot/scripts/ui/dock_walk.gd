@@ -1,9 +1,14 @@
 extends Control
 ## Free movement, a tap-to-walk map and interactions use the same deck coordinates.
 signal back_requested
+signal port_requested
 signal garage_requested(at: Vector2)
 signal race_requested(config: Dictionary, at: Vector2)
 
+const Repair := preload("res://scripts/world/dock_repair.gd")
+const Ports := preload("res://scripts/data/dock_ports.gd")
+const Landmarks := preload("res://scripts/world/dock_landmarks.gd")
+const Recon := preload("res://scripts/ui/dock_recon.gd")
 const Factory := preload("res://scripts/mecha/mecha_factory.gd")
 const Deck := preload("res://scripts/world/dock_deck.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
@@ -26,6 +31,10 @@ const WORDS := [
 ]
 const TEAM := ["HANGAR 08","FREE RELAY","ARGON VECTOR","MERIDIAN APEX"]
 const MAP := [2,0,4,6,8,9,10]
+const SERVICE := Deck.PAD+Vector2(0,6.1)
+var repair: Repair
+var _chart: Recon
+var _save_warning := ""
 var at := START
 var deck := Deck.new()
 var pilot := Pilot.new()
@@ -59,7 +68,12 @@ func _ready() -> void:
 	theme = UI.create_theme(_save.profile.settings)
 	_quiet = bool(Dictionary(_save.profile.settings).get("reduced_motion", false))
 	add_child(deck)
+	deck.port = Ports.get_port(_save.profile.port_id)
 	deck.make(_quiet)
+	Landmarks.install(deck)
+	var stamp := _save.shipment_stamp()
+	deck.delivery_completed.connect(_receive.bind(stamp))
+	deck.start_shift(_save.profile.dock_visit,_save.get_dock_offers(true),Dictionary(_save.profile.deliveries).get(deck.port.id) != stamp)
 	_setup_routes()
 	if not _walkable(at): at = START
 	var craft := String(_save.profile.selected_chassis)
@@ -91,11 +105,21 @@ func _ready() -> void:
 	_build_hud()
 	_refresh()
 
+func _receive(stamp: String) -> void:
+	if not _save.receive_shipment(deck.port.id,stamp):
+		_save_warning = "Arrivage reçu. La livraison n’a pas pu être enregistrée."
+
+func _repaired(report: Dictionary) -> void:
+	if not _save.finish_repairs(report):
+		_save_warning = "Mécha réparé. Le rapport n’a pas pu être enregistré."
+
 func _show_mecha() -> void:
-	var craft := String(_save.profile.selected_chassis)
+	var report: Dictionary = _save.profile.dock_repair
+	var craft := String(report.get("craft",_save.profile.selected_chassis))
 	var chassis := GameDatabase.get_chassis(craft)
 	var kit := _save.get_loadout(craft)
 	kit.locomotion_id = _save.get_locomotion(craft)
+	kit.craft = craft
 	kit.style = Styles.for_chassis(_save.profile,craft)
 	if _park_config == kit: return
 	_park_config = kit.duplicate(true)
@@ -118,6 +142,11 @@ func _show_mecha() -> void:
 	var factor := minf(1,8.2/maxf(0.001,maxf(bounds.size.z,bounds.size.x)))
 	_parked.scale *= factor
 	_parked.position = Vector3(0,0.355-bounds.position.y*factor,0)
+	if not report.is_empty():
+		repair = Repair.new()
+		_parked.add_child(repair)
+		repair.setup(_parked,report,_quiet)
+		repair.completed.connect(_repaired.bind(report))
 
 
 func _setup_routes() -> void:
@@ -202,6 +231,8 @@ func _process(delta: float) -> void:
 		_refresh()
 	deck.advance(dt,at)
 	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
+	if _hud.visible and is_instance_valid(repair) and not repair.done and at.distance_to(Deck.PAD)<9.0:
+		repair.advance(dt)
 
 func _refresh() -> void:
 	pilot.position = Vector3(at.x,0.06,at.y)
@@ -240,7 +271,7 @@ func _refresh() -> void:
 	var region := "QUAIS DE COURSE" if at.y<9.0 else "RUE DES ATELIERS"
 	if inside >= 0:
 		region = ("CABINE" if at.y < -15 else "SOUTE") + "   /   " + Deck.OWNERS[inside]
-	_zone.text = region
+	_zone.text = region if inside>=0 else String(deck.port.name).to_upper()+"   /   "+region
 	_sub.text = "%s     /     %s CR" % [GameDatabase.get_chassis(_save.profile.selected_chassis).name,_save.profile.credits]
 	_prompt.visible = _near>=0 and not _marker.visible
 	if _prompt.visible:
@@ -251,6 +282,14 @@ func _refresh() -> void:
 		_prompt.text = "E    /    "+tip
 	if _target>=0:
 		_bar.text = "Vers %s     •     %d m     /     Direction pour reprendre la main" % [deck.locations[_target].label,ceili(at.distance_to(deck.locations[_target].pos))]
+	elif _save_warning:
+		_bar.text = _save_warning
+	elif is_instance_valid(repair) and at.distance_to(Deck.PAD)<9.0:
+		_bar.text = repair.status()
+	elif not Dictionary(_save.profile.dock_repair).is_empty() and _near<0:
+		_bar.text = "Réparations en attente    /    M   ›   Voir mon mécha au sol"
+	elif deck.delivery_hint() != "" and (_near==10 or _near<0):
+		_bar.text = deck.delivery_hint()
 	elif _prompt.visible:
 		_bar.text = "Appuyez sur E ou touchez le bouton pour interagir     /     M pour choisir une autre destination"
 	elif inside >= 0:
@@ -272,7 +311,8 @@ func _input(event: InputEvent) -> void:
 	if _shop.visible: return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _overlay.visible: _close()
+		if is_instance_valid(_chart) and _chart.is_inside_tree(): _brief()
+		elif _overlay.visible: _close()
 		else: back_requested.emit()
 		return
 	if _overlay.visible: return
@@ -340,6 +380,7 @@ func _build_hud() -> void:
 	_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _clear_overlay() -> void:
+	_chart = null
 	for child in _overlay.get_children():
 		_overlay.remove_child(child)
 		child.queue_free()
@@ -363,7 +404,8 @@ func _show_sheet() -> void:
 func _map() -> void:
 	_show_sheet()
 	_label("HANGAR 08    /    PLAN DES QUAIS",Rect2(315,159,1020,80),_overlay,42)
-	_label("Choisissez une destination. Votre pilote s’y rend à pied.",Rect2(317,248,1290,57),_overlay,27,CYAN)
+	_btn("Ports","Escales",Rect2(1120,161,248,77),_overlay,_ports,deck.port.color)
+	_label("Quai de %s     /     %s    •    %s" % [deck.port.name,deck.port.site,Ports.specialty(deck.port)],Rect2(317,248,1290,57),_overlay,27,deck.port.color)
 	var best: Button
 	var distance := INF
 	for n in MAP.size():
@@ -398,7 +440,9 @@ func _interact() -> void:
 	else:
 		_speaker = -1 if loc.kind=="stall" else int(loc.index)
 		_track_idx = 0
-		if _speaker>=0:
+		if _speaker<=0:
+			_track_idx = _tracks.find_custom(func(t: Dictionary)->bool: return t.id == deck.port.id)
+		else:
 			_track_idx = _tracks.find_custom(func(t: Dictionary)->bool: return t.id == ROUTES[_speaker])
 		_brief()
 
@@ -413,6 +457,7 @@ func _brief() -> void:
 	if _speaker==0: title = "HANGAR 08    /    TABLE DE NAVIGATION"
 	_label(title,Rect2(315,161,1072,78),_overlay,36,CYAN)
 	var phrase: String = "Retrouvez les chevrons jaunes et la zone de service bleue en course rapide. Le contre-la-montre conserve son tracé de référence." if _speaker<0 else WORDS[_speaker]
+	if _speaker>0 and deck.rival_line(_speaker)!="": phrase = deck.rival_line(_speaker)
 	_label(phrase,Rect2(315,252,1278,114),_overlay,29)
 	_btn("Prev","‹",Rect2(316,404,103,114),_overlay,_cycle.bind(-1))
 	_label(track.name,Rect2(425,374,1070,98),_overlay,43,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -421,8 +466,59 @@ func _brief() -> void:
 	_label(Lines.briefing(track.id),Rect2(315,546,1280,118),_overlay,31,CYAN)
 	var chassis := GameDatabase.get_chassis(_save.profile.selected_chassis)
 	_label("Course rapide    /    Grille mixte    /    "+String(chassis.name),Rect2(315,697,1280,60),_overlay,27)
-	_btn("Garage","Régler mon mécha",Rect2(316,798,560,100),_overlay,garage_requested.emit.bind(at))
-	_btn("Race","Rejoindre la grille     ›",Rect2(906,798,698,100),_overlay,_launch,GOLD).grab_focus()
+	_btn("Garage","Atelier",Rect2(316,798,202,100),_overlay,garage_requested.emit.bind(at))
+	_btn("Recon","Reconnaissance",Rect2(534,798,354,100),_overlay,_recon,CYAN)
+	var here: bool = track.id==deck.port.id
+	_btn("Travel","Escales" if here else "Voyager ici",Rect2(904,798,271,100),_overlay,_ports if here else _travel.bind(track.id),deck.port.color)
+	_btn("Race","Rejoindre la grille   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD).grab_focus()
+
+func _ports() -> void:
+	_show_sheet()
+	_label("HANGAR 08    /    ESCALES",Rect2(315,161,1050,77),_overlay,40,CYAN)
+	_label("Voyage gratuit. La remise locale concerne le neuf. À la casse, les pièces sont à −30 %.",Rect2(315,244,1290,76),_overlay,25)
+	for i in _tracks.size():
+		var port := Ports.get_port(_tracks[i].id)
+		var x := 316+(i%2)*654
+		var y := 343+floori(i/2.0)*143
+		var here: bool = deck.port.id==port.id
+		var title := "%s%s    /    %s
+%s    •    %s" % ["•  " if here else "",port.name,port.site,port.vendor,Ports.specialty(port)]
+		var button := _btn("Port%d"%i,title,Rect2(x,y,634,125),_overlay,_travel.bind(port.id),port.color)
+		button.add_theme_font_size_override("font_size",26)
+		if here: button.grab_focus()
+
+func _travel(id: String) -> void:
+	if id==deck.port.id:
+		_close()
+	elif _save.choose_port(id):
+		port_requested.emit()
+	else:
+		_save_warning = "Voyage annulé. Enregistrement de l’escale impossible."
+		_close()
+
+func _recon() -> void:
+	_show_sheet()
+	var track := _tracks[_track_idx]
+	_label("RECONNAISSANCE    /    "+String(track.name),Rect2(315,161,1072,78),_overlay,37,CYAN)
+	_label("Touchez un secteur ou la ligne jaune pour le parcourir. Le bleu indique l’assistance.",Rect2(315,244,1290,60),_overlay,25)
+	var close := _overlay.get_node("Close") as Button
+	close.pressed.disconnect(_close)
+	close.pressed.connect(_brief)
+	_chart = Recon.new()
+	_put(_chart,Rect2(316,321,1288,430),_overlay)
+	_chart.survey(track,Dictionary(_save.profile.settings).get("large_text",false))
+	_btn("Earlier","‹   Secteur",Rect2(316,798,260,100),_overlay,_step.bind(-1))
+	_btn("Play","Lecture",Rect2(592,798,294,100),_overlay,_play,CYAN).grab_focus()
+	_btn("Later","Secteur   ›",Rect2(902,798,273,100),_overlay,_step.bind(1))
+	_btn("Race","Rejoindre la grille   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD)
+
+func _step(step: int) -> void:
+	_chart.select(_chart.sector+step)
+	(_overlay.get_node("Play") as Button).text = "Lecture"
+
+func _play() -> void:
+	_chart.playing = not _chart.playing
+	(_overlay.get_node("Play") as Button).text = "Pause" if _chart.playing else "Lecture"
 
 func _launch() -> void:
 	var config := (get_node("/root/GameSession") as GameSessionService).configure({

@@ -2,6 +2,7 @@ extends Control
 
 signal closed
 
+const Ports := preload("res://scripts/data/dock_ports.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
 const Art := preload("res://scripts/ui/league_art.gd")
 const METRICS := {
@@ -124,7 +125,9 @@ func _render(message: String = "", backwards := false) -> void:
 	var cash := int(_save.profile.credits)
 	var accent := UI.ORANGE if _scrap else UI.GREEN
 	var title := _row()
-	_text(title, "LA CASSE" if _scrap else "PIÈCES NEUVES", 24, accent)
+	var port := Ports.get_port(_save.profile.port_id)
+	var seller := "CASSE   /   " + String(port.breaker) if _scrap else "NEUF   /   " + String(port.vendor)
+	_text(title, seller + "   •   " + String(port.name), 24, accent)
 	_text(title, "%d CR" % cash, 24, UI.YELLOW).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var header := _row()
 	var portrait := TextureRect.new()
@@ -146,7 +149,8 @@ func _render(message: String = "", backwards := false) -> void:
 		_text(nav, "%02d   /   %02d" % [_index + 1, _offers.size()], 21, accent).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var following := _action(nav, "Next", "Suivant   ›", _select.bind(_index + 1))
 		focus = previous if backwards else following
-	_text(_column, item.name, 34)
+	var badge := "   −%d %%" % item.discount if item.discount and not _scrap else ""
+	_text(_column, String(item.name) + badge, 32)
 	var homologation := "Prototype" if item.tier == 2 else "Préparé et Prototype"
 	_text(_column, "%s   •   %s   •   %d unités" % [GameDatabase.get_module_slot(item.slot).name, homologation, item.power_draw], 20, accent)
 	_text(_column, item.description, 21)
@@ -172,7 +176,7 @@ func _render(message: String = "", backwards := false) -> void:
 		else:
 			var price := "%d CR" % item.price
 			if _scrap:
-				price += "    /    Neuf %d CR    •    −30 %%" % item.cost
+				price += "    /    Neuf local %d CR    •    Gain %d CR" % [item.new_price, int(item.new_price)-int(item.price)]
 			_text(_column, price, 25, UI.YELLOW)
 			if _scrap and not _inspecting:
 				_action(_column, "Inspect", "Inspecter la pièce", _inspect, true)

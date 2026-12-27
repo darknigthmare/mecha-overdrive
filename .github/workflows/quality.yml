@@ -147,3 +147,13 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/dock_shop_test.gd
       - name: Check optional racing lines, services and preserved modes
         run: .godot-bin/godot --headless --path godot --script res://tests/track_lines_test.gd
+      - name: Check repairs on all chassis after a race
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_repair_test.gd
+      - name: Inspect freight, results and activity on the docks
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_life_test.gd
+      - name: Exercise shared shortcuts and replay compatibility
+        run: .godot-bin/godot --headless --path godot --script res://tests/shortcut_test.gd
+      - name: Travel to eight paddocks and inspect every sector from the cabin
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_ports_test.gd
+      - name: Follow a cabin departure through the podium and repair platform
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_return_test.gd

@@ -44,7 +44,7 @@ static func briefing(track_id: String) -> String:
 
 
 static func enabled(config: Dictionary) -> bool:
-	return PROFILES.has(config.get("track_id", "")) and config.get("mode") != "time_trial" and not config.has("k17_id") and (not config.has("tape_sun") or config.get("route_version") == 2)
+	return PROFILES.has(config.get("track_id", "")) and config.get("mode") != "time_trial" and not config.has("k17_id") and (not config.has("tape_sun") or config.get("route_version") == 2 or config.get("route_version") == 3)
 
 
 func install(track: Node3D) -> void:

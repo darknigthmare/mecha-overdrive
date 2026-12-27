@@ -60,10 +60,6 @@ Le [test des huit lignes](../godot/tests/track_lines_test.gd) compare deux passa
 
 Les gains sont calculés avant arrondi à la milliseconde. L’équilibrage final demande des essais avec différents pilotes en trafic. Le test vérifie aussi la séparation des lignes, la largeur disponible pour les machines de 9,5 m, les effets de chaque plaque sur deux tours, le refus d’une deuxième activation du même service après une reprise et la conservation des anciens tracés.
 
-## Trois évolutions à tester ensuite
+## Depuis la 2.20.0
 
-1. **Reconnaissance depuis les stands.** Donner au pilote une touche pour revoir le virage qui l’intéresse au ralenti, avec sa propre trajectoire sur le ruban. Le premier essai porterait sur l’épingle du Dégel. Vérifier si un deuxième passage réduit les sorties de piste.
-2. **Conseil du mécanicien fondé sur la course précédente.** Afficher la chaleur et le niveau de réserve réellement mesurés à l’approche du portique. Si le pilote a pris la recharge à pleine réserve, proposer un essai sur les chevrons avant de suggérer un achat.
-3. **Comparaison de deux réglages du hangar.** Lancer deux départs identiques, avec les plans A et B et la même météo. Comparer le temps entre l’entrée et la sortie, le blindage restant et la réserve de boost. Éviter de désigner comme meilleur un réglage qui gagne un dixième au prix de toute la réserve.
-
-Ces trois propositions restent à développer. Le [module de tracé](../godot/scripts/world/track_lines.gd) centralise déjà la trajectoire, le service, le texte du briefing et le repère visible.
+La [table de navigation](ESCALES_220.md) permet de parcourir les trois secteurs de chaque circuit et d’observer la ligne conseillée. Consultez les [seuils des huit grilles](RACCOURCIS_220.md) pour anticiper la vitesse à l’entrée.

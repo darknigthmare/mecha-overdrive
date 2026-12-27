@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.19.0 · Hangar à pied** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.20.0 · Les huit escales** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
 
 ## Ouvrir le projet
 
@@ -33,6 +33,12 @@ godot --headless --path godot --script res://tests/menu_flow_test.gd
 godot --headless --path godot --script res://tests/career_integrity_test.gd
 godot --path godot --resolution 1280x720 --script res://tests/commercial_visual_capture.gd
 ```
+
+## 2.20.0 · Les huit escales
+
+[Escales et reconnaissance](../docs/ESCALES_220.md) · [Réparations](../docs/RETOUR_220.md) · [Rivaux et livraisons](../docs/VIE_QUAIS_220.md) · [Raccourcis](../docs/RACCOURCIS_220.md)
+
+Les essais dock_ports, dock_repair, dock_life et shortcut contrôlent la lecture des secteurs, les échanges avec le profil, les interventions et les passages ouverts aux autres pilotes.
 
 ## 2.19.0 · Hangar à pied
 

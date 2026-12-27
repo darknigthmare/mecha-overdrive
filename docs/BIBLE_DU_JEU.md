@@ -2,7 +2,7 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.19.0 · Hangar à pied et trajectoires** · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.20.0 · Les huit escales** · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
 
 **Le palan de Rook.** Au quai 02, Rook Calder donne rendez-vous au pilote devant sa navette. Il propose de surveiller la réserve de boost à la Fonderie. Sous le palan, le pilote qui a tout dépensé peut chercher la recharge à gauche. Celui qui a gardé son énergie peut prendre de la vitesse à droite et réserver le boost au dépassement. La décision commence dans le hangar et se vérifie en piste.
 
@@ -193,6 +193,10 @@ Sources sportives · [Déroulement](../godot/scripts/race/race_controller.gd) ·
 ## 5. Le Hangar 08
 
 ### La promenade entre les écuries
+
+Le voyage entre les huit escales est gratuit. Le coût des pièces et la priorité du stock local rendent la préparation différente chez chaque concessionnaire. Les deux commerces puisent dans un inventaire commun. Les épreuves restent accessibles depuis tous les ports.
+
+La [reconnaissance](ESCALES_220.md) montre la bifurcation, la ligne de vitesse et la grille de chaque piste. Sur la Canopée, la grille se rencontre en premier. À la Fonderie, elle arrive en fin de tour. Le pilote choisit où dépenser sa réserve. La [première ouverture](RACCOURCIS_220.md) change la décision pour le peloton entier. Un pilote peut laisser un rival briser la grille puis profiter de la brèche au tour suivant.
 
 Le [hangar à pied](HANGAR_08.md) relie les vaisseaux-ateliers sur une aire de 94 × 49 m. Le pilote porte la combinaison choisie pour le châssis actif. Six agents traversent les quais. À bord de chaque navette, un mécanicien intervient sur un moteur, un chariot déplace une cargaison et une console renseigne le pilote sur les trajectoires. Le plan permet de rejoindre une destination à pied en contournant les obstacles.
 
@@ -524,7 +528,7 @@ Le moteur audio local synthétise notamment propulsion, accélération et signau
 
 Ces idées prolongent les choix existants. Elles restent à prototyper et ne figurent pas dans le catalogue jouable.
 
-Pour prolonger la visite jouable, les [trois essais proposés pour le hangar](HANGAR_08.md#trois-améliorations-proposées) privilégient d’abord une inspection du côté réellement touché en course, puis une reconnaissance du palan depuis la cabine de Rook et enfin un déchargement visible à la casse. Les rencontres sur les quais constituent le point de départ du carnet décrit ci-dessous.
+Les [interventions des mécaniciens](RETOUR_220.md) et les [activités des équipes](VIE_QUAIS_220.md) répondent à la dernière course. Les rencontres sur les quais constituent le point de départ du carnet décrit ci-dessous.
 
 ### Premier prototype — Le tour de K-17
 

@@ -387,6 +387,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 		allowed_speed = minf(allowed_speed, maxf(damaged_limit, previous_speed - dt * 7.0))
 	speed = clampf(speed, 0.0, allowed_speed)
 	distance += speed * speed_multiplier * dt
+	if context.has("shutter") and distance >= float(context.shutter_at):
+		(context.shutter as Callable).call(self, context)
 	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
 		_last_charge = float(context.charge_distance)
 		context["charge_fired"] = _cross_service_plate(context.get("charge_kind", "CHARGE"))
@@ -511,7 +513,7 @@ func ai_controls(context: Dictionary) -> Dictionary:
 		"brake": brake,
 		"steer": steer,
 		"drift": corner_load > drift_threshold and speed_ratio > 0.42 and hazard_now < 0.48,
-		"boost": not blocked and not compromised and corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit,
+		"boost": not blocked and not compromised and (context.get("shutter_boost", false) or (corner_load < 0.18 and absf(curvature_ahead) < 0.22 and speed_ratio > 0.58 and boost_energy > (0.19 + (1.0 - ai_risk) * 0.13) and heat < boost_heat_limit)),
 	}
 
 

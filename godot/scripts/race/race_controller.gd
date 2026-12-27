@@ -10,6 +10,7 @@ signal menu_requested
 signal retry_requested(config: Dictionary)
 
 const TrackFactoryType := preload("res://scripts/world/track_factory.gd")
+const TrackShortcut := preload("res://scripts/world/shortcut.gd")
 const TrackLines := preload("res://scripts/world/track_lines.gd")
 const FoundryJunction := preload("res://scripts/world/foundry_junction.gd")
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
@@ -55,6 +56,7 @@ var _track: Node3D
 var _track_length := 1.0
 var _junction: FoundryJunction
 var _lines: TrackLines
+var _shortcut: TrackShortcut
 var _hazards: Array[Dictionary] = []
 var _hazard_track_id := ""
 var _hazard_length := -1.0
@@ -207,7 +209,7 @@ func _finish_grid() -> void:
 		"laps": _config.get("laps", 3), "grid_policy": _config.get("grid_policy", "division"),
 		"category_chassis_id": _config.get("category_chassis_id", _config.get("chassis_id", "biped")),
 		"performance_class_id": _config.get("performance_class_id", "tuned"),
-		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 2,
+		"drive_damage": _config.drive_damage, "tape_sun": _weather.phase, "route_version": 3 if _shortcut else 2,
 		"racer_count": _film_roster.size(), "roster": _film_roster.duplicate(true),
 	}
 	if _config.has("k17_id"):
@@ -348,10 +350,19 @@ func _step_simulation(delta: float) -> void:
 			_junction.prepare(context, before)
 		if _lines:
 			_lines.prepare(context, before)
+		if _shortcut:
+			_shortcut.prepare(context, before, _elapsed)
 		if racer != _player:
 			_service_approach(before, context)
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
 		var after: Dictionary = racer.call(&"step", delta, controls, context)
+		if context.has("shattered") and _tape:
+			_tape.config["cut_at"] = _shortcut.opened_at
+		if racer == _player and (context.has("shattered") or context.has("deflected")):
+			_audio.play_event("impact")
+			var mech: RacerVisual = _visuals.get(String(after.racer_id))
+			if mech != null:
+				mech.notify_impact(0.25 if context.has("shattered") else 0.60, -signf(racer_lane))
 		if racer == _player and context.get("charge_fired", false):
 			_audio.play_event("shield" if context.get("charge_kind") in ["BOUCLIER", "RÉPARATION"] else "boost")
 		# Trigger once on reaching the rail, never on every tick of a scrape.
@@ -1146,6 +1157,9 @@ func _finish_track() -> void:
 	_lines = TrackLines.new() if TrackLines.enabled(_config) else null
 	if _lines:
 		_lines.install(_track)
+	_shortcut = TrackShortcut.new() if TrackShortcut.enabled(_config) else null
+	if _shortcut:
+		_shortcut.install(_track, float(_config.get("cut_at", -1.0)))
 	if _weather and is_inside_tree():
 		var preferences: Dictionary = _profile().get("settings", {})
 		_weather.phase = str(_config.get("tape_sun", preferences.get("sun_phase", "cycle")))
@@ -1761,6 +1775,8 @@ func _resolve_tps_camera_collision(origin: Vector3, desired_position: Vector3) -
 
 
 func _present_world(time: float, replay: Dictionary = {}) -> void:
+	if _shortcut:
+		_shortcut.present(time)
 	if not _weather or not _living:
 		return
 	_weather.advance(time)
@@ -1829,6 +1845,8 @@ func _update_feedback() -> void:
 		hud_snapshot["hazard_lane_center"] = float(hazard_sample.get("lane_center", 0.0))
 		if _junction and _running:
 			hud_snapshot["warning"] = _junction.notice(player_state.distance, player_state.lane)
+		if _shortcut and _running and hud_snapshot.get("warning", "") == "":
+			hud_snapshot["warning"] = _shortcut.notice(player_state)
 		if _lines and _running and hud_snapshot.get("warning", "") == "" and player_state.drive_output == Vector2.ONE and float(player_state.heat) < 0.92 and float(player_state.armor_ratio) > 0.25:
 			var powered := not bool(player_state.boosting) and float(player_state.throttle) > 0.05 and float(player_state.brake) < 0.1
 			hud_snapshot["warning"] = _lines.notice(player_state.distance, player_state.lane, powered)
