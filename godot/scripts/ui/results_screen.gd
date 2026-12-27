@@ -165,7 +165,12 @@ func _apply_result() -> void:
 		result_title.text = "ARRIVÉE HOMOLOGUÉE"
 		position_value.text = "%s / %d" % [_ordinal(position), total]
 		result_summary.text = "Course validée. Analysez les écarts puis ajustez votre architecture au garage."
-	if _result.has("frontier"):
+	if _result.has("special"):
+		result_eyebrow.text="ATELIER   /   "+track_name.to_upper()
+		if not dnf:
+			result_title.text="NOUVEAU RECORD" if is_record else "SPÉCIALE TERMINÉE"
+			result_summary.text="%d balises    •    %.2f km parcourus    •    Classement local"%[_result.gates,float(_result.metres)/1000.0]
+	elif _result.has("frontier"):
 		var rush := GameDatabase.Atlas.rush(_result.track_id)
 		result_eyebrow.text = ("RUÉE   /   " if rush else "SPRINT   /   ")+track_name.to_upper()
 		if not dnf:
@@ -190,7 +195,7 @@ func _apply_result() -> void:
 	best_value.text = ("NOUVEAU  •  " if is_record else "") + (_format_time(best) if best > 0.0 else "--:--.---")
 	var credits := int(_value(["credits", "credits_earned", "reward"], 0))
 	var points := int(_value(["points", "championship_points"], 0))
-	reward_value.text = "+%d CR" % credits
+	reward_value.text = "LIBRE" if _result.has("special") else "+%d CR" % credits
 	if points > 0:
 		reward_value.text += "   •   +%d PTS" % points
 
@@ -256,7 +261,7 @@ func _apply_result() -> void:
 		menu_button.text = "QUITTER SANS SAUVEGARDER"
 	else:
 		retry_button.text = "REJOUER LA SAISON" if championship_complete else "RECOMMENCER"
-		menu_button.text = "AUTRE ITINÉRAIRE" if _result.has("frontier") else "RETOUR AU PADDOCK" if championship_complete or return_to_dock else "MENU PRINCIPAL"
+		menu_button.text = "ATELIER DE SPÉCIALES" if _result.has("special") else "AUTRE ITINÉRAIRE" if _result.has("frontier") else "RETOUR AU PADDOCK" if championship_complete or return_to_dock else "MENU PRINCIPAL"
 		if _result.has("raid"):
 			menu_button.text = "RETOUR AUX RAIDS"
 			retry_button.text = "REJOUER LE RAID"
@@ -571,7 +576,7 @@ func _show_telemetry(dnf: bool, elapsed: float) -> void:
 		lines.append("Ancienne référence    %s     •     %+.3f s" % [_format_time(prior), elapsed - prior])
 	var sectors := String(_result.get("sector_summary", ""))
 	if not sectors.is_empty():
-		lines.append("DERNIER TOUR\n" + sectors)
+		lines.append(("DERNIÈRES BALISES\n" if _result.has("special") else "DERNIER TOUR\n") + sectors)
 	if bool(_result.get("ghost_saved", false)) and not dnf:
 		lines.append("Fantôme enregistré")
 	championship_summary.text = "\n\n".join(lines)

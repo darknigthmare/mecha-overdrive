@@ -65,6 +65,13 @@ func _ready() -> void:
 	set_process_input(_awaiting_web_activation)
 
 
+func _exit_tree() -> void:
+	# Several staged grids can replace one another during the same sortie.
+	# Drop the generator's playback reference after the audio thread stops.
+	if is_instance_valid(_player): _player.stop()
+	_playback=null
+
+
 func configure(settings: Dictionary) -> void:
 	master_gain = clampf(float(settings.get("master_volume", settings.get("volume", 0.72))), 0.0, 1.0)
 	music_gain = clampf(float(settings.get("music_volume", 0.46)), 0.0, 1.0)
@@ -75,7 +82,7 @@ func configure(settings: Dictionary) -> void:
 
 func set_world(zone: String, drive_id: String) -> void:
 	surface = Wake.new(zone,drive_id in ["hover_skids","twin_antigrav","ducted_fans"])
-	if zone in ["kharis","nacre","vesper","silex"]:
+	if zone in ["kharis","nacre","vesper","silex","oree","ione"]:
 		_vault.resize(4096)
 		_vault.fill(Vector2.ZERO)
 

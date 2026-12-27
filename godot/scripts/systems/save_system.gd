@@ -22,6 +22,9 @@ signal save_failed(message: String)
 
 const Bindings := preload("res://scripts/input/pilot_bindings.gd")
 const SAVE_VERSION := 6
+const Gates := preload("res://scripts/data/frontier_gates.gd")
+const Book := preload("res://scripts/world/frontier_roadbook.gd")
+const SpecialEcho := preload("res://scripts/race/frontier_echo.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const RenderQuality := preload("res://scripts/visual/render_quality.gd")
 const SUN_PHASES := ["cycle", "day", "sunset", "night"]
@@ -579,7 +582,7 @@ func update_settings(changes: Dictionary) -> bool:
 		return false
 	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = Dictionary(profile.get("settings", {})).duplicate()
-	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice"]:
+	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice", "twin_touch", "terrain_guide"]:
 		if changes.has(key) and changes[key] is bool:
 			settings[key] = changes[key]
 	for key: String in ["master_volume", "music_volume", "effects_volume"]:
@@ -689,6 +692,25 @@ func deliver_mail(zone: String, id: String, sealed: bool) -> int:
 	return gain if _commit_profile(before) else -1
 
 
+# A time is a complete escort, from first contact through the third link.
+# Store milliseconds. A later gold pays only the previously missing bonus.
+func record_escort(zone: String, msec: int) -> int:
+	if not zone in Atlas.FREIGHT or msec<3000*Atlas.FREIGHT[zone].link or msec>86400000:
+		return -1
+	var best := int(Dictionary(profile.escorts).get(zone,0))
+	if best>0 and best<=msec:
+		return 0
+	var snapshot := profile.duplicate(true)
+	var limit: int = Atlas.FREIGHT[zone].goal*1000
+	var gain := Atlas.ESCORT_FEE if best==0 else 0
+	if msec<=limit and (best==0 or best>limit):
+		gain+=Atlas.PILOT_FEE
+	profile.escorts[zone]=msec
+	profile.credits+=gain
+	profile.stats.credits_earned+=gain
+	return gain if _commit_profile(snapshot) else -1
+
+
 func cross_skyway(zone: String, lane: int) -> bool:
 	if not zone in Atlas.SKYWAYS or lane<0 or lane>=Array(Atlas.SKYWAYS[zone]).size():
 		return false
@@ -710,6 +732,18 @@ func record_jump(zone: String, ramp: int, metres: int) -> bool:
 	var before := profile.duplicate(true)
 	scores[str(ramp)] = metres
 	profile.jump_records[zone] = scores
+	return _commit_profile(before)
+
+
+func record_passage(zone: String, slot: int) -> bool:
+	var other := Gates.destination(zone,slot)
+	if other.is_empty():
+		return false
+	var mark := zone+"/"+other
+	if mark in profile.passages:
+		return true
+	var before := profile.duplicate(true)
+	(profile.passages as Array).append(mark)
 	return _commit_profile(before)
 
 
@@ -743,7 +777,51 @@ func reset_convoy() -> bool:
 	return _commit_profile(snapshot)
 
 
+func save_card(zone: String, slot: int, path: String) -> bool:
+	if slot<0 or slot>=Book.SLOTS or not Book.approved(zone,path):
+		return false
+	var snapshot:=profile.duplicate(true)
+	var id:=zone+str(slot)
+	if path==Book.DEFAULTS[zone][slot]:
+		var cards: Dictionary=profile.roadbook
+		cards.erase(id)
+	else:
+		profile.roadbook[id]=path
+	return _commit_profile(snapshot)
+
+
+func _record_special(result: Dictionary) -> bool:
+	# Player-authored races never change medals, credits, standings or official ghosts.
+	if not result.get("record_valid",false):
+		return true
+	var id:=String(result.get("record_key",""))
+	var time:=float(result.get("elapsed",0.0))
+	if result.get("dnf",false) or result.get("eliminated",false) or result.get("laps_completed",0)!=1 or result.get("mode") not in ["time_trial","quick"]:
+		return false
+	var approved:=Book.clean_times({id:time})
+	var parts:=id.split("/")
+	if approved.is_empty() or not result.get("finished",false) or parts[1]!=result.special or Book.base(parts[0])!=result.track_id:
+		return false
+	if result.get("gates",0)!=parts[1].length()-1 or (parts[4]=="chrono")!=(result.mode=="time_trial"):
+		return false
+	var best:=Book.best(profile,id)
+	if best>0.0 and time>=best:
+		return true
+	var snapshot:=profile.duplicate(true)
+	approved.merge(profile.special_times)
+	profile.special_times=approved
+	var archive: Dictionary=profile.special_ghosts
+	archive.erase(id)
+	if SpecialEcho.valid_run(result.get("echo"),id):
+		var newest:={id:result.echo}
+		newest.merge(archive)
+		profile.special_ghosts=newest
+	return _commit_profile(snapshot)
+
+
 func record_race_result(result: Dictionary) -> bool:
+	if result.has("special"):
+		return _record_special(result)
 	var snapshot := profile.duplicate(true)
 	if result.has("weekend") and not Weekend.score(profile,result): return false
 	if result.has("convoy_id"):
@@ -956,18 +1034,23 @@ func _default_profile() -> Dictionary:
 		"owned_modules": HISTORIC_MODULE_IDS.duplicate(),
 		"records": {},
 		"relays": relays,
+		"passages": [],
 		"rally_badges": {},
 		"jump_records": jump_records,
 		"skyways": skyways,
 		"mail": {},
+		"escorts": {},
 		"class_records": {},
 		"echoes": {},
+		"roadbook": {},
+		"special_times": {},
+		"special_ghosts": {},
 		"championship": {},
 		"raid": {},
 		"raid_titles": {},
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "championships": 0, "credits_earned": 0},
 		"settings": {
-			"bindings": {},
+			"bindings": {}, "twin_touch": false, "terrain_guide": true,
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
 			"dynamic_shadows": not OS.has_feature("web"),
 			"render_quality": "auto",
@@ -1004,6 +1087,7 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 	var badges: Variant = source.get("rally_badges")
 	var lanes: Variant = source.get("skyways")
 	var crossed := 0
+	var escorts: Variant = source.get("escorts")
 	var mail: Variant = source.get("mail")
 	var delivered := 0
 	var seals := 0
@@ -1016,6 +1100,10 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 			for value: Variant in relays[zone]:
 				if typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= 0 and value < Array(world.sites).size() and float(value) == int(value) and not collected.has(int(value)):
 					collected.append(int(value))
+		if escorts is Dictionary:
+			var ms: Variant = (escorts as Dictionary).get(zone)
+			if typeof(ms) in [TYPE_INT,TYPE_FLOAT] and ms>=3000*Atlas.FREIGHT[zone].link and ms<=86400000 and ms==int(ms):
+				clean.escorts[zone]=int(ms)
 		if mail is Dictionary:
 			for job: Dictionary in Atlas.MAIL[zone]:
 				var status: Variant = (mail as Dictionary).get(job.id)
@@ -1042,16 +1130,28 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 					bridges.append(int(value))
 		clean.skyways[zone]=bridges
 		crossed += bridges.size()
-	if delivered==12:
+	if delivered>=12:
 		(clean.unlocked_paints as Array).append(Atlas.MAIL_PAINT)
-	if seals==12:
+	if seals>=12:
 		(clean.unlocked_paints as Array).append(Atlas.SEAL_PAINT)
-	if crossed==16:
+	if crossed>=16:
 		var swatches: Array = clean.unlocked_paints
 		swatches.append(Atlas.SKY_PAINT)
-	if cleared==24:
+	if cleared>=24:
 		var palette: Array = clean.unlocked_paints
 		palette.append(Atlas.GLIDE_PAINT)
+	# Keep the original milestones when an explorer moves on to Orée and Ione.
+	var bonus: Array = clean.unlocked_paints
+	clean.passages = Gates.cleaned(source.get("passages"))
+	if Gates.links(clean.passages)==9: bonus.append(Gates.STELLAR)
+	if Gates.count(clean)==6: bonus.append(Gates.GLASS)
+	var tally := Atlas.escort_tally(clean.escorts)
+	if tally.x==Atlas.WORLDS.size(): bonus.append(Atlas.ESCORT_PAINT)
+	if tally.y==Atlas.WORLDS.size(): bonus.append(Atlas.PILOT_PAINT)
+	if delivered>=18: bonus.append(Atlas.NECTAR_PAINT)
+	if seals>=18: bonus.append(Atlas.COBALT_PAINT)
+	if crossed>=24: bonus.append(Atlas.CANOPY_PAINT)
+	if cleared>=36: bonus.append(Atlas.HALO_PAINT)
 	if badges is Dictionary:
 		for id: String in Atlas.ROUTES:
 			var value: Variant = (badges as Dictionary).get(id)
@@ -1216,6 +1316,9 @@ func _sanitize_profile(source: Dictionary) -> Dictionary:
 			if key is String and String(key).length() <= 150 and typeof(seconds) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(seconds)) and float(seconds) > 0.0:
 				clean.class_records[key] = seconds
 	clean["echoes"] = Echo.clean_echoes(source.get("echoes"), clean.class_records)
+	clean.roadbook = Book.clean_book(source.get("roadbook"))
+	clean.special_times = Book.clean_times(source.get("special_times"))
+	clean.special_ghosts = SpecialEcho.clean_runs(source.get("special_ghosts"),clean.special_times)
 	clean["raid"] = _sanitize_championship(source.get("raid"),clean,SAVE_VERSION,true)
 	clean["championship"] = _sanitize_championship(source.get("championship", {}), clean, int(source.get("version", 1)))
 	clean["version"] = SAVE_VERSION

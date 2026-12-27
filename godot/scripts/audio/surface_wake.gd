@@ -1,7 +1,7 @@
 extends RefCounted
 ## A non-tonal stereo wake. Coefficients describe the two turbulence
 ## filters, high frequency scatter, resonant pressure and the grain bed.
-## The last four profiles belong to the open territories, where the bed
+## The last six profiles belong to the open territories, where the bed
 ## continuously follows the same local substrate as tyre adhesion.
 const PROFILES := {
 	"foundry": Vector4(0.047,0.006,0.013,0.27),
@@ -15,7 +15,9 @@ const PROFILES := {
 	"kharis": Vector4(0.108,0.009,0.033,0.13),
 	"nacre": Vector4(0.264,0.026,0.018,0.17),
 	"vesper": Vector4(0.347,0.013,0.021,0.09),
-	"silex": Vector4(0.064,0.031,0.016,0.32)
+	"silex": Vector4(0.064,0.031,0.016,0.32),
+	"oree": Vector4(0.183,0.008,0.049,0.16),
+	"ione": Vector4(0.317,0.019,0.023,0.12)
 }
 var zone: String
 var _profile: Vector4
@@ -39,13 +41,33 @@ var _spray := false
 var _floating := false
 var _inside := false
 var _vane := 0.0
+var _freight := 0.0
+var _carrier := 0.0
+var _rpm := 0.0
+var _hum := 0.0
+var _bearing := 0.0
+
+
+func freight(ships: PackedVector2Array, pace: float, pilot: Vector2, heading: float, speed: float, linked: bool) -> void:
+	var gain:=0.0
+	var pan:=0.0
+	var axis:=Vector2.from_angle(heading)
+	for pos in ships:
+		var d:=pos-pilot
+		var dist:=maxf(d.length(),12.0)
+		var local:=(1.0-smoothstep(13.0,178.0,dist))*40.0/(dist+25.0)
+		gain+=local
+		pan+=axis.cross(d)*local/dist
+	_bearing=clampf(pan,-0.73,0.73)
+	_freight=clampf(gain,0,1.3)*(0.042 if linked else 0.036)
+	_rpm=0.024+pace*0.00038+speed*0.00013
 
 
 func _init(id: String, hovering: bool) -> void:
 	zone = id
 	_profile = PROFILES.get(id,PROFILES.foundry)
 	_skating = id in ["glacier","vesper"]
-	_spray = id in ["nacre","canopy","tempest","abyss"]
+	_spray = id in ["nacre","canopy","tempest","abyss","ione"]
 	_floating = hovering
 	_seed += PROFILES.keys().find(id)*1741
 
@@ -97,4 +119,10 @@ func frame() -> Vector2:
 	_transient *= 0.99956
 	var mono := material*_swell + (_depth*0.85+_shear*0.28+n*0.034)*impulse_gain
 	var width := _vane*(0.044*_swell+0.08*impulse_gain)+_pan*mono
+	if _freight>0.0 or _carrier>0.00001:
+		_carrier+=(_freight-_carrier)*0.004
+		_hum=fmod(_hum+_rpm,TAU)
+		var thrum:=(sin(_hum)+0.26*sin(_hum*3)+_depth*3.4+_vane*0.19)*_carrier*(0.66 if _inside else 1.0)
+		mono+=thrum
+		width-=thrum*_bearing
 	return Vector2(mono+width,mono-width)

@@ -50,7 +50,7 @@ func _grid(route: String, craft: String) -> void:
 
 
 func _input_tick() -> void:
-	var axes := me.frontier.controls(me,race._snapshots)
+	var axes := me.frontier.controls(me,race._snapshots,race._elapsed)
 	race._on_mobile_control_changed(&"race_accelerate",axes.throttle)
 	race._on_mobile_control_changed(&"race_brake",axes.brake)
 	race._on_mobile_control_changed(&"race_right",maxf(0,axes.steer))
@@ -85,11 +85,14 @@ func _run() -> void:
 				print("LEG ",leg+1," ",String(result.track_id)," ",result.position,"/8, ", result.points, " pts. Leader ", result.championship_standings[0].pilot," ",result.championship_standings[0].points)
 			if failed: break
 	elif "--bench" in OS.get_cmdline_user_args():
-		for pair: Array in [["kh_forge","tracked"],["na_rise","quadruped"],["ve_convoy","hover"],["si_port","monowheel"]]:
+		for pair: Array in [["kh_forge","tracked"],["na_rise","quadruped"],["ve_convoy","hover"],["si_port","monowheel"],["or_seed","hexapod"],["io_flash","centurion"]]:
 			_grid(pair[0],pair[1])
 			await _sample()
 			race.queue_free()
 			await process_frame
+	elif "--single" in args:
+		var pos := args.find("--single")
+		await _tour(save,args[pos+1],args[pos+2])
 	else:
 		await _tour(save,"kh_solar","tracked")
 		await _tour(save,"si_rush","monowheel")

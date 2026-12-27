@@ -3,6 +3,7 @@ signal closed
 signal garage_requested(at: Vector2)
 signal salvage_requested(at: Vector2)
 signal weekend_requested
+signal frontier_requested(at: Vector2)
 const Interior := preload("res://scripts/world/ship_interior.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
 const Team := preload("res://scripts/data/dock_team.gd")
@@ -375,7 +376,7 @@ func _map() -> void:
 		var title:="%02d    /    %d m\n%s"%[i+1,ceili(at.distance_to(deck.stations[i])),Interior.ROOM[i]]
 		_btn("Room%d"%i,title,Rect2(x,y,347,171),_go.bind(deck.stations[i],i),GOLD if i==near else CYAN)
 	_text("COURSIVE    /    08",Rect2(245,547,1430,90),24,DIM).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	_text("Le cockpit donne accès aux escales et au week-end de compétition. L’atelier et la soute ouvrent le chantier de restauration.",Rect2(242,854,1427,93),24)
+	_text("Depuis le cockpit, rejoignez une escale, les Terres libres ou le championnat. L’atelier et la soute ouvrent le chantier de restauration.",Rect2(242,854,1427,93),24)
 	_focus.grab_focus()
 
 
@@ -475,8 +476,9 @@ func _navigation() -> void:
 		var b:=_btn("Port%d"%i,text,Rect2(242+(i%4)*363,362+floori(i/4.0)*156,346,139),_travel.bind(id),GOLD if here else port.color)
 		b.disabled=here
 	_text("Votre escale   /   "+String(Ports.PORTS[_save.profile.port_id].name)+"    •    "+Ports.specialty(Ports.get_port(_save.profile.port_id)),Rect2(242,672,1430,80),25,DIM)
-	_btn("Weekend","Week-end de compétition",Rect2(242,773,699,98),weekend_requested.emit,GOLD)
-	_btn("Disembark","Débarquer ici",Rect2(963,773,715,98),closed.emit,CYAN)
+	_btn("Weekend","Week-end de compétition",Rect2(242,773,492,98),weekend_requested.emit,GOLD)
+	_btn("Expedition","Terres libres",Rect2(750,773,453,98),frontier_requested.emit.bind(at),CYAN)
+	_btn("Disembark","Débarquer ici",Rect2(1219,773,459,98),closed.emit,Color.WHITE)
 
 
 func _travel(id: String) -> void:

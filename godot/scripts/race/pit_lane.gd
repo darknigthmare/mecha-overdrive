@@ -80,7 +80,7 @@ func install(track: Node3D,cfg: Dictionary,profile: Dictionary,quiet: bool) -> v
 	_gate=Node3D.new()
 	box.add_child(_gate)
 	var label := Label3D.new()
-	label.text="P    /    STANDS"
+	label.text="STANDS"
 	label.font_size=82
 	label.pixel_size=0.0075
 	label.position=Vector3(0.7,5.75,4.18)
@@ -130,8 +130,8 @@ func caption(driver: RacerState,now: float) -> String:
 		return "%s   %.1f s" % [LABELS[int(active.kind)],remaining]
 	if now<_until: return _notice
 	if not available(driver): return ""
-	if requested==0: return "P   /   Stands"
-	return "P   /   %s   %.1f s" % [LABELS[requested],duration(requested)]
+	if requested==0: return "Stands"
+	return "%s   %.1f s" % [LABELS[requested],duration(requested)]
 
 func _choice(driver: RacerState) -> int:
 	if driver.is_player: return requested

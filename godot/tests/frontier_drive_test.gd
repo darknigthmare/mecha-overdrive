@@ -62,6 +62,9 @@ func _run() -> void:
 
 func _test_rush(course: Course) -> void:
 	const Rush := preload("res://scripts/race/frontier_rush.gd")
+	var alt := Rush.alternative(course)
+	var option: Dictionary = Rush.options(course,course.route[0],0)[alt[0]]
+	expect(alt[0]!=1 and float(option.metres)<course.length*1.055,"Competitive alternative "+course.id)
 	for taken in range(16):
 		var scores := Rush.options(course,course.route[0],taken)
 		for index in range(1,5):

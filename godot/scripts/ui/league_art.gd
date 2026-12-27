@@ -30,9 +30,19 @@ static func _slice(sheet: String, area: Rect2) -> AtlasTexture:
 static func transmission(zone: String,index: int) -> AtlasTexture:
 	if not zone in Atlas.WORLDS or index<0 or index>=6:
 		return null
-	var sheet: String = {"kharis":"kh_log","nacre":"na_log","vesper":"ve_log","silex":"si_log"}[zone]
-	# Four 1254 px atlases. Inset the region for mip-safe edges.
+	var sheet := zone.left(2)+"_log"
+	# Six 1254 px atlases. Inset the region for mip-safe edges.
 	return _slice(sheet,Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406))
+
+
+static func chapter(zone: String) -> AtlasTexture:
+	var index := Atlas.WORLDS.keys().find(zone)
+	return _slice("twelve",Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406)) if index>=0 else null
+
+
+static func freighter(zone: String) -> AtlasTexture:
+	var index := Atlas.WORLDS.keys().find(zone)
+	return _slice("freight",Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406)) if index>=0 else null
 
 
 static func picture(section: StringName, id: String) -> Texture2D:

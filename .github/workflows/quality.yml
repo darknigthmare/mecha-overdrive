@@ -57,6 +57,10 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/narrative_progression_test.gd
       - name: Check menu routing, illustrations and race setup
         run: .godot-bin/godot --headless --path godot --script res://tests/menu_flow_test.gd
+      - name: Validate circuit maps, individual records, grid policy and multitouch levers
+        run: .godot-bin/godot --headless --path godot --script res://tests/circuit_survey_test.gd
+      - name: Inspect navigation and lookout points at the eight ports
+        run: .godot-bin/godot --headless --path godot --script res://tests/tour_ports_test.gd -- --all --large
       - name: Check career integrity and purchase rollback
         run: .godot-bin/godot --headless --path godot --script res://tests/career_integrity_test.gd
       - name: Run gameplay safety test
@@ -133,6 +137,16 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/skyway_test.gd
       - name: Sheltered passages, weather transitions, headroom and reflections
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_gallery_test.gd
+      - name: Nacre tides and permanent dry banks
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_tide_test.gd
+      - name: Free exploration, cargo escort, route clearance and clean reload
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_escort_test.gd
+      - name: Roadbook, share codes and real 3D ghosts
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_roadbook_test.gd
+      - name: Check nine reciprocal links and six recovered chapters
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_passage_test.gd
+      - name: Check terrain guidance in both directions between all named locations
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_navigation_test.gd
       - name: Frontier deliveries, ten classes, bonus rules and recovery
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_mail_test.gd -- --full
       - name: Exploration photography, frozen courier, weather and return to cockpit

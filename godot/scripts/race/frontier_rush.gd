@@ -14,14 +14,37 @@ var _order: Array[int] = [1,2,3,4,FINISH]
 
 func _init(chart: Course, grid: int) -> void:
 	course = chart
-	# The second line differs by 7 to 112 m and crosses the first one.
-	# Rivals split their commitment even on a single-category grid.
 	if grid%4 in [1,2]:
-		if course.zone in ["kharis","nacre"]:
-			_order.assign([3,2,1,4,FINISH])
-		else:
-			_order.assign([2,1,3,4,FINISH])
+		_order.assign(alternative(chart))
 	_select()
+
+
+# A route to B that passes through A actually collects A. Reject that
+# false alternative even if its raw distance is the best of the remaining
+# permutations. Allow room for lateral traffic along the chosen segment.
+static func alternative(chart: Course) -> Array:
+	var shortest := INF
+	var order: Array = [1,2,3,4,FINISH]
+	var scores := options(chart,chart.route[0],0)
+	for i in range(2,FINISH):
+		var choice: Dictionary = scores[i]
+		var path: Array = choice.order
+		if choice.metres>=shortest: continue
+		var a := chart.route[0]
+		var clear := true
+		for k in range(0,path.size()-2):
+			var b := chart.route[path[k]]
+			for j in range(k+1,path.size()-1):
+				var gate := chart.route[path[j]]
+				if Geometry2D.get_closest_point_to_segment(gate,a,b).distance_to(gate)<Course.GATE+20:
+					clear = false
+					break
+			if not clear: break
+			a = b
+		if clear:
+			shortest = choice.metres
+			order = path
+	return order
 
 
 static func claimed(bits: int, i: int) -> bool:

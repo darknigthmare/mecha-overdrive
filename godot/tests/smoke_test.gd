@@ -221,7 +221,10 @@ func _test_asset_manifest_contract() -> void:
 		"sky_meridian.png", "sky_frontier.png", "circuit_deck.png", "league_strip.png", "strata.png", "stratos.png",
 		"kharis.png", "nacre.png", "vesper.png", "outlands.png", "kh_strand.png", "na_strand.png", "ve_strand.png",
 		"kh_west.png", "na_west.png", "ve_west.png",
-		"silex.png", "si_west.png", "si_strand.png",
+		"silex.png", "si_west.png", "si_strand.png", "dock_plating.png",
+		"oree.png", "ione.png", "or_west.png", "io_west.png", "or_strand.png", "io_strand.png",
+		"or_wall.png", "io_wall.png", "or_log.png", "io_log.png", "or_crowns.png",
+		"freight.png", "cargo_skin.png", "flora.png", "twelve.png",
 		"kh_wall.png", "na_wall.png", "ve_wall.png", "si_wall.png",
 		"kh_log.png", "na_log.png", "ve_log.png", "si_log.png", "flightdeck.png",
 	]

@@ -257,7 +257,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	drift_active = drifting
 	var grip := clampf(float(context.get("grip", 1.0)), 0.35, 1.35)
 	if frontier:
-		grip *= frontier.surface_factor()
+		grip *= frontier.surface_factor(float(context.get("elapsed",0.0)))
 	var hazard_value: Variant = context.get("hazard", "")
 	var hazard_intensity := clampf(float(context.get("hazard_intensity", 1.0 if not String(hazard_value).is_empty() else 0.0)), 0.0, 1.0)
 	var curvature := clampf(float(context.get("curvature", 0.0)), -1.0, 1.0)
@@ -432,7 +432,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 
 func ai_controls(context: Dictionary) -> Dictionary:
 	if frontier:
-		return frontier.controls(self,context.get("racers", []))
+		return frontier.controls(self,context.get("racers", []),float(context.get("elapsed",0.0)))
 	var skill := float(GameDatabase.get_difficulty(difficulty_id).get("skill", 0.69))
 	var curvature := clampf(float(context.get("curvature", 0.0)), -1.0, 1.0)
 	var curvature_ahead := clampf(float(context.get("curvature_ahead", curvature)), -1.0, 1.0)

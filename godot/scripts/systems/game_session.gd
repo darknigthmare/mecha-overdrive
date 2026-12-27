@@ -14,6 +14,8 @@ const MODES: Array[String] = ["quick", "time_trial", "elimination", "grand_prix"
 # GameDatabase.CHAMPIONSHIPS[command_cup].track_ids.
 const GRAND_PRIX_TRACKS: Array[String] = ["foundry", "tempest", "glacier", "orbital"]
 const MAX_RACERS := 8
+const Book := preload("res://scripts/world/frontier_roadbook.gd")
+const SpecialEcho := preload("res://scripts/race/frontier_echo.gd")
 const Echo := preload("res://scripts/race/time_trial_echo.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
 const Variants := preload("res://scripts/data/track_variants.gd")
@@ -76,6 +78,9 @@ func restore_championship() -> Dictionary:
 
 
 func configure(request: Dictionary) -> Dictionary:
+	var custom := request.has("special")
+	if custom and not Book.valid_request(request):
+		return {}
 	if request.has("weekend"):
 		var approved := Weekend.race_config(_profile().weekend,_profile())
 		if approved.is_empty() or request.weekend!=approved.weekend: return {}
@@ -172,11 +177,11 @@ func configure(request: Dictionary) -> Dictionary:
 
 	var variant := 0
 	# Frontier courses have their own route data and always run as a single stage.
-	if track_id in Variants.ROUTES and mode=="quick" and job_id.is_empty() and convoy.is_empty() and request.get("variant") is int:
+	if track_id in Variants.ROUTES and mode in ["quick","time_trial"] and job_id.is_empty() and convoy.is_empty() and request.get("variant") is int:
 		variant = clampi(int(request.variant),0,3)
 	var track := Variants.spec(track_id,variant)
 	var frontier := track.has("frontier")
-	if frontier and mode != "quick" and not (mode=="grand_prix" and _in_raid):
+	if frontier and mode != "quick" and not custom and not (mode=="grand_prix" and _in_raid):
 		return {}
 	var roam := frontier and mode=="quick" and bool(request.get("roam", false))
 	var laps := clampi(int(request.get("laps", track.get("default_laps", 3))), 1, 9)
@@ -185,7 +190,7 @@ func configure(request: Dictionary) -> Dictionary:
 	var racer_count := 1 if mode == "time_trial" else (MAX_RACERS if mode == "grand_prix" else clampi(int(request.get("racer_count", MAX_RACERS)), 2, MAX_RACERS))
 	if frontier:
 		laps = 1
-		racer_count = 1 if roam else MAX_RACERS
+		racer_count = 1 if roam or mode=="time_trial" else MAX_RACERS
 	_session_counter += 1
 	var session_seed := int(request.get("seed", int(track.get("seed", 1)) + _session_counter * 97))
 	var roster: Array = Array(championship.get("entrants", [])).duplicate(true) if mode == "grand_prix" else _build_roster(profile_data, racer_count, division_id, grid_policy, session_seed, performance_class_id, category_chassis_id)
@@ -220,8 +225,8 @@ func configure(request: Dictionary) -> Dictionary:
 	}
 	config["variant"] = variant
 	config["track_name"] = track.name
-	if mode == "time_trial":
-		config["trial_target"] = Purse.target(track_id, roster[0].chassis_id, laps)
+	if mode == "time_trial" and not custom:
+		config["trial_target"] = Purse.target(track_id, roster[0].chassis_id, laps, variant)
 	config["record_key"] = Echo.bracket(config, profile_data)
 	if frontier:
 		config["roam"] = roam
@@ -230,11 +235,21 @@ func configure(request: Dictionary) -> Dictionary:
 		var zone: String = GameDatabase.Atlas.ROUTES[track_id][0]
 		if roam and order is String and not GameDatabase.Atlas.mail_item(zone,order).is_empty():
 			config["mail"]=order
+		elif roam and request.get("escort") is String and request.escort==zone and track_id==GameDatabase.Atlas.FREIGHT[zone].start:
+			config["escort"]=zone
+		elif roam and request.get("chapter","")==zone:
+			config["chapter"]=zone
 		elif roam and visit is int and int(visit)>=0 and int(visit)<6:
 			config["visit"] = int(visit)
 		config["items_enabled"] = false
 		config["drive_damage"] = false
-		config["record_key"] = "" if roam else Echo.bracket(config, profile_data) + "+rally1"
+		config["record_key"] = "" if roam else Echo.bracket(config, profile_data) + GameDatabase.Atlas.timing_suffix(track_id)
+		if custom:
+			config["special"] = request.special
+			if request.get("book_slot") is int:
+				config["book_slot"] = clampi(int(request.book_slot),0,Book.SLOTS-1)
+			config["record_key"] = Book.key(config, bool(Dictionary(profile_data.get("settings",{})).get("reduced_motion",false)))
+			config["track_name"] = Book.title(track_id,request.special)
 	if not frontier and mode=="quick" and job_id.is_empty() and convoy.is_empty() and roster[0].chassis_id==profile_data.selected_chassis:
 		var heritage := Salvage.decorate(roster,profile_data)
 		if heritage!="": config.record_key+="+relic"+heritage
@@ -297,7 +312,7 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 	var track := Variants.spec(track_id,int(config.get("variant",0)))
 	var racer_count := int(config.get("racer_count", MAX_RACERS))
 	var save_system := _save_system()
-	var purse := Purse.quote(track_id, config.roster[0].chassis_id, config.laps, mode, config.difficulty, position)
+	var purse := Purse.quote(track_id, config.roster[0].chassis_id, config.laps, mode, config.difficulty, position, int(config.get("variant",0)))
 	var pays := finished and elapsed > 0.0
 	var bonus := int(purse.bonus) if pays and roundi(elapsed * 1000.0) <= roundi(purse.target * 1000.0) else 0
 	var result := {
@@ -323,7 +338,7 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		"debrief": raw_result.get("debrief",{}),
 		"disputes": raw_result.get("disputes",[]),
 	}
-	if mode == "time_trial":
+	if mode == "time_trial" and not config.has("special"):
 		result["trial_target"] = purse.target
 		result["trial_bonus"] = bonus
 	if track.has("frontier"):
@@ -361,12 +376,19 @@ func complete_race(raw_result: Dictionary) -> Dictionary:
 		result["convoy_report"] = receipt
 		result["reward"] = int(receipt.get("reward", 0))
 		result["record_valid"] = false
+	if config.has("special"):
+		result["special"] = config.special
+		result["track_name"] = config.track_name
+		result["reward"] = 0
+		result.erase("badges")
+		result.erase("dock_repair")
+		result["record_valid"] = finished and laps_completed==1 and elapsed>=1.0 and elapsed<=1800.0 and result.gates==String(config.special).length()-1
 	_apply_record_contract(result, save_system)
 	var echo: Variant = raw_result.get("echo")
-	if mode == "time_trial" and finished and Echo._valid(echo, String(config.record_key)):
+	if mode == "time_trial" and result.record_valid and (SpecialEcho.valid_run(echo,config.record_key) if config.has("special") else Echo._valid(echo,String(config.record_key))):
 		var data: Dictionary = echo
 		if absf(float(data.ticks) / Echo.HZ - elapsed) < 0.0001:
-			result["sector_summary"] = Echo.summary(data)
+			result["sector_summary"] = SpecialEcho.gate_summary(data) if config.has("special") else Echo.summary(data)
 			if result.new_record:
 				result["echo"] = data
 
@@ -489,7 +511,7 @@ func _finalize_persisted_result(candidate: Dictionary) -> Dictionary:
 	if result.has("season"):
 		result["reward"] += int(result.season.bonus)
 	if result.has("echo"):
-		var saved: Dictionary = _profile().get("echoes", {})
+		var saved: Dictionary = _profile().get("special_ghosts" if result.has("special") else "echoes", {})
 		result["ghost_saved"] = saved.get(result.record_key) == result.echo
 		result.erase("echo")
 	result["persisted"] = true
@@ -660,7 +682,7 @@ func _apply_record_contract(result: Dictionary, save_system: Node) -> void:
 		var profile_value: Variant = save_system.get("profile")
 		if profile_value is Dictionary:
 			var profile_data: Dictionary = profile_value
-			previous_record = Echo.best(profile_data, key)
+			previous_record = Book.best(profile_data,key) if config.has("special") else Echo.best(profile_data, key)
 
 	var new_record := record_valid and elapsed > 0.0 and (previous_record <= 0.0 or elapsed < previous_record)
 	var best_time := elapsed if new_record else previous_record

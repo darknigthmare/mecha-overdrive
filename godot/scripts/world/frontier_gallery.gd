@@ -7,10 +7,12 @@ const CAVERNS := {
 	"nacre": [[13,56,52,"Grotte des méduses"],[58,59,80,"La Cathédrale"]],
 	"vesper": [[51,62,90,"Nef de givre"],[46,58,44,"Sérac de l’écho"]],
 	"silex": [[21,76,53,"Galerie des forges"],[38,57,60,"Salle de coulée"]],
+	"oree": [[50,60,67,"La Racine creuse"],[32,54,82,"Le Toit des ruches"]],
+	"ione": [[13,73,100,"Crypte de sel"],[0,72,103,"Voûte de l’écho"]],
 }
-const COLORS := ["ffb051","57ffd8","70bdff","ff5739"]
-const ROCK := ["b65a32","2a695a","248acc","312738"]
-const ACCENT := ["ee9562","6b9960","b9f4f7","554151"]
+const COLORS := ["ffb051","57ffd8","70bdff","ff5739","ffcb57","ca76ff"]
+const ROCK := ["b65a32","2a695a","248acc","312738","583426","272046"]
+const ACCENT := ["ee9562","6b9960","b9f4f7","554151","c98139","8371bc"]
 const COLS := 46
 const ROWS := 18
 const Shapes := preload("res://scripts/visual/frontier_models.gd")

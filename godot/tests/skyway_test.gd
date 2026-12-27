@@ -112,7 +112,8 @@ func _run() -> void:
 					_check(drive.deck==-1 and lane.across(drive.p)>0 and drive.crossings==2,"Clear underpass")
 			n+=1
 			var loaded:=save.load_profile()
-			_check((Atlas.SKY_PAINT in loaded.unlocked_paints)==(n==16),"Reward at sixteen only")
+			_check((Atlas.SKY_PAINT in loaded.unlocked_paints)==(n>=16),"Aurore persists")
+			_check((Atlas.CANOPY_PAINT in loaded.unlocked_paints)==(n==24),"Canopy at 24 crossings")
 		print("SKY ",zone," ",routes," completed")
 	_check(stats==save.profile.stats and funds==save.profile.credits,"No change to results or credits")
 	# A gate beside (rather than beyond) an unrelated bridge used to
@@ -142,7 +143,7 @@ func _run() -> void:
 			break
 	_check(rival.frontier.crossings==1 and rival.frontier.next==5 and rival.frontier.resets==0,"Clear crossing and return to lateral gate")
 	await _world(save)
-	_check(routes==320,"Both ends, ten chassis, sixteen lanes")
+	_check(routes==480,"Both ends, ten chassis, 24 lanes")
 	print("SKYWAYS ",routes," full passes, turnback, ground, archive, takeover, ",failed," failures")
 	quit(1 if failed>0 else 0)
 

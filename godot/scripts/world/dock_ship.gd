@@ -3,6 +3,7 @@ extends Node3D
 ## All static paint shares one surface. Unlit trim stays legible at night.
 
 const TeamRoom := preload("res://scripts/world/dock_team_room.gd")
+const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
 const Aero := preload("res://scripts/visual/aero_mesh.gd")
@@ -36,7 +37,7 @@ static func build(parent: Node3D, index: int, tint: Color, title: String, reduce
 	ship._deck(index, tint, title)
 	ship._bridge(index, tint)
 	ship._workshop(index, tint, reduced_motion)
-	ship._hull.mount(ship, "Hull", Batch.coating())
+	Paint.finish(ship._hull.mount(ship, "Hull", Batch.coating()),"ship",tint,true)
 	ship._trim.mount(ship, "Lights", Batch.coating(true))
 	ship._hull = null
 	ship._trim = null

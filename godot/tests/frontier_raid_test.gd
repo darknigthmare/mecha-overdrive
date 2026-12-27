@@ -59,6 +59,16 @@ func _run() -> void:
 	_press("Raids")
 	_check(_button("Raid_pioneers") and _button("Raid_blackout") and _button("Raid_meridian"),"Choose a raid")
 	await _snap("raids")
+	_press("RaidSet1")
+	_check(_button("Raid_pioneers")==null and _button("Raid_roots")!=null,"Rivages, single page of five")
+	_button("Raid_wildfire").grab_focus()
+	await _snap("raids-second")
+	_press("Raid_roots")
+	_check(menu._page=="categories" and not _button("Open"),"Rivages single class")
+	menu._back()
+	_check(root.gui_get_focus_owner()==_button("Raid_roots"),"Back restores raid on second page")
+	_press("RaidSet0")
+	_check(root.gui_get_focus_owner()==_button("Raid_pioneers"),"First page")
 	_button("Raid_meridian").grab_focus()
 	await _snap("marathon")
 	_press("Raid_pioneers")
@@ -177,11 +187,11 @@ func _run() -> void:
 			if i!=3:
 				cfg = session.start_next_championship_round()
 		_check(board.championship_won and (board.raid_prize=="")==(key=="pioneers"),"First win only")
-	_check(Dictionary(save.load_profile().raid_titles).size()==5 and Array(save.profile.unlocked_paints).size()==13,"Five first wins")
+	_check(Dictionary(save.load_profile().raid_titles).size()==10 and Array(save.profile.unlocked_paints).size()==18,"Ten first wins")
 	session.restore_championship()
 	_check(session.start_next_championship_round().track_id==held.tracks[1],"Resume old cup")
 	await create_timer(0.38).timeout
-	print("RAIDS | Calendars, 50 brackets, countback, menu, two slots, failure, replay and reload. ",failed," failures")
+	print("RAIDS | Calendars, 100 brackets, countback, menu, two slots, failure, replay and reload. ",failed," failures")
 	quit(1 if failed>0 else 0)
 
 
@@ -200,7 +210,7 @@ func _catalogue() -> void:
 		for craft: Dictionary in GameDatabase.CHASSIS:
 			var cup := GameDatabase.get_championship(Atlas.raid_id(key,craft.id))
 			_check(cup.category_chassis_id==craft.id and cup.track_ids==Atlas.RAIDS[key].routes and not cup.mixed_divisions,"Official bracket")
-	_check(all.size()==20,"Every itinerary in one raid")
+	_check(all.size()==30 and all.size()==Atlas.ROUTES.size(),"Every itinerary in at least one raid")
 	_check(GameDatabase.get_championship("raid/pioneers/fake").is_empty(),"Reject unknown category")
 
 

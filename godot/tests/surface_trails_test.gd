@@ -74,7 +74,7 @@ func _run() -> void:
 		var id := Atlas.routes_for(zone)[0]
 		var race := RaceController.new()
 		root.add_child(race)
-		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel"}[zone]
+		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel","oree":"hexapod","ione":"centurion"}[zone]
 		var request := session.configure({"category_chassis_id":craft, "mode":"quick", "track_id":id})
 		race.start(request)
 		race.set_process(false)
@@ -117,6 +117,7 @@ func _run() -> void:
 		_check(not wake.visible,"Clear future")
 		wake.present(checkpoint,race._racers,2,replay)
 		_check(peak>=125 and peak==wake._serial and wake.multimesh.get_instance_transform(peak-1)==last_pose,"Seek reproduces final wake")
+		race._audio._player.stop()
 		race.queue_free()
 		await process_frame
 	await create_timer(0.3).timeout

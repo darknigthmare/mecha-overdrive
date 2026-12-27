@@ -72,15 +72,15 @@ func _render() -> void:
 	mix.configure({"master_volume":0.85,"effects_volume":0.85,"music_volume":0.65})
 	var step := PackedFloat32Array()
 	step.resize(441*2)
-	for id: String in ["kharis","nacre","vesper","silex"]:
+	for id: String in ["kharis","nacre","vesper","silex","oree","ione"]:
 		mix.set_world(id,"tracks")
-		mix.engine_voice = ["kharis","nacre","vesper","silex"].find(id)
+		mix.engine_voice = ["kharis","nacre","vesper","silex","oree","ione"].find(id)%4
 		for frame in 1500:
 			var t := frame/50.0
 			var speed := smoothstep(3,6,t)*(1.0-smoothstep(27,30,t))
 			var slide := smoothstep(0.6,0.99,sin(t*1.6))
 			var drink := smoothstep(-0.2,0.6,sin(t*0.9))
-			mix.rain = id=="nacre"
+			mix.rain = id in ["nacre","ione"]
 			mix.weather_level = smoothstep(6,15,t)*(1.0-smoothstep(21,27,t))
 			mix.thunder = smoothstep(18,18.3,t)*(1.0-smoothstep(18.7,22,t))
 			mix.set_motion(speed*(0.99-0.34*slide),speed>0.65 and drink<0.24,0,1.05)

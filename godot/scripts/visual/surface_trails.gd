@@ -124,8 +124,10 @@ func _stamp(a: Vector2, b: Vector2, forward: Vector2, width: float, style: int, 
 	var pose := Transform3D(Basis(across*1.65,along.cross(across).normalized(),along),mid)
 	var slot := _serial%CAPACITY
 	# On Nacre distinguish the foam of shallow water from the dry coral banks.
-	if _chart.climate_index==1 and mid.y<0.92:
-		style += 8
+	if _chart.climate_index==1:
+		var moisture := _chart.inundation(center,born,_chart.loose(center,_chart.bed(center))).x if not _chart.fords.is_empty() else float(mid.y<0.92)
+		if moisture>0.51:
+			style += 8
 	multimesh.set_instance_transform(slot,pose)
 	multimesh.set_instance_custom_data(slot,Color(born,float(style),meters,force))
 	_serial += 1

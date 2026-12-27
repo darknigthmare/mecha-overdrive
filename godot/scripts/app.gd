@@ -35,6 +35,8 @@ var _office_return: Callable
 var _boarded_at := ""
 var _dock_card: Dictionary = {}
 var _dock_at := DockWalk.START
+var _expedition_return: Callable
+var _departure := ""
 var _preparing_grid := false
 var _render_quality: RenderQuality
 var _archive_path := ReplayArchive.PATH
@@ -113,6 +115,7 @@ func _open_dock() -> void:
 	dock.at = _dock_at
 	dock.port_requested.connect(_travel)
 	dock.ship_requested.connect(_board)
+	dock.frontier_requested.connect(_dock_expedition)
 	dock.town_requested.connect(_visit)
 	dock.office_requested.connect(_office)
 	dock.back_requested.connect(_show_main_menu)
@@ -147,7 +150,31 @@ func _ship(pos: Vector2) -> void:
 	ship.garage_requested.connect(func(point: Vector2)->void: _garage_return(_ship.bind(point)))
 	ship.salvage_requested.connect(func(point: Vector2)->void: _office("salvage",_dock_at,_ship.bind(point)))
 	ship.weekend_requested.connect(func()->void: _office("weekend",_dock_at,_ship.bind(ship.at)))
+	ship.frontier_requested.connect(_ship_expedition)
 	_replace_screen(ship)
+
+
+# A round trip through the Atlas restores the foot position. No reference
+# to a deck scene survives a flight, and the league / raid slots stay separate.
+func _dock_expedition(at: Vector2) -> void:
+	_dock_at = at
+	_expedition_return = _open_dock
+	_departure = "Quais"
+	_show_main_menu()
+
+
+func _ship_expedition(at: Vector2) -> void:
+	_expedition_return = _ship.bind(at)
+	_departure = "Vaisseau"
+	_show_main_menu()
+
+
+func _end_expedition() -> void:
+	var back := _expedition_return
+	_expedition_return = Callable()
+	_departure = ""
+	if back.is_valid(): back.call()
+	else: _show_main_menu()
 
 
 func _garage_return(back: Callable) -> void:
@@ -225,7 +252,7 @@ func _show_main_menu(previous: Dictionary = {}) -> void:
 	if _from_deck:
 		_open_dock()
 		return
-	_dock_at = DockWalk.START
+	if not _expedition_return.is_valid(): _dock_at = DockWalk.START
 	_end_race_node()
 	var menu := MAIN_MENU_SCENE.instantiate() as MainMenuScreen
 	if menu == null:
@@ -236,6 +263,9 @@ func _show_main_menu(previous: Dictionary = {}) -> void:
 	menu.quit_requested.connect(_quit_game)
 	menu.return_focus = _menu_focus
 	menu.return_course = previous
+	if _expedition_return.is_valid():
+		menu.departure = _departure
+		menu.return_requested.connect(_end_expedition)
 	menu.has_recording = FileAccess.file_exists(_archive_path)
 	_menu_focus = ""
 	_replace_screen(menu)
@@ -302,14 +332,16 @@ func _start_race(config: Dictionary, recording: FinishTape = null) -> void:
 	race.menu_requested.connect(_back_from_track)
 	race.retry_requested.connect(_start_race)
 	add_child(race)
-	if OS.has_feature("web") or OS.has_feature("mobile"):
+	if OS.has_feature("web") or OS.has_feature("mobile") or config.has("crossing"):
 		var cover := CanvasLayer.new()
 		cover.name = "PreparingGrid"
 		cover.layer = 100
 		add_child(cover)
 		var stage := Label.new()
 		var meter := ColorRect.new()
-		cover.add_child(_loading_card(config, stage, meter))
+		var briefing:=_loading_card(config, stage, meter)
+		cover.add_child(briefing)
+		var arrived:=Time.get_ticks_msec()
 		race.set_process(false)
 		race.set_process_unhandled_input(false)
 		await get_tree().process_frame
@@ -318,6 +350,19 @@ func _start_race(config: Dictionary, recording: FinishTape = null) -> void:
 			stage.text = text.to_upper()
 			meter.size.x = meter.get_parent_control().size.x * step / total
 		)
+		if config.has("crossing"):
+			race.process_mode=PROCESS_MODE_DISABLED
+			race._hud.process_mode=PROCESS_MODE_DISABLED
+			if config.crossing.revealed:
+				var entry:=preload("res://scripts/ui/frontier_chapter.gd").new()
+				cover.add_child(entry)
+				entry.reveal(config.crossing)
+				await entry.closed
+			else:
+				var wait_ms:=750-(Time.get_ticks_msec()-arrived)
+				if wait_ms>0: await get_tree().create_timer(wait_ms*0.001).timeout
+			race._hud.process_mode=PROCESS_MODE_ALWAYS
+			race.process_mode=PROCESS_MODE_INHERIT
 		cover.queue_free()
 	else:
 		race.start(config)
@@ -346,17 +391,25 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var circuit := GameDatabase.get_track(track_id) if track_id in GameDatabase.Atlas.ROUTES else Variants.spec(track_id, int(config.get("variant",0)))
 	var title := String(circuit.get("name", track_id)).to_upper()
-	if config.get("roam",false):
+	if config.has("special"):
+		title = "SPÉCIALE    /    "+preload("res://scripts/world/frontier_roadbook.gd").code(circuit.frontier,config.special)
+	elif config.get("roam",false):
 		title = "EXPLORATION LIBRE"
 	var label_font := FontVariation.new()
 	label_font.base_font = ThemeDB.fallback_font
 	label_font.variation_embolden = 1.15
 	var lines := [String(circuit.get("region", "")).to_upper(), title, "MISE EN GRILLE"]
+	if config.has("crossing"):
+		var source: String=GameDatabase.Atlas.WORLDS[config.crossing.from].name
+		var goal: String=GameDatabase.Atlas.WORLDS[circuit.frontier].name
+		lines[0]="LIGNE DE TRANSIT    /    %.2f KM PARCOURUS"%(config.crossing.travelled/1000.0)
+		lines[1]=source.to_upper()+"    ›    "+goal.to_upper()
+		lines[2]="OUVERTURE DE LA PORTE"
 	for i in lines.size():
 		var caption := stage if i == 2 else Label.new()
 		caption.text = lines[i]
 		caption.add_theme_font_override("font", label_font)
-		caption.add_theme_font_size_override("font_size", [28, 82, 28][i])
+		caption.add_theme_font_size_override("font_size", [28, 66 if config.has("special") else 82, 28][i])
 		caption.add_theme_color_override("font_color", [Color("82ecff"), Color.WHITE, Color("ffdb58")][i])
 		card.add_child(caption)
 		caption.position = Vector2(108, [630, 678, 916][i])
@@ -372,6 +425,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 	hint.text = "Moteur touché ? Coupez le boost ou suivez la clé verte vers l’atelier." if config.get("drive_damage", false) else "Levez le pied avant le virage puis accélérez dès la sortie."
 	if config.has("convoy"):
 		hint.text = "Hangar 08   /   " + String(config.convoy.goal) + "   •   " + ("Prime au podium" if config.convoy.risk else "Prime à l’objectif")
+	if config.has("crossing"):
+		hint.text="Le réacteur garde sa charge. Trois portes vous attendent dans chaque territoire."
 	hint.add_theme_font_size_override("font_size", 32)
 	hint.add_theme_color_override("font_color", Color("e1ecf5"))
 	hint.position = Vector2(108, 802)

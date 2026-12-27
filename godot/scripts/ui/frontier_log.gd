@@ -1,11 +1,14 @@
 extends Control
 ## The pause atlas shows the current position. It changes the guidance
-## target only, never the pose, the gate order or the race clock.
+## target without moving the pilot. Only a separate, local confirmation
+## at a transit port can request a region change.
 const Radar := preload("res://scripts/ui/frontier_map.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Art := preload("res://scripts/ui/league_art.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
 
+signal trail_changed(active: bool)
+var _navigation: Button
 signal closed
 signal selected(index: int)
 
@@ -19,6 +22,10 @@ var _offset := 0
 const FIRST_RAMP := 11
 const FIRST_LANE := 17
 const Mail := preload("res://scripts/race/frontier_mail.gd")
+const Escort := preload("res://scripts/race/frontier_escort.gd")
+const Gates := preload("res://scripts/data/frontier_gates.gd")
+var _portals: Button
+var _freight: Button
 var _orders: Button
 var _cancel: Button
 var _receipt: Label
@@ -74,8 +81,10 @@ func configure(chart: Radar, hint: String) -> void:
 	_map.size = Vector2(756,756)
 	add_child(_map)
 	var zone: String = chart.chart.world.name
-	var title := "JOURNAL DE BORD" if chart.free_mode else String(Atlas.ROUTES[chart.chart.id][1]).to_upper()
-	_label(zone.to_upper()+"    /    "+title,Rect2(82,58,1670,92),54,UI.TEXT)
+	var title := "" if chart.free_mode else String(Atlas.ROUTES[chart.chart.id][1]).to_upper()
+	if chart.chart.special!="":
+		title=preload("res://scripts/world/frontier_roadbook.gd").code(chart.chart.zone,chart.chart.special)
+	_label(zone.to_upper() if chart.free_mode else zone.to_upper()+"    /    "+title,Rect2(82,58,1670,92),54,UI.TEXT)
 	_map.draw_legend = true
 	_atlas_heading = _label("RELAIS",Rect2(912,174,850,50),25,UI.YELLOW)
 	if not chart.free_mode:
@@ -87,7 +96,8 @@ func configure(chart: Radar, hint: String) -> void:
 				signal_btn.mouse_entered.connect(_preview_order.bind(i))
 			_race_note = _label("",Rect2(912,704,913,165),27,UI.CYAN)
 		else:
-			_label(Atlas.ROUTES[chart.chart.id][2],Rect2(912,247,846,163),34,UI.TEXT).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var details:=String(Atlas.ROUTES[chart.chart.id][2]) if chart.chart.special=="" else "Départ en %s    •    Arrivée en %s\n%.2f km sur la ligne de référence."%[chart.chart.special[0],chart.chart.special[-1],chart.chart.length/1000.0]
+			_label(details,Rect2(912,247,846,163),34,UI.TEXT).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_race_note = _label("",Rect2(912,468,878,282),28,UI.CYAN)
 		_race_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_next = _button("Back","RETOUR    ›",Rect2(914,886,795,100),closed.emit)
@@ -100,8 +110,12 @@ func configure(chart: Radar, hint: String) -> void:
 		b.mouse_exited.connect(_focus_current)
 	_next = _button("Starts","VOIR LES DÉPARTS     ›",Rect2(914,912,550,89),_toggle)
 	_button("Back","RETOUR",Rect2(1483,912,353,89),closed.emit)
+	_portals = _button("Transit","PORTES    ›",Rect2(910,67,242,80),_page.bind(Gates.FIRST))
+	_freight = _button("Escort","ESCORTE    ›",Rect2(1178,67,290,80),show_freight)
 	_orders = _button("Mail","COURRIER    ›",Rect2(1494,67,342,80),_page.bind(Mail.FIRST))
 	_cancel = _button("CancelMail","RENDRE LE COLIS",Rect2(914,912,550,89),_leave_order)
+	_navigation=_button("Trail","GUIDAGE",Rect2(572,66,294,81),_request_guidance)
+	_navigation.add_theme_font_size_override("font_size",24)
 	_receipt = _label("",Rect2(925,480,899,200),31,UI.CYAN)
 	_receipt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_cancel.hide()
@@ -120,11 +134,34 @@ func configure(chart: Radar, hint: String) -> void:
 	hide()
 
 
+func _request_guidance() -> void:
+	trail_changed.emit(not bool(_source.car.get("terrain_guide",true)))
+	if _navigation.text!="NON ENREGISTRÉ":
+		var previous:=_choice-_offset
+		_page(_offset)
+		if previous>=0 and previous<6 and _entries[previous].visible:
+			_focus(previous)
+		_navigation.grab_focus()
+
+
+func set_guidance(enabled: bool, failed:=false) -> void:
+	_navigation.text="NON ENREGISTRÉ" if failed else "GUIDAGE    /    "+("SOL" if enabled else "CAP")
+	_navigation.tooltip_text="Contourner les obstacles et projeter les flèches" if not enabled else "Passer au cap direct, sans flèches au sol"
+	_map.guided=enabled
+	_map.queue_redraw()
+
+
 func open() -> void:
 	show()
 	if _source.free_mode:
+		if _source.car.has("escort") or _source.car.has("escorted"):
+			show_freight()
+			return
 		if _source.car.has("mail") or _source.car.has("receipt"):
 			_page(Mail.FIRST)
+			return
+		if _source.car.has("at_gate") or _source.car.get("portal",-1)>=0:
+			_page(Gates.FIRST)
 			return
 		_page(FIRST_LANE if _source.car.get("skyway",-1)>=0 else FIRST_RAMP if _source.car.get("ramp",-1)>=0 else 0)
 		return
@@ -139,6 +176,11 @@ func open() -> void:
 	else:
 		_atlas_heading.text = "SPRINT   /   BALISES    %d SUR %d" % [gate-1,total]
 		_race_note.text = "La ligne bleue relie les balises dans l’ordre. Le cercle or indique votre prochaine balise.\n\nLes pointillés mènent aux condensateurs dorés et aux tremplins violets. Au-dessus de 87 km/h, visez le centre violet pour décoller et éviter les flaques."
+		if _source.chart.special!="":
+			_atlas_heading.text="SPÉCIALE    /    %d SUR %d BALISES"%[gate-1,total]
+		if _source.chart.tide_leg>=0:
+			var ford := _source.chart.fords[_source.chart.tide_leg]
+			_race_note.text = "%s    /    MARÉE %s\n\nLa zone verte est rapide à marée basse. Quand elle vire au rouge, le courant freine le mécha. Suivez les points or sur la digue pour rester au sec et recharger le boost."%[ford.label.to_upper(),ford.forecast(float(_source.car.get("tide_clock",0.0)))]
 	_next.grab_focus()
 
 
@@ -195,11 +237,27 @@ func _toggle() -> void:
 
 func _page(offset: int) -> void:
 	_offset = offset
-	_orders.visible=offset!=Mail.FIRST
+	_portals.visible=offset!=Gates.FIRST and not (_source.car.has("mail") or _source.car.has("receipt") or _source.car.has("escort") or _source.car.has("escorted"))
+	_orders.visible=offset!=Mail.FIRST and not _source.car.has("escort")
+	_freight.visible=offset!=Escort.FIRST and not _source.car.has("mail")
+	_map.freight_page=offset==Escort.FIRST
+	_navigation.visible=offset!=Escort.FIRST
+	set_guidance(_source.car.get("terrain_guide",true))
+	_photo.position=Vector2(921,729)
+	_photo.size=Vector2(245,162)
+	_copy.size.y=157
+	_copy.add_theme_font_size_override("font_size",27)
+	_cancel.text="RENDRE LE COLIS"
 	_cancel.hide()
 	_next.show()
 	_receipt.hide()
 	_map.show_delivery({})
+	if offset==Gates.FIRST:
+		_transit()
+		return
+	if offset==Escort.FIRST:
+		_freight_page()
+		return
 	if offset==Mail.FIRST:
 		_mail_page()
 		return
@@ -207,7 +265,6 @@ func _page(offset: int) -> void:
 	var flights := offset==FIRST_RAMP
 	var high := offset==FIRST_LANE
 	var crossed: Array = _source.car.get("skyways",[])
-	var position_xz: Vector2 = _source.car.get("xz",_source.chart.route[0])
 	var scores: Dictionary = _source.car.get("jump_records",{})
 	var zone := _source.chart.zone
 	_map.set_chart(_source.chart,true,_source.found)
@@ -226,19 +283,19 @@ func _page(offset: int) -> void:
 		var point := _point(i+offset)
 		if high:
 			var way := _source.chart.lanes[i]
-			row.text = "%s     %s      /      %d m      •      à %d m" % ["OK" if i in crossed else "%02d"%(i+1),way.name,way.length,roundi(position_xz.distance_to(point))]
+			row.text = "%s     %s      /      %d m      •      à %d m" % ["OK" if i in crossed else "%02d"%(i+1),way.name,way.length,_metres(point)]
 			row.add_theme_color_override("font_color",UI.GREEN if i in crossed else Radar.HIGH)
 			continue
 		if flights:
 			var ramp: Array = Atlas.FLIGHTS[zone][i]
 			var score := int(scores.get(str(i),0))
 			var done := score>=int(ramp[2])
-			row.text = "%s     %s     /     %d sur %d m     •     à %d m" % ["OK" if done else "%02d"%(i+1),ramp[1],score,ramp[2],roundi(position_xz.distance_to(point))]
+			row.text = "%s     %s     /     %d sur %d m     •     à %d m" % ["OK" if done else "%02d"%(i+1),ramp[1],score,ramp[2],_metres(point)]
 			row.add_theme_color_override("font_color",UI.GREEN if done else Radar.VIOLET)
 			continue
 		var title: String = Atlas.ROUTES[_source.chart.starts.keys()[i]][1] if starts else _source.chart.world.sites[i][1]
 		var prefix := ("RUÉE" if Atlas.rush(_source.chart.starts.keys()[i]) else "SPRINT") if starts else "VU" if i in _source.found else "SIGNAL"
-		row.text = "%02d      %s        /        %s        •        %d m" % [i+1,prefix,title,roundi(position_xz.distance_to(point))]
+		row.text = "%02d      %s        /        %s        •        %d m" % [i+1,prefix,title,_metres(point)]
 		row.add_theme_color_override("font_color",UI.GREEN if starts or i in _source.found else UI.YELLOW)
 	_copy.position.y = 585 if high else 665 if starts else 735
 	var face := clampi(int(_source.car.get("ramp",0)),0,5) if flights else 0
@@ -247,6 +304,14 @@ func _page(offset: int) -> void:
 	_focus(face)
 	UI.connect_focus_chain(_entries)
 	_entries[face].grab_focus()
+
+
+func _metres(goal: Vector2) -> int:
+	var p:Vector2=_source.car.get("xz",_source.chart.route[0])
+	if not _map.guided: return roundi(p.distance_to(goal))
+	if not _map._nav: _map._nav=Radar.Navigator.new(_source.chart)
+	var route:=_map._nav.path(p,goal)
+	return roundi(p.distance_to(goal) if route.is_empty() else Radar.Navigator.length_from(p,route))
 
 
 func _point(index: int) -> Vector2:
@@ -266,9 +331,14 @@ func _focus_current() -> void:
 
 
 func _focus(i: int) -> void:
-	if not _source.free_mode:
+	if not _source.free_mode or _offset==Escort.FIRST:
 		return
 	if (_offset==6 and i==5) or (_offset==FIRST_LANE and i>=4):
+		return
+	if _offset==Gates.FIRST:
+		if i<4:
+			_choice=_offset+i
+			_port_card(i)
 		return
 	if _offset==Mail.FIRST:
 		if i<3 and not _source.car.has("mail"):
@@ -282,9 +352,9 @@ func _focus(i: int) -> void:
 	_map.destination = _point(_choice)
 	_map.queue_redraw()
 	if _offset==FIRST_LANE:
-		_copy.text = "Entrez entre les deux projecteurs roses. Traversez dans un sens ou dans l’autre pour recharger 38 % du boost. Une traversée sous la voie ne compte pas.\n16 voies en exploration    /    Peinture Aurore"
+		_copy.text = "Entrez entre les deux projecteurs roses. Traversez dans un sens ou dans l’autre pour recharger 38 % du boost. Une traversée sous la voie ne compte pas.\n16 voies pour Aurore    •    24 pour Canopée"
 	elif _offset==FIRST_RAMP:
-		_copy.text = "Entrez à 87 km/h ou plus dans l’anneau violet. Atterrissez sans choc et loin des limites. Le boost allonge le vol.\n24 objectifs réussis en exploration    /    Peinture Pulsar"
+		_copy.text = "Entrez à 87 km/h ou plus dans l’anneau violet. Atterrissez sans choc et loin des limites. Le boost allonge le vol.\n24 objectifs pour Pulsar    •    36 pour Halo"
 	elif _offset==6:
 		var id: String = _source.chart.starts.keys()[i]
 		_copy.text = "%s\n%.2f km    /    %d balises. Cercle vert puis Départ ou %s." % [Atlas.ROUTES[id][2],Atlas.length_for(id)/1000.0,Array(Atlas.ROUTES[id][4]).size()-1,_item_hint]
@@ -302,11 +372,106 @@ func _set_target(i: int) -> void:
 
 
 func _leave_order() -> void:
-	selected.emit(Mail.CANCEL)
+	selected.emit(Escort.CANCEL if _offset==Escort.FIRST else Mail.CANCEL)
 	hide()
 
 
+func _transit() -> void:
+	var zone:=_source.chart.zone
+	var stamps:Array=_source.car.get("passages",[])
+	var near:=int(_source.car.get("at_gate",-1))
+	_map.set_chart(_source.chart,true,_source.found)
+	_map.car=_source.car
+	_atlas_heading.text="TRANSIT    /    %d SUR 9 LIAISONS"%Gates.links(stamps)
+	_next.text="VOIR LES RELAIS     ›"
+	for i in 6:
+		var row:=_entries[i] as Button
+		row.visible=i<4
+		if i>3: continue
+		if i==3:
+			var done:=Gates.missing(zone,_source.found,stamps)<0
+			row.text="LA TREIZIÈME PLACE     /     "+("REFAIRE LE TRAJET" if done else "SUIVRE LE RÉCIT")
+			row.add_theme_color_override("font_color",UI.YELLOW)
+			continue
+		var other:=Gates.destination(zone,i)
+		var metres:=_metres(Gates.point(zone,i))
+		var action:="FRANCHIR" if i==near else "GUIDER"
+		var status:="LIAISON OUVERTE" if Gates.crossed(zone,i,stamps) else "À DÉCOUVRIR"
+		row.text="%s     ›     %s     /     %s   •   %d m"%[action,String(Atlas.WORLDS[other].name).to_upper(),status,metres]
+		row.add_theme_color_override("font_color",UI.GREEN if i==near else Gates.TINT)
+	_copy.position=Vector2(1291,565)
+	_copy.size=Vector2(541,324)
+	_photo.position=Vector2(920,595)
+	_photo.size=Vector2(342,231)
+	_photo.show()
+	var active:=clampi(int(_source.car.get("at_gate",_source.car.get("portal",0))),0,2)
+	UI.connect_focus_chain(_entries)
+	_entries[active].grab_focus()
+	_port_card(active)
+
+
+func _port_card(slot: int) -> void:
+	var zone:=_source.chart.zone
+	if slot==3:
+		var goal:=Gates.missing(zone,_source.found,_source.car.get("passages",[]))
+		var plate:Array=Gates.STORYLINE[zone]
+		_map.destination=Gates.point(zone,0) if goal<0 or goal==Gates.FIRST else Vector2(_source.chart.world.sites[goal][0])
+		_photo.texture=Art.chapter(zone)
+		_copy.add_theme_font_size_override("font_size",24)
+		_copy.text=plate[4] if goal<0 else "Retrouvez le relais « %s » puis empruntez la porte vers %s. Les deux indices sont conservés dans le journal."%[_source.chart.world.sites[plate[0]][1],Atlas.WORLDS[Gates.destination(zone,0)].name]
+	else:
+		var other:=Gates.destination(zone,slot)
+		_map.destination=Gates.point(zone,slot)
+		_copy.add_theme_font_size_override("font_size",25)
+		_photo.texture=Art.picture(&"tracks",Atlas.routes_for(other)[0])
+		var near:=int(_source.car.get("at_gate",-1))==slot
+		_copy.text=String(Atlas.WORLDS[other].region)+"\n\n"+("Confirmez pour franchir la porte. La caméra, le réacteur et la distance sont conservés." if near else "Rejoignez le triangle cyan au sol. À moins de 36 m, choisissez Franchir pour changer de territoire.\n\n9 liaisons pour la peinture Stellaire.")
+	_map.queue_redraw()
+
+
+func show_freight() -> void:
+	if _source.free_mode and not _source.car.has("mail"):
+		_page(Escort.FIRST)
+
+
+func _freight_page() -> void:
+	var zone:=_source.chart.zone
+	var job: Dictionary=Atlas.FREIGHT[zone]
+	var active:=_source.car.has("escort")
+	var record:=int(Dictionary(_source.car.get("freight_log",{})).get(zone,0))
+	_map.set_chart(_source.chart,true,_source.found)
+	_map.car=_source.car
+	_map.destination=_source.destination if active else Radar.Course.VOID
+	_atlas_heading.text="ESCORTE    /    "+String(job.name).to_upper()
+	for i in 6:
+		_entries[i].visible=i==0
+	var task:=_entries[0] as Button
+	task.text="REPRENDRE L’ESCORTE" if active else "REJOINDRE LE CONVOI    ›"
+	task.add_theme_color_override("font_color",Escort.TINT)
+	_photo.texture=Art.freighter(zone)
+	_photo.position=Vector2(925,346)
+	_photo.size=Vector2(398,262)
+	_photo.show()
+	_receipt.position=Vector2(1358,349)
+	_receipt.size=Vector2(470,265)
+	_receipt.add_theme_font_size_override("font_size",26)
+	_receipt.text="%s\n\nOr    /    %d s\nRecord    /    %s"%[job.cargo,job.goal,"%.2f s"%(record*0.001) if record else "—"]
+	_receipt.show()
+	_copy.position=Vector2(925,644)
+	_copy.size=Vector2(895,247)
+	_copy.text="Tenez %d s dans chaque sillage orange. Gardez les gaz pour suivre le cargo, puis utilisez le boost pour passer au suivant. Le chrono part à la première liaison.\n\n6 escortes pour Safran    •    6 médailles d’or pour Lagune"%job.link
+	_cancel.visible=active
+	_cancel.text="QUITTER L’ESCORTE"
+	_next.visible=not active
+	_next.text="VOIR LES RELAIS     ›"
+	UI.connect_focus_chain(_entries)
+	task.grab_focus()
+
+
 func _mail_page() -> void:
+	_receipt.position=Vector2(925,480)
+	_receipt.size=Vector2(899,200)
+	_receipt.add_theme_font_size_override("font_size",31)
 	var current := int(_source.car.get("mail",-1))
 	var scores: Dictionary = _source.car.get("mail_log",{})
 	var zone := _source.chart.zone

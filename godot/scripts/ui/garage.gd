@@ -912,6 +912,14 @@ func _populate_paints() -> void:
 			label = "AURORE  /  16 VOIES HAUTES"
 		elif _palette[index] == GameDatabase.Atlas.GLIDE_PAINT:
 			label = "PULSAR  /  24 SAUTS"
+		elif _palette[index] == GameDatabase.Atlas.NECTAR_PAINT:
+			label = "NECTAR  /  18 LIVRAISONS"
+		elif _palette[index] == GameDatabase.Atlas.COBALT_PAINT:
+			label = "COBALT  /  18 SCEAUX"
+		elif _palette[index] == GameDatabase.Atlas.CANOPY_PAINT:
+			label = "CANOPÉE  /  24 VOIES HAUTES"
+		elif _palette[index] == GameDatabase.Atlas.HALO_PAINT:
+			label = "HALO  /  36 SAUTS"
 		for world: Dictionary in GameDatabase.Atlas.WORLDS.values():
 			if world.paint == _palette[index]:
 				label = String(world.beacon).to_upper()+"  /  "+String(world.name).to_upper()

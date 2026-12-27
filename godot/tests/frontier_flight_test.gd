@@ -6,7 +6,7 @@ const Course := preload("res://scripts/world/frontier_course.gd")
 const Guide := preload("res://scripts/race/frontier_guide.gd")
 const Tape := preload("res://scripts/race/finish_tape.gd")
 const Archive := preload("res://scripts/race/replay_archive.gd")
-const ANGLES := {"kharis":[0,6,0,0,0,2],"nacre":[0,0,0,1,10,0],"vesper":[0,0,1,0,0,0],"silex":[0,0,0,0,0,0]}
+const ANGLES := {"kharis":[0,6,0,0,0,2],"nacre":[0,0,0,1,10,0],"vesper":[0,0,1,0,0,0],"silex":[0,0,0,0,0,0],"oree":[1,11,8,7,8,2],"ione":[11,5,0,7,7,11]}
 const STEP := 1.0/120.0
 const FILE := "user://qa_jump.mor"
 var failed := 0
@@ -93,7 +93,8 @@ func _run() -> void:
 			print("JUMP,",zone,",",i,",",low,",",goal[2])
 		var restored := save.load_profile()
 		_check(Atlas.marks(zone,restored.jump_records[zone])==6,"Scores retained")
-		_check((Atlas.GLIDE_PAINT in restored.unlocked_paints)==(zone=="silex"),"Reward at 24 goals only")
+		_check((Atlas.GLIDE_PAINT in restored.unlocked_paints)==(zone in ["silex","oree","ione"]),"Pulsar retained")
+		_check((Atlas.HALO_PAINT in restored.unlocked_paints)==(zone=="ione"),"Halo after 36 jumps")
 		var stationary := RacerState.new().configure({"is_player":true,"frontier":course,"roam":true})
 		var drive := stationary.frontier
 		drive.p = Atlas.FLIGHTS[zone][0][0]
@@ -105,7 +106,7 @@ func _run() -> void:
 		_check(stationary.reset_to_checkpoint(0.0) and drive.flight<0 and drive.lift==0 and drive.last_flight<0,"Reset cancels the flight")
 	_check(stats==save.profile.stats and funds==save.profile.credits,"No races won or currency from jumps")
 	await _render(save)
-	print("FLIGHT ",flights," jumps, 24 permanent goals, minimum stock range ",weak," m, ",failed," failures")
+	print("FLIGHT ",flights," jumps, 36 permanent goals, minimum stock range ",weak," m, ",failed," failures")
 	quit(1 if failed>0 else 0)
 
 

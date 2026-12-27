@@ -1,7 +1,8 @@
 extends SceneTree
-## --quick is the CI sample. --shard=0/5 ... 4/5 exercise all 200
+## --quick is the CI sample. --shard=0/5 ... 4/5 exercise all 300
 ## dedicated eight-pilot sprints with the real 120 Hz controller.
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const Book := preload("res://scripts/world/frontier_roadbook.gd")
 var failures := 0
 var session: GameSessionService
 var completed := 0
@@ -43,14 +44,30 @@ func _run() -> void:
 			shard = int(parts[0])
 			total = int(parts[1])
 	var roster := GameDatabase.get_all_chassis()
+	if args.has("--cards"):
+		for i in range(shard,roster.size()+1,total):
+			for zone: String in Book.DEFAULTS:
+				for path: String in Book.DEFAULTS[zone]:
+					var open:=i==roster.size()
+					_grid(Book.base(zone),"tracked" if open else roster[i].id,quick,"mixed" if open else "division",path.reverse() if open else path)
+					await process_frame
+		await process_frame
+		print("SPECIALS | ",completed," grids, ", failures," failures")
+		quit(1 if failures>0 else 0)
+		return
 	var ids := Atlas.ROUTES.keys()
+	if quick:
+		ids = ["kh_solar","or_seed","io_flash","si_port","na_isles","ve_night","or_rush","io_rush","kh_forge","na_reef"]
+	if args.has("--rivers"):
+		ids = ["na_rise","na_isles","na_surge","na_reef","na_rush","or_rush","io_rush"]
 	for i in range(shard,roster.size(),total):
 		for step in (1 if quick else ids.size()):
 			var id: String = ids[(step+i)%ids.size()]
 			_grid(id,roster[i].id,quick,"division")
 			await process_frame
 	if shard==0:
-		for id: String in ["kh_crown","na_reef","ve_convoy","si_vault","kh_rush","na_rush","ve_rush","si_rush"]:
+		for id: String in ["kh_crown","na_reef","ve_convoy","si_vault","or_rescue","io_zero","kh_rush","na_rush","ve_rush","si_rush","or_rush","io_rush"]:
+			if args.has("--rivers") and id not in ids: continue
 			_grid(id,"tracked",quick,"mixed")
 			await process_frame
 	await process_frame
@@ -58,12 +75,24 @@ func _run() -> void:
 	quit(1 if failures>0 else 0)
 
 
-func _grid(id: String, craft: String, quick: bool, policy: String) -> void:
-	var cfg := session.configure({"mode":"quick","track_id":id,"category_chassis_id":craft,
-		"difficulty":"pilot","grid_policy":policy,"seed":5421,"laps":7,"drive_damage":true})
+func _grid(id: String, craft: String, quick: bool, policy: String, path := "") -> void:
+	var request := {"mode":"quick","track_id":id,"category_chassis_id":craft,
+		"difficulty":"pilot","grid_policy":policy,"seed":5421,"laps":7,"drive_damage":true}
+	if path!="":
+		request["special"]=path
+	var cfg := session.configure(request)
+	if cfg.is_empty() or cfg.get("special","")!=path:
+		failures+=1
+		push_error("Rejected card "+path)
+		return
 	var race := Grid.new()
 	root.add_child(race)
 	race.start(cfg)
+	if path!="":
+		id=Book.code(Atlas.ROUTES[id][0],path)
+		if race._chart.special!=path or absf(race._chart.length-Book.metres(race._chart.zone,path))>0.15:
+			failures+=1
+			push_error("Wrong terrain or route "+id)
 	race.set_process(false)
 	race._running = true
 	race._player = null

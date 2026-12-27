@@ -35,7 +35,9 @@ var _key: DirectionalLight3D
 var _rim: DirectionalLight3D
 var _main_color: Color
 var _sky: ShaderMaterial
+const Foliage := preload("res://scripts/visual/frontier_foliage.gd")
 var _road: ShaderMaterial
+var _plants: Foliage
 var _view: Viewport
 var _crossing := 0.0
 var _water := false
@@ -72,6 +74,10 @@ func _init(world: String, mode: String, reduced: bool) -> void:
 func attach(track: Node3D, viewport: Viewport) -> void:
 	_view = viewport
 	_territory = track.has_meta("frontier")
+	if _territory:
+		_plants=track.get_node_or_null("Territory/Prairie") as Foliage
+		if _plants:
+			_plants.coat.set_shader_parameter("wind",Vector2(_profile[5]).normalized())
 	_env = (track.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_key = track.get_node("KeyLight") as DirectionalLight3D
 	_rim = track.get_node("SkyRim") as DirectionalLight3D
@@ -162,6 +168,7 @@ func present(seconds: float) -> void:
 		quality = level
 		_sky.set_shader_parameter("quality", quality)
 		_road.set_shader_parameter("detail", quality)
+		if _plants: _plants.set_level(quality)
 	var clock := 0.0 if _reduced else seconds
 	var drift: Vector2 = _profile[5]
 	_sky.set_shader_parameter("seconds", clock)
@@ -196,6 +203,10 @@ func _light(clock: float, wind: Vector2) -> void:
 	_env.tonemap_exposure = 1.11 - 0.11*day - 0.08*burst
 	if _territory:
 		_env.tonemap_exposure *= 0.88
+		# Retain a readable silhouette on the long valley views. The weather
+		# profile is authored for a much shorter circuit viewing distance.
+		_env.fog_density = _density + strength * float(_profile[6])*0.49
+		_env.fog_light_color = _env.fog_light_color.darkened(0.11)
 	_env.tonemap_white = 5.4
 	var lamp := Vector3(sun.x, maxf(0.155,absf(solar_height)), sun.z).normalized()
 	_key.basis = Basis.looking_at(-lamp)
@@ -212,6 +223,9 @@ func _light(clock: float, wind: Vector2) -> void:
 		material.set_shader_parameter("solar_tint", sun_color)
 		material.set_shader_parameter("day", day)
 	_road.set_shader_parameter("wind", wind)
+	if _plants:
+		_plants.coat.set_shader_parameter("sun",sun)
+		_plants.coat.set_shader_parameter("storm",strength)
 	_sky.set_shader_parameter("dusk", dusk)
 	for finish: ShaderMaterial in _coatings:
 		finish.set_shader_parameter("illumination", Vector4(lamp.x, lamp.y, lamp.z, day))

@@ -59,7 +59,8 @@ func _initialize()->void:
 		check(Weekend.timed(s.profile,stage,{"done":true,"elapsed":12.5}),"qualification")
 		check(s.port_action("weekend","parade"),"parade")
 		var cfg:=g.configure(Weekend.race_config(s.profile.weekend,s.profile))
-		var goal:=int(Purse.quote(cfg.track_id,cfg.roster[0].chassis_id,cfg.laps,"quick","pilot",1).base)
+		var goal:=int(Purse.quote(cfg.track_id,cfg.roster[0].chassis_id,cfg.laps,"quick","pilot",1,Weekend.FORMATS[j]).base)
+		check(int(cfg.variant)==Weekend.FORMATS[j] and goal==[776,903,1061,1595,871,1203,998,1829][j],"barème du tracé de la manche")
 		var before:=s.profile.duplicate(true)
 		var raw:={"position":1,"finished":true,"elapsed":58.1,"classification":cfg.roster,"laps_completed":cfg.laps}
 		s.failing=true

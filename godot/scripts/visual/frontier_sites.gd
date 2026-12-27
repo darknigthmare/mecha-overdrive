@@ -5,7 +5,9 @@ const RIDGES := {
 	"kharis": [11,72,69,38,56,24],
 	"nacre": [67,16,60,47,39,35],
 	"vesper": [5,33,37,9,48,19],
-	"silex": [15,71,29,33,72,32]
+	"silex": [15,71,29,33,72,32],
+	"oree": [37,55,8,11,43,12],
+	"ione": [38,34,18,37,48,65],
 }
 var _black := _metal(Color("1d2b38"))
 var _body := _metal(Color("eee7db"))
@@ -18,7 +20,7 @@ const ROLL := Vector3(0,0,PI*0.5)
 
 
 func site(region: int, index: int, height: float, width: float, scale_factor: float) -> ArrayMesh:
-	_paint = _metal([Color("dd6633"),Color("159e90"),Color("577acd"),Color("da4932")][region])
+	_paint = _metal([Color("dd6633"),Color("159e90"),Color("577acd"),Color("da4932"),Color("c58527"),Color("7550cb")][region])
 	sides = 18
 	rng.seed = 1101+index*72+region
 	_base(region,index,height/scale_factor,width/scale_factor)
@@ -27,6 +29,8 @@ func site(region: int, index: int, height: float, width: float, scale_factor: fl
 		1: _nacre(index)
 		2: _vesper(index)
 		3: _silex(index)
+		4: _oree(index)
+		5: _ione(index)
 	return _tool.commit()
 
 
@@ -36,7 +40,7 @@ func _base(region: int, index: int, depth: float, width: float) -> void:
 	var r := minf(12.3,width*0.68)
 	var low := -depth*0.86
 	var brace := Vector3.DOWN*minf(4.0,depth*0.24)
-	var feet: int = [6,4,8,5][region]
+	var feet: int = [6,4,8,5,7,9][region]
 	var sunken := index==0 or (region==1 and index==4) or (region==2 and index in [1,4]) or (region==3 and index==4)
 	for j in feet:
 		var step := TAU/feet
@@ -62,15 +66,15 @@ func _base(region: int, index: int, depth: float, width: float) -> void:
 			var phi := j*TAU/17.0
 			var aim := Vector3.RIGHT.rotated(Vector3.UP,phi)
 			var peak := aim*(r+2.2)+Vector3.UP*(1.67+2.3*sin(j*6.32+j*j*1.7))
-			var tint := _metal([Color("be6233"),Color("479181"),Color("cbe8ff"),Color("84505a")][region])
+			var tint := _metal([Color("be6233"),Color("479181"),Color("cbe8ff"),Color("84505a"),Color("c78232"),Color("57459a")][region])
 			_shoot(aim*r*0.82+Vector3.UP*low*0.70,peak,3.8,0.13+float(j%3)*0.43,tint.darkened((j%6)*0.057),5)
 			if j%4==0:
 				box(peak+Vector3.UP*0.11,Vector3(1.3,1.7,1.86),_signal if region==2 else _hot,Vector3(0,phi,0))
 		sides = 18
 		return
-	if region==0 or (region==2 and index in [2,5]) or (region==3 and index==3):
+	if region in [0,4,5] or (region==2 and index in [2,5]) or (region==3 and index==3):
 		# Faceted maintenance gallery. Raised rails, recessed lip lights.
-		sides = [12,16,8,10][region]
+		sides = [12,16,8,10,14,12][region]
 		_drum(Vector3.DOWN*1.88,10.6,3.3,_dark,Vector3.ZERO,1.4)
 		_drum(Vector3.DOWN*0.89,14.4,0.52,_paint)
 		_drum(Vector3.DOWN*0.32,15.2,0.69,_body)
@@ -431,3 +435,198 @@ func _silex(index: int) -> void:
 				_drum(Vector3(0,10,(j-2)*3),6.74,1.05,_body if j%2 else _paint,PITCH)
 			_drum(Vector3(0,10,8.4),5.7,0.9,_hot,PITCH)
 			_drum(Vector3(0,10,9.0),3.3,0.6,_black,PITCH)
+
+
+# Orée's seed vault opens between the ribs of an amber fruit. The sun
+# catchers and the flower at its centre are separate animated assemblies.
+func seed() -> ArrayMesh:
+	var gold := _light(Color("ffc858"))
+	var husk := _metal(Color("b96a1d"))
+	var leaf := _metal(Color("6eae36"))
+	dome(Vector3.ZERO,Vector3(3.9,5.1,3.9),gold)
+	for i in 12:
+		var yaw := i*TAU/12
+		var aim := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+		var outside := aim*4.86+Vector3.UP*0.68
+		var tip := aim.rotated(Vector3.UP,0.31)*1.57+Vector3.UP*(7.2+1.6*sin(i*1.63))
+		_shoot(Vector3.DOWN*5.7,outside,0.46,0.98,husk,6)
+		_shoot(outside,tip,0.99,0.14,leaf if i%2 else husk,6)
+		_shoot(tip,tip*1.12,0.14,0.043,gold,5)
+	return _tool.commit()
+
+
+func _oree(index: int) -> void:
+	var copper := _metal(Color("a75316"))
+	var leaves := _metal(Color("81a43d"))
+	var pollen := _light(Color("ffdf67"))
+	match index:
+		0:
+			_drum(Vector3.UP*3.1,7.3,4.27,copper,Vector3.ZERO,1.52)
+			_drum(Vector3.UP*5.33,10.96,0.38,pollen)
+			for i in 12:
+				var axis := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12)
+				var last := axis*10.8+Vector3.UP*5.3
+				for j in range(1,11):
+					var f := 0.1*j
+					var aim := axis.rotated(Vector3.UP,f*0.36)
+					var radius := 10.8*(1-f)+8.4*sin(f*PI)
+					var end := aim*radius+Vector3.UP*(5.3+32.0*f)
+					_shoot(last,end,0.92,0.87,copper,7)
+					if j in [3,7]:
+						_shoot(end,aim.rotated(Vector3.UP,PI/6)*radius+Vector3.UP*end.y,0.33,0.33,pollen)
+					last = end
+			_shoot(Vector3.UP*37,Vector3.UP*43,1.31,0.33,_hot)
+		1:
+			for side: int in [-1,1]:
+				var axle := Vector3(9*side,22.0,0.0)
+				for foot: int in [-1,1]:
+					_shoot(Vector3(13.0*side,0,9.0*foot),axle,1.85,1.16,copper)
+				_drum(axle,7.1,2.4,_black,PITCH)
+				_drum(axle,6.37,2.7,_paint,PITCH)
+				_drum(axle,5.92,2.91,_dark,PITCH)
+				for j in 8:
+					var yaw := TAU*j/8
+					var tip := axle+Vector3.UP.rotated(Vector3.BACK,yaw)*5.97
+					_shoot(axle+Vector3.BACK*1.57,tip+Vector3.BACK*1.57,0.44,0.33,pollen if j==0 else _body)
+			box(Vector3(0,29,0),Vector3(36,1.2,3.4),copper)
+			for i in 5:
+				box(Vector3((i-2)*6.13,7.4,0),Vector3(5.47,13.39,12.7),_dark)
+				box(Vector3((i-2)*6.13,11.3,6.42),Vector3(5.17,0.63,0.47),_hot)
+		2:
+			for k in 3:
+				var origin := Vector3((k-1)*11.8,0,3.1 if k!=1 else -5.3)
+				var h := 23.6 if k==1 else 12.5
+				_drum(origin+Vector3.UP*h*0.5,4.42,h,_metal(Color("285e47")),Vector3.ZERO,0.78)
+				for j in 10:
+					var axis := Vector3.RIGHT.rotated(Vector3.UP,TAU*j/10)
+					var rim := origin+axis*3.73+Vector3.UP*h
+					_shoot(origin+axis*4.64,rim,0.31,0.23,_body)
+					_shoot(rim,rim+axis*4.3+Vector3.UP*1.7,0.26,0.14,pollen,5)
+				dome(origin+Vector3.UP*(h+2.09),Vector3(8.7,2.3,8.7),leaves if k==1 else _paint)
+				_drum(origin+Vector3.UP*(h+0.93),7.83,0.45,_hot)
+				for j in 3:
+					_drum(origin+Vector3.UP*(h*(j+1)*0.27),4.77-j*0.17,0.31,pollen)
+		3:
+			_drum(Vector3.UP*19,6,38,_body,Vector3.ZERO,0.41)
+			for i in 6:
+				var axis := Vector3.RIGHT.rotated(Vector3.UP,TAU*i/6.0)
+				var floor := axis*11.4
+				var rim := axis*13.47+Vector3.UP*28
+				_shoot(floor,Vector3.UP*26,1.05,0.65,copper)
+				_shoot(Vector3.UP*21,rim,1.61,0.95,_paint)
+				_shoot(rim,rim.rotated(Vector3.UP,PI/3),0.46,0.56,pollen)
+				_fronds(rim,5.05,leaves,9,2.18)
+			_drum(Vector3.UP*31,9.44,1.16,copper)
+			_drum(Vector3.UP*31.7,8.26,0.29,pollen)
+		4:
+			# An overgrown racing cradle and its two retired turbines.
+			for i in 4:
+				box(Vector3(0,1.05*i,-1.34*i),Vector3(28-i*2.7,1.13,22-i*2.06),_dark if i%2 else copper)
+			for side: int in [-1,1]:
+				var origin := Vector3(side*7.6,8.5,0)
+				_drum(origin,4.7,18.3,_paint,PITCH,0.77)
+				for j in 6:
+					_drum(origin+Vector3.BACK*(8.4-j*3.2),4.23+j*0.17,0.58,_body if j%2 else _dark,PITCH)
+				_drum(origin+Vector3.BACK*9.39,3.25,0.66,_black,PITCH)
+				for j in 12:
+					var aim := Vector3.RIGHT.rotated(Vector3.BACK,j*PI/6.0)
+					_shoot(origin+Vector3.BACK*9.78+aim*0.8,origin+Vector3.BACK*9.67+aim.rotated(Vector3.BACK,0.34)*3.1,0.28,0.15,_hot if j%5==1 else copper)
+					_fronds(origin+aim*4.1+Vector3.BACK*rng.randf_range(-6,7),3.12,leaves,5,1.44)
+			dome(Vector3(0,8,-4),Vector3(3.13,2.6,4.2),_black)
+		5:
+			for i in 16:
+				var axis := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/16.0)
+				var tip := axis*10.6+Vector3.UP*31
+				_shoot(axis*14,tip,1.38,0.62,copper,7)
+				_shoot(tip,Vector3.UP*38.0,0.91,0.31,_body)
+				for j in 4:
+					var p := axis*(12.42-j*0.43)+Vector3.UP*(8.33*j+3.33)
+					var lamp := p-axis*(2.76+sin(2.0*i+j)*1.59)
+					_shoot(p,lamp,0.137,0.12,_dark)
+					dome(lamp,Vector3(0.65,1.29,0.65),pollen if j%2==0 else _hot)
+			for j in 3:
+				_drum(Vector3.UP*(1.64+j*9.09),14.32-j*0.9,0.82,_paint)
+
+
+func resonator() -> ArrayMesh:
+	var skin := _metal(Color("5a49a3"))
+	var edge := _light(Color("c9a2ff"))
+	for side: int in [-1,1]:
+		_shoot(Vector3.ZERO,Vector3.UP*side*9.5,4.17,0.12,skin,6)
+		for j in 6:
+			var a := Vector3.RIGHT.rotated(Vector3.UP,TAU*j/6)
+			_shoot(a*4.12,Vector3.UP*side*9.47,0.12,0.05,edge,4)
+	return _tool.commit()
+
+
+func _ione(index: int) -> void:
+	var violet := _light(Color("b476ff"))
+	var azure := _light(Color("5ccfff"))
+	var plate := _metal(Color("5a5493"))
+	var crystal := _metal(Color("9bacf2"))
+	match index:
+		0:
+			_drum(Vector3.UP*4.5,9.3,5.61,_black,Vector3.ZERO,0.78)
+			_drum(Vector3.UP*7.44,7.71,0.59,azure)
+			for side: int in [-1,1]:
+				var elbow := Vector3(side*10,13,0)
+				var tip := Vector3(side*11.77,39,0)
+				_shoot(Vector3.UP*6,elbow,4.07,2.4,_body,9)
+				_shoot(elbow,tip,2.36,1.33,plate,9)
+				_shoot(elbow+Vector3.BACK*2.4,tip+Vector3.BACK*1.38,0.47,0.33,violet,7)
+				for j in 4:
+					_drum(tip+Vector3.DOWN*j*1.98,2.06,0.69,crystal if j%2 else violet)
+		1:
+			_dish(Vector3(-7.3,0,-1),1.81)
+			_dish(Vector3(8.8,0,2.18),0.84)
+			for i in 4:
+				box(Vector3(9.4,1.7,-8.6+i*2.17),Vector3(10,3.54,1.87),_dark)
+				box(Vector3(9.4,3.64,-8.6+i*2.17),Vector3(9.9,0.17,0.34),violet)
+		2:
+			for i in 11:
+				var h := 12.0+15.0*(0.5+0.5*cos(3.2*i))
+				var r := 2.45+0.92*sin(i*1.33)
+				var top := Vector3.RIGHT.rotated(Vector3.UP,TAU*i/11)*10.6+Vector3.UP*h
+				var lens := azure if i%2 else violet
+				dome(top,Vector3(r,r*0.58,r),crystal)
+				_drum(top-Vector3.UP*0.51,r*0.95,0.51,lens)
+				for k in 6:
+					var arm := top+Vector3.RIGHT.rotated(Vector3.UP,TAU*k/6)*r*0.79
+					var joint := arm+Vector3.DOWN*(2.71+0.61*sin(i+2*k))
+					_shoot(arm,joint,0.113,0.078,lens,4)
+					_shoot(joint,joint+Vector3(0.65*cos(i+k),-r*1.42,0.67),0.075,0.024,lens,4)
+				_shoot(top,Vector3(top.x,0,top.z),0.14,0.21,plate,5)
+		3:
+			for i in 4:
+				var base := Vector3((i-1.5)*8.66,0,-2.14)
+				var h := 20.48+10.5*sin(PI*i/3.0)
+				_drum(base+Vector3.UP*h*0.5,2.71,h,_black)
+				for j in 13:
+					var p := base+Vector3.UP*h*(j+1)/14
+					_drum(p,3.74,0.95,_body if j%2 else violet)
+				_drum(base+Vector3.UP*h,4.02,1.86,plate)
+				_shoot(base+Vector3.UP*h,base+Vector3.UP*(h+6.32),1.41,0.22,azure)
+			box(Vector3(0,6.1,7.4),Vector3(28.0,12.41,6.3),plate)
+			for i in 9:
+				box(Vector3((i-4)*3.1,9.91,10.6),Vector3(2.62,1.16,0.24),azure)
+		4:
+			for i in 15:
+				var dir := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/15.0)
+				var height := 9+16*pow(cos(i*1.61),2.0)
+				var tip := dir*13.4+Vector3.UP*height
+				_shoot(dir*8.46,tip,3.23,0.12,plate if i%2 else _dark,5)
+			_shoot(Vector3.ZERO,Vector3.UP*26,8.6,2.95,crystal,6)
+			_drum(Vector3.UP*34.8,0.35,20,_body)
+			var red := _light(Color("ff3526"))
+			for i in 8:
+				box(Vector3(i*1.27+0.59,42.33-0.09*i,0.71*sin(i*0.95)),Vector3(1.38,4.27-i*0.25,0.41),red,Vector3(0,-0.43*cos(i*0.95),0))
+		5:
+			for i in range(-10,11):
+				var origin := Vector3(i*1.88,0,-1.7+0.081*i*i)
+				var h := 10.1+20.0*cos(i*0.14)+7.3*absf(sin(i*0.72))
+				_drum(origin+Vector3.UP*h*0.5,0.86,h,_body)
+				_drum(origin+Vector3.UP*h,1.12,2.3,plate,Vector3.ZERO,1.33)
+				_drum(origin+Vector3.UP*(h+1.06),1.5,0.33,azure)
+				box(origin+Vector3(0,h*0.47,0.85),Vector3(0.52,h*0.8,0.22),violet if i%3==0 else azure)
+			for j in 4:
+				_drum(Vector3.UP*(0.54+j*0.86),14.7-j*2.21,1.24,_paint if j%2 else _dark)

@@ -4,6 +4,8 @@ class_name MainMenuScreen
 signal race_requested(config: Dictionary)
 signal screen_requested(screen_id: StringName)
 signal quit_requested
+signal return_requested
+var departure := ""
 
 const Purse := preload("res://scripts/systems/race_purse.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
@@ -13,9 +15,22 @@ const Table := preload("res://scripts/systems/league_table.gd")
 var _raid := ""
 var _land := false
 var _roam := false
+const Gates := preload("res://scripts/data/frontier_gates.gd")
+var _tracing:=false
+var _chapter:=0
 var _visit := -1
 var _mail := ""
+var _escort := false
 var _entry := 0
+const Book := preload("res://scripts/world/frontier_roadbook.gd")
+const Planner := preload("res://scripts/ui/frontier_planner.gd")
+var _book_slot := 0
+var _special := ""
+var _drafts := {}
+var _map_editor: Planner
+var _code_edit: LineEdit
+var _reading: Label
+var _saved_reading: Label
 var _zone := "kharis"
 var _world_from := "home"
 var return_course := {}
@@ -23,9 +38,9 @@ const Art = preload("res://scripts/ui/league_art.gd")
 const UI = preload("res://scripts/ui/ui_theme.gd")
 const COVER = preload("res://assets/textures/openai/paddock.png")
 const MODES := {
-	"quick": ["Course rapide", "Choisissez votre circuit et affrontez sept rivaux.", "foundry"],
+	"quick": ["Course rapide", "Choisissez parmi 32 tracés et affrontez sept rivaux.", "foundry"],
 	"grand_prix": ["Championnat", "Gagnez une coupe pour accéder au Grand Open des huit mondes.", "orbital"],
-	"time_trial": ["Contre-la-montre", "Battez votre record en solo, sans armes ni adversaires.", "glacier"],
+	"time_trial": ["Contre-la-montre", "32 chronos en solo. Dépassez votre fantôme sans armes ni adversaires.", "glacier"],
 	"elimination": ["Élimination", "Le dernier est éliminé après 42 secondes, puis toutes les 32 secondes.", "caldera"],
 }
 const INK := Color("#07101b")
@@ -40,6 +55,10 @@ const RaceRules := preload("res://scripts/systems/race_rules.gd")
 var _class_id := "tuned"
 var _preview_class := "tuned"
 var _track := "foundry"
+const Variants := preload("res://scripts/data/track_variants.gd")
+const LayoutChart := preload("res://scripts/ui/circuit_survey.gd")
+var _layout := 0
+var _history_layout := 0
 var _level := "pilot"
 var _show_ghost := true
 var _drive_damage := true
@@ -68,6 +87,7 @@ var _surface: Control
 var _initial := ""
 const Bindings := preload("res://scripts/input/pilot_bindings.gd")
 var _binding_plan := {}
+var _twin_touch := false
 var _pad := false
 var _listening := ""
 var _note: Label
@@ -89,11 +109,21 @@ func _ready() -> void:
 		_level = return_course.get("difficulty","pilot")
 		_class_id = return_course.get("performance_class_id","tuned") if not return_course.has("raid") else "tuned"
 		_craft = return_course.get("category_chassis_id","biped")
-		if return_course.has("raid"):
+		if return_course.has("special") and Book.valid_request(return_course):
+			for i in Book.SLOTS:
+				if Book.slot(_profile(),_zone,i)==return_course.special:
+					_book_slot=i
+					break
+			_book_slot=clampi(int(return_course.get("book_slot",_book_slot)),0,Book.SLOTS-1)
+			_drafts[_slot_key()]=return_course.special
+			_open_book()
+		elif return_course.has("raid"):
 			_raid = return_course.raid
 			_show("raids")
 		else:
 			_show("routes")
+	elif departure!="":
+		_enter_worlds()
 	else:
 		_show("home", return_focus)
 
@@ -126,9 +156,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _back() -> void:
 	match _page:
-		"worlds": _show(_world_from, "Frontier")
+		"worlds":
+			if departure!="": return_requested.emit()
+			else: _show(_world_from, "Frontier")
+		"memories": _show("worlds","Passages")
 		"raids": _show("worlds","Raids")
 		"routes": _show("worlds", "Zone_"+_zone)
+		"plan": _show("routes","PlannerLink")
 		"archives": _show("routes","Journal")
 		"mail": _show("routes","Mail")
 		"convoy": _show("modes", "Convoy")
@@ -140,12 +174,16 @@ func _back() -> void:
 		"modes": _show("home", "Play")
 		"categories":
 			if _raid!="": _show("raids")
+			elif not _special.is_empty(): _show("plan","SpecialSolo" if _mode=="time_trial" else "SpecialPack")
+			elif _land and _tracing: _show("memories","Trace")
+			elif _land and _escort: _show("routes","Escort")
 			elif _land and _mail!="": _show("mail","Job_"+_mail)
 			elif _land and _visit>=0: _show("archives","Visit")
 			elif _land: _show("routes")
 			elif _from_season: _show("career", "SeasonRace")
 			else: _show("modes", "Mode_" + _mode)
 		"tracks": _show("categories", "Open" if _mixed else "Craft_" + _craft)
+		"layouts": _show("tracks","Track_"+_track)
 		"brief":
 			if _raid!="" and _resume_home: _show("worlds","ResumeRaid")
 			elif _land: _show("categories", "Open" if _mixed else "Craft_"+_craft)
@@ -153,6 +191,7 @@ func _back() -> void:
 			elif _resume_home and _from_season: _show("career", "SeasonRace")
 			elif _resume_home: _show("home", "GrandPrixButton")
 			elif _mode == "grand_prix": _show("categories", "Open" if _mixed else "Craft_" + _craft)
+			elif _has_layouts(): _show("layouts","Layout_"+str(_layout))
 			else: _show("tracks", "Track_" + _track)
 		"replace": _show("brief")
 		"inspect": _show("brief","Regulations")
@@ -173,15 +212,19 @@ func _show(page: String, preferred: String = "") -> void:
 		remove_child(_surface)
 		_surface.queue_free()
 	_page = page
+	if page in ["home","modes","worlds","routes","plan"]:
+		_special=""
 	if page in ["home","modes","worlds","routes"]:
 		_mail = ""
+		_escort = false
+		_tracing = false
 		_land = false
 		_raid = ""
 	if page in ["worlds","routes","raids"]:
 		_mode = "quick"
 		_land = false
 	# Delay background work until the player enters race selection.
-	if page in ["modes", "categories", "tracks", "brief"] and (OS.has_feature("web") or OS.has_feature("mobile")):
+	if page in ["modes", "categories", "tracks", "layouts", "brief"] and (OS.has_feature("web") or OS.has_feature("mobile")):
 		preload("res://scripts/visual/grid_warmup.gd").request(self)
 	_initial = ""
 	_note = null
@@ -190,7 +233,7 @@ func _show(page: String, preferred: String = "") -> void:
 	_surface = Control.new()
 	add_child(_surface)
 	_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var art := OUTLANDS if page in ["worlds","raids"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail"] else COVER
+	var art := OUTLANDS if page in ["worlds","raids","memories"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
 	_image(art, Rect2(0, 0, 1920, 1080)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var contrast := bool(_settings.get("high_contrast", false))
 	var shade := Gradient.new()
@@ -202,12 +245,15 @@ func _show(page: String, preferred: String = "") -> void:
 	shadow.gradient = shade
 	_image(shadow, Rect2(0, 0, 1920, 1080))
 	if page != "home":
-		_action("Back", "‹   RETOUR", Rect2(80, 56, 240, 80), _back)
+		var back := "‹   "+departure.to_upper() if page=="worlds" and departure!="" else "‹   RETOUR"
+		_action("Back", back, Rect2(80, 56, 240, 80), _back,false,false,27 if departure!="" else 31)
 		_label("MECHA  /  OVERDRIVE", Rect2(1370, 53, 460, 84), 28, ICE, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	match page:
 		"worlds": _worlds()
+		"memories": _memories()
 		"raids": _raids()
 		"routes": _routes()
+		"plan": _plan()
 		"archives": _archives()
 		"mail": _dispatches()
 		"convoy": _convoy_routes()
@@ -219,6 +265,7 @@ func _show(page: String, preferred: String = "") -> void:
 		"modes": _modes()
 		"categories", "convoy_craft": _categories()
 		"tracks": _tracks()
+		"layouts": _layouts()
 		"brief":
 			_brief()
 			_inspection_button()
@@ -479,10 +526,10 @@ func _enter_worlds() -> void:
 func _explore_card() -> void:
 	var link := _action("Frontier","",Rect2(1124,648,700,208),_enter_worlds,false,true)
 	link.accessibility_name = "Terres libres"
-	link.accessibility_description = "Quatre territoires à explorer, seize sprints de point à point et quatre ruées"
+	link.accessibility_description = "Six territoires à explorer, vingt-quatre sprints de point à point et six ruées"
 	_image(OUTLANDS,Rect2(6,6,688,196),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_scrim(Rect2(6,6,688,196),link)
-	_label("4 TERRITOIRES   /   20 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
+	_label("6 TERRITOIRES   /   30 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
 	_label(" TERRES LIBRES",Rect2(23,65,620,74),49,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,link)
 	_label("Explorer     ›",Rect2(37,141,612,43),26,GOLD,false,HORIZONTAL_ALIGNMENT_LEFT,link).add_theme_font_override("font",_bold_font)
 
@@ -513,7 +560,7 @@ func _worlds() -> void:
 	_title("TERRES LIBRES","01    /    CHOISIR UN TERRITOIRE")
 	_initial = "Zone_" + _zone
 	var has_raid: bool = _session!=null and _session.raid.get("active",false)
-	_action("Raids","5 RAIDS     ›",Rect2(1390 if not has_raid else 966,169,450 if not has_raid else 330,87),_open_raids,false,false,28)
+	_action("Raids","10 RAIDS     ›",Rect2(1390 if not has_raid else 966,169,450 if not has_raid else 330,87),_open_raids,false,false,28)
 	if has_raid:
 		_action("ResumeRaid","SUITE DU RAID    /    %d SUR 4"%(int(_session.raid.round_index)+1),Rect2(1321,169,519,87),_resume_raid,true,false,26)
 	var index := 0
@@ -524,28 +571,89 @@ func _worlds() -> void:
 		var total := 0
 		for id in Atlas.routes_for(zone):
 			total += int(badges.get(id,0))
-		var card := _action("Zone_"+zone,"",Rect2(80+index*446,310,421,636),_select_world.bind(zone),false,true)
+		var card := _action("Zone_"+zone,"",Rect2(80+(index%3)*593,290+floori(index/3.0)*352,574,332),_select_world.bind(zone),false,true)
 		card.accessibility_name = world.name
 		card.accessibility_description = world.intro
-		var art := Rect2(7,7,407,404)
+		var art := Rect2(6,6,562,234)
 		var image := _image(Art.picture(&"tracks",Atlas.routes_for(zone)[0]),art,card)
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		_scrim(art,card,true)
-		_label("%02d    /    %s" % [index+1,world.region],Rect2(22,263,387,44),20,accent,false,HORIZONTAL_ALIGNMENT_LEFT,card)
-		_label(" "+String(world.name).to_upper(),Rect2(13,306,394,86),56,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,card)
-		var sub := _label(world.surface,Rect2(22,414,380,95),25,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		var stripe := ColorRect.new()
+		stripe.color = accent
+		_put(stripe,Rect2(6,237,562,3),card)
+		_label("%02d    /    %s" % [index+1,world.region],Rect2(24,128,530,43),21,accent,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		_label(" "+String(world.name).to_upper(),Rect2(14,167,534,67),50,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,card)
+		_label(world.surface,Rect2(24,244,531,41),22,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
 		var crossed := Array(Dictionary(_profile().get("skyways",{})).get(zone,[])).size()
-		var counters := ["RELAIS  %d/6" % _finds(zone).size(),"SAUTS  %d/6" % _jumps(zone),"VOIES  %d/4" % crossed,"INSIGNES  %d/15" % total]
+		var counters := ["RELAIS %d/6" % _finds(zone).size(),"SAUTS %d/6" % _jumps(zone),"VOIES %d/4" % crossed,"PTS %d/15" % total]
 		var colors := [accent,MapView.VIOLET,MapView.HIGH,GOLD]
 		for k in counters.size():
-			var left := k%2==0
-			var rect := Rect2(21 if left else 188,516+floori(k*0.5)*50,165 if left else 212,50)
-			_label(counters[k],rect,20,colors[k],false,HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT,card)
+			var x: float = [23,159,299,433][k]
+			_label(counters[k],Rect2(x,282,133,40),19,colors[k],false,HORIZONTAL_ALIGNMENT_LEFT,card)
 		card.accessibility_description += "    "+", ".join(counters)
 		index += 1
-	_label("Sprint   •   Ruée en ordre libre   •   Exploration sans chrono",Rect2(80,967,1760,62),26,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
+	var saved:=_profile()
+	_action("Passages","LA TREIZIÈME PLACE     /     %d SUR 6 CHAPITRES      ›"%Gates.count(saved),Rect2(80,984,972,78),_read_plates,false,false,24)
+	_label("TRANSIT     /     %d SUR 9 LIAISONS"%Gates.links(saved.get("passages",[])),Rect2(1096,984,736,78),25,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _read_plates() -> void:
+	_chapter=Gates.next_chapter(_profile())
+	_show("memories")
+
+
+func _plate_index(index: int) -> void:
+	_chapter=index
+	_show("memories","Plate%d"%index)
+
+
+func _track_plate() -> void:
+	_zone=Gates.CIRCUIT[_chapter]
+	_track=Atlas.routes_for(_zone)[0]
+	_land=true
+	_mode="quick"
+	_mixed=false
+	_roam=true
+	_tracing=true
+	_visit=-1
+	_show("categories")
+
+
+func _memories() -> void:
+	var profile:=_profile()
+	var total:=Gates.count(profile)
+	var stamps:Array=profile.get("passages",[])
+	var zone:String=Gates.CIRCUIT[_chapter]
+	var other:=Gates.destination(zone,0)
+	var plate:Array=Gates.STORYLINE[zone]
+	var world:Dictionary=Atlas.WORLDS[zone]
+	var known:=Gates.read(zone,profile)
+	var found:bool=plate[0] in _finds(zone)
+	var through:bool=(zone+"/"+other) in stamps
+	_title("LA TREIZIÈME PLACE","PLAQUE DES DOUZE     /     %d SUR 6 CHAPITRES"%total)
+	_initial="Trace"
+	for i in 6:
+		var region:String=Gates.CIRCUIT[i]
+		var prefix:="✓" if Gates.read(region,profile) else "%02d"%(i+1)
+		var heading:=prefix+"    "+String(Atlas.WORLDS[region].name).to_upper()
+		_action("Plate%d"%i,heading,Rect2(80+i*296,278,278,86),_plate_index.bind(i),i==_chapter,false,25)
+	var art:=Rect2(80,405,828,548)
+	_image(Art.chapter(zone),art).stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_scrim(art,_surface,true)
+	_label(String(plate[2])+"     /     "+String(world.region),Rect2(111,864,765,60),22,WHITE)
+	_label(" "+String(plate[1]).to_upper(),Rect2(948,393,888,78),44,WHITE,true)
+	var story:String=plate[4] if known else plate[3]
+	if total==6 and _chapter==5: story+="\n\n"+Gates.ENDING
+	var copy:=_label(story,Rect2(956,480,862,225),30)
+	copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	copy.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	_fit_paragraph(copy)
+	_label(("RELAIS TROUVÉ" if found else "RELAIS À TROUVER")+"    /    "+String(world.sites[plate[0]][1]),Rect2(956,727,877,58),26,UI.GREEN if found else GOLD)
+	var gate:=String(world.name)+"    ›    "+String(Atlas.WORLDS[other].name)
+	_label(("PORTE FRANCHIE" if through else "PORTE À FRANCHIR")+"    /    "+gate,Rect2(956,786,877,55),26,UI.GREEN if through else ICE)
+	var action:="REFAIRE LE TRAJET" if known else "GUIDER VERS LA PORTE" if found else "GUIDER VERS LE RELAIS"
+	_action("Trace",action+"      ›",Rect2(956,865,880,96),_track_plate,true)
+	_label("%d / 6 chapitres pour Verre     •     %d / 9 liaisons pour Stellaire"%[total,Gates.links(stamps)],Rect2(80,973,1744,71),24,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _resume_raid() -> void:
@@ -564,24 +672,36 @@ func _open_raids() -> void:
 	_show("raids")
 
 
+func _raid_set(index: int) -> void:
+	_raid = String(Atlas.RAIDS.keys()[index*5])
+	_show("raids")
+
+
 func _raids() -> void:
 	_title("RAIDS","02    /    TERRES LIBRES")
-	_label("4 ÉTAPES    /    UNE SEULE CATÉGORIE",Rect2(875,162,952,91),28,ICE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var page := 1 if Atlas.RAIDS.keys().find(_raid)>=5 else 0
+	var keys := Atlas.RAIDS.keys().slice(page*5,page*5+5)
+	for i in 2:
+		var tab := _action("RaidSet%d"%i,["01 – 05     /     ORIGINES","06 – 10     /     RIVAGES"][i],Rect2(974+i*439,167,425,89),_raid_set.bind(i),page==i,false,25)
+		tab.accessibility_description = "Quatre étapes, catégorie unique"
+		if i==page: tab.focus_neighbor_bottom = NodePath("../Raid_"+_raid)
 	var titles: Dictionary = _profile().get("raid_titles",{})
 	var active := _active()
 	var idx := 0
 	_initial = "Raid_"+_raid
-	for key: String in Atlas.RAIDS:
+	for key: String in keys:
 		var raid: Dictionary = Atlas.RAIDS[key]
 		var frame := _action("Raid_"+key,"",Rect2(80,295+idx*135,838,119),_take_raid.bind(key),false,true)
+		if idx==0:
+			frame.focus_neighbor_top = NodePath("../RaidSet%d"%(1-page))
 		var count := Array(titles.get(key,[])).size()
 		var progress := "%d / 10" % count
 		var resumed: bool = key==active.get("raid")
 		var tier := String(GameDatabase.get_performance_class(raid["class"]).name).to_upper()
-		var sub := ("REPRENDRE   •   ÉTAPE %d / 4"%(int(active.round_index)+1)) if resumed else tier+("    /    4 RUÉES" if key=="blackout" else "    /    4 SPRINTS")
+		var sub := ("REPRENDRE   •   ÉTAPE %d / 4"%(int(active.round_index)+1)) if resumed else tier+("    /    4 RUÉES" if Atlas.rush(raid.routes[0]) else "    /    4 SPRINTS")
 		frame.accessibility_name = raid.name
 		frame.accessibility_description = sub+"    /    "+String(raid.intro)
-		_label("%02d"%(idx+1),Rect2(22,16,75,80),40,Color(raid.paint),true,HORIZONTAL_ALIGNMENT_CENTER,frame)
+		_label("%02d"%(page*5+idx+1),Rect2(22,16,75,80),40,Color(raid.paint),true,HORIZONTAL_ALIGNMENT_CENTER,frame)
 		_label(raid.name,Rect2(121,8,563,55),31,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,frame).add_theme_font_override("font",_bold_font)
 		_label(sub,Rect2(121,60,555,47),23,GOLD if resumed else ICE,false,HORIZONTAL_ALIGNMENT_LEFT,frame)
 		_label(progress,Rect2(648,24,164,72),25,GOLD if count else UI.MUTED,false,HORIZONTAL_ALIGNMENT_RIGHT,frame)
@@ -589,13 +709,13 @@ func _raids() -> void:
 	var board := Control.new()
 	board.name = "Preview"
 	_put(board,Rect2(968,295,872,675))
-	for key: String in Atlas.RAIDS:
+	for key: String in keys:
 		var frame := _surface.find_child("Raid_"+key,true,false) as Button
 		var view := _preview_raid.bind(key,board)
 		frame.focus_entered.connect(view)
 		frame.mouse_entered.connect(view)
 		frame.mouse_exited.connect(_focus_raid.bind(board))
-	_label("Un titre par catégorie. La première victoire du raid débloque sa peinture au hangar.",Rect2(85,976,1760,70),25,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
+	_label("4 étapes dans une seule catégorie. Décrochez le premier titre du raid pour sa peinture.",Rect2(85,976,1760,70),25,ICE,false,HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _focus_raid(board: Control) -> void:
@@ -628,7 +748,7 @@ func _preview_raid(key: String, board: Control) -> void:
 	paint.color = Color(raid.paint)
 	_put(paint,Rect2(0,589,74,54),board)
 	_label("PEINTURE   /   "+String(raid.prize).to_upper(),Rect2(99,578,559,71),24,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,board)
-	_label("%.1f KM%s"%[km," MIN." if key=="blackout" else ""],Rect2(650,578,219,71),27,GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT,board)
+	_label("%.1f KM%s"%[km," MIN." if Atlas.rush(raid.routes[0]) else ""],Rect2(650,578,219,71),27,GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT,board)
 
 
 func _take_raid(key: String) -> void:
@@ -649,7 +769,7 @@ func _take_raid(key: String) -> void:
 
 func _reward_heading() -> String:
 	var level := String(_active().difficulty) if _resume else _level
-	var amount := Purse.quote(_track, _craft, GameDatabase.get_track(_track).default_laps, _mode, level)
+	var amount := Purse.quote(_track, _craft, GameDatabase.get_track(_track).default_laps, _mode, level,1,_route_index())
 	var label := "VICTOIRE D’ÉTAPE" if _mode == "grand_prix" else "VICTOIRE"
 	return ("NIVEAU    /    " if not _resume else "") + "%s   +%d CR" % [label, amount.base]
 
@@ -753,7 +873,7 @@ func _dispatches() -> void:
 	var area: Dictionary = Atlas.WORLDS[_zone]
 	var tally := preload("res://scripts/race/frontier_mail.gd").total(scores)
 	_title("COURRIER DES DOUZE","02    /    "+String(area.name).to_upper()+"    /    MISSIONS")
-	_label("%d / 12 LIVRAISONS     •     %d / 12 SCEAUX"%[tally.x,tally.y],Rect2(1060,177,767,77),27,MapView.MINT,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	_label("%d / 18 LIVRAISONS     •     %d / 18 SCEAUX"%[tally.x,tally.y],Rect2(1060,177,767,77),27,MapView.MINT,false,HORIZONTAL_ALIGNMENT_RIGHT)
 	var map := MapView.new()
 	map.name="PostalMap"
 	_put(map,Rect2(80,300,644,644))
@@ -766,7 +886,7 @@ func _dispatches() -> void:
 	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var pay := _label("",Rect2(808,842,1015,94),23,GOLD)
 	pay.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	_label("12 livraisons   /   Malachite       •       12 sceaux   /   Cuivre",Rect2(808,948,1020,69),23,ICE)
+	_label("12 livraisons  /  Malachite      •      12 sceaux  /  Cuivre\n18 livraisons  /  Nectar            •      18 sceaux  /  Cobalt",Rect2(808,948,1020,69),23,ICE)
 	var jobs: Array = Atlas.MAIL[_zone]
 	_initial="Job_"+String(jobs[0].id)
 	for i in jobs.size():
@@ -812,11 +932,17 @@ func _routes() -> void:
 	_visit = -1
 	var world: Dictionary = Atlas.WORLDS[_zone]
 	var accent := Color(world.accent)
-	_label("02    /    ITINÉRAIRES",Rect2(362,58,980,80),27,ICE)
+	_label("02    /    ITINÉRAIRES",Rect2(362,58,472,80),27,ICE)
+	var workshop:=_action("PlannerLink","TRACER UNE SPÉCIALE    ›",Rect2(865,53,565,82),_open_book,true,false,26)
+	workshop.accessibility_description="Créez un itinéraire sur cette carte, puis courez seul ou à huit."
 	_label(" "+String(world.name).to_upper(),Rect2(66,152,824,113),75,WHITE,true)
 	var stamps := Atlas.mail_progress(_zone,_profile().get("mail",{}))
-	_action("Mail","COURRIER    /    %d SUR 3"%stamps.x,Rect2(941,160,424,89),_show.bind("mail"),false,false,24)
-	_action("Journal","JOURNAL    /    %d SUR 6" % _finds(_zone).size(),Rect2(1408,160,430,89),_open_archives,false,false,24)
+	var record := int(Dictionary(_profile().get("escorts",{})).get(_zone,0))
+	var band := "    /    OR" if record>0 and record<=Atlas.FREIGHT[_zone].goal*1000 else "    /    OK" if record>0 else "    ›"
+	var guard := _action("Escort","ESCORTE"+band,Rect2(725,160,301,89),_take_escort,false,false,24)
+	guard.accessibility_description=Atlas.FREIGHT[_zone].brief
+	_action("Mail","COURRIER    /    %d SUR 3"%stamps.x,Rect2(1045,160,386,89),_show.bind("mail"),false,false,24)
+	_action("Journal","JOURNAL    /    %d SUR 6" % _finds(_zone).size(),Rect2(1450,160,388,89),_open_archives,false,false,24)
 	var available := Atlas.routes_for(_zone)
 	if not _track in available:
 		_track = available[0]
@@ -880,7 +1006,223 @@ func _confirm_route(id: String, free: bool) -> void:
 	_show("categories")
 
 
+func _take_escort() -> void:
+	_escort=true
+	_confirm_route(Atlas.FREIGHT[_zone].start,true)
+
+
+func _escort_brief() -> void:
+	var job: Dictionary = Atlas.FREIGHT[_zone]
+	var scores: Dictionary = _profile().get("escorts",{})
+	var record:=int(scores.get(_zone,0))
+	var medals:=Atlas.escort_tally(scores)
+	_title(String(job.name).to_upper(),"04    /    "+String(Atlas.WORLDS[_zone].name).to_upper()+"    /    ESCORTE")
+	_image(Art.freighter(_zone),Rect2(80,292,905,597))
+	_label("%d / 6 escortes    •    %d / 6 médailles d’or"%[medals.x,medals.y],Rect2(80,914,926,76),29,GOLD)
+	var machine:=String(GameDatabase.get_chassis(_craft).name).to_upper()
+	_label(machine+"    /    SOLO",Rect2(1040,283,790,56),28,ICE)
+	var story := _label(job.end if record else job.brief,Rect2(1040,354,794,154),30,WHITE)
+	story.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_fit_paragraph(story)
+	var copy := _label("Restez %d s dans le sillage orange de chaque cargo. Gardez les gaz pour suivre son allure. Après la liaison, activez le boost pour rejoindre le suivant."%job.link,Rect2(1040,526,794,169),26,ICE)
+	copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_fit_paragraph(copy)
+	var best := "%.2f s"%(record*0.001) if record else "—"
+	_label("OR   /   %d s       •       RECORD   /   %s"%[job.goal,best],Rect2(1040,713,794,58),27,GOLD)
+	var pay := "650 CR à l’arrivée    •    500 CR au premier or" if not record else "500 CR au premier or" if record>job.goal*1000 else "Or obtenu    /    Champion du fret"
+	_label(pay,Rect2(1040,771,794,58),25,WHITE)
+	_initial="Start"
+	_action("Start","REJOINDRE LE CONVOI    ›",Rect2(1040,863,794,104),_launch,true)
+
+
+func _open_book() -> void:
+	_track=Book.base(_zone)
+	_roam=false
+	_land=true
+	_mixed=false
+	_show("plan")
+
+
+func _slot_key() -> String:
+	return _zone+str(_book_slot)
+
+
+func _draft() -> String:
+	return _drafts.get(_slot_key(),Book.slot(_profile(),_zone,_book_slot))
+
+
+func _plan() -> void:
+	_initial="Slot"+str(_book_slot)
+	_label("02    /    ATELIER DE SPÉCIALES    /    "+String(Atlas.WORLDS[_zone].name).to_upper(),Rect2(362,58,1000,80),26,ICE)
+	_map_editor=Planner.new()
+	_map_editor.name="Planner"
+	_put(_map_editor,Rect2(78,159,862,862))
+	_label(" TRACÉ LIBRE",Rect2(970,153,867,92),61,WHITE,true)
+	_label("4 à 15 points    /    Départ vert    /    Arrivée or",Rect2(988,244,850,52),25,ICE)
+	for i in Book.SLOTS:
+		var caption: String=["COURT","SINUEUX","LONG"][i]
+		var id:=_zone+str(i)
+		var saved:=Book.slot(_profile(),_zone,i)
+		if saved!=Book.DEFAULTS[_zone][i] or _drafts.get(id,saved)!=saved:
+			caption="PERSO"
+		_action("Slot"+str(i),"0%d     /     %s"%[i+1,caption],Rect2(988+288*i,310,274,77),_switch_plan.bind(i),i==_book_slot,false,24)
+	_reading=_label("",Rect2(988,403,849,64),32,WHITE)
+	_note=_label("",Rect2(988,465,851,58),25,GOLD)
+	_action("UndoPoint","RETIRER",Rect2(988,542,208,75),_undo_plan,false,false,23)
+	_action("Reverse","INVERSER",Rect2(1208,542,201,75),_reverse_plan,false,false,23)
+	_action("Clear","VIDER",Rect2(1421,542,174,75),_empty_plan,false,false,23)
+	_action("Example","MODÈLE",Rect2(1607,542,230,75),_example_plan,false,false,23)
+	_code_edit=LineEdit.new()
+	_code_edit.name="RouteCode"
+	_code_edit.accessibility_name="Code de partage du parcours"
+	_code_edit.placeholder_text=Book.code(_zone,"…")
+	_code_edit.max_length=28
+	_code_edit.select_all_on_focus=true
+	_code_edit.virtual_keyboard_enabled=true
+	_code_edit.add_theme_font_size_override("font_size",26)
+	_code_edit.add_theme_color_override("font_color",WHITE)
+	_code_edit.add_theme_stylebox_override("normal",_style(Color("0b1928"),ICE,2))
+	_code_edit.add_theme_stylebox_override("focus",_style(Color.TRANSPARENT,GOLD,4))
+	_put(_code_edit,Rect2(988,636,455,79))
+	_code_edit.mouse_filter=Control.MOUSE_FILTER_STOP
+	_code_edit.text_submitted.connect(_read_plan)
+	_action("Import","CHARGER",Rect2(1454,636,187,79),_read_plan,false,false,22)
+	_action("Copy","COPIER",Rect2(1653,636,184,79),_copy_plan,false,false,22)
+	_action("SaveCard","ENREGISTRER",Rect2(988,736,364,79),_save_plan,false,false,25)
+	_saved_reading=_label("",Rect2(1377,736,462,77),23,ICE)
+	_action("SpecialSolo","CHRONO    ›",Rect2(988,848,415,112),_race_plan.bind(true),true,false,31)
+	_action("SpecialPack","GRILLE DE 8    ›",Rect2(1421,848,416,112),_race_plan.bind(false),false,false,29)
+	_label("Records personnels    •    Hors championnat et sans prime",Rect2(988,973,850,55),23,ICE)
+	_map_editor.revised.connect(_edit_plan)
+	_map_editor.build(_zone,_draft(),_note)
+
+
+func _switch_plan(slot: int) -> void:
+	if _book_slot==slot:
+		return
+	_book_slot=slot
+	_show("plan")
+
+
+func _edit_plan(path: String) -> void:
+	_drafts[_slot_key()]=path
+	_code_edit.text=Book.code(_zone,path)
+	var valid:=Book.approved(_zone,path)
+	var original:=Book.slot(_profile(),_zone,_book_slot)
+	var changed:=path!=original
+	_reading.text="%02d / 15 points    •    %.2f km"%[path.length(),Book.metres(_zone,path)/1000.0]
+	_saved_reading.text="Brouillon    /    non enregistré" if changed else "Modèle d’origine" if original==Book.DEFAULTS[_zone][_book_slot] else "Enregistré sur ce profil"
+	var current:=_surface.find_child("Slot"+str(_book_slot),true,false) as Button
+	current.text="0%d     /     %s"%[_book_slot+1,"PERSO" if changed or original!=Book.DEFAULTS[_zone][_book_slot] else ["COURT","SINUEUX","LONG"][_book_slot]]
+	for id: String in ["SpecialSolo","SpecialPack","SaveCard","Copy","UndoPoint","Clear","Reverse"]:
+		var button:=_surface.find_child(id,true,false) as Button
+		var off:=not valid
+		if id=="SaveCard": off=off or not changed
+		if id in ["UndoPoint","Clear","Reverse"]: off=path.length()<(2 if id=="Reverse" else 1)
+		if off and button.has_focus():
+			current.grab_focus()
+		button.disabled=off
+		button.add_theme_color_override("font_disabled_color",Color("8ca2b5"))
+		button.add_theme_stylebox_override("disabled",_style(Color("071523"),Color("31475a"),2))
+
+
+func _undo_plan() -> void:
+	_map_editor.set_path_text(_draft().left(-1))
+
+
+func _reverse_plan() -> void:
+	_map_editor.set_path_text(_draft().reverse())
+
+
+func _empty_plan() -> void:
+	_map_editor.set_path_text("")
+	(_surface.find_child("Pin_M",true,false) as Button).grab_focus()
+
+
+func _example_plan() -> void:
+	_map_editor.set_path_text(Book.DEFAULTS[_zone][_book_slot])
+
+
+func _read_plan(value: String = "") -> void:
+	if value=="": value=_code_edit.text
+	var path:=Book.parse(_zone,value)
+	if path=="":
+		_hint("Code invalide. Région "+Book.code(_zone,"")+" et 4 à 15 points autorisés.")
+		return
+	_map_editor.set_path_text(path)
+	_hint("Code chargé. Enregistrez pour le conserver.")
+	(_surface.find_child("SpecialSolo",true,false) as Button).grab_focus()
+
+
+func _copy_plan() -> void:
+	var code:=Book.code(_zone,_draft())
+	_code_edit.text=code
+	_code_edit.grab_focus()
+	_code_edit.select_all()
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		DisplayServer.clipboard_set(code)
+		_hint("Copie du code    /    "+code)
+	else:
+		_hint("Sélectionnez le code puis copiez-le pour le partager.")
+
+
+func _save_plan() -> void:
+	var value:=_draft()
+	if not _save or not _save.save_card(_zone,_book_slot,value):
+		_hint("Échec de l’écriture. Votre brouillon reste disponible.")
+		return
+	_edit_plan(value)
+	_hint("Tracé enregistré dans l’emplacement 0%d."%(_book_slot+1))
+
+
+func _race_plan(solo: bool) -> void:
+	if not Book.approved(_zone,_draft()):
+		return
+	_special=_draft()
+	_mode="time_trial" if solo else "quick"
+	_mixed=false
+	_show("categories")
+
+
+func _special_brief() -> void:
+	var solo:=_mode=="time_trial"
+	_title("CONTRE-LA-MONTRE" if solo else "GRILLE DE 8","SPÉCIALE    /    "+String(Atlas.WORLDS[_zone].name).to_upper()+"     /     "+_grid_name())
+	var chart:=Book.layout(_zone,_special)
+	var map:=MapView.new()
+	map.name="SpecialMap"
+	_put(map,Rect2(121,276,724,724))
+	map.set_chart(chart,false,[])
+	map.draw_legend=true
+	var id:=Book.key({"track_id":_track,"special":_special,"mode":_mode,"difficulty":_level,"category_chassis_id":_craft,"performance_class_id":_class_for_grid(),"grid_policy":"mixed" if _mixed else "division"},bool(_settings.get("reduced_motion",false)))
+	var best:=Book.best(_profile(),id)
+	var has_ghost:=Dictionary(_profile().get("special_ghosts",{})).has(id)
+	_label(Book.code(_zone,_special),Rect2(948,292,890,76),44,GOLD,true)
+	_label("%.2f km     /     %d balises     /     %s"%[chart.length/1000.0,_special.length()-1,String(GameDatabase.get_chassis(_craft).name)],Rect2(956,380,885,64),28,WHITE)
+	var tip:=_label("Passez les balises dans l’ordre. Entre deux points, choisissez votre ligne. Les détours dorés rechargent le boost.\n\nSans prime ni insigne. Votre temps reste associé à ce code et à cette catégorie.",Rect2(956,456,885,190),27,ICE)
+	tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_fit_paragraph(tip)
+	_label("RECORD PERSONNEL      /      "+(_clock(best) if best>0 else "—"),Rect2(956,653,882,60),26,WHITE)
+	if solo:
+		if has_ghost:
+			_action("Ghost","FANTÔME     /     "+("ACTIF" if _show_ghost else "MASQUÉ"),Rect2(956,733,880,81),_toggle_ghost,false,false,27)
+		else:
+			_label("Terminez pour enregistrer votre fantôme.",Rect2(956,733,878,81),27,GOLD)
+	else:
+		for i in GameDatabase.DIFFICULTIES.size():
+			var difficulty: Dictionary=GameDatabase.DIFFICULTIES[i]
+			_action("Level_"+difficulty.id,difficulty.name,Rect2(956+i*298,733,279,81),_select_level.bind(difficulty.id),_level==difficulty.id)
+	_initial="Start"
+	_action("Start","LANCER LA SPÉCIALE     ›",Rect2(956,854,882,106),_launch,true)
+	_note=_label("",Rect2(956,973,882,75),24,UI.RED)
+
+
 func _rally_brief() -> void:
+	if not _special.is_empty():
+		_special_brief()
+		return
+	if _escort:
+		_escort_brief()
+		return
 	var track := GameDatabase.get_track(_track)
 	var world: Dictionary = Atlas.WORLDS[_zone]
 	var slots := Array(Atlas.ROUTES[_track][4]).size()-1
@@ -899,11 +1241,15 @@ func _rally_brief() -> void:
 	var order := Atlas.mail_item(_zone,_mail)
 	if not order.is_empty():
 		text = "%s    /    %s\nSuivez le faisceau vert pâle. Au sol, passez à moins de %d m du relais.\n\nSceau    /    %s"%[order.client,order.cargo,Atlas.RELAY_RANGE,Atlas.seal(order)]
+	if _tracing:
+		text="Rejoignez le relais « %s » puis visez le triangle cyan vers %s. Sous la porte, utilisez %s ou Passer et confirmez la traversée.\n\nLes deux indices sont sauvegardés séparément."%[world.sites[Gates.STORYLINE[_zone][0]][1],Atlas.WORLDS[Gates.destination(_zone,0)].name,Bindings.prompt(_settings.get("bindings",{}),"item")]
 	var copy := _label(text,Rect2(1060,382,779,271),27)
 	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	if _roam:
 		var goal := "CIBLE   /   "+String(world.sites[_visit][1]).to_upper() if _visit>=0 else "FREIN MAINTENU   /   MARCHE ARRIÈRE"
+		if _tracing:
+			goal=String(Gates.STORYLINE[_zone][1]).to_upper()+"     /     "+String(Gates.STORYLINE[_zone][2])
 		if not order.is_empty():
 			goal="DÉPÔT    /    "+String(world.sites[order.sites[0]][1]).to_upper()
 		_label(goal,Rect2(1060,690,778,62),25,ICE)
@@ -1044,6 +1390,7 @@ func _reset_convoy() -> void:
 func _choose_mode(key: String) -> void:
 	if _track in Atlas.ROUTES: _track = "foundry"
 	_mode = key
+	_layout = 0
 	_resume_home = false
 	_resume = false
 	_craft = String(_profile().get("selected_chassis", "biped"))
@@ -1131,7 +1478,8 @@ func _resume_saved(from_home: bool = true) -> void:
 func _record(id: String, mode: String) -> String:
 	var seconds := Echo.best(_profile(), _key_for(id, mode))
 	if _page == "history":
-		seconds = float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(mode, 0.0))
+		var board := mode if _history_layout==0 else "%s/v%d"%[mode,_history_layout]
+		seconds = float(Dictionary(Dictionary(_profile().get("records", {})).get(id, {})).get(board, 0.0))
 	if seconds <= 0.0:
 		return "—"
 	return _clock(seconds)
@@ -1142,7 +1490,7 @@ func _clock(seconds: float) -> String:
 	return "%02d:%02d.%03d" % [floori(ms / 60000.0), floori(ms / 1000.0) % 60, ms % 1000]
 
 func _tracks() -> void:
-	_title("CIRCUIT", "03    /    " + String(MODES[_mode][0]).to_upper() + "    /    " + _grid_name())
+	_title("MONDE   /   4 TRACÉS" if _has_layouts() else "CIRCUIT", "03    /    " + String(MODES[_mode][0]).to_upper() + "    /    " + _grid_name())
 	_initial = "Track_" + _track
 	_note = _label("", Rect2(80, 938, 1760, 96), 27, ICE, false, HORIZONTAL_ALIGNMENT_CENTER)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1150,23 +1498,103 @@ func _tracks() -> void:
 		var entry: Dictionary = GameDatabase.TRACKS[i]
 		var key := String(entry.id)
 		var summary := "%s    /    %s    /    Difficulté %d sur 5    /    Record  %s" % [entry.region, "   •   ".join(entry.tags), entry.difficulty, _record(key, _mode)]
+		if _has_layouts(): summary = "%s    /    Principal    •    Court    •    Endurance    •    Technique" % entry.region
 		_card("Track_" + key, entry.name, Art.picture(&"tracks", key), Rect2(80 + i % 4 * 446, 285 + floori(i / 4.0) * 332, 420, 308), _choose_track.bind(key), summary, 231)
 
 func _grid_name() -> String:
 	if _mixed: return "OPEN"
 	return String(GameDatabase.get_race_category_for_chassis(_craft).get("name", "")).to_upper()
 
+func _has_layouts() -> bool:
+	return _mode in ["quick","time_trial"] and not _land and _track in Variants.ROUTES
+
+
 func _choose_track(id: String) -> void:
+	if _track!=id: _layout = 0
 	_track = id
+	_show("layouts" if _has_layouts() else "brief")
+
+
+func _route_index() -> int:
+	if _page=="history": return _history_layout
+	return _layout if _has_layouts() and _page not in ["tracks","categories"] else 0
+
+
+func _layouts() -> void:
+	var planet := GameDatabase.get_track(_track)
+	_title(String(planet.region).to_upper(), "04    /    TRACÉ    /    "+String(MODES[_mode][0]).to_upper())
+	var art := ColorRect.new()
+	art.color=Color("071220d8")
+	_put(art,Rect2(80,292,1008,652))
+	var map := LayoutChart.new()
+	map.name="Survey"
+	_put(map,Rect2(80,292,1008,652))
+	var record := _label("",Rect2(85,954,1005,72),27,GOLD,false,HORIZONTAL_ALIGNMENT_CENTER)
+	var choice := _label("",Rect2(1112,816,728,102),24,ICE)
+	choice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for i in Variants.TITLES.size():
+		var entry := Variants.spec(_track,i)
+		var title := String(Variants.TITLES[i])
+		var card := _action("Layout_"+str(i),"",Rect2(1118,292+i*131,722,116),_pick_layout.bind(i),false,true)
+		var icon := _image(Art.picture(&"tracks",_track), Rect2(7,7,130,102),card)
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		icon.modulate=Color("8190ad")
+		var n := _label("0"+str(i+1),Rect2(10,9,121,99),49,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,card)
+		n.add_theme_color_override("font_shadow_color",INK)
+		n.add_theme_constant_override("shadow_offset_x",3)
+		n.add_theme_constant_override("shadow_offset_y",3)
+		var desc := "%s    /    %s    /    %d sur 5"%[title,entry.tags[2],entry.difficulty]
+		_label(entry.name,Rect2(165,7,539,54),31,WHITE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		_label(desc,Rect2(165,60,539,46),24,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,card)
+		card.accessibility_name = title+" • "+String(entry.name)
+		card.accessibility_description=desc
+		card.focus_entered.connect(_preview_layout.bind(i,map,record,choice))
+		if not DisplayServer.is_touchscreen_available():
+			card.mouse_entered.connect(_preview_layout.bind(i,map,record,choice))
+			card.mouse_exited.connect(_focus_layout.bind(map,record,choice))
+	_action("SelectLayout","AVANT-COURSE    ›",Rect2(1118,929,722,95),_show.bind("brief"),true)
+	_initial = "Layout_"+str(_layout)
+	_preview_layout(_layout,map,record,choice)
+
+
+func _focus_layout(map: LayoutChart, record: Label, choice: Label) -> void:
+	if _page!="layouts" or not map.is_inside_tree(): return
+	var target := get_viewport().gui_get_focus_owner()
+	if target and String(target.name).begins_with("Layout_"):
+		_preview_layout(int(String(target.name).get_slice("_",1)),map,record,choice)
+
+
+func _preview_layout(index: int, map: LayoutChart, record: Label, choice: Label) -> void:
+	if _page!="layouts" or not map.is_inside_tree(): return
+	if index==_layout and map.length>0: return
+	_layout=index
+	var track := Variants.spec(_track,index)
+	map.survey(track,_mode=="time_trial",_settings)
+	var record_label := _record(_track,_mode)
+	record.text = "%s    /    %d tours    /    Record   %s"%[track.name,track.default_laps,record_label]
+	choice.text = [
+		"La ligne de départ de la ligue. Comparez vos temps avec les autres tracés du même monde.",
+		"Une traversée intérieure. Gardez du boost pour la sortie du pont.",
+		"Un détour par la périphérie. Économisez vos réserves pour la dernière relance.",
+		"Des virages rapprochés. Placez la machine avant d’accélérer à la sortie.",
+	][index]
+	for i in 4:
+		var b := _surface.get_node("Layout_"+str(i)) as Button
+		b.add_theme_stylebox_override("normal",_style(Color("18384e") if i==index else Color("0b1928ee"),ICE if i==index else Color("374757"),4 if i==index else 2))
+		(b.get_child(0) as TextureRect).modulate=Color.WHITE if i==index else Color("8190ad")
+
+
+func _pick_layout(index: int) -> void:
+	_layout=index
 	_show("brief")
 
 
 func _key_for(id: String, mode: String) -> String:
 	var track := GameDatabase.get_track(id)
 	var rules := "open_mixed" if _mixed else "division_locked"
-	return Echo.bracket({"track_id": id, "mode": mode, "category_chassis_id": _craft,
+	return Echo.bracket({"track_id": id, "mode": mode, "variant":_route_index(), "category_chassis_id": _craft,
 		"ruleset_id": rules, "performance_class_id":_class_for_grid(), "drive_damage": not _land and _drive_damage and DriveCondition.allowed(mode),
-		"laps": track.get("default_laps", 3)}, _profile()) + ("+rally1" if _land else "")
+		"laps": track.get("default_laps", 3)}, _profile()) + (Atlas.timing_suffix(id) if _land else "")
 
 
 func _toggle_ghost() -> void:
@@ -1274,7 +1702,7 @@ func _brief() -> void:
 		return
 	var gp := _mode == "grand_prix"
 	var title := String(GameDatabase.get_championship(_cup).name) if gp else String(MODES[_mode][0])
-	var track := GameDatabase.get_track(_track)
+	var track := Variants.spec(_track,_route_index())
 	_title(title.to_upper(), "AVANT-COURSE    /    " + _grid_name())
 	_image(Art.picture(&"tracks", _track), Rect2(80, 300, 922, 516))
 	_label(track.name, Rect2(80, 838, 944, 74), 48, WHITE, true)
@@ -1294,7 +1722,7 @@ func _brief() -> void:
 			names.append(GameDatabase.get_track(circuit).name)
 		copy = "MANCHE %d/%d\n%s" % [stage + 1, calendar.size(), "   ›   ".join(names)]
 	else:
-		copy += ("\n" if DriveCondition.allowed(_mode) else "\n\n") + "Record personnel    " + _record(_track, _mode)
+		copy += "\nRecord personnel    " + _record(_track, _mode)
 	var info := _label(copy, Rect2(1060, 378, 768, 284), 25 if gp else 28)
 	if gp:
 		var countback := _label(Table.RULE,Rect2(1060,562,774,98),23,ICE)
@@ -1309,6 +1737,8 @@ func _brief() -> void:
 		_label(tip, Rect2(1060, 624, 780, 40), 24, ICE)
 		info.add_theme_font_size_override(&"font_size", _font_size(25))
 		info.size.y = 160.0
+	if not gp:
+		_fit_paragraph(info)
 	if _mode != "time_trial" and not _resume:
 		_label(_reward_heading(), Rect2(1060, 667, 780, 52), 25, ICE)
 		for i in GameDatabase.DIFFICULTIES.size():
@@ -1318,8 +1748,9 @@ func _brief() -> void:
 		_label(_reward_heading(),Rect2(1060,660,780,52),25,GOLD)
 		_label("Grille et points conservés   /   " + String(GameDatabase.get_difficulty(_active().difficulty).name), Rect2(1060, 730, 780, 80), 30, ICE)
 	else:
+		info.add_theme_font_size_override(&"font_size", _font_size(25))
 		info.size.y = 191.0
-		var payout := Purse.quote(_track, _craft, track.default_laps, _mode, _level)
+		var payout := Purse.quote(_track, _craft, track.default_laps, _mode, _level,1,_route_index())
 		_label("ARRIVÉE   +%d CR" % payout.base, Rect2(1060,581,780,54),25,ICE)
 		_label("CIBLE   %s     /     +%d CR" % [_clock(payout.target),payout.bonus], Rect2(1060,637,780,60),32,GOLD)
 		var echoes: Dictionary = _profile().get("echoes", {})
@@ -1333,6 +1764,14 @@ func _brief() -> void:
 	_initial = "Start"
 	_action("Start", "REPRENDRE     ›" if _resume else "PRENDRE LE DÉPART     ›", Rect2(1060, 853, 780, 107), _request_start, true)
 	_note = _label("", Rect2(1060, 973, 782, 75), 24, UI.RED)
+
+func _fit_paragraph(label: Label) -> void:
+	var font := label.get_theme_font("font")
+	var pixels := label.get_theme_font_size("font_size")
+	while pixels>22 and font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,label.size.x-5,pixels).y>label.size.y-6:
+		pixels-=1
+	label.add_theme_font_size_override("font_size",pixels)
+
 
 func _select_level(id: String) -> void:
 	_level = id
@@ -1361,18 +1800,26 @@ func _accept() -> void:
 
 func _launch() -> void:
 	if not _session: return
-	var config := _session.configure({
-		"mode": _mode, "track_id": _track, "category_chassis_id": _craft,
+	var request := {
+		"mode": _mode, "track_id": _track, "variant":_route_index(), "category_chassis_id": _craft,
 		"show_ghost": _show_ghost,
 		"performance_class_id":_class_for_grid(),
 		"roam": _land and _roam,
 		"visit": _visit if _land and _roam else -1,
 		"mail": _mail if _land and _roam else "",
+		"escort": _zone if _land and _roam and _escort else "",
+		"chapter": _zone if _land and _roam and _tracing else "",
 		"drive_damage": _drive_damage,
 		"division_id": GameDatabase.get_chassis(_craft).get("division_id", "command"),
 		"difficulty": _level, "grid_policy": "mixed" if _mixed else "division",
 		"championship_id": _cup, "new_championship": not _resume,
-	})
+	}
+	if not _special.is_empty():
+		for field: String in ["chapter","escort","visit","mail","championship_id","new_championship"]:
+			request.erase(field)
+		request["special"]=_special
+		request["book_slot"]=_book_slot
+	var config:=_session.configure(request)
 	if config.is_empty():
 		_show("brief")
 		_hint("Départ refusé. Vérifiez la sauvegarde et l’accès à la coupe.")
@@ -1515,6 +1962,11 @@ func _mastery_cup(id: String) -> void:
 	_mode = "grand_prix"
 	_choose_craft(id)
 
+func _history_tab(index: int) -> void:
+	_history_layout = index
+	_show("history","History_"+str(index))
+
+
 func _history() -> void:
 	_title("PALMARÈS", "SAISON 03     /     " + String(_profile().get("pilot_name", "PILOTE 01")))
 	var stats: Dictionary = _profile().get("stats", {})
@@ -1530,11 +1982,13 @@ func _history() -> void:
 	_label("INVITATION ACQUISE" if unlocked else "PROCHAIN OBJECTIF", Rect2(90, 753, 800, 54), 31, GOLD)
 	var objective := _label("Disputez le Grand Open sur les huit mondes." if unlocked else "Remportez une coupe de catégorie pour entrer au Grand Open.", Rect2(90, 818, 763, 135), 32)
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label("CHRONO    /    HISTORIQUE TOUTES CLASSES", Rect2(952, 310, 895, 66), 29, ICE)
+	_label("CHRONO    /    TOUTES CLASSES", Rect2(952, 187, 891, 70), 28, ICE)
+	for i in 4:
+		_action("History_"+str(i),Variants.TITLES[i],Rect2(952+i*225,291,211,85),_history_tab.bind(i),i==_history_layout,false,23)
 	for i in GameDatabase.TRACKS.size():
-		var track: Dictionary = GameDatabase.TRACKS[i]
+		var track := Variants.spec(GameDatabase.TRACKS[i].id,_history_layout)
 		var y := 404 + i * 72
-		_label(track.name, Rect2(952, y, 535, 61), 29)
+		_label(track.name, Rect2(952, y, 535, 61), 26)
 		_label(_record(track.id, "time_trial"), Rect2(1490, y, 340, 61), 31, GOLD, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	_initial = "Back"
 
@@ -1545,10 +1999,10 @@ func _offline() -> void:
 	_label(" HORS LIGNE",Rect2(356,42,970,98),52,WHITE,true)
 	_image(OUTLANDS,Rect2(80,198,823,469)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_label("TERRES LIBRES",Rect2(80,700,822,93),54,GOLD,true)
-	_label("4 territoires    /    20 épreuves    /    5 raids",Rect2(80,810,814,68),30,ICE)
+	_label("6 territoires    /    30 épreuves    /    10 raids",Rect2(80,810,814,68),30,ICE)
 	var status := _label("",Rect2(984,192,847,124),34,GOLD)
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var help := _label("Installez le jeu complet sur ce navigateur. Sans réseau, rouvrez la même adresse pour jouer.\n\nLa copie utilise environ 80 Mo. Le retrait laisse vos sauvegardes intactes. Le navigateur peut libérer cet espace en cas de besoin.",Rect2(984,320,849,326),29,WHITE)
+	var help := _label("Installez le jeu complet sur ce navigateur. Sans réseau, rouvrez la même adresse pour jouer.\n\nLa copie utilise environ 90 Mo. Le retrait laisse vos sauvegardes intactes. Le navigateur peut libérer cet espace en cas de besoin.",Rect2(984,320,849,326),29,WHITE)
 	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var bridge := JavaScriptBridge.get_interface("frontierCopy") if OS.has_feature("web") else null
 	var download := _action("Download","INSTALLER",Rect2(984,686,846,98),func() -> void:
@@ -1670,6 +2124,7 @@ func _update_setting(key: String, value: Variant, preferred: String) -> void:
 
 func _edit_controls() -> void:
 	_binding_plan = Dictionary(_settings.get("bindings",{})).duplicate()
+	_twin_touch = bool(_settings.get("twin_touch",false))
 	_pad = false
 	_show("controls")
 
@@ -1679,26 +2134,31 @@ func _controls() -> void:
 	_title("COMMANDES", "OPTIONS    /    PILOTAGE")
 	for pad: bool in [false,true]:
 		_action("Pad" if pad else "Keys", "MANETTE" if pad else "CLAVIER",
-			Rect2(1014 + int(pad)*425,170,402,86), _device.bind(pad), pad==_pad)
-	_label("Choisissez une commande à modifier. Le profil tactile reste disponible en course.",Rect2(86,263,1750,60),28,ICE)
+			Rect2(829 + int(pad)*289,170,276,86), _device.bind(pad), pad==_pad)
+	_action("DefaultControls","RÉTABLIR LA MANETTE" if _pad else "RÉTABLIR LE CLAVIER",Rect2(1407,170,432,86),_reset_device,false,false,24)
+	var twin := "POD TACTILE    /    DEUX RÉACTEURS" if _twin_touch else "POD TACTILE    /    CLASSIQUE"
+	_action("TwinTouch",twin,Rect2(1230,268,609,61),_toggle_twin,_twin_touch,false,24)
+	_label("Chaque pouce dose son réacteur. Appuyez des deux côtés pour filer droit." if _twin_touch else "Choisissez une commande à modifier. Les deux réacteurs sont propres au Pod.",Rect2(86,263,1134,72),25,ICE).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var saved: Dictionary = _settings.get("bindings",{})
 	var i := 0
 	for id: String in Bindings.LABELS:
-		var col := 0 if i<6 else 1
-		var point := Vector2(80+902*col,336+(i%6)*92)
+		var col := 0 if i<7 else 1
+		var point := Vector2(80+902*col,344+(i%7)*78)
 		var changed := Bindings.codes(saved,id,_pad)!=Bindings.codes(_binding_plan,id,_pad)
-		_label(Bindings.LABELS[id],Rect2(point+Vector2(7,0),Vector2(413,74)),28,GOLD if changed else WHITE)
+		_label(Bindings.LABELS[id],Rect2(point+Vector2(7,0),Vector2(413,68)),26,GOLD if changed else WHITE)
 		var text := Bindings.label(_binding_plan,id,_pad,true)
-		var b := _action("Bind_"+id,text,Rect2(point+Vector2(422,0),Vector2(435,74)),_listen.bind(id),false,false,27)
+		var b := _action("Bind_"+id,text,Rect2(point+Vector2(422,0),Vector2(435,68)),_listen.bind(id),false,false,26)
 		b.accessibility_name = Bindings.LABELS[id]+", "+text
 		i += 1
-	var pod := Bindings.pod_pair(_binding_plan,_pad)
-	_label("Pod G / D    •    %s / %s"%[Bindings.title(pod[0],_pad), Bindings.title(pod[1],_pad)],Rect2(989,796,402,74),23,ICE).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	_action("DefaultControls","RÉTABLIR LA MANETTE" if _pad else "RÉTABLIR LE CLAVIER",Rect2(1404,796,435,74),_reset_device,false,false,24)
 	_note = _label("Échap et Start ouvrent toujours la pause. Retour annule les modifications.",Rect2(85,903,1210,132),27,ICE)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_action("ApplyControls","ENREGISTRER",Rect2(1330,917,507,102),_commit_controls,true)
 	_initial = "Bind_accelerate"
+
+
+func _toggle_twin() -> void:
+	_twin_touch = not _twin_touch
+	_show("controls","TwinTouch")
 
 
 func _device(pad: bool) -> void:
@@ -1723,7 +2183,7 @@ func _reset_device() -> void:
 
 
 func _commit_controls() -> void:
-	if _save and _save.update_settings({"bindings":_binding_plan}):
+	if _save and _save.update_settings({"bindings":_binding_plan,"twin_touch":_twin_touch}):
 		Bindings.install(_binding_plan)
 		_show("options","Controls")
 	else:

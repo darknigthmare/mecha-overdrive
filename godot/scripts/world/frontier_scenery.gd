@@ -7,6 +7,10 @@ const Sites := preload("res://scripts/visual/frontier_sites.gd")
 const Spans := preload("res://scripts/world/frontier_crossings.gd")
 var _spans: Spans
 var _decks: Array[ShaderMaterial] = []
+var _tidal: ShaderMaterial
+var _floats: Array[Node3D] = []
+const Gates := preload("res://scripts/data/frontier_gates.gd")
+var _portals: Array[Node3D] = []
 const Models := preload("res://scripts/visual/frontier_models.gd")
 const Fabrication := preload("res://scripts/visual/scenery_fabrication.gd")
 const Living := preload("res://scripts/visual/living_world.gd")
@@ -24,6 +28,8 @@ var _spring: Node3D
 var _inductors: Array[Node3D] = []
 const MINT := Color("51ff96")
 
+const GroundCover := preload("res://scripts/visual/frontier_foliage.gd")
+var plants: GroundCover
 var chart: Course
 var free_mode: bool
 var reduced: bool
@@ -34,6 +40,7 @@ var _marshal: Node3D
 const FLARE := preload("res://scripts/visual/frontier_flare.gdshader")
 var _lamps: Array[StandardMaterial3D] = []
 var _loads: Array[Node3D] = []
+var _core: Node3D
 var _sweep: Node3D
 var _mirrors: Node3D
 var _rotors: Array[Node3D] = []
@@ -51,6 +58,7 @@ var _parcel := false
 var _guide: Node3D
 var _markers: Array[Node3D] = []
 var _destination := Course.VOID
+var _convoy_hint := false
 var _gps := -1
 var _collected := -1
 var _region := 0
@@ -73,6 +81,11 @@ func setup(course: Course, spec: Dictionary) -> void:
 	# wall is resident, shared by formations, archways and shore debris.
 	scenery.set_shader_parameter("strata",MaterialLibrary.texture("res://assets/textures/openai/%s_wall.png" % chart.id.left(2)))
 	scenery.set_shader_parameter("outlands",true)
+	if _region>=4:
+		scenery.set_shader_parameter("rock",_region)
+		scenery.set_shader_parameter("city",false)
+		if _region==4:
+			scenery.set_shader_parameter("facade",MaterialLibrary.texture("res://assets/textures/openai/or_crowns.png"))
 	metal = Fabrication.coating_for(spec,true)
 	metal.set_shader_parameter("alloy",true)
 
@@ -113,6 +126,9 @@ func _land(root: Node3D) -> void:
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	var normals := PackedVector3Array()
+	var channels := PackedVector2Array()
+	if not chart.fords.is_empty():
+		channels.resize(ROW*ROW)
 	var indices := PackedInt32Array()
 	points.resize(ROW*ROW)
 	colors.resize(ROW*ROW)
@@ -122,15 +138,23 @@ func _land(root: Node3D) -> void:
 		var h := chart.bed(p)
 		points[i] = Vector3(p.x,chart.surface_height(h),p.y)
 		colors[i] = Color(chart.loose(p,h),0,chart.shelter(p))
+		if not channels.is_empty():
+			var left := chart.fords[0].field(p)
+			var right := chart.fords[1].field(p)
+			channels[i] = Vector2(left.x,right.x)
+			colors[i].a = maxf(left.y,right.y)
 	# Bake contact shade at the feet of the cliffs once, even on mobile.
 	for rock in chart.obstacles:
 		var col := roundi((rock.x+WIDTH*0.5)/STEP)
 		var row := roundi((rock.y+WIDTH*0.5)/STEP)
-		var span := ceili((rock.z+31)/STEP)
-		for y in range(row-span,row+span+1):
-			for x in range(col-span,col+span+1):
+		var span := ceili((rock.z*(2.45 if _region==4 else 1.0)+31)/STEP)
+		for y in range(maxi(0,row-span),mini(ROW,row+span+1)):
+			for x in range(maxi(0,col-span),mini(ROW,col+span+1)):
 				var i := y*ROW+x
 				var shade := 1.0-smoothstep(rock.z*0.65,rock.z+22,Vector2(points[i].x-rock.x,points[i].z-rock.y).length())
+				if _region==4:
+					var local := Vector2(points[i].x-rock.x,points[i].z-rock.y)-Vector2(0.47,0.23)*rock.z
+					shade = maxf(shade,0.91*(1.0-smoothstep(0.71,2.1,local.length()/rock.z)))
 				colors[i].g = maxf(colors[i].g,shade)
 	# Reuse a single index pattern for all terrain patches. Cached gradients
 	# use neighbours outside each patch, keeping normals continuous at seams.
@@ -154,8 +178,17 @@ func _land(root: Node3D) -> void:
 			var dx := points[i-1].y-points[i+1].y if x>0 and x<DIV else 0.0
 			var dz := points[i-ROW].y-points[i+ROW].y if z>0 and z<DIV else 0.0
 			normals[i] = Vector3(dx,2*STEP,dz).normalized()
+	plants=GroundCover.new()
+	plants.name="Prairie"
+	add_child(plants)
+	plants.setup(_region,chart.world.seed,points,normals,colors,ROW,channels)
+	plants.coat.set_shader_parameter("still",reduced)
 	var mat := ShaderMaterial.new()
 	mat.shader = SUBSTRATE
+	_freight_surface=mat
+	if not channels.is_empty():
+		_tidal=mat
+		mat.set_shader_parameter("tides",true)
 	mat.set_shader_parameter("region",_region)
 	mat.set_shader_parameter("beach",MaterialLibrary.texture("res://assets/textures/openai/%s_strand.png" % chart.id.left(2)))
 	mat.set_shader_parameter("horizon",_panorama)
@@ -167,14 +200,17 @@ func _land(root: Node3D) -> void:
 			var verts := PackedVector3Array()
 			var gradients := PackedVector3Array()
 			var albedo := PackedColorArray()
+			var zones := PackedVector2Array()
 			for i in N:
 				var at := (z+i)*ROW+x
 				verts.append_array(points.slice(at,at+N))
 				gradients.append_array(normals.slice(at,at+N))
 				albedo.append_array(colors.slice(at,at+N))
+				if not channels.is_empty(): zones.append_array(channels.slice(at,at+N))
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = verts
+			if not channels.is_empty(): arrays[Mesh.ARRAY_TEX_UV] = zones
 			arrays[Mesh.ARRAY_COLOR] = albedo
 			arrays[Mesh.ARRAY_NORMAL] = gradients
 			arrays[Mesh.ARRAY_INDEX] = indices
@@ -195,6 +231,8 @@ func _cliffs() -> void:
 			var rock := chart.obstacles[i]
 			var center := Vector2(rock.x,rock.y)
 			var h := rock.z * rng.randf_range(0.82,2.1 if _region==0 else 2.85)
+			if _region==4:
+				h = maxf(36.0,h*0.88)
 			var basis := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(rock.z,h,rock.z))
 			var site := keys.find(i)
 			if site>=0:
@@ -206,7 +244,7 @@ func _cliffs() -> void:
 				var deck := clampf(h*0.72,22.0,41.0)
 				var mark := _unit("Station%d"%site,Sites.new().site(_region,site,deck,rock.z,factor),metal,landmarks)
 				mark.transform = Transform3D(Basis.looking_at(Vector3(heading.x,0,heading.y)).scaled(Vector3.ONE*factor),chart.location(center)+Vector3.UP*deck)
-				basis = basis.scaled(Vector3(1.0,deck*0.66/h,1.0))
+				basis = basis.scaled(Vector3(1.0,deck*(0.38 if _region==4 else 0.66)/h,1.0))
 			instances.append(Transform3D(basis,chart.location(center)-Vector3.UP*0.44))
 		_clusters("Outcrops",Models.new().monolith(_region,kind,false),scenery,instances,0.0,true,425.0)
 	# Recess the rim and vary the gaps. A foreground ring of uniform
@@ -233,6 +271,7 @@ func _structures() -> void:
 		roof.mount(chart.height,self,scenery,metal)
 	_skyways()
 	_animate_landmarks()
+	if _tidal: _moorings()
 	if _region == 0:
 		var mirror := _unit("Heliostat",Models.new().collector(),metal)
 		mirror.position = Vector3(-377,178,-231)
@@ -256,7 +295,7 @@ func _structures() -> void:
 			var rotor := _unit("TidalRotor",wheel,metal)
 			rotor.transform = Transform3D(orientation,top+orientation*Vector3(0,126,-16))
 			_rotors.append(rotor)
-		if towers.size() >= [7,10,12,12][_region]:
+		if towers.size() >= [7,10,12,12,5,7][_region]:
 			break
 	sorted.sort_custom(func(a: Vector3,b: Vector3) -> bool: return a.x<b.x)
 	for top in sorted:
@@ -338,6 +377,47 @@ func _sparks(parent: Node3D) -> void:
 	parent.add_child(plume)
 
 
+# Short, non-colliding tide indicators identify the entrance from either
+# bank. The luminous caps physically rise from the same clock as traction.
+func _moorings() -> void:
+	var shape := Models.new()
+	var ceramic := shape._metal(Color("d4d7b4"))
+	var yellow := shape._light(Color("ffd35a"))
+	var dark := shape._metal(Color("2f5260"))
+	shape._drum(Vector3.UP*2.7,0.27,5.4,dark)
+	for i in 4:
+		shape._drum(Vector3.UP*(0.74+1.18*i),0.42,0.46,ceramic)
+	shape._drum(Vector3.UP*5.25,0.79,0.51,yellow)
+	var pole := shape._tool.commit()
+	var frames: Array[Transform3D] = []
+	var buoy := Models.new()
+	buoy._drum(Vector3.ZERO,1.52,0.93,ceramic,Vector3.ZERO,0.8)
+	buoy._drum(Vector3.UP*0.56,1.3,0.39,buoy._light(Color("7bfbd7")))
+	var rim := buoy._tool.commit()
+	for ford in chart.fords:
+		for edge: int in [-1,1]:
+			for j in range(-4,5):
+				var p := ford.shoal(ford.reach*j*0.193)+ford.right*edge*Course.Tide.BANK
+				frames.append(Transform3D(Basis.IDENTITY,chart.location(p)))
+			for side: int in [-1,1]:
+				var p := ford.center+ford.axis*side*101.0+ford.right*edge*40.0
+				var at := chart.location(p)
+				frames.append(Transform3D(Basis.IDENTITY,at))
+				var marker := _unit("TideGauge",rim,metal)
+				marker.position=at
+				marker.set_meta("bed",at.y)
+				_floats.append(marker)
+	_batch("BankLights",pole,metal,frames,false)
+
+
+func _tide_levels(seconds: float) -> void:
+	var heights := Vector2(chart.fords[0].water(seconds),chart.fords[1].water(seconds))
+	_tidal.set_shader_parameter("waterline",heights)
+	for i in _floats.size():
+		var marker := _floats[i]
+		marker.position.y = float(marker.get_meta("bed"))+0.58+3.82*heights[floori(i/4.0)]
+
+
 func _animate_landmarks() -> void:
 	var sites := get_node("Landmarks")
 	match _region:
@@ -373,6 +453,9 @@ func _animate_landmarks() -> void:
 			for j in 3:
 				_plume(vent,Vector3.UP*10.1,j)
 			_sparks(vent)
+		4,5:
+			var mesh := Sites.new().seed() if _region==4 else Sites.new().resonator()
+			_core = _unit("Seed" if _region==4 else "Resonator",mesh,metal,sites.get_node("Station0") as Node3D)
 
 
 func _skyways() -> void:
@@ -460,7 +543,7 @@ func _ports() -> void:
 			fans.multimesh.set_instance_custom_data(index,Color(tint,rng.randf()))
 		_crowd = fans.material_override as ShaderMaterial
 	# Two small packs follow the river, never the active route.
-	var species: Array = ["Phénix","ff8242",1.3] if _region==3 else Living.FAUNA[chart.world.climate]
+	var species: Array = ["Phénix","ff8242",1.3] if _region==3 else ["Voiles","aa9bff",1.2] if _region==5 else ["Syrphes","ffb338",1.3] if _region==4 else Living.FAUNA[chart.world.climate]
 	_birds = crews._batch(species[0],Fleet.new().glider(_region==1,_region!=0),18,2)
 	_feathers = _birds.material_override as ShaderMaterial
 	for i in 18:
@@ -568,6 +651,35 @@ func _jump_ring(crown: ArrayMesh) -> Node3D:
 	return base
 
 
+func _transit_gates() -> void:
+	var lens:=Models.new().transit(Gates.TINT,true)
+	for slot in 3:
+		var port:=Node3D.new()
+		port.name="Transit%d"%slot
+		add_child(port)
+		var xz:=Gates.point(chart.zone,slot)
+		var pose:=chart.pose(xz,Gates.PORTS[chart.zone][slot].z)
+		var other:=Gates.destination(chart.zone,slot)
+		var tint:=Color(Atlas.WORLDS[other].accent)
+		var hull:=_unit("Idler",Models.new().transit(tint,false),metal,port)
+		var rotor:=_unit("Focus",lens,metal,port)
+		var relief:=0.0
+		for i in 24:
+			var dir:=Vector2.from_angle(i*TAU/24.0)
+			relief=maxf(relief,chart.height(xz+dir*37.0)-pose.origin.y)
+		for part: MeshInstance3D in [hull,rotor]:
+			part.add_to_group(&"aerial")
+			part.position.y=44.5+relief
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			part.visibility_range_end=895.0
+		_portals.append(rotor)
+		var rim:=_field(port,Gates.RANGE,6.8,Gates.TINT,false)
+		var line:=_field(port,2.65,26.0,Gates.TINT,true)
+		_markers.append(rim)
+		_markers.append(line)
+		_seat(port,pose)
+
+
 func _signs() -> void:
 	if free_mode:
 		_guide = Node3D.new()
@@ -582,6 +694,7 @@ func _signs() -> void:
 			marker.scale = Vector3.ONE*0.52
 			marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_guide.hide()
+		_transit_gates()
 		var relay := Models.new().relay()
 		for item: Array in chart.world.sites:
 			_relay_pad(item[0],relay)
@@ -653,7 +766,7 @@ func _wildlife() -> void:
 	for i in 740:
 		var p := Vector2(rng.randf_range(-955,955),rng.randf_range(-955,955))
 		var h := chart.bed(p)
-		if _region == 1 and h < 0:
+		if _region in [1,5] and h < 0:
 			continue
 		var point := chart.location(p)
 		for j in 2:
@@ -835,6 +948,98 @@ func _show_rush(mask: int, chosen: int, done: bool) -> void:
 			_rings[i*2+1].set_shader_parameter("tint",color)
 
 
+
+const Escort := preload("res://scripts/race/frontier_escort.gd")
+const Freighter := preload("res://scripts/visual/freighter.gd")
+const HULL := preload("res://scripts/visual/freighter.gdshader")
+const JET := preload("res://scripts/visual/cargo_jet.gdshader")
+var _carrier_mat: ShaderMaterial
+var _freight_surface: ShaderMaterial
+var _carriers: Array[MeshInstance3D]=[]
+var _jets: Array[ShaderMaterial]=[]
+var _positions:=PackedVector4Array()
+var _tow_index:=-1
+
+
+func _build_ships() -> void:
+	var body:=Freighter.new().hull_mesh(_region)
+	var bed:=Freighter.new().engine_bed(_region)
+	var rotor:=Freighter.new().impeller()
+	_carrier_mat=ShaderMaterial.new()
+	_carrier_mat.shader=HULL
+	_carrier_mat.set_shader_parameter("plating",MaterialLibrary.texture("res://assets/textures/openai/cargo_skin.png"))
+	_carrier_mat.set_shader_parameter("economical",OS.has_feature("mobile") or OS.has_feature("web"))
+	_carrier_mat.set_shader_parameter("code",_region)
+	var cone:=CylinderMesh.new()
+	cone.height=7.6
+	cone.top_radius=0.28
+	cone.bottom_radius=1.38
+	cone.cap_top=false
+	cone.cap_bottom=false
+	cone.radial_segments=16
+	_positions.resize(3)
+	for i in 3:
+		var unit:=_unit("Freighter%d"%i,body,_carrier_mat)
+		_carriers.append(unit)
+		var flare:=ShaderMaterial.new()
+		flare.shader=JET
+		_jets.append(flare)
+		for k in 2:
+			var side:=2*k-1
+			var mount:=_unit("Thrusters",bed,_carrier_mat,unit)
+			mount.position=Vector3(side*5.96,-0.79,0)
+			for end: int in [-1,1]:
+				var fan:=_unit("Fan",rotor,_carrier_mat,mount)
+				fan.position.z=end*8.81
+				fan.visibility_range_end=171.0
+				fan.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var nozzle:=_unit("Jet",cone,flare,mount)
+			nozzle.position.z=12.99
+			nozzle.rotation.x=PI*0.5
+			nozzle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			nozzle.visibility_range_end=395.0
+	_freight_surface.set_shader_parameter("shipping",true)
+
+
+func carriers(fleet: Escort, seconds: float) -> void:
+	if _carriers.is_empty():
+		_build_ships()
+	var time:=0.0 if reduced else seconds
+	_carrier_mat.set_shader_parameter("time",time)
+	_tow_index=fleet.stage if fleet.active and fleet.stage<3 else -1
+	for i in 3:
+		var pos:=fleet.ships[i]
+		var dir:=fleet.bearings[i]
+		var s:=fleet.offset(i)
+		var f:=fleet.sample(s+19)
+		var r:=fleet.sample(s-19)
+		var yaw:=r.direction_to(pos).angle_to(pos.direction_to(f))
+		var bow:=chart.location(f)
+		var tail:=chart.location(r)
+		var up:=clampf(0.55*(bow.y-tail.y)/38.0,-0.21,0.21)
+		var heading:=Vector3(dir.x,up,dir.y).normalized()
+		var bank:=clampf(yaw*0.68,-0.20,0.20)
+		var frame:=Basis.looking_at(heading)*Basis(Vector3.BACK,-bank)
+		var origin:=chart.location(pos)
+		origin.y+=Escort.FLIGHT+sin(time*2.15+i)*0.45
+		var hull:=_carriers[i]
+		hull.transform=Transform3D(frame,origin)
+		_positions[i]=Vector4(pos.x,pos.y,dir.x,dir.y)
+		_jets[i].set_shader_parameter("t",time)
+		_jets[i].set_shader_parameter("linked",i==_tow_index and fleet.aligned)
+		for k in 2:
+			var side:=2*k-1
+			var bed:=hull.get_child(k) as MeshInstance3D
+			bed.rotation.x=0.072+0.29*side*bank-0.64*up+0.025*sin(3.21*time)
+			for j in 2:
+				var fan:=bed.get_child(j) as MeshInstance3D
+				fan.rotation.z=side*17.0*time
+	_freight_surface.set_shader_parameter("hulls",_positions)
+	_freight_surface.set_shader_parameter("tow_ship",_tow_index)
+	_freight_surface.set_shader_parameter("tow_time",time)
+	_freight_surface.set_shader_parameter("tow_link",fleet.aligned)
+
+
 func courier(mail: Dispatch, pose: Transform3D, seconds: float, inside: bool) -> void:
 	if not _cargo and mail.active():
 		_cargo=_unit("CourierDrone",Models.new().courier(),metal)
@@ -853,14 +1058,79 @@ func courier(mail: Dispatch, pose: Transform3D, seconds: float, inside: bool) ->
 		_cargo.transform=Transform3D(Basis(Vector3.UP,t*0.58),chart.location(mail.way[0])+Vector3.UP*(3.25+up))
 
 
-func guide_to(goal: Vector2, parcel:=false) -> void:
-	if not _guide or (goal==_destination and _parcel==parcel):
+## A row of paired vanes sits over the surveyed terrain. Near points fall
+## behind the camera and far points fade into the sky to keep the horizon clear.
+const STEPS:=14
+var _chevrons:MultiMeshInstance3D
+var _plot_anchor:=Course.VOID
+var _last_leg:=Course.VOID
+var _shown_steps:=0
+
+func _build_path() -> void:
+	var model:=Models.new()
+	for side:int in [-1,1]:
+		var rot:=Vector3(0,side*0.84,0)
+		var center:=Vector3(1.62*side,0,1.3)
+		model.box(center,Vector3(1.25,0.22,5.2),model._metal(Color("152736")),rot)
+		model.box(center+Vector3.UP*0.19,Vector3(0.75,0.27,4.95),model._light(GOLD),rot)
+	var frames:Array[Transform3D]=[]
+	for i in STEPS: frames.append(Transform3D.IDENTITY)
+	_chevrons=_batch("Route",model._tool.commit(),metal,frames,false)
+	_chevrons.multimesh.visible_instance_count=0
+
+
+func directions(p:Vector2, route:PackedVector2Array) -> void:
+	if route.is_empty():
+		_shown_steps=0
+		_last_leg=Course.VOID
+		if _chevrons: _chevrons.hide()
+		return
+	if _last_leg==route[0] and p.distance_squared_to(_plot_anchor)<2.25:
+		return
+	_plot_anchor=p
+	_last_leg=route[0]
+	if not _chevrons: _build_path()
+	_shown_steps=0
+	var a:=p
+	var remain:=9.0+fposmod(p.distance_to(route[0])-9.0,16.5)
+	var ahead:=0.0
+	for b in route:
+		var len:=a.distance_to(b)
+		var axis:=a.direction_to(b)
+		while remain<len and _shown_steps<STEPS:
+			var gap:=b.distance_to(a+axis*remain)
+			if not (b==route[-1] and gap<24.0):
+				var frame:=chart.pose(a+axis*remain,axis.angle())
+				frame.origin.y+=0.53
+				var scale_factor:=lerpf(0.55,1.0,smoothstep(14,80,ahead+remain))
+				scale_factor*=1.0-0.64*smoothstep(157,242,ahead+remain)
+				frame.basis=frame.basis.scaled(Vector3.ONE*scale_factor)
+				_chevrons.multimesh.set_instance_transform(_shown_steps,frame)
+				_shown_steps+=1
+			remain+=16.5
+		if _shown_steps>=STEPS: break
+		ahead+=len
+		remain-=len
+		a=b
+	_chevrons.multimesh.visible_instance_count=_shown_steps
+	_chevrons.visible=_shown_steps>0
+
+
+func guide_to(goal: Vector2, parcel:=false, convoy:=false) -> void:
+	if not _guide or (goal==_destination and _parcel==parcel and _convoy_hint==convoy):
 		return
 	_parcel = parcel
+	_convoy_hint = convoy
 	_destination = goal
 	_guide.visible = goal != Course.VOID
 	if _guide.visible:
 		_guide.position = chart.location(goal)
+		if not convoy and not parcel and Gates.nearby(chart.zone,goal)>=0:
+			_rings[0].set_shader_parameter("tint",Gates.TINT)
+			return
+		if convoy:
+			_rings[0].set_shader_parameter("tint",Escort.TINT)
+			return
 		if parcel:
 			_rings[0].set_shader_parameter("tint",Dispatch.TINT)
 			return
@@ -872,6 +1142,9 @@ func guide_to(goal: Vector2, parcel:=false) -> void:
 
 
 func photo_mode(active: bool) -> void:
+	if _chevrons: _chevrons.visible=not active and _shown_steps>0
+	if _freight_surface:
+		_freight_surface.set_shader_parameter("tow_ship",-1 if active else _tow_index)
 	for beacon in _markers:
 		beacon.visible=not active
 	if _guide:
@@ -899,8 +1172,19 @@ func present(seconds: float, player: Dictionary) -> void:
 				var side := 2*i-1
 				drone.position = Vector3(side*(22.0+lift*65),lift*97,-lift*25.0)
 				drone.rotation.z = side*lift*-0.4
+	if _tidal: _tide_levels(seconds)
 	var time := 0.0 if reduced else seconds
 	_fly(time)
+	if plants:
+		plants.coat.set_shader_parameter("time",time)
+	if _region>=4:
+		scenery.set_shader_parameter("cycle",time)
+	for i in _portals.size():
+		var engine:=_portals[i]
+		var phase:=time*0.27+i*1.3
+		engine.rotation.z=phase*1.66
+		engine.rotation.y=sin(phase)*0.46
+		engine.position.z=sin(phase*1.6)*2.5
 	for disc in _inductors:
 		disc.rotation.y = -0.55*time
 		disc.position.y = 25.5+sin(2.1*time)*1.3
@@ -915,6 +1199,9 @@ func present(seconds: float, player: Dictionary) -> void:
 		mat.set_shader_parameter("time",time)
 	for i in _rotors.size():
 		_rotors[i].rotation.z = i*1.35+time*(0.14+i*0.008)
+	if _core:
+		_core.position.y = (17.1 if _region==4 else 23.8)+sin(time*0.98)*1.17
+		_core.rotation = Vector3(sin(time*0.72)*0.12,time*0.64,0.04*cos(time*0.37))
 	if _sweep:
 		_sweep.rotation.y = time*0.96+1.19
 	if _mirrors:

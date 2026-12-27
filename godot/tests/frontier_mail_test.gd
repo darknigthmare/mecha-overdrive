@@ -165,11 +165,13 @@ func _run() -> void:
 				passes+=int(delivered)
 			complete+=1
 			var data:=save.load_profile()
-			_check((Atlas.MAIL_PAINT in data.unlocked_paints)==(complete==12),"All delivered")
-			_check((Atlas.SEAL_PAINT in data.unlocked_paints)==(complete==12),"All stamps")
+			_check((Atlas.MAIL_PAINT in data.unlocked_paints)==(complete>=12),"All delivered")
+			_check((Atlas.SEAL_PAINT in data.unlocked_paints)==(complete>=12),"All stamps")
+			_check((Atlas.NECTAR_PAINT in data.unlocked_paints)==(complete==18),"Nectar")
+			_check((Atlas.COBALT_PAINT in data.unlocked_paints)==(complete==18),"Cobalt")
 		await process_frame
-	_check(save.profile.credits==base+12*750 and save.profile.stats.wins==0,"One reward, no race victory")
-	_check(Mail.total(save.profile.mail)==Vector2i(12,12) and passes==(120 if playtest else 12),"All complete")
+	_check(save.profile.credits==base+18*750 and save.profile.stats.wins==0,"One reward, no race victory")
+	_check(Mail.total(save.profile.mail)==Vector2i(18,18) and passes==(180 if playtest else 18),"All complete")
 	menu=Menu.instantiate() as MainMenuScreen
 	root.add_child(menu)
 	await process_frame

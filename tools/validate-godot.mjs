@@ -178,7 +178,9 @@ const textures = [
   'kh_log.png', 'na_log.png', 've_log.png', 'si_log.png', 'flightdeck.png',
   'kharis.png', 'nacre.png', 'vesper.png', 'outlands.png', 'kh_strand.png', 'na_strand.png', 've_strand.png',
   'kh_west.png', 'na_west.png', 've_west.png',
-  'silex.png', 'si_west.png', 'si_strand.png',
+  'silex.png', 'si_west.png', 'si_strand.png', 'dock_plating.png',
+  'oree.png', 'ione.png', 'or_west.png', 'io_west.png', 'or_strand.png', 'io_strand.png',
+  'or_wall.png', 'io_wall.png', 'or_log.png', 'io_log.png', 'or_crowns.png',
 ];
 const textureDir = resolve(root, 'godot/assets/textures/openai');
 for (const texture of textures) {

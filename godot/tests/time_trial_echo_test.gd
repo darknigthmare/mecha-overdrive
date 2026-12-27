@@ -102,6 +102,23 @@ func _test() -> void:
 	service.blocked = false
 	var retried := session.retry_result_persistence()
 	_check(retried.get("ghost_saved", false) and service.profile.echoes[key].ticks == TICKS - 120, "retry saves matching time and trace")
+	for layout in range(1,4):
+		var request := REQUEST.duplicate()
+		request.variant=layout
+		var other := session.configure(request)
+		var track_spec := preload("res://scripts/data/track_variants.gd").spec("dunes",layout)
+		var road := TrackFactory._build_curve(track_spec).get_baked_length()
+		var layout_key := String(other.record_key)
+		_check(layout_key!=key and other.variant==layout and not _run(other,service.profile,road,TICKS,120).display_reference,"no foreign ghost")
+		run.elapsed = (TICKS+120*layout)/120.0
+		run.echo = _run(other,service.profile,road,TICKS+120*layout,120).finish()
+		var first := session.complete_race(run)
+		_check(first.new_record and first.get("ghost_saved",false) and first.record_key==layout_key,"store alternative")
+		service.profile.clear()
+		service.load_profile()
+		_check(_run(other,service.profile,road,TICKS,60).display_reference and service.profile.echoes[key].ticks==TICKS-120,"two ghosts restored")
+		_check(is_equal_approx(float(Dictionary(service.profile.records.dunes).get("time_trial/v%d"%layout,0)),float(run.elapsed)),"layout record board")
+	_check(service.profile.records.dunes.time_trial==11.0 and Dictionary(service.profile.echoes).size()==4, "four independent ghost slots")
 	for file: String in [service._save_path, service._temp_path, service._backup_path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))

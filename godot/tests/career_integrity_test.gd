@@ -50,8 +50,8 @@ func _test_solo(service: CareerSave, session: GameSessionService) -> void:
 	session.configure({"mode": "quick", "track_id": "foundry", "difficulty": "ace"})
 	var win := session.complete_race({"finished": true, "position": 1, "elapsed": 210.0, "laps_completed": 3})
 	stats = service.profile["stats"]
-	# Fonderie, 3 tours, bipède. 49,502 s mesurées, arrondies à 50 s.
-	_expect(win.reward == 1029, "Prime As sur 50 s incorrecte (%s)" % win.reward)
+	# Fonderie, 3 tours, bipède. 49,078 s mesurées, arrondies à 49 s.
+	_expect(win.reward == 1009, "Prime As sur 49 s incorrecte (%s)" % win.reward)
 	_expect(stats.wins == 1 and stats.podiums == 1, "victoire de course perdue")
 	session.configure({"mode": "quick", "track_id": "foundry", "difficulty": "ace"})
 	var fast := session.complete_race({"finished":true, "position":1, "elapsed":48.0, "laps_completed":3})
@@ -69,6 +69,12 @@ func _test_solo(service: CareerSave, session: GameSessionService) -> void:
 			if not track in GameDatabase.Atlas.ROUTES:
 				var three := float(Purse.target(track,craft))
 				_expect(three>30 and three<80 and Purse.target(track,craft,1)>three/3.0 and Purse.target(track,craft,9)<3.0*three, "Cible "+track)
+				for variant in range(1,4):
+					var key:="%s/v%d"%[track,variant]
+					_expect(key in Purse.PACK and key in Purse.TRIAL and key in Purse.START,"Durées du tracé "+key)
+					var aim:=Purse.target(track,craft,3,variant)
+					var payout:=Purse.quote(track,craft,3,"quick","pilot",1,variant)
+					_expect(aim==Purse.TRIAL[key][Purse.CRAFT.find(craft)] and payout.base==roundi(950*float(Purse.PACK[key][Purse.CRAFT.find(craft)])/60.0),"Référence du tracé "+key+" "+craft)
 
 
 func _test_failed_writes(service: CareerSave) -> void:

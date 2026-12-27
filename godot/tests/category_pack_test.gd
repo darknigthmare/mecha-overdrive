@@ -6,6 +6,7 @@ extends SceneTree
 ## --shard=0/2 and --shard=1/2 run disjoint parts of any matrix.
 const ROSTER := [3423, 3617, 3811]
 const OFFSETS := [0, 73, 733]
+var layout := 0
 var failures := 0
 var session: GameSessionService
 
@@ -31,6 +32,7 @@ func _run() -> void:
 	var shard := 0
 	var parts := 1
 	for arg: String in args:
+		if arg.begins_with("--layout="): layout = clampi(int(arg.trim_prefix("--layout=")),0,3)
 		if arg.begins_with("--shard="):
 			var pair := arg.trim_prefix("--shard=").split("/")
 			if pair.size() != 2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
@@ -143,7 +145,7 @@ func _passing(chassis: String) -> void:
 
 func _race(chassis: String, track: String, variant: int, quick: bool, laps: int, items: bool) -> void:
 	var config := session.configure({
-		"mode": "quick", "track_id": track, "category_chassis_id": chassis,
+		"mode": "quick", "track_id": track, "variant": layout, "category_chassis_id": chassis,
 		"difficulty": "pilot", "drive_damage": true, "laps": laps, "seed": ROSTER[variant],
 	})
 	if not items:
@@ -156,7 +158,7 @@ func _race(chassis: String, track: String, variant: int, quick: bool, laps: int,
 	race._countdown = 0.0
 	race._running = true
 	for r: RacerState in race._racers:
-		if r.chassis_id != chassis or r.total_laps != laps or not r.drive_enabled or config.items_enabled != items:
+		if config.variant!=layout or r.chassis_id != chassis or r.total_laps != laps or not r.drive_enabled or config.items_enabled != items:
 			push_error("Wrong race configuration for %s / %s" % [chassis, track])
 			failures += 1
 			race.queue_free()
@@ -199,8 +201,8 @@ func _race(chassis: String, track: String, variant: int, quick: bool, laps: int,
 		fixes += r.drive.repairs
 		if r.speed < 1.0 or not is_finite(r.distance):
 			stalled += 1
-	print("GRID,%s,%s,%d,%d,%d,%.3f,%d,%d,%d,%.1f,%d,%d,%s" % [
-		chassis, track, ROSTER[variant], count, dnf, times / maxf(count, 1.0), contacts, strips, fixes, hull * 12.5, stalled, laps, items,
+	print("GRID,%s,%s,%d,%d,%d,%.3f,%d,%d,%d,%.1f,%d,%d,%s,%d" % [
+		chassis, track, ROSTER[variant], count, dnf, times / maxf(count, 1.0), contacts, strips, fixes, hull * 12.5, stalled, laps, items, layout,
 	])
 	var bad_grid := race._racers.size() != 8 or race._workshops.size() != 2
 	var bad_finish := count + dnf != 8 or count < 6 or not is_finite(times) or contacts > 110 * laps

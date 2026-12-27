@@ -9,9 +9,13 @@ const SPANS := {
 	"kharis": [[6,35],[36,60],[5,68],[17,77],[13,22],[25,64]],
 	"nacre": [[25,45],[57,68],[50,73],[32,75],[10,77]],
 	"vesper": [[14,36],[59,60],[30,63],[4,7],[2,75]],
-	"silex": [[0,25],[19,75],[9,63],[26,73],[24,34]]
+	"silex": [[0,25],[19,75],[9,63],[26,73],[24,34]],
+	"oree": [[65,68],[34,40],[49,56],[52,59],[9,61]],
+	"ione": [[45,56],[39,67],[10,55],[2,25],[7,62]],
 }
-const FLOOR := [44.0,34.0,35.0,36.0]
+const FLOOR := [44.0,34.0,35.0,36.0,49.0,39.0]
+var _cars: Array[Node3D] = []
+var _electrodes: Array[Node3D] = []
 var _mist: ShaderMaterial
 var _freight: Array[Node3D] = []
 var _shells: Array[Node3D] = []
@@ -36,6 +40,8 @@ func build(course: Course, geology: Material, metal: Material) -> void:
 	var order := 0
 	var coach := _coach() if region==2 else null
 	var blade := _shutter() if region==0 else null
+	var cabin := _carriage() if region==4 else null
+	var rotor := _electrode() if region==5 else null
 	for pair: Array in SPANS[course.zone]:
 		var a := course.obstacles[pair[0]]
 		var b := course.obstacles[pair[1]]
@@ -78,6 +84,8 @@ func build(course: Course, geology: Material, metal: Material) -> void:
 			1: _aqueduct(frame,distance,level,order,metal)
 			2: _viaduct(frame,distance,level,order,metal,coach)
 			3: _gantry(frame,distance,level,order,metal)
+			4: _lift(frame,distance,level,metal,cabin)
+			5: _induction(frame,distance,level,metal,rotor)
 		order += 1
 
 
@@ -267,7 +275,124 @@ func _gantry(frame: Node3D, d: float, y: float, id: int, alloy: Material) -> voi
 	_hoists.append(car)
 
 
+# Two counterweighted cable cars per span. The catenary and the motion
+# share the same parameter, so both wheel assemblies sit on their wire
+# even on rewind. The lowest cabin floor remains above the race envelope.
+func _wire(d: float, y: float, t: float, side: int) -> Vector3:
+	return Vector3((t-0.5)*d,y+32.0-7.6*(1.0-pow(2.0*t-1.0,2.0)),side*7.7)
+
+
+func _lift(frame: Node3D, d: float, y: float, metal: Material, carriage: Mesh) -> void:
+	var shape := Models.new()
+	var copper := shape._metal(Color("c46e25"))
+	var dark := shape._metal(Color("322331"))
+	var yellow := shape._light(Color("ffc14c"))
+	for side: int in [-1,1]:
+		var hub := Vector3(side*d*0.5,y,0.0)
+		shape._drum(hub+Vector3.UP*18,6.1,28.0,copper,Vector3.ZERO,0.58)
+		for tier in 3:
+			shape._drum(hub+Vector3.UP*(22.0+tier*5.0),11.5-tier,0.71,yellow if tier==2 else dark)
+		for line: int in [-1,1]:
+			var axle := hub+Vector3(0,30,line*7.7)
+			shape._drum(axle,3.8,1.8,dark,Vector3(PI*0.5,0,0))
+			shape._drum(axle,2.8,1.95,copper,Vector3(PI*0.5,0,0))
+			shape._shoot(hub+Vector3.UP*13,axle,1.05,0.67,copper)
+		for i in 28:
+			var a := _wire(d,y,i/28.0,side)
+			var b := _wire(d,y,(i+1)/28.0,side)
+			shape._shoot(a,b,0.32,0.32,dark,5)
+			if i%4==2:
+				shape.box(a+Vector3.UP*0.66,Vector3(0.73,1.15,0.72),yellow)
+		var car := _shape(frame,"Gondola",carriage,metal)
+		car.set_meta("line",Vector3(d,y,side))
+		_cars.append(car)
+	_shape(frame,"CableWorks",shape._tool.commit(),metal)
+
+
+func _carriage() -> Mesh:
+	var body := Models.new()
+	var black := body._metal(Color("18142a"))
+	var shell := body._metal(Color("cc7125"))
+	var glass := body._metal(Color("1d5258"))
+	var lens := body._light(Color("ffe586"))
+	body.box(Vector3.DOWN*0.4,Vector3(6,0.82,1.1),black)
+	body._shoot(Vector3.ZERO,Vector3.DOWN*5.0,0.44,0.75,black)
+	body.box(Vector3.DOWN*8.14,Vector3(13.7,6.1,7.37),glass)
+	for y: float in [-5.0,-11.2]:
+		body.box(Vector3.UP*y,Vector3(15.7,1.14,8.52),shell)
+		body.box(Vector3.UP*(y-0.43),Vector3(15.84,0.23,8.65),lens)
+	for side: int in [-1,1]:
+		body.piston(Vector3(side*2.7,0,0),0.88,1.2,black,Vector3(PI*0.5,0,0))
+		for i in 5:
+			body.box(Vector3((i-2)*3.49,-8.12,3.72*side),Vector3(0.44,5.22,0.44),shell)
+		for i in 3:
+			body.box(Vector3(side*6.86,-8.12,(i-1)*3.32),Vector3(0.4,5.92,0.24),shell)
+		body.box(Vector3(side*7.09,-10,0),Vector3(0.19,0.48,5.9),lens)
+	return body._tool.commit()
+
+
+# A suspended induction collector. The outer coils and their split bus
+# stay fixed. Only the inner electrode rotor turns, in its own local frame.
+func _induction(frame: Node3D, d: float, y: float, metal: Material, core: Mesh) -> void:
+	var housing := Models.new()
+	var casing := housing._metal(Color("c6bef3"))
+	var liner := housing._metal(Color("20254c"))
+	var glow := housing._light(Color("b36aff"))
+	var axis := Vector3(0,y+26,0)
+	for side: int in [-1,1]:
+		var base := Vector3(side*d*0.5,y,0)
+		housing._drum(base+Vector3.UP*14.5,4.0,29,liner)
+		for i in 8:
+			housing._drum(base+Vector3.UP*(9.0+2.7*i),6.8-0.33*i,1.24,casing if i%2 else glow)
+		for track: int in [-1,1]:
+			var p := base+Vector3(0,20,track*5)
+			var end := axis+Vector3(19*side,-4,track*4)
+			housing._shoot(p,end,1.8,1.2,liner,8)
+			housing._shoot(p+Vector3.UP*1.52,end+Vector3.UP*1.1,0.37,0.27,glow)
+			for brace in 7:
+				var p0 := p.lerp(end,(brace+0.12)/7.0)
+				var peak := p.lerp(end,(brace+0.56)/7.0)+Vector3.UP*4.8
+				housing._shoot(p0,peak,0.51,0.35,casing)
+				housing._shoot(peak,p.lerp(end,(brace+1.0)/7.0),0.35,0.51,casing)
+	for i in 32:
+		var alpha := TAU*i/32.0
+		var radial := Vector3.UP.rotated(Vector3.BACK,alpha)
+		housing.box(axis+radial*20.0,Vector3(3.69,3.7,9),casing if i%4 else liner,Vector3(0,0,alpha))
+		housing.box(axis+radial*18.0,Vector3(3.2,0.57,9.3),glow,Vector3(0,0,alpha))
+		if i%4==0:
+			housing._shoot(axis+radial*21.0,axis+radial*(39 if i%8==0 and i!=16 else 24),1.3,0.25,casing)
+	_shape(frame,"LightningBridge",housing._tool.commit(),metal)
+	var spin := _shape(frame,"Electrode",core,metal)
+	spin.position = axis
+	_electrodes.append(spin)
+
+
+func _electrode() -> Mesh:
+	var rim := Models.new()
+	var blue := rim._light(Color("85dfff"))
+	var violet := rim._light(Color("ac7bff"))
+	var shell := rim._metal(Color("4a4b83"))
+	for j in 18:
+		var alpha := TAU*j/18.0
+		var ray := Vector3.UP.rotated(Vector3.BACK,alpha)
+		rim.box(ray*13.9,Vector3(4.4,3.1,3.2),shell,Vector3(0,0,alpha))
+		rim.box(ray*11.88,Vector3(3.84,0.68,3.37),violet,Vector3(0,0,alpha))
+		if j%3==0:
+			rim._shoot(ray*11.9,ray*4.56,1.25,0.45,blue)
+	for edge: int in [-1,1]:
+		rim._shoot(Vector3.ZERO,Vector3.UP*edge*5,2.4,0.21,blue,7)
+	return rim._tool.commit()
+
+
 func present(seconds: float) -> void:
+	for i in _cars.size():
+		var car := _cars[i]
+		var line: Vector3 = car.get_meta("line")
+		var t := 0.5+0.38*line.z*sin(seconds*0.17+floori(i*0.5)*1.62)
+		car.position = _wire(line.x,line.y,t,int(line.z))
+		car.rotation.z = 0.044*sin(seconds*0.72+i*3.1)
+	for i in _electrodes.size():
+		_electrodes[i].rotation.z = i*0.29+seconds*(0.39+0.053*i)
 	for i in _hoists.size():
 		var loader := _hoists[i]
 		loader.position.x = sin(seconds*0.19+i*2.85)*float(loader.get_meta("reach"))

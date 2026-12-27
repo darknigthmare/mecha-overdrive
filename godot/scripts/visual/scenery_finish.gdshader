@@ -11,6 +11,7 @@ uniform bool alloy = false;
 uniform sampler2D strata : source_color, repeat_disable, filter_linear_mipmap;
 uniform int rock = -1;
 uniform bool outlands = false;
+uniform float cycle;
 uniform vec3 atmosphere : source_color;
 uniform vec4 illumination = vec4(0.43,0.78,0.45,1.0);
 uniform vec3 sun_color : source_color = vec3(1.0);
@@ -23,6 +24,14 @@ varying vec3 world_normal;
 
 void vertex() {
 	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	// The large crowns are batched. Only the coloured leaf tips flex.
+	if (outlands && rock == 4 && COLOR.a > 0.28 && COLOR.a < 0.36) {
+		vec3 root = MODEL_MATRIX[3].xyz;
+		float gust = cycle*1.52+root.x*0.045+root.z*0.063+VERTEX.x*1.7;
+		float tip = 1.0-fract(UV.y*2.0);
+		VERTEX.xz += vec2(sin(gust),cos(0.72*gust))*(0.012+0.029*front)*VERTEX.y*tip;
+		VERTEX.y += cos(gust+cycle*0.85)*0.024*tip;
+	}
 	world_normal = n;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	diffuse = 0.60 + 0.43 * max(0.0, dot(n, illumination.xyz)) + 0.13 * n.y;
@@ -118,6 +127,16 @@ void fragment() {
 				float glint = pow(max(0.0,dot(reflect(-eye,surface),illumination.xyz)),26.0);
 				body += vec3(0.46,0.71,0.91)*(glint*0.68+0.11*rim*rim)*(rock==1?1.0:0.31);
 			}
+			if (rock==4) {
+				body = body*vec3(1.13,0.91,0.62) + vec3(0.13,0.048,0.009)*rim*rim;
+			}
+			if (rock==5) {
+				vec3 facet = reflect(-eye,surface);
+				float spectral = 0.5+0.5*sin(6.5*facet.y+rim*7.0+facet.x*2.35);
+				vec3 prism = mix(vec3(0.16,0.41,0.99),vec3(0.81,0.17,0.62),spectral);
+				float line = smoothstep(0.9,1.0,max(0.0,dot(facet,illumination.xyz)));
+				body = body*0.83+prism*(0.067+0.32*rim*rim+0.25*flash)+0.58*line*sun_color;
+			}
 			if (rock==0) {
 				body += vec3(0.11,0.041,0.014)*(1.0-key)*(0.82-surface.y*0.44);
 			}
@@ -137,6 +156,16 @@ void fragment() {
 			body += vec3(1.0,0.12,0.009)*smoothstep(0.18,0.71,stone.r-stone.g);
 		}
 	}
+	if (outlands && rock==4 && COLOR.a>0.28 && COLOR.a<0.36) {
+		vec4 leaf = texture(facade,UV);
+		if (leaf.a<0.42) { discard; }
+		vec3 n = normalize(world_normal);
+		vec3 eye = normalize(CAMERA_POSITION_WORLD-world_pos);
+		float rim = 1.0-abs(dot(eye,n));
+		float transmit = max(dot(-illumination.xyz,eye),0.0);
+		body = leaf.rgb * (0.54+0.63*abs(n.y)+0.22*sin(world_pos.y*0.47)) + vec3(0.018,0.006,0.002);
+		body += vec3(1.0,0.37,0.038)*transmit*transmit*(0.45+0.74*rim)*illumination.w;
+	}
 	if (!city) { body += vec3(0.03, 0.027, 0.034) * step(0.75, COLOR.a); }
 	vec3 sky_fill = mix(vec3(0.23,0.36,0.65),vec3(1.0),illumination.w);
 	vec3 direct = mix(sky_fill,sun_color,0.34+0.31*max(0.0,dot(world_normal,illumination.xyz)));
@@ -146,5 +175,5 @@ void fragment() {
 		body += vec3(1.0,0.102,0.003)*smoothstep(0.014,0.24,heat)*(1.36-0.52*illumination.w);
 	}
 	vec3 result = mix(COLOR.rgb * 1.58, body, step(0.25, COLOR.a));
-	ALBEDO = mix(result, atmosphere, 0.33 * distance_fade);
+	ALBEDO = mix(result, atmosphere, (outlands && rock>=4 ? 0.15 : 0.33) * distance_fade);
 }

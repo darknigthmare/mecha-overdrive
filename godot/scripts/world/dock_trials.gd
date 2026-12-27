@@ -1,6 +1,7 @@
 extends Node3D
 ## Closed practice loop outside the district. The same ellipse drives road,
 ## guardrails and vehicle transforms. It never advances an official race.
+const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const MACHINES := ["biped","hover","tracked"]
 const DRIVERS := ["rook","iris","vex"]
@@ -39,7 +40,7 @@ func build(port: Dictionary, quiet: bool) -> void:
 			neon.box(_point(theta,0),Vector3(1.35,0.025,0.16),Color("ffc554"),yaw)
 		if i%8==0:
 			road.piston(_point(theta,0)-Vector3.UP*6,1.3,11.5,Color("25384d"))
-	road.mount(self,"Ruban",Batch.coating())
+	Paint.finish(road.mount(self,"Ruban",Batch.coating()),"track",port.color)
 	neon.mount(self,"Balises",Batch.coating(true))
 
 func advance(delta: float, player: Vector2) -> void:
@@ -76,8 +77,9 @@ func advance(delta: float, player: Vector2) -> void:
 		var direction := _point(theta+0.012,lane)-p
 		actor.position = p
 		actor.rotation.y = atan2(-direction.x,-direction.z)
-		actor.visible = p.z>-67.0 and absf(p.x-player.x)<32.0
-		actor.set_process(actor.visible and not _quiet)
+		# A racer passing behind the far rail remains visible from the terrace.
+		actor.visible = absf(p.x-player.x)<44.0
+		actor.set_process(actor.visible and p.z>-57.0 and not _quiet)
 		if actor.visible:
 			var boost := not _quiet and cos(theta)>0.88 and i==2
 			actor.set_motion(0.0 if _quiet else 0.74+0.11*cos(theta),0.22,boost,0)

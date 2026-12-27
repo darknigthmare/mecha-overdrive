@@ -70,7 +70,7 @@ func _controls() -> void:
 	race._config.category_chassis_id = "biped"
 	_check(race._player_controls().throttle == 0.0, "no effect on other chassis")
 	race._config = {"category_chassis_id":"tracked"}
-	_check(race._player_controls().throttle == 0.0, "no effect outside convoy")
+	_check(race._player_controls().steer < 0 and race._player_controls().throttle > 0, "Pod levers outside convoy")
 	Input.action_release(&"pod_right_thrust")
 	race.free()
 

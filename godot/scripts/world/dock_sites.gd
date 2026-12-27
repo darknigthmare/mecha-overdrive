@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## Each workplace has a 4.24 × 3.42 m footprint, including its operator.
+const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const STEEL := Color("637790")
 const DARK := Color("1b2836")
@@ -84,7 +85,7 @@ static func workshop(room: Node3D, port: Dictionary, index: int) -> void:
 		body.box(Vector3(0,4.5,-0.64),Vector3(3.5,0.97,1.46),STEEL)
 		body.piston(Vector3(0,3.52,-0.64),0.46,1.42,IVORY)
 		body.box(Vector3(0,2.89,-0.64),Vector3(1.95,0.32,1.15),DARK)
-	body.mount(room,"Métier",Batch.coating())
+	Paint.finish(body.mount(room,"Métier",Batch.coating()),"shop",port.color,true)
 	lit.mount(room,"Indicateurs",Batch.coating(true))
 
 static func horizon(parent: Node3D, port: Dictionary, body: Batch, lit: Batch) -> void:
@@ -138,8 +139,6 @@ static func horizon(parent: Node3D, port: Dictionary, body: Batch, lit: Batch) -
 			lit.box(Vector3(x,5.2,-22.17),Vector3(0.24,0.52,0.19),c)
 		body.box(Vector3(75,6.12,-22.25),Vector3(29,0.23,0.43),STEEL)
 		if id=="orbital":
-			lit.dome(Vector3(88,16,-89),Vector3.ONE*21,c.darkened(0.34))
-			lit.dome(Vector3(96,19,-86),Vector3.ONE*21,c.darkened(0.63))
 			for i in 142:
 				lit.box(Vector3(70+54*sin(51.3*i),-11+fposmod(i*1.41,46.6),-101),Vector3.ONE*0.11,IVORY)
 		else:

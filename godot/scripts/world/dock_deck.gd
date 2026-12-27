@@ -5,6 +5,7 @@ signal delivery_completed
 
 const District := preload("res://scripts/world/dock_district.gd")
 const Shift := preload("res://scripts/world/dock_shift.gd")
+const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
 const Ship := preload("res://scripts/world/dock_ship.gd")
@@ -33,10 +34,12 @@ var _lit := Batch.new()
 var pad := Node3D.new()
 var _quiet := false
 var _time := 0.0
+var shadows := false
+var lit := true
 
 func make(quiet: bool) -> void:
 	_quiet = quiet
-	_light()
+	Paint.light(self,port,shadows)
 	_hall()
 	for i in SHIPS.size():
 		var bay := Node3D.new()
@@ -77,7 +80,14 @@ func make(quiet: bool) -> void:
 	locations.append({"pos":PAD+Vector2(0,6.1),"label":"MON MÉCHA","kind":"pad","index":0,"tint":GOLD})
 	_marker(PAD.x,PAD.y+6.1,GOLD)
 	_letter(self,"ATELIER     /     08",Vector3(PAD.x,0.042,PAD.y+7.13),GOLD,0.008,true)
-	_hull.mount(self, "Structure", Batch.coating())
+	Paint.finish(_hull.mount(self, "Structure", Batch.coating()),"deck",port.color,shadows)
+	if lit:
+		for i in 4:
+			Paint.lamp(self,Vector3(SHIPS[i],2.65,-2.77),TINT[i],7.6,1.65)
+			Paint.lamp(self,Vector3(SHIPS[i],3.2,-17.8),TINT[i],5.4,1.40)
+		for i in 3:
+			Paint.lamp(self,Vector3(COUNTERS[i],2.6,17.6),COLORS[i],5.6,1.75)
+		Paint.lamp(self,Vector3(PAD.x,3.8,PAD.y),GOLD,9,1.92)
 	_lit.mount(self, "Signalétique", Batch.coating(true))
 	for i in 6:
 		var walker := Pilot.new()
@@ -115,24 +125,6 @@ func floor_at(at: Vector2) -> float:
 func frame_district(camera: Camera3D, at: Vector2, high: bool) -> void:
 	if district: district.frame(camera,at,high)
 
-
-func _light() -> void:
-	var sky := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("091327")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("d5e6ff")
-	env.ambient_light_energy = 0.87
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	sky.environment = env
-	add_child(sky)
-	for i in 2:
-		var spot := DirectionalLight3D.new()
-		spot.rotation_degrees = Vector3(-53 if i==0 else -28, 29 if i==0 else 161, 0)
-		spot.light_color = Color("ffe6cd") if i==0 else Color("83caff")
-		spot.light_energy = 1.45 if i==0 else 1.04
-		add_child(spot)
 
 func _hall() -> void:
 	_hull.box(Vector3(0,-0.17,1), Vector3(100,0.3,54), Color("101a2b"))
@@ -173,11 +165,6 @@ func _hall() -> void:
 			_hull.box(Vector3(47.8*s,3,k), Vector3(0.5,6.6,0.42), STEEL)
 			_lit.box(Vector3(47.45*s,2.1,k), Vector3(0.1,2.6,0.18), GOLD)
 	_hull.box(Vector3(0,0.3,27.5),Vector3(100,0.6,1),STEEL)
-	_lit.dome(Vector3(17,11,-89),Vector3(21,21,21),Color("2468a1"))
-	_lit.dome(Vector3(23,14,-87),Vector3(21,21,21),Color("182f56"))
-	for i in 137:
-		var v := Vector3(sin(i*42.8)*100, fposmod(i*1.493,28.0), -115.0)
-		_lit.box(v, Vector3.ONE*(0.058+0.07*absf(sin(i))), PALE)
 
 func _letter(parent: Node3D, words: String, at: Vector3, tint: Color, pixels: float, ground := false) -> void:
 	var text := Label3D.new()

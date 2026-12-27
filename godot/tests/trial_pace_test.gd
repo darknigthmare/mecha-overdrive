@@ -41,6 +41,8 @@ class Trial extends RaceController:
 var failed := 0
 var session: GameSessionService
 var count := 0
+var layout := 0
+var calibration := false
 
 
 func _initialize() -> void:
@@ -56,10 +58,12 @@ func _run() -> void:
 	app._register_input_defaults()
 	app.free()
 	var args := OS.get_cmdline_user_args()
+	calibration = "--calibrate" in args
 	var full := "--full" in args
 	var start := 0
 	var step := 1
 	for arg in args:
+		if arg.begins_with("--layout="): layout = clampi(int(arg.trim_prefix("--layout=")),0,3)
 		if arg.begins_with("--shard="):
 			var field := arg.trim_prefix("--shard=").split("/")
 			full = true
@@ -79,8 +83,12 @@ func _run() -> void:
 
 
 func _laps(id: String, craft: String, style: int) -> void:
-	var cfg := session.configure({"mode":"time_trial","track_id":id,"category_chassis_id":craft,
+	var cfg := session.configure({"mode":"time_trial","track_id":id,"variant":layout,"category_chassis_id":craft,
 		"performance_class_id":"stock","laps":3,"show_ghost":false})
+	if cfg.get("variant") != layout:
+		push_error("Mauvais tracé en chrono")
+		failed += 1
+		return
 	var race := Trial.new()
 	race.style=style
 	root.add_child(race)
@@ -93,17 +101,17 @@ func _laps(id: String, craft: String, style: int) -> void:
 	race._echo=null
 	var player := race._player as RacerState
 	var splits: Array[float] = []
-	for i in 28800:
+	for i in 54000:
 		race._step_simulation(RaceController.FIXED_STEP)
 		if player.laps_completed>splits.size():
 			splits.append(race._elapsed)
 		if race._finished: break
 	var expected := style == 2
-	var valid_target := (race._elapsed <= float(cfg.trial_target)) == expected
+	var valid_target := calibration or (race._elapsed <= float(cfg.trial_target)) == expected
 	if not valid_target or not player.finished or splits.size()!=3 or player.chassis_id!=craft or player.drive_enabled or race._racers.size()!=1:
 		failed+=1
 		push_error("%s / %s / %d invalid at %.2f s" % [id,craft,style,race._elapsed])
 	else:
-		print("TRIAL,%s,%s,%d,%.3f,%.3f,%.3f,%.3f" % [id,craft,style,splits[0],splits[1]-splits[0],splits[2]-splits[1],splits[2]])
+		print("TRIAL,%s,%s,%d,%.3f,%.3f,%.3f,%.3f,%d" % [id,craft,style,splits[0],splits[1]-splits[0],splits[2]-splits[1],splits[2],layout])
 	count+=1
 	race.queue_free()

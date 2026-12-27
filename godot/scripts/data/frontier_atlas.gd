@@ -7,6 +7,10 @@ const RELAY_RANGE := 48.0
 # Permanent launch rings. Each also replaces one or more sprint capacitors.
 # Only solo exploration records distances. Goals are in whole metres.
 const SPRING := 17.0
+const CANOPY_PAINT := "#97DA3A"
+const HALO_PAINT := "#C1B5FF"
+const NECTAR_PAINT := "#FFC751"
+const COBALT_PAINT := "#3350CE"
 const SKY_PAINT := "#FF4774"
 const SKYWAYS := {
 	"kharis": [
@@ -32,6 +36,18 @@ const SKYWAYS := {
 		["si_glass",2,18,302,"Chenal des braises"],
 		["si_port",3,-18,302,"Rampe du dock"],
 		["si_vault",9,-18,296,"Forge aérienne"],
+	],
+	"oree": [
+		["or_hive",11,-18,302,"L’Échelle d’ambre"],
+		["or_rescue",14,18,292,"Pont des ruches"],
+		["or_rise",13,-18,302,"Frondaison"],
+		["or_seed",5,-18,302,"Couronne du levant"],
+	],
+	"ione": [
+		["io_chord",7,18,302,"La Grande Anode"],
+		["io_flash",6,18,302,"Arc d’orage"],
+		["io_rift",9,18,302,"Le Diapason"],
+		["io_zero",13,-18,302,"Ruban des salines"],
 	],
 }
 
@@ -68,6 +84,22 @@ const FLIGHTS := {
 		[Vector2(519,280),"Sortie de cale",72],
 		[Vector2(-203,-206),"Charbon ardent",73],
 		[Vector2(-558,156),"Gueule du four",66],
+	],
+	"oree": [
+		[Vector2(-169,-66),"Le Pistil",59],
+		[Vector2(-678,-806),"La Luciole",62],
+		[Vector2(571,552),"Soleil levant",69],
+		[Vector2(538,-659),"Piste des aigles",67],
+		[Vector2(-781,639),"Cocon du soir",70],
+		[Vector2(-217,586),"Coquille d’or",72],
+	],
+	"ione": [
+		[Vector2(-557,61),"Anode libre",61],
+		[Vector2(452,-664),"La Septième Note",65],
+		[Vector2(358,229),"La Voile bleue",68],
+		[Vector2(-605,-675),"Banc d’essai",71],
+		[Vector2(-204,682),"Chœur des sels",69],
+		[Vector2(-91,-140),"Cœur de la faille",73],
 	],
 }
 
@@ -179,6 +211,52 @@ const WORLDS := {
 			[Vector2(-560,712),"Quai des retours","Les mécanos gardent un réacteur chaud pour le dernier convoi de nuit."],
 		],
 	},
+	"oree": {
+		"name": "Orée", "region": "LA FORÊT DES SEMENCES", "accent": "#FFC353",
+		"sky": "#2B6D75", "fog": "#E3BE74", "key": "#FFE1A8",
+		"climate": "canopy", "seed": 448052, "horizon": 0.808,
+		"ground": "FEUILLES", "surface": "Racines sèches  /  feuilles glissantes",
+		"intro": "Les nacelles chargées de semences glissent entre les cimes. À la tombée du jour, les habitants ferment les serres et ouvrent les paris sous les arbres.",
+		"beacon": "Résine solaire", "paint": "#E19326",
+		"nodes": [
+			Vector2(-830,-674),Vector2(-477,-811),Vector2(-139,-657),Vector2(354,-779),Vector2(757,-684),
+			Vector2(-657,-412),Vector2(-380,-300),Vector2(48,-487),Vector2(460,-235),Vector2(828,-340),
+			Vector2(-809,94),Vector2(-506,-28),Vector2(138,7),Vector2(306,170),Vector2(727,134),
+			Vector2(-785,462),Vector2(-224,303),Vector2(15,460),Vector2(413,474),Vector2(836,340),
+			Vector2(-666,773),Vector2(-478,619),Vector2(-34,802),Vector2(314,757),Vector2(643,712),
+		],
+		"sites": [
+			[Vector2(-764,-161),"La Graine-mère","Trois archivistes gardent la dernière graine de la forêt où sont nés les douze ouvreurs."],
+			[Vector2(-252,-831),"Gare des cimes","Chaque nacelle emporte un jeune arbre et douze fioles d’eau fraîche."],
+			[Vector2(692,-485),"Le Solarium","La lumière entre par le chapeau des champignons et ressort sous la serre en plein hiver."],
+			[Vector2(613,475),"Perchoir du midi","Les rayons des six miroirs ont fait fondre la peinture des anciens bolides."],
+			[Vector2(-315,560),"Le Berceau","Un vieux bi-réacteur dort dans les fougères. Ses deux prises d’air sont devenues des ruches."],
+			[Vector2(8,176),"Salle des lanternes","Une lanterne par équipage et un espace vide au centre pour la graine suivante."],
+		],
+	},
+	"ione": {
+		"name": "Ione", "region": "LES SALINES DE L’ORAGE", "accent": "#BD9BFF",
+		"sky": "#403773", "fog": "#A098DB", "key": "#D7D9FF",
+		"climate": "tempest", "seed": 296403, "horizon": 0.723,
+		"ground": "SAUMURE", "surface": "Sel vitrifié  /  saumure conductrice",
+		"intro": "La foudre résonne dans les collecteurs d’un anneau brisé. Les écuries misent tout sur une fenêtre d’accalmie pour traverser les salines.",
+		"beacon": "Améthyste d’Ione", "paint": "#8769DF",
+		"nodes": [
+			Vector2(-709,-842),Vector2(-418,-612),Vector2(-112,-753),Vector2(181,-684),Vector2(674,-821),
+			Vector2(-810,-301),Vector2(-422,-387),Vector2(-13,-284),Vector2(385,-496),Vector2(811,-257),
+			Vector2(-702,34),Vector2(-242,-79),Vector2(34,163),Vector2(312,-5),Vector2(665,107),
+			Vector2(-752,346),Vector2(-364,468),Vector2(100,405),Vector2(489,343),Vector2(769,478),
+			Vector2(-665,789),Vector2(-365,668),Vector2(-88,795),Vector2(317,707),Vector2(708,801),
+		],
+		"sites": [
+			[Vector2(-632,578),"Le Diapason","Un éclat de l’anneau flotte au-dessus des deux bras du collecteur."],
+			[Vector2(-666,-541),"Station d’écoute","Les techniciens tendent l’oreille au ras du sel depuis le pont de leur barge."],
+			[Vector2(103,-80),"Le Bassin des voiles","Les voiles bleues remontent avec l’orage. Leurs reflets ont longtemps servi de phares."],
+			[Vector2(556,-627),"La Chambre des bobines","Un seul tour du courant dans la bobine alimente une journée de qualifications."],
+			[Vector2(861,272),"Crête du fanion","Le vainqueur de chaque finale doit grimper à pied planter son fanion dans le verre noir."],
+			[Vector2(252,562),"L’Orgue des marées","Les tribunes sont désertes. Les tuyaux de l’orgue jouent dès qu’une grille se forme au loin."],
+		],
+	},
 }
 
 # Original dispatches, indexed by the relay in each zone. Taken together
@@ -216,6 +294,22 @@ const TRANSMISSIONS := {
 		["TAC    /    Câblier","La pression monte à chaque passage. Le réseau de balises recharge encore la vanne du port. Quelqu’un a transformé une course clandestine en protocole de secours."],
 		["K-17    /    Navigation","Le quai a enfin répondu. Les pilotes se relaient depuis des années pour finir le trajet des douze. Tant que les feux s’allument, personne n’est laissé sur la grille."],
 	],
+	"oree": [
+		["INÂ    /    Arboriste","Un pilote de Silex m’a laissé sa médaille. Elle sentait la sève. Dans le joint du fermoir, j’ai trouvé cette graine. Elle était encore tiède."],
+		["TAC    /    Câblier","Tire deux fois sur la poignée si tu veux descendre. Trois fois, la gare bloque la ligne et tu dois payer une tournée à tout l’équipage."],
+		["INÂ    /    Arboriste","On nous a dit que ça prendrait deux siècles. Ce matin, le premier germe a fendu la coque. Je veux que le pilote qui l’a trouvée voie ça."],
+		["MARA    /    Archives","Sur les photos de la première course, les machines sont blanches à l’arrivée. J’ai retrouvé le numéro d’Inâ gravé sous un aileron. Elle a fini troisième."],
+		["INÂ    /    Arboriste","Dernier virage, je coupe trop tôt. Un arbre me cueille. Les ouvriers ont tout laissé en place quand ils ont vu les premières abeilles sortir du moteur."],
+		["K-17    /    Navigation","Le réseau des douze se rallume à chaque floraison. Un signal part pour les salines d’Ione. Quelqu’un y attend encore le départ de la finale."],
+	],
+	"ione": [
+		["NÎL    /    Accordeur","La nuit de la rupture, on a entendu douze notes. J’en ai enregistré onze. La dernière est trop basse pour mes micros. Essaie sous la surface."],
+		["RHUN    /    Mécano","Si tu coupes les turbines au point mort, la coque chante. Nîl m’a prêté un capteur. Sa douzième note fait exactement le poids d’un démarreur."],
+		["MAÏ    /    Commissaire","J’ai arrêté le trafic la nuit de l’éclosion. Douze pilotes ont fait demi-tour et ont éclairé les petits avec leurs feux de position. Ils ont fini à l’aube."],
+		["NÎL    /    Accordeur","La note est là. Elle descend dans la bobine puis remonte jusqu’au mât. Si tu rejoins la crête avant moi, garde un œil sur le fanion."],
+		["MARA    /    Archives","Douze noms figurent sur l’envers du premier fanion. En dessous il y a une marque de sève. Même ici, la forêt a laissé sa trace."],
+		["K-17    /    Navigation","J’ai accordé le relais d’Orée sur la note du démarreur. Écoute. C’est le public du premier départ. Les douze ont gardé une place pour nous."],
+	],
 }
 
 const ROUTES := {
@@ -224,8 +318,8 @@ const ROUTES := {
 	"kh_forge": ["kharis","Les Forges du vent","Coupe deux fois le lit du fleuve. Garde assez de poussée pour la montée.",3,[1,6,11,16,21,22,18,13,8,7,12,17,23,24]],
 	"kh_crown": ["kharis","Couronne brisée","Rase les corniches, plonge au centre et ressors par les salines.",4,[14,9,4,3,7,11,5,10,16,17,18,19,23,22,21,15,6,2]],
 	"na_rise": ["nacre","Marée d’or","Suis les récifs jusqu’aux grandes pales du nord.",1,[21,16,11,6,1,2,3,8,13,18,24]],
-	"na_isles": ["nacre","Jardins suspendus","Vise les hauts-fonds entre les îles du delta.",2,[4,9,14,19,23,22,16,10,5,6,12,13,8]],
-	"na_surge": ["nacre","Contre-courant","Passe d’une rive à l’autre avant la dernière ligne de bouées.",3,[20,15,16,17,13,9,8,7,11,10,0,1,6,12,18,19]],
+	"na_isles": ["nacre","Jardins suspendus","Premier gué sous la marée. Vise la digue or à gauche si le chenal monte.",2,[4,9,14,19,23,22,16,10,5,6,12,13,8]],
+	"na_surge": ["nacre","Contre-courant","À la deuxième balise, choisis le gué à marée basse ou la digue or à gauche.",3,[20,15,16,17,13,9,8,7,11,10,0,1,6,12,18,19]],
 	"na_reef": ["nacre","La Grande Écluse","La traversée des trois chenaux se termine par un sprint vers les chutes.",4,[0,5,10,11,12,8,3,4,14,18,17,21,20,16,7,2,9,19,24]],
 	"ve_night": ["vesper","Ligne de nuit","Vise les lumières de fret sur la glace du lac.",1,[22,17,12,7,6,5,0,1,2,3,9,14]],
 	"ve_fault": ["vesper","Faille bleue","Aborde la dorsale en biais pour conserver ta vitesse.",2,[19,18,12,11,10,15,20,21,17,13,8,3,4]],
@@ -242,6 +336,16 @@ const ROUTES := {
 	"na_rush": ["nacre","Ruée du delta","Reliez les îles dans l’ordre de votre choix. Le dernier signal ouvre le quai sud.",3,[12,8,9,13,15,17]],
 	"ve_rush": ["vesper","Ruée polaire","Quatre signaux dans l’ordre de votre choix. Les reflets du lac masquent les écarts.",3,[18,21,17,13,3,8]],
 	"si_rush": ["silex","Ruée du port","Prenez les signaux dans l’ordre de votre choix puis regagnez la marge du port.",3,[18,14,13,17,11,16]],
+	"or_seed": ["oree","Pollen d’or","Suis les nacelles vers le levant, puis coupe à travers les clairières.",1,[0,1,7,8,14,24,23,17,16,11,10]],
+	"or_hive": ["oree","La Course des ruches","Frôle les racines à l’ouest avant de plonger sous les ruches.",2,[20,15,10,5,6,12,17,18,19,14,8,3,2,1]],
+	"or_rise": ["oree","L’Ascension verte","Quitte les hautes futaies et repars à contre-pente entre les troncs.",3,[4,3,7,12,13,14,9,8,6,5,10,11,16,22,23,24,19]],
+	"or_rescue": ["oree","Le Dernier Convoi","Ouvre les quatre cantons avant le départ de la dernière nacelle.",4,[15,21,22,17,13,14,19,24,18,12,7,2,6,5,1,3,4,9,8,16,20]],
+	"or_rush": ["oree","Ruée des semences","Butine les quatre signaux dans l’ordre de ton choix, puis rejoins la serre.",3,[19,1,5,6,12,13]],
+	"io_flash": ["ione","L’Éclair blanc","Traverse les salines en diagonale avant le retour de la décharge.",1,[20,15,11,7,8,4,9,14,18,23,22]],
+	"io_rift": ["ione","Faille d’obsidienne","Faufile-toi entre les lames d’obsidienne et plonge vers l’ouest.",2,[24,18,13,8,7,2,1,0,5,11,12,17,16,15]],
+	"io_chord": ["ione","Accord de foudre","Descends par le chapelet de bassins. Garde du boost pour le retour.",3,[9,4,3,13,12,16,20,22,23,19,14,7,6,10,5,0]],
+	"io_zero": ["ione","Silence de l’anneau","Rase le miroir central, vise les crêtes nord et reviens par la haute saline.",4,[6,5,10,11,7,13,8,3,2,1,15,16,12,14,19,24,23,17,22,21,20]],
+	"io_rush": ["ione","Ruée électrique","Relie librement les quatre collecteurs puis coupe le faisceau final.",3,[4,17,22,21,12,8]],
 }
 
 
@@ -257,13 +361,117 @@ const RAIDS := {
 	"blackout": {"name":"Les Veilleurs","paint":"#B72448","prize":"Grenat éclipse","routes":["si_rush","ve_rush","na_rush","kh_rush"],
 		"intro":"Les balises centrales se sont éteintes. Rallumez les quatre signaux par monde dans l’ordre de votre choix.","class":"tuned"},
 	"meridian": {"name":"Le Méridien rouge","paint":"#BB86EA","prize":"Iris stellaire","routes":["kh_crown","na_reef","ve_convoy","si_ember"],
-		"intro":"La flotte approche. Quatre longues étapes pour rendre aux convoyeurs leur corridor de fret.","class":"unlimited"}
+		"intro":"La flotte approche. Quatre longues étapes pour rendre aux convoyeurs leur corridor de fret.","class":"unlimited"},
+	"pollination": {"name":"Le Vent des serres","paint":"#D9DB61","prize":"Lichen citron","routes":["or_seed","na_isles","io_flash","kh_solar"],
+		"intro":"Ouvrez une route vers les semis du delta avant l’arrivée du pollen d’hiver.","class":"stock"},
+	"shards": {"name":"Verre et sève","paint":"#7AE7C1","prize":"Menthe polaire","routes":["si_glass","io_rift","ve_halo","or_hive"],
+		"intro":"Faites tailler les vitres des nouvelles serres dans la glace et l’obsidienne.","class":"tuned"},
+	"resonance": {"name":"La Douzième Note","paint":"#E675AA","prize":"Rose opale","routes":["or_rise","kh_forge","na_surge","io_chord"],
+		"intro":"Retrouvez la fréquence de l’anneau en passant par les forges et les lames du delta.","class":"tuned"},
+	"wildfire": {"name":"Quatre ciels","paint":"#947FFA","prize":"Lilas boréal","routes":["io_rush","ve_rush","or_rush","si_rush"],
+		"intro":"Rallumez seize relais sous quatre ciels. L’ordre de passage peut décider du titre.","class":"unlimited"},
+	"roots": {"name":"Le Retour des douze","paint":"#F3D479","prize":"Or des cimes","routes":["ve_convoy","or_rescue","si_ember","io_zero"],
+		"intro":"Escortez la graine au cœur de l’orage. La vieille tribune vous y attend.","class":"unlimited"},
 }
 
 
 # Each dispatch has a depot, a list of mandatory transfer sites in
 # order and a final delivery site. Only the optional seal has a deadline,
 # or a handling constraint. Site IDs refer to the shared six relay pads.
+# Regional freight. A cyclic relief survey shared by all three vessels.
+# Pace is metres/second, link is the seconds to follow one vessel, spacing
+# the distance along the curve. The clock starts on the first valid contact.
+const ESCORT_PAINT := "#FF804E"
+const PILOT_PAINT := "#55DBED"
+const ESCORT_FEE := 650
+const PILOT_FEE := 500
+const FREIGHT := {
+	"kharis": {
+		"name":"Les héliographes", "cargo":"Panneaux solaires", "start":"kh_solar",
+		"brief":"Les serres du sud ont perdu le soleil. Réglez les trois déflecteurs en passant dans le sillage de leurs porteurs.",
+		"end":"À midi, une colonne de lumière traverse à nouveau le toit de la serre.",
+		"pace":23, "link":4, "spacing":126, "goal":25,
+		"line":[
+			Vector2(-679,665),Vector2(-759,482),Vector2(-691,66),Vector2(-349,-89),
+			Vector2(61,-314),Vector2(167,-518),Vector2(422,-758),Vector2(779,-535),
+			Vector2(748,-333),Vector2(716,-143),Vector2(708,140),Vector2(625,525),
+			Vector2(402,725),Vector2(-42,790),Vector2(-295,699),
+		],
+	},
+	"nacre": {
+		"name":"La grande soif", "cargo":"Eau filtrée", "start":"na_rise",
+		"brief":"La marée salée a contaminé les citernes. Ouvrez les vannes des navires avant le prochain passage au récif.",
+		"end":"Les pompes de la nurserie évacuent le dernier nuage de sel.",
+		"pace":25, "link":5, "spacing":158, "goal":30,
+		"line":[
+			Vector2(-379,706),Vector2(-269,428),Vector2(126,295),Vector2(290,-70),
+			Vector2(641,-214),Vector2(799,-324),Vector2(662,-578),Vector2(470,-656),
+			Vector2(85,-778),Vector2(-335,-639),Vector2(-461,-263),Vector2(-420,143),
+			Vector2(-666,371),Vector2(-550,788),
+		],
+	},
+	"vesper": {
+		"name":"Mémoires de glace", "cargo":"Glace profonde", "start":"ve_night",
+		"brief":"La radio du lac s’est tue. Rétablissez le froid sur les trois carottes où dorment les voix des premiers convois.",
+		"end":"Une voix d’enfant grésille dans la glace. Elle demande si la course a commencé.",
+		"pace":26, "link":6, "spacing":171, "goal":34,
+		"line":[
+			Vector2(12,534),Vector2(-35,399),Vector2(635,97),Vector2(776,-118),
+			Vector2(721,-345),Vector2(449,-598),Vector2(-20,-810),Vector2(-448,-721),
+			Vector2(-791,-702),Vector2(-768,-254),Vector2(-789,321),Vector2(-708,756),
+			Vector2(-317,814),Vector2(-205,615),
+		],
+	},
+	"silex": {
+		"name":"La dernière coulée", "cargo":"Minerai en fusion", "start":"si_port",
+		"brief":"Chaque benne nourrit une fonderie différente. Recalez les bobines de sustentation sans toucher les parois.",
+		"end":"Les ouvriers rallument trois fours et gravent votre numéro sur la première pièce.",
+		"pace":27, "link":5, "spacing":197, "goal":32,
+		"line":[
+			Vector2(344,756),Vector2(122,714),Vector2(-38,292),Vector2(-319,83),
+			Vector2(-685,-233),Vector2(-693,-431),Vector2(-395,-665),Vector2(-52,-793),
+			Vector2(157,-777),Vector2(377,-464),Vector2(399,-122),Vector2(554,14),
+			Vector2(813,274),Vector2(783,464),
+		],
+	},
+	"oree": {
+		"name":"Arche de pollen", "cargo":"Semences d’hiver", "start":"or_seed",
+		"brief":"Un essaim a bouché les filtres des trois serres mobiles. Utilisez le souffle de votre réacteur pour les libérer.",
+		"end":"Dans la serre de tête, une fleur qui n’avait pas éclos depuis cent ans ouvre ses pétales.",
+		"pace":25, "link":6, "spacing":188, "goal":34,
+		"line":[
+			Vector2(-722,-716),Vector2(-505,-800),Vector2(-139,-657),Vector2(354,-779),
+			Vector2(644,-689),Vector2(828,-340),Vector2(776,-123),Vector2(727,134),
+			Vector2(413,474),Vector2(15,460),Vector2(-224,303),Vector2(-379,134),
+			Vector2(-705,-66),
+		],
+	},
+	"ione": {
+		"name":"La voix de l’anneau", "cargo":"Bobines de Tesla", "start":"io_flash",
+		"brief":"Trois inducteurs dérivent sous l’orage. Accordez leurs fréquences sans rompre la liaison avec la tête du convoi.",
+		"end":"Une phrase passe sur les six fréquences de fret. « La porte est encore ouverte. »",
+		"pace":28, "link":7, "spacing":215, "goal":39,
+		"line":[
+			Vector2(-687,675),Vector2(-745,382),Vector2(-702,34),Vector2(-242,-79),
+			Vector2(-13,-284),Vector2(49,-471),Vector2(385,-496),Vector2(543,-292),
+			Vector2(693,-177),Vector2(665,107),Vector2(769,478),Vector2(317,707),
+			Vector2(-88,795),Vector2(-365,668),
+		],
+	},
+}
+
+
+static func escort_tally(times: Dictionary) -> Vector2i:
+	var tally := Vector2i.ZERO
+	for zone: String in FREIGHT:
+		var score := int(times.get(zone,0))
+		if score>0:
+			tally.x += 1
+			if score<=FREIGHT[zone].goal*1000:
+				tally.y += 1
+	return tally
+
+
 const MAIL_PAINT := "#29C6A0"
 const SEAL_PAINT := "#EAAC67"
 const MAIL_FEE := 400
@@ -313,6 +521,28 @@ const MAIL := {
 			"brief":"Un nouveau convoi manque d’air. Le boost surchauffe le circuit des réservoirs. Passe par la porte et le four pour lui ouvrir la voie.",
 			"end":"K-17   /   Les équipes respirent. Sur la liste des pilotes de relève, je viens d’ajouter ton nom."},
 	],
+	"oree": [
+		{"id":"spore","name":"Avant la germination","client":"Inâ","cargo":"Graine sous cloche","sites":[0,1,2],"seconds":61,
+			"brief":"Le réveil du germe a pris de l’avance. Valide la cloche à la gare et file au solarium.",
+			"end":"Inâ   /   Ta machine vibre encore et il a déjà deux feuilles."},
+		{"id":"prism","name":"Un jour de plus","client":"Mara","cargo":"Miroir taillé","sites":[2,3,5],"seconds":0,
+			"brief":"Passe au perchoir pour orienter le miroir sans ébrécher le verre. Les semis ont besoin d’un jour de plus.",
+			"end":"Mara   /   Il est minuit. On lit le programme de la finale à la lumière du soleil."},
+		{"id":"bees","name":"La Reine et les douze","client":"Inâ","cargo":"Essaim royal","sites":[4,0,3,5],"seconds":-1,
+			"brief":"Le souffle du boost effraie la reine. Conduis-la à la graine, puis au perchoir avant l’ouverture des lanternes.",
+			"end":"Inâ   /   J’ai coupé les moteurs de la salle. Tu entends ce qu’elles chantent ?"},
+	],
+	"ione": [
+		{"id":"tone","name":"La Note manquante","client":"Nîl","cargo":"Capsule accordée","sites":[5,2,0],"seconds":54,
+			"brief":"Une note a disparu de l’enregistrement. Capture le reflet des voiles bleues et fonce au diapason.",
+			"end":"Nîl   /   Onze, douze. Le dernier tuyau vient de se réveiller."},
+		{"id":"banner","name":"L’Envers du fanion","client":"Mara","cargo":"Plaque photographique","sites":[1,4,3],"seconds":0,
+			"brief":"Protège la plaque jusqu’à la crête et développe l’image dans la chambre des bobines.",
+			"end":"Mara   /   Les douze signatures sont lisibles. Je garde le reflet du pilote en bas à droite."},
+		{"id":"coil","name":"Un départ sans moteurs","client":"Rhun","cargo":"Rotor inductif","sites":[3,2,0,5],"seconds":-1,
+			"brief":"Le boost brouille l’accord du rotor. Passe au bassin et au diapason avant de rallier l’orgue.",
+			"end":"Rhun   /   J’ai remis le rotor dans l’orgue. On entend le départ jusque sur la barge."},
+	],
 }
 
 
@@ -360,6 +590,10 @@ static func raid_id(key: String, chassis: String) -> String:
 static func raid_key(id: String) -> String:
 	var data := id.split("/")
 	return data[1] if data.size()==3 and data[0]=="raid" and data[1] in RAIDS and data[2]!="" else ""
+
+
+static func timing_suffix(id: String) -> String:
+	return "+rally2" if id in ROUTES and ROUTES[id][0]=="nacre" else "+rally1"
 
 
 static func rush(id: String) -> bool:

@@ -51,12 +51,85 @@ func _exit_tree() -> void:
 	_release_all_controls()
 
 
+# Process every finger separately. Buttons still handle mouse and assistive
+# input on a desktop. The same logical target may be held by two fingers.
+var _fingers := {}
+var _two_engines := false
+
+
+func use_twin_throttle(enabled: bool) -> void:
+	if _two_engines==enabled: return
+	_release_all_controls()
+	_two_engines = enabled
+	if not _built: return
+	for name_id: StringName in [&"race_left",&"race_right"]:
+		var left := name_id==&"race_left"
+		var side := "GAUCHE" if left else "DROITE"
+		var button := _buttons[name_id]
+		button.text = ("MOTEUR\n"+side) if enabled else ("<\nGAUCHE" if left else ">\nDROITE")
+		button.tooltip_text = "Maintenir pour pousser, glisser vers le bas pour doser" if enabled else "Diriger le mécha vers la "+side.to_lower()
+		button.accessibility_name = button.text.replace("\n"," ")
+	_layout_controls()
+
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_all_controls()
+
+
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed and not _touch_detected:
-			_touch_detected = true
-			_refresh_visibility()
+	var touch := event as InputEventScreenTouch
+	if touch and touch.pressed and not _touch_detected:
+		_touch_detected = true
+		_refresh_visibility()
+	if not is_visible_in_tree() or _suppressed or not _built:
+		return
+	if touch and touch.pressed and not touch.canceled:
+		for id: StringName in _buttons:
+			var button := _buttons[id]
+			if not button.is_visible_in_tree() or button.disabled or not button.get_global_rect().has_point(touch.position): continue
+			get_viewport().set_input_as_handled()
+			_fingers[touch.index] = {"id":id,"start":touch.position,"value":1.0}
+			if id in HOLD_ACTIONS:
+				_apply_fingers(id)
+			else:
+				_trigger_action(id)
+			return
+	var drag := event as InputEventScreenDrag
+	if not touch and not drag: return
+	var index := touch.index if touch else drag.index
+	if not _fingers.has(index): return
+	get_viewport().set_input_as_handled()
+	var held: Dictionary = _fingers[index]
+	var action: StringName = held.id
+	if touch:
+		_fingers.erase(index)
+	elif action in HOLD_ACTIONS:
+		var bounds := _buttons[action].get_global_rect()
+		if _two_engines and action in [&"race_left",&"race_right"]:
+			held.value = clampf(1.0-(drag.position.y-Vector2(held.start).y)/maxf(88.0,bounds.size.y),0.0,1.0)
+		else:
+			held.value = float(bounds.grow(18).has_point(drag.position))
+	if action in HOLD_ACTIONS: _apply_fingers(action)
+
+
+func _apply_fingers(action: StringName) -> void:
+	var value := 0.0
+	for finger: Dictionary in _fingers.values():
+		if finger.id==action: value=maxf(value,finger.value)
+	_set_hold(action,value)
+	var button := _buttons[action]
+	button.modulate = Color(0.65,1,1) if value>0 else Color.WHITE
+	if _two_engines and action in [&"race_left",&"race_right"]:
+		var side := "GAUCHE" if action==&"race_left" else "DROITE"
+		button.text = ("%d %%\n"%roundi(100*value) if value>0.0 else "MOTEUR\n")+side
+
+
+func _drive_action(action: StringName) -> StringName:
+	if _two_engines:
+		if action==&"race_left": return &"pod_left_thrust"
+		if action==&"race_right": return &"pod_right_thrust"
+	return action
 
 
 ## Desktop QA and accessibility settings can explicitly expose the surface.
@@ -110,12 +183,18 @@ func update_context(snapshot: Dictionary) -> void:
 		var complete := bool(snapshot.get("all_relays",false))
 		action.text = "DÉPART" if start else "PISTES" if complete else "RELAIS"
 		action.tooltip_text = "Lancer cette course" if start else "Départ suivant" if complete else "Viser le relais suivant"
-		if snapshot.has("mail"):
+		if snapshot.has("escort") or snapshot.has("escorted") or snapshot.has("freight_offer"):
+			action.text="FRET"
+			action.tooltip_text="Voir le convoi et l’escorte"
+		elif snapshot.has("mail"):
 			action.text="COLIS"
 			action.tooltip_text="Ouvrir la feuille de route"
 		elif snapshot.has("receipt"):
 			action.text="REÇU"
 			action.tooltip_text="Lire la réponse du destinataire"
+		elif snapshot.has("at_gate") or snapshot.get("portal",-1)>=0:
+			action.text="PASSER" if snapshot.has("at_gate") else "PORTE"
+			action.tooltip_text="Choisir de franchir la porte" if snapshot.has("at_gate") else "Viser la porte suivante"
 		elif not start and snapshot.get("skyway",-1)>=0:
 			action.text="VOIE"
 			action.tooltip_text="Voie haute suivante"
@@ -235,7 +314,7 @@ func _set_hold(action: StringName, strength: float) -> void:
 	_hold_strengths[action] = normalized
 	if normalized > 0.0:
 		Input.vibrate_handheld(18, 0.35)
-	control_changed.emit(action, normalized)
+	control_changed.emit(_drive_action(action), normalized)
 
 
 func _trigger_action(action: StringName) -> void:
@@ -359,7 +438,6 @@ func _safe_area_insets(viewport_size: Vector2) -> Vector4:
 
 
 func _release_all_controls() -> void:
+	_fingers.clear()
 	for action: StringName in HOLD_ACTIONS:
-		if float(_hold_strengths.get(action, 0.0)) > 0.0:
-			_hold_strengths[action] = 0.0
-			control_changed.emit(action, 0.0)
+		if _buttons.has(action): _apply_fingers(action)

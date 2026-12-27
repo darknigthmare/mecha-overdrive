@@ -19,6 +19,8 @@ var turn := 0.0
 var next := 1
 var last_pad := 0
 var rough := 0.0
+var current := 0.0
+var _ford_choice := -1
 var reversing := false
 var resets := 0
 var hit := 0.0
@@ -66,15 +68,23 @@ func _init(chart: Course, free: bool, grid: int) -> void:
 	motion = yaw
 
 
-func surface_factor() -> float:
+func surface_factor(seconds := 0.0) -> float:
+	current = 0.0
 	if deck>=0:
 		rough=0.0
 		return 1.12
 	rough = course.loose(p,course.bed(p))
+	if not course.fords.is_empty():
+		var wet := course.inundation(p,seconds,rough)
+		rough = wet.x
+		current = wet.y*(1.0-smoothstep(0.1,1.5,lift))
+		return 1.10-rough*0.23-current*0.16
 	match course.climate_index:
 		0: return 1.07 - rough * 0.18
 		1: return 1.10 - rough * 0.23
 		3: return 1.16 - rough * 0.31
+		4: return 1.14 - rough * 0.24
+		5: return 1.09 - rough * 0.32
 		_: return 1.12 - rough * 0.40
 
 
@@ -102,9 +112,10 @@ func advance(racer: RacerState, dt: float, steer: float, grip: float, multiplier
 		adhesion *= 0.50
 	motion = wrapf(lerp_angle(motion,yaw,1.0-exp(-maxf(2.6,adhesion)*dt)),-PI,PI)
 	var drag: float = rough * racer.offroad_drag_factor() / maxf(0.65,racer.offroad_efficiency)
-	var resistance: float = [0.175,0.1125,0.05,0.16][course.climate_index]
+	var resistance: float = [0.175,0.1125,0.05,0.16,0.139,0.081][course.climate_index]
 	drag *= 1.0 - smoothstep(0.0,1.3,lift)
 	var velocity := speed * multiplier * clampf(1.0-drag*resistance,0.74,1.0)
+	velocity *= 1.0-current*(0.17 if airborne_drive else 0.32)
 	if speed < 0.1 and racer.brake_input > 0.55 and throttle < 0.05:
 		_reverse_speed = move_toward(_reverse_speed,12.0,dt*11.0)
 	else:
@@ -346,6 +357,7 @@ func reset(racer: RacerState) -> float:
 	_time_stalled = 0.0
 	_closest = INF
 	_pad_skipped = next
+	_ford_choice = -1
 	resets += 1
 	return racer.distance if hunt else course.prefix[idx]
 
@@ -420,7 +432,7 @@ func _clear_angle(aim: Vector2, width: float, speed: float, origin: Vector2) -> 
 # Rivals choose between saving metres and taking an optional charge. A
 # missed capacitor never triggers a U-turn. Steer against observed slip,
 # brake before acute exits and rejoin in world space after a contact.
-func controls(racer: RacerState, traffic: Array) -> Dictionary:
+func controls(racer: RacerState, traffic: Array, seconds := 0.0) -> Dictionary:
 	if next >= course.route.size():
 		return {}
 	var id := hunt.target if hunt else next
@@ -432,6 +444,16 @@ func controls(racer: RacerState, traffic: Array) -> Dictionary:
 	var pad := course.pads[next]
 	var choice: int = posmod(racer.seed * 13 + next * 23 + racer.grid_index * 11, 97)
 	var wants_pad: bool = pad != Course.VOID and last_pad < next and _pad_skipped != next and choice < 12 + racer.ai_risk * 31
+	var ford: Course.Tide
+	if course.tide_leg>=0 and next==course.fords[course.tide_leg].gate:
+		ford = course.fords[course.tide_leg]
+		# Forecast the arrival once. A change of tide halfway through the
+		# manoeuvre must not make a rival cut across the whole pack.
+		if _ford_choice<0:
+			var approach := p.distance_to(ford.center)/maxf(36,racer.speed)
+			var high := ford.water(seconds+approach)
+			_ford_choice = int(high>0.55+(racer.ai_risk-0.5)*0.35 or (high>0.36 and wants_pad))
+		wants_pad = _ford_choice==1 and last_pad<next and _pad_skipped!=next
 	if wants_pad:
 		if (pad - p).dot(forward) < -1:
 			_pad_skipped = next
@@ -441,6 +463,12 @@ func controls(racer: RacerState, traffic: Array) -> Dictionary:
 	var lateral := float(COLUMNS[racer.grid_index%8]) * 0.81 if next==1 else ((racer.grid_index % 4) - 1.5) * 9.5
 	if not wants_pad:
 		target -= forward.orthogonal() * lateral
+	if ford and _ford_choice==1:
+		var at := (p-ford.center).dot(ford.axis)
+		if at<ford.reach-93.0:
+			var lead := 49.0+0.38*racer.speed
+			var ahead := minf(0.0,at+lead) if wants_pad and at<0 else at+lead
+			target = ford.shoal(ahead)+ford.right*clampf(lateral,-6.0,6.0)
 	var using_deck := false
 	if deck>=0:
 		var rail := course.lanes[deck]

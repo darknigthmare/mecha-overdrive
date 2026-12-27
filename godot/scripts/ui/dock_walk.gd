@@ -3,6 +3,7 @@ extends Control
 signal review_requested(stage: Dictionary, at: Vector2)
 signal town_requested(at: Vector2)
 signal ship_requested(at: Vector2)
+signal frontier_requested(at: Vector2)
 signal office_requested(page: String, at: Vector2)
 signal back_requested
 signal port_requested
@@ -44,6 +45,7 @@ const SERVICE := Deck.PAD+Vector2(0,6.1)
 var resume: Dictionary = {}
 var _activity: Activity
 var _variant := 0
+var _mixed := false
 var _extra: Button
 var repair: Repair
 var _chart: Recon
@@ -82,6 +84,9 @@ func _ready() -> void:
 	_quiet = bool(Dictionary(_save.profile.settings).get("reduced_motion", false))
 	add_child(deck)
 	deck.port = Ports.get_port(_save.profile.port_id)
+	var settings: Dictionary = _save.profile.settings
+	deck.lit = settings.get("render_quality","auto")!="eco"
+	deck.shadows = deck.lit and settings.get("dynamic_shadows",not OS.has_feature("web"))
 	deck.make(_quiet)
 	(deck.get_node("Quai1/Tender") as Deck.Ship).install_team(_save)
 	Landmarks.install(deck)
@@ -95,6 +100,10 @@ func _ready() -> void:
 	var paint := Color(String(Dictionary(_save.profile.paints).get(craft, GameDatabase.get_chassis(craft).paint)))
 	add_child(pilot)
 	pilot.fit(style.pilot, style.suit, paint, _quiet)
+	if deck.shadows:
+		for node: MeshInstance3D in pilot.find_children("*","MeshInstance3D",true,false):
+			if node.name != "Appui":
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var circle := Batch.new()
 	circle.piston(Vector3(0,0.038,0),0.50,0.017,Color("142235"))
 	for i in 16:
@@ -150,6 +159,10 @@ func _show_mecha() -> void:
 	_parked = Factory.build(chassis,paint,false,kit)
 	deck.pad.add_child(_parked)
 	_parked.set_accessibility(_quiet)
+	if deck.shadows:
+		for piece: MeshInstance3D in _parked.find_children("*","MeshInstance3D",true,false):
+			if piece.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not piece.material_override is ShaderMaterial:
+				piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_parked.set_motion(0.0,0.0,false,0.0)
 	_parked.set_camera_mode("tps")
 	var driver := _parked.get_node_or_null("CockpitCanopy/Headset") as MeshInstance3D
@@ -440,7 +453,8 @@ func _show_sheet() -> void:
 
 func _map() -> void:
 	_show_sheet()
-	_label("HANGAR 08    /    PLAN DES QUAIS",Rect2(315,159,1020,80),_overlay,42)
+	_label("PLAN DES QUAIS",Rect2(315,159,440,80),_overlay,40)
+	_btn("Expedition","Terres libres",Rect2(776,161,319,77),_overlay,frontier_requested.emit.bind(at),CYAN)
 	_btn("Ports","Escales",Rect2(1120,161,248,77),_overlay,_ports,deck.port.color)
 	_label("Quai de %s     /     %s    •    %s" % [deck.port.name,deck.port.site,Ports.specialty(deck.port)],Rect2(317,248,1290,57),_overlay,27,deck.port.color)
 	var best: Button
@@ -498,11 +512,11 @@ func _brief() -> void:
 	_show_sheet()
 	var track := Variants.spec(_tracks[_track_idx].id,_variant)
 	var title: String = "PC DE PISTE" if _speaker < 0 else Deck.OWNERS[_speaker]+"    /    "+TEAM[_speaker]
-	if _speaker==0: title = "HANGAR 08    /    TABLE DE NAVIGATION"
-	_label(title,Rect2(315,161,1072,78),_overlay,36,CYAN)
-	var phrase: String = "Retrouvez les chevrons jaunes et la zone de service bleue en course rapide. Le contre-la-montre conserve son tracé de référence." if _speaker<0 else WORDS[_speaker]
+	if _speaker==0: title = "HANGAR 08    /    NAVIGATION"
+	_label(title,Rect2(315,161,548 if _speaker==0 else 842,78),_overlay,29 if _speaker==0 else 34,CYAN)
+	var phrase: String = "Retrouvez les chevrons jaunes et la zone de service bleue en course rapide. Retrouvez aussi les quatre tracés en contre-la-montre." if _speaker<0 else WORDS[_speaker]
 	if _speaker>0 and deck.rival_line(_speaker)!="": phrase = deck.rival_line(_speaker)
-	if _speaker==0: _btn("Board","Mon vaisseau",Rect2(1100,161,271,75),_overlay,func()->void: ship_requested.emit(at),CYAN)
+	if _speaker==0: _btn("Board","Mon vaisseau",Rect2(876,161,281,77),_overlay,func()->void: ship_requested.emit(at),CYAN)
 	if _speaker>0 and _save.profile.weekend.respect>0 and deck.rival_line(_speaker)=="":
 		phrase="J’ai apprécié tes mots en conférence. On se retrouve sur la grille ?   •   Respect %d"%_save.profile.weekend.respect
 	_label(phrase,Rect2(315,252,1278,114),_overlay,29)
@@ -521,11 +535,15 @@ func _brief() -> void:
 		_btn("Layout%d"%i,words,Rect2(316+i*step,681,step-10,85),_overlay,_layout_choice.bind(i),GOLD if _variant==i else Color.WHITE)
 	if _speaker>=0:
 		_btn("Visit","Écurie" if _speaker==0 else "Invitations",Rect2(1308,681,296,85),_overlay,_team if _speaker==0 else _rivals,CYAN)
-	_btn("Garage","Atelier",Rect2(316,798,202,100),_overlay,garage_requested.emit.bind(at))
-	_btn("Recon","Reconnaissance",Rect2(534,798,354,100),_overlay,_recon,CYAN)
+	_btn("Garage","Atelier",Rect2(1175,161,210,77),_overlay,garage_requested.emit.bind(at))
+	var grid_name := "Open • mixte" if _mixed else "Catégorie"
+	var policy := _btn("Grid",grid_name,Rect2(316,798,237,100),_overlay,_toggle_grid,GOLD if _mixed else CYAN)
+	policy.tooltip_text = "Toutes les catégories" if _mixed else "Uniquement des "+String(GameDatabase.get_race_category_for_chassis(_save.profile.selected_chassis).name)
+	policy.accessibility_description = policy.tooltip_text
+	_btn("Recon","Reconnaissance",Rect2(569,798,319,100),_overlay,_recon,CYAN)
 	var here: bool = track.id==deck.port.id
 	_btn("Travel","Escales" if here else "Voyager ici",Rect2(904,798,271,100),_overlay,_ports if here else _travel.bind(track.id),deck.port.color)
-	_btn("Race","Rejoindre la grille   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD).grab_focus()
+	_btn("Race","Grille Open   ›" if _mixed else "Même catégorie   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD).grab_focus()
 
 func _ports() -> void:
 	_show_sheet()
@@ -566,7 +584,7 @@ func _recon() -> void:
 	_btn("Earlier","‹   Secteur",Rect2(316,798,260,100),_overlay,_step.bind(-1))
 	_btn("Play","Lecture",Rect2(592,798,294,100),_overlay,_play,CYAN).grab_focus()
 	_btn("Later","Secteur   ›",Rect2(902,798,273,100),_overlay,_step.bind(1))
-	_btn("Race","Rejoindre la grille   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD)
+	_btn("Race","Grille Open   ›" if _mixed else "Même catégorie   ›",Rect2(1191,798,413,100),_overlay,_launch,GOLD)
 
 func _step(step: int) -> void:
 	_chart.select(_chart.sector+step)
@@ -579,9 +597,14 @@ func _play() -> void:
 func _launch() -> void:
 	var config := (get_node("/root/GameSession") as GameSessionService).configure({
 		"mode":"quick","track_id":_tracks[_track_idx].id,"variant":_variant, "category_chassis_id":_save.profile.selected_chassis,
-		"grid_policy":"mixed","drive_damage":true,"difficulty":"pilot",
+		"grid_policy":"mixed" if _mixed else "division","drive_damage":true,"difficulty":"pilot",
 	})
 	if not config.is_empty(): race_requested.emit(config,at)
+
+func _toggle_grid() -> void:
+	_mixed = not _mixed
+	_brief()
+	(_overlay.get_node("Grid") as Button).grab_focus()
 
 func _layout_choice(i: int) -> void:
 	_variant=i

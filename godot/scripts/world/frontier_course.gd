@@ -3,6 +3,7 @@ extends RefCounted
 ## gates and their optional induction targets. No projection onto a curve.
 
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const Tide := preload("res://scripts/world/frontier_tide.gd")
 const Skyway := preload("res://scripts/world/skyway.gd")
 const Gallery := preload("res://scripts/world/frontier_gallery.gd")
 var galleries: Array[Gallery] = []
@@ -26,17 +27,26 @@ var obstacles := PackedVector3Array() # x, z, radius
 var cells := {}
 var length := 0.0
 var climate_index: int
+var fords: Array[Tide] = []
+var tide_leg := -1
 var starts: Dictionary = {}
 var rush := false
+var special := ""
 
 
-func _init(track_id: String) -> void:
+func _init(track_id: String, tides := true) -> void:
 	id = track_id
 	rush = Atlas.rush(id)
 	zone = Atlas.ROUTES[id][0]
 	world = Atlas.WORLDS[zone]
 	climate_index = Atlas.WORLDS.keys().find(zone)
 	route = Atlas.points_for(id)
+	if zone=="nacre" and tides:
+		for i in Tide.SITES.size():
+			var ford := Tide.new(i)
+			if ford.course==id:
+				tide_leg=i
+			fords.append(ford)
 	var segments: Array[Vector4] = []
 	for other_id in Atlas.routes_for(zone):
 		var other := Atlas.points_for(other_id)
@@ -56,6 +66,27 @@ func _init(track_id: String) -> void:
 	_place_relief(segments)
 	for pair: Array in Gallery.CAVERNS[zone]:
 		galleries.append(Gallery.new(pair,obstacles,climate_index,galleries.size()))
+	_measure_route()
+
+
+# The terrain, tunnels, traffic lanes and tide clocks belong to the region.
+# Rebuild only the beacons and pickups for a validated roadbook.
+func use_card(path: String) -> void:
+	special = path
+	rush = false
+	bypass = -1
+	tide_leg = -1
+	route.clear()
+	for i in path.length():
+		route.append(world.nodes[path.unicode_at(i)-65])
+	_measure_route()
+
+
+func _measure_route() -> void:
+	length = 0.0
+	prefix.resize(1)
+	pads.resize(1)
+	springs.resize(1)
 	for i in range(1, route.size()):
 		length += route[i - 1].distance_to(route[i])
 		prefix.append(length)
@@ -160,6 +191,12 @@ func bed(p: Vector2) -> float:
 		3:
 			var flats := 8.0*sin(0.0105*x+0.006*z) + 6.0*cos(0.014*z-0.007*x)
 			return 0.67*flats+3.1*sin(0.036*x+0.008*z)+1.4*cos(0.031*z)-0.02
+		4:
+			var ridge := 0.0065*x+0.009*z
+			return 13.0*sin(ridge)+6.8*sin(0.018*x-0.007*z)+4.0*cos(0.022*z)+1.4*cos(0.035*x+0.024*z)
+		5:
+			var saltern := 0.4+5.0*cos(x*0.014+z*0.007)-3.4*cos(z*0.012-x*0.008)
+			return saltern+6.0*smoothstep(3.0,10.0,saltern)+1.0*sin(x*0.037+z*0.021)
 		_:
 			return 1.1 + 7.5 * sin(x * 0.007 - z * 0.01) + 5.0 * cos(z * 0.015) + 1.5 * cos(x * 0.031 + z * 0.023)
 
@@ -169,7 +206,7 @@ func height(p: Vector2) -> float:
 
 
 func surface_height(h: float) -> float:
-	if climate_index in [0,3]:
+	if climate_index in [0,3,4]:
 		return h
 	return maxf(0.0, h) * smoothstep(0.0, 3.0, h)
 
@@ -177,9 +214,23 @@ func surface_height(h: float) -> float:
 func loose(p: Vector2, depth: float) -> float:
 	if climate_index == 0:
 		return smoothstep(-0.15,0.78, sin(p.x*0.023 + p.y*0.007) * 0.61 + sin(p.y*0.029-p.x*0.011) * 0.64)
+	if climate_index==4:
+		return smoothstep(-0.74,0.82,sin(p.x*0.018+p.y*0.009)*0.82+cos(p.y*0.021)+depth*0.027)
 	if climate_index==3:
 		return smoothstep(-3.0,6.0,depth+4.0*sin(p.x*0.017-p.y*0.024))
 	return 1.0 - smoothstep(-0.4,1.9,depth)
+
+
+# X = instantaneous substrate, Y = current, Z = protected dry line.
+func inundation(p: Vector2, seconds: float, base: float) -> Vector3:
+	for ford in fords:
+		if not ford.bounds.has_point(p):
+			continue
+		var local := ford.field(p)
+		var level := ford.water(seconds)
+		var loose_here := lerpf(base,level,local.x)*(1.0-local.y)
+		return Vector3(loose_here,local.x*level,local.y)
+	return Vector3(base,0,0)
 
 
 func normal(p: Vector2) -> Vector3:

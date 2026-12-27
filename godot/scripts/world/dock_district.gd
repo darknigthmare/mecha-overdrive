@@ -1,6 +1,7 @@
 extends Node3D
 ## East gate, inclined access and one of eight local floor plans. All positions
 ## passed to the navigator stay in the hangar's X/Z frame, even on a ramp.
+const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Trials := preload("res://scripts/world/dock_trials.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
@@ -72,7 +73,7 @@ func install(port: Dictionary, obstacles: Array[Rect2], quiet: bool) -> void:
 		_staff.append(attendant)
 	_plaza(Color(plan.floor))
 	Sites.horizon(self,port,_solid,_light)
-	_solid.mount(self,"Terrasse",Batch.coating())
+	Paint.finish(_solid.mount(self,"Terrasse",Batch.coating()),"east",port.color)
 	_light.mount(self,"Balisage",Batch.coating(true))
 	_solid = null
 	_light = null
@@ -150,9 +151,9 @@ func frame(camera: Camera3D, at: Vector2, high: bool) -> void:
 	var near := smoothstep(9.0,17.0,-at.y)*(1.0-smoothstep(4.0,9.0,absf(at.x-LOOKOUT.x)))
 	if near <= 0.0 or high: return
 	var point := Vector3(at.x,_height,at.y)
-	camera.position = camera.position.lerp(point+Vector3(0,5.25,8.8),near)
-	camera.look_at(point+Vector3(0,lerpf(0.86,-1.45,near),lerpf(-1.7,-12.1,near)))
-	camera.fov = lerpf(55.0,49.0,near)
+	camera.position = camera.position.lerp(point+Vector3(0,5.95,9.1),near)
+	camera.look_at(point+Vector3(0,lerpf(0.86,-0.42,near),lerpf(-1.7,-14.5,near)))
+	camera.fov = lerpf(55.0,52.0,near)
 
 func advance(delta: float, at: Vector2) -> void:
 	visible = at.x>22.0

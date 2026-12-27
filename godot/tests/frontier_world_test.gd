@@ -38,10 +38,11 @@ func _run() -> void:
 	save.profile.settings.dynamic_shadows = true
 	var session := root.get_node("GameSession") as GameSessionService
 	for zone: String in Atlas.WORLDS:
+		if "--new" in OS.get_cmdline_user_args() and zone not in ["oree","ione"]: continue
 		var id := Atlas.routes_for(zone)[0]
 		var race := RaceController.new()
 		root.add_child(race)
-		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel"}[zone]
+		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel","oree":"hexapod","ione":"centurion"}[zone]
 		var request := session.configure({"category_chassis_id":craft, "mode":"quick", "track_id":id})
 		_check(request.laps == 1 and not request.items_enabled, "Sprint flags")
 		race.start(request)
@@ -60,12 +61,25 @@ func _run() -> void:
 			_check(Vector2(station.position.x,station.position.z).distance_to(Vector2(boulder.x,boulder.y))<0.02,"Station over rock")
 			_check(station.position.y-race._chart.height(Vector2(boulder.x,boulder.y))>=21.9,"Station deck clearance")
 		var world := race._territory
+		var verge:=world.plants
+		_check(verge.amount>8000 and verge._tiles.size()<=324,"Instanced ground cover")
+		_check(verge.coat.get_shader_parameter("window")==verge.WINDOWS[race._chart.climate_index],"Regional plant")
+		print("PLANTS ",zone," ",verge.amount," in ",verge._tiles.size()," clusters")
+		var base_level:=int(root.get_meta("weather_quality",1))
+		for q in 3:
+			root.set_meta("weather_quality",q)
+			race._weather.present(0.0)
+			_check(verge._tier==q and verge.coat.get_shader_parameter("reach")==verge.MAX_VIEW[q],"Adaptive visibility")
+		root.set_meta("weather_quality",base_level)
+		race._weather.present(0.0)
 		var witness: Node3D
 		match zone:
 			"kharis": witness = world._mirrors
 			"nacre": witness = world._rotors[0]
 			"vesper": witness = world._sweep
 			"silex": witness = world._loads[0]
+			"oree": witness = world._spans._cars[0]
+			"ione": witness = world._spans._electrodes[0]
 		var at_start := witness.transform
 		world.present(3.64,{})
 		_check(not witness.transform.is_equal_approx(at_start),"Moving installation")
@@ -86,7 +100,7 @@ func _run() -> void:
 				var point := arch.transform*Vector3((i/20.0-1.0)*d,0,0)
 				var h := race._chart.height(Vector2(point.x,point.z))
 				_check(h+16.0<spans.FLOOR[race._chart.climate_index],"Span clearance")
-		if capture:
+		if capture and not "--verge" in OS.get_cmdline_user_args():
 			var start := me.frontier.p
 			var yaw := me.frontier.yaw
 			for i: int in [0,2]:
@@ -132,6 +146,7 @@ func _run() -> void:
 		race._update_racer_visuals(0.1)
 		race._update_camera(2.0)
 		race._update_feedback()
+		_check(int(verge.coat.get_shader_parameter("count"))==8,"Eight wakes")
 		await _snap(zone+"-start")
 		me.frontier.p = race._chart.route[0].lerp(race._chart.route[1],0.64)
 		me.speed = me.top_speed
@@ -149,6 +164,17 @@ func _run() -> void:
 		race._update_camera(2.0)
 		race._update_feedback()
 		await _snap(zone+"-storm")
+		if capture:
+			for tile in verge._tiles:
+				var p:=tile.multimesh.get_instance_transform(0).origin
+				if absf(p.x)>621.0 or absf(p.z)>621.0 or p.y<0.7 or tile.multimesh.instance_count<62: continue
+				race._camera.position=p+Vector3(1.0,1.08,3.8)
+				race._camera.look_at(p+Vector3.UP*0.52)
+				race._camera.fov=52
+				race._hud.hide()
+				await _snap(zone+"-flora")
+				race._hud.show()
+				break
 		# Stop the procedural generator before destroying this repeated
 		# headless scene. Otherwise its last buffer may outlive SceneTree.
 		race._audio._player.stop()

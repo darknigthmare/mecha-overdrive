@@ -45,7 +45,7 @@ func _run() -> void:
 		var id := Atlas.routes_for(zone)[0]
 		var race := RaceController.new()
 		root.add_child(race)
-		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel"}[zone]
+		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel","oree":"hexapod","ione":"centurion"}[zone]
 		var req := session.configure({"category_chassis_id":craft, "mode":"quick", "track_id":id, "roam":true,"mail":Atlas.MAIL[zone][0].id})
 		race.start(req)
 		race.set_process(false)

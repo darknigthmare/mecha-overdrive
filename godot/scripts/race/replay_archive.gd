@@ -8,7 +8,7 @@ const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
 const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.WORLD_STRIDE * 4) + 40
-const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at", "variant", "track_changes", "pit_log"]
+const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at", "variant", "track_changes", "pit_log", "tide_version", "special"]
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:
@@ -84,6 +84,9 @@ static func read(path := PATH) -> Tape:
 			return null
 	var player := tape.grid.find_custom(func(row: Dictionary) -> bool: return row.racer_id == "player")
 	var rush := Tape.Atlas.rush(tape.config.track_id)
+	var gates := 0
+	if stride==Tape.WORLD_STRIDE:
+		gates = String(tape.config.special).length() if tape.config.has("special") else Array(Tape.Atlas.ROUTES[tape.config.track_id][4]).size()
 	for i in tape.samples.size():
 		var value := tape.samples[i]
 		if not is_finite(value) or absf(value) > (1000000.0 if i % stride == 0 else 3071.0 if rush and i%stride==19 else 1000.0):
@@ -105,7 +108,7 @@ static func read(path := PATH) -> Tape:
 				19:
 					var gate := int(value) & 31
 					var pad := int(value) >> 5
-					if value!=floorf(value) or gate < 1 or gate > Array(Tape.Atlas.ROUTES[tape.config.track_id][4]).size():
+					if value!=floorf(value) or gate < 1 or gate > gates:
 						return null
 					if rush:
 						if not Rush.valid(pad & 15,pad>>4,gate): return null
@@ -134,6 +137,16 @@ static func _valid(meta: Dictionary) -> bool:
 			return false
 	if not GameDatabase.has_track(config.track_id) or not GameDatabase.has_chassis(config.category_chassis_id):
 		return false
+	if config.has("special"):
+		if not preload("res://scripts/world/frontier_roadbook.gd").valid_request(config):
+			return false
+		if config.mode=="quick" and config.get("racer_count")!=8:
+			return false
+		if String(config.track_id).begins_with("na_") and not config.has("tide_version"):
+			return false
+	if config.has("tide_version"):
+		if not String(config.track_id).begins_with("na_") or not _number(config.tide_version,1,1):
+			return false
 	if Tape.stride_for(config) == Tape.WORLD_STRIDE:
 		# Atlas movies store world coordinates, not circuit lanes.
 		if config.get("variant",0)!=0 or config.get("route_version",2)==3:
@@ -142,7 +155,7 @@ static func _valid(meta: Dictionary) -> bool:
 			return false
 		if config.mode=="grand_prix" and (config.grid_policy!="division" or config.get("racer_count")!=8):
 			return false
-		if not config.mode in ["quick","grand_prix"] or config.get("laps") != 1 or config.get("drive_damage",true) or config.has("k17_id"):
+		if (not config.has("special") and not config.mode in ["quick","grand_prix"]) or config.get("laps") != 1 or config.get("drive_damage",true) or config.has("k17_id"):
 			return false
 	if not config.mode in ["quick", "time_trial", "grand_prix", "elimination"] or not config.grid_policy in ["mixed", "division"]:
 		return false

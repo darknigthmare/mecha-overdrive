@@ -2,9 +2,18 @@ extends RefCounted
 ## Exploration progress belongs to the profile, never to the race standings.
 ## The radar uses a chosen relay until it is found or the pilot cycles it.
 
+const Navigator := preload("res://scripts/race/frontier_navigation.gd")
+var navigator: Navigator
+var trail:=true
+const Gates := preload("res://scripts/data/frontier_gates.gd")
+var portal := -1
+var chapter := false
+var stamps: Array = []
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Course := preload("res://scripts/world/frontier_course.gd")
 const Mail := preload("res://scripts/race/frontier_mail.gd")
+const Escort := preload("res://scripts/race/frontier_escort.gd")
+var fleet: Escort
 var mail: Mail
 var course: Course
 var free_mode: bool
@@ -35,21 +44,34 @@ func _init(chart: Course, roam: bool, save: SaveSystemService) -> void:
 	free_mode = roam
 	_save = save
 	if roam:
+		navigator=Navigator.new(chart)
 		mail=Mail.new(chart.zone,save)
+		fleet=Escort.new(chart.zone,save)
 	if save and roam:
+		trail=bool(Dictionary(save.profile.get("settings",{})).get("terrain_guide",true))
+		stamps = Array(save.profile.get("passages",[])).duplicate()
 		cleared = Array(Dictionary(save.profile.get("skyways",{})).get(chart.zone,[])).duplicate()
 		records = Dictionary(Dictionary(save.profile.get("jump_records",{})).get(chart.zone,{})).duplicate()
 		found = Array(Dictionary(save.profile.get("relays",{})).get(chart.zone,[])).duplicate()
+
+
+func follow_chapter() -> void:
+	var goal:=Gates.missing(course.zone,found,stamps)
+	select(goal if goal>=0 else Gates.FIRST)
+	chapter=true
 
 
 func select(index: int) -> void:
 	var count := Array(course.world.sites).size()
 	var first_ramp := count+course.starts.size()
 	var first_lane := first_ramp+Array(Atlas.FLIGHTS[course.zone]).size()
-	if not free_mode or index<0 or index>=first_lane+course.lanes.size():
+	var transit:=index>=Gates.FIRST and index<Gates.STORY
+	if not free_mode or index<0 or (index>=first_lane+course.lanes.size() and not transit):
 		return
-	skyway = index-first_lane if index>=first_lane else -1
-	ramp = index-first_ramp if index>=first_ramp and skyway<0 else -1
+	chapter=false
+	portal=index-Gates.FIRST if transit else -1
+	skyway = index-first_lane if index>=first_lane and not transit else -1
+	ramp = index-first_ramp if index>=first_ramp and skyway<0 and not transit else -1
 	waypoint = course.starts.keys()[index-count] if index>=count and index<first_ramp else ""
 	if launch!="":
 		_ignore_launch = launch
@@ -59,6 +81,10 @@ func select(index: int) -> void:
 
 
 func cycle() -> void:
+	chapter=false
+	if portal>=0:
+		portal=(portal+1)%3
+		return
 	var count := Array(course.world.sites).size()
 	if skyway>=0:
 		skyway=(skyway+1)%course.lanes.size()
@@ -105,7 +131,12 @@ func _explore(p: Vector2, seconds: float) -> void:
 				if found.size() == sites.size():
 					callout = "Tous les relais trouvés  •  Peinture %s disponible au hangar" % course.world.beacon
 				_until = seconds + 6.0
-				if skyway<0 and ramp<0 and waypoint.is_empty() and (signal_index == i or signal_index<0):
+				if chapter and i==Gates.STORYLINE[course.zone][0]:
+					follow_chapter()
+					callout="Plaque des Douze    /    Passage vers "+String(Atlas.WORLDS[Gates.destination(course.zone,0)].name)
+					if Gates.missing(course.zone,found,stamps)==-1:
+						callout="Chapitre retrouvé    /    "+String(Gates.STORYLINE[course.zone][1])
+				elif portal<0 and skyway<0 and ramp<0 and waypoint.is_empty() and (signal_index == i or signal_index<0):
 					nearest(p)
 			else:
 				callout = "Écriture impossible  •  restez près du relais pour réessayer"
@@ -113,6 +144,10 @@ func _explore(p: Vector2, seconds: float) -> void:
 				_next_save = seconds + 3.0
 			break
 	launch = ""
+	if portal>=0:
+		target=Gates.point(course.zone,portal)
+		hint="PORTE   /   "+String(Atlas.WORLDS[Gates.destination(course.zone,portal)].name)
+		return
 	var nearest := ""
 	var start_dist := INF
 	for id: String in course.starts:
@@ -163,12 +198,14 @@ func _land(data: Dictionary, seconds: float) -> void:
 	_until = seconds+4.5
 	if metres<=best:
 		return
-	var final: bool = _save and Atlas.GLIDE_PAINT not in _save.profile.unlocked_paints
+	var old_paints: Array = _save.profile.unlocked_paints if _save else []
 	if not _save or not _save.record_jump(course.zone,id,metres):
 		callout = "%d m    /    Record non enregistré" % metres
 		return
 	records[str(id)] = metres
-	if final and Atlas.GLIDE_PAINT in _save.profile.unlocked_paints:
+	if Atlas.HALO_PAINT not in old_paints and Atlas.HALO_PAINT in _save.profile.unlocked_paints:
+		callout = "36 tremplins réussis    /    Peinture Halo débloquée"
+	elif Atlas.GLIDE_PAINT not in old_paints and Atlas.GLIDE_PAINT in _save.profile.unlocked_paints:
 		callout = "24 tremplins réussis    /    Peinture Pulsar débloquée"
 	elif metres>=jump[2] and best<jump[2]:
 		callout += "    •    %d / 6" % Atlas.marks(course.zone,records)
@@ -185,9 +222,12 @@ func _skyway(data: Dictionary, seconds: float) -> void:
 		callout=lane.name+"   /   "+("+38 % de boost" if _awarded!=data.used_lanes else "Voie franchie")
 		_until=seconds+3.0
 		if free_mode and index not in cleared:
+			var old_paints: Array = _save.profile.unlocked_paints if _save else []
 			if _save and _save.cross_skyway(course.zone,index):
 				cleared.append(index)
-				if Atlas.SKY_PAINT in _save.profile.unlocked_paints:
+				if Atlas.CANOPY_PAINT not in old_paints and Atlas.CANOPY_PAINT in _save.profile.unlocked_paints:
+					callout="24 voies franchies    /    Peinture Canopée débloquée"
+				elif Atlas.SKY_PAINT not in old_paints and Atlas.SKY_PAINT in _save.profile.unlocked_paints:
 					callout="16 voies franchies    /    Peinture Aurore débloquée"
 				else:
 					callout+="    •    %d / 4"%cleared.size()
@@ -226,6 +266,16 @@ func update(data: Dictionary, seconds: float) -> void:
 		callout = ""
 	if free_mode:
 		_explore(p,seconds)
+		var available:=not mail.active() and mail.notice<=0.0 and not fleet.active and fleet.notice<=0.0
+		var near:=Gates.nearby(course.zone,p) if available and data.get("deck",-1)<0 and data.get("flight",-1)<0 and not data.edge else -1
+		data["passages"]=stamps
+		data["portal"]=portal
+		data["on_plate"]=chapter
+		if near>=0:
+			launch=""
+			data["at_gate"]=near
+			target=Gates.point(course.zone,near)
+			hint="PASSAGE   /   "+String(Atlas.WORLDS[Gates.destination(course.zone,near)].name)
 		data["launch"] = launch
 		data["trip_label"] = "DÉPART   /   " + String(Atlas.ROUTES[launch][1]) if launch != "" else hint
 		data["ramp"] = ramp
@@ -259,8 +309,21 @@ func update(data: Dictionary, seconds: float) -> void:
 		data["launch"] = ""
 		if mail.active():
 			target = mail.way[mail.leg]
+	if fleet and (fleet.active or fleet.notice>0.0):
+		launch=""
+		if fleet.active:
+			target=fleet.target(p)
+	var aim:=target
 	var distance := p.distance_to(target)
-	var turn := angle_difference(data.heading,p.angle_to_point(target))
+	if free_mode:
+		data["terrain_guide"]=trail
+		if trail and not fleet.active and fleet.notice<=0.0 and data.get("flight",-1)<0 and data.get("deck",-1)<0:
+			var route:=navigator.follow(p,target)
+			if not route.is_empty():
+				data["guidance"]=route
+				aim=route[0]
+				distance=Navigator.length_from(p,route)
+	var turn := angle_difference(data.heading,p.angle_to_point(aim))
 	var bearing := "DEVANT"
 	if absf(turn)>2.38:
 		bearing = "DEMI-TOUR"
@@ -283,6 +346,21 @@ func update(data: Dictionary, seconds: float) -> void:
 	elif data.reverse:
 		data["terrain"] = "MARCHE ARRIÈRE"
 	else:
-		data["terrain"] = String(course.world.ground) if data.loose > 0.5 else ["GRÈS","CORAIL","GIVRE","BASALTE"][course.climate_index]
+		data["terrain"] = String(course.world.ground) if data.loose > 0.5 else ["GRÈS","CORAIL","GIVRE","BASALTE","RACINES","SEL VITRIFIÉ"][course.climate_index]
+	if not course.fords.is_empty():
+		data["tide_clock"] = seconds
+		for ford in course.fords:
+			if p.distance_squared_to(ford.center)>345.0*345.0:
+				continue
+			var area:=ford.field(p)
+			if data.get("deck",-1)<0 and not data.reverse:
+				if area.y>0.57: data["terrain"]="DIGUE SÈCHE"
+				elif area.x>0.5: data["terrain"]="COURANT" if ford.water(seconds)>0.5 else "GUÉ"
+			var ahead := Vector2.from_angle(data.heading).dot(ford.center-p)
+			if ahead> -65.0 and (free_mode or course.special!="" or ford.course==course.id and data.gate==ford.gate):
+				data["tide"] = "MARÉE "+ford.forecast(seconds)
+				data["ford_tip"] = ford.advice(p,seconds,float(data.get("speed",0.0))/3.6)
+			break
 	if mail:
 		mail.describe(data)
+		fleet.describe(data,portal<0 and not chapter and not data.has("at_gate") and launch=="" and not mail.active() and mail.notice<=0.0 and skyway<0 and ramp<0 and waypoint.is_empty())

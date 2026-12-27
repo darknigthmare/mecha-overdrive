@@ -27,6 +27,7 @@ var _config: Dictionary = {}
 const Radar := preload("res://scripts/ui/frontier_map.gd")
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
 const Journal := preload("res://scripts/ui/frontier_log.gd")
+var _chart_from_race := false
 var journal: Journal
 var journal_button: Button
 var photo_button: Button
@@ -34,6 +35,7 @@ var radar: Radar
 const K17 := preload("res://scripts/race/k17_contract.gd")
 var _paused := false
 var _pit := Button.new()
+var _pit_hint := ""
 var _built := false
 var _countdown_revision := 0
 var _focus_before_pause: Control
@@ -117,6 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if journal.visible:
 			_resume()
 		else:
+			_chart_from_race = not _paused
 			if not _paused:
 				show_pause(true)
 				pause_requested.emit(true)
@@ -138,6 +141,7 @@ func configure(config: Dictionary) -> void:
 	_bindings = _settings().get("bindings",{})
 	_item_hint = Bindings.prompt(_bindings,"item")
 	_view_hint = Bindings.label(_bindings,"camera",false)
+	_pit_hint = Bindings.prompt(_bindings,"pit")
 	if not is_node_ready() or not _built:
 		return
 	theme = ThemeFactory.create_theme(_settings())
@@ -199,13 +203,15 @@ func configure(config: Dictionary) -> void:
 	if _first_person_overlay != null:
 		_first_person_overlay.set_camera_mode(_active_camera_view)
 	if _mobile_controls != null:
+		var pod: bool = config.get("category_chassis_id",config.get("chassis_id")) == "tracked"
+		_mobile_controls.use_twin_throttle(pod and bool(_settings().get("twin_touch",false)))
 		_mobile_controls.set_items_enabled(mode != "time_trial" and bool(config.get("items_enabled", true)))
 		_mobile_controls.configure(bool(config.get("force_touch_controls", false)))
 	_update_mobile_status("SOLO" if mode == "time_trial" else "VIDE", _view_name(_active_camera_view))
 
 
 func _roam_hint() -> String:
-	return "RELAIS   /   %s pour changer de cible.\nPrès du départ vert, la même commande lance la course." % _item_hint
+	return "%s change de cible ou lance la course au départ vert.\nCarte    /    Sol pour les flèches, Cap pour la direction directe." % _item_hint
 
 
 func install_radar(chart: Radar.Course, roam: bool, found: Array) -> void:
@@ -279,6 +285,9 @@ func _open_chart() -> void:
 
 
 func _close_chart() -> void:
+	if _chart_from_race:
+		_resume()
+		return
 	journal.hide()
 	_pause_overlay.show()
 	journal_button.grab_focus()
@@ -356,6 +365,14 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 		_briefing_session.text = "%.2f KM   •   %d BALISES   •   %d PILOTES" % [Atlas.length_for(config.track_id)/1000.0,Array(route[4]).size()-1,config.racer_count]
 		_briefing_announcer.text = "Cyan    /    balises        Or    /    boost        Violet    /    tremplins"
 		_briefing_conditions.text = "Trajectoire libre entre deux balises   •   Maintenez le frein pour reculer.\n"+String(region.surface)
+		if config.has("special"):
+			var book:=preload("res://scripts/world/frontier_roadbook.gd")
+			var path:=String(config.special)
+			_briefing_eyebrow.text = "ATELIER   /   "+("CONTRE-LA-MONTRE" if config.mode=="time_trial" else "SPÉCIALE")
+			_briefing_track.text=book.code(route[0],path)
+			_briefing_lore.text=String(region.intro)
+			_briefing_session.text="%.2f KM    /    %d BALISES    /    %s"%[book.metres(route[0],path)/1000.0,path.length()-1,"SOLO" if config.mode=="time_trial" else "8 PILOTES"]
+			_briefing_rules.text = "RECORD PERSONNEL    /    SANS PRIME"
 		if Atlas.rush(config.track_id):
 			_briefing_eyebrow.text = "TERRES LIBRES   /   RUÉE"
 			_briefing_session.text = "4 SIGNAUX AU CHOIX    •    1 ARRIVÉE    •    8 PILOTES"
@@ -440,6 +457,8 @@ func update_race(snapshot: Dictionary) -> void:
 		_lap_label.text = snapshot.run_status
 		_objective_label.text = _outing_objective(_config.outing)
 	_pit.text=String(snapshot.get("pit_label",""))
+	if not _pit.text.is_empty() and not mobile_controls_visible():
+		_pit.text += "\n" + _pit_hint
 	_pit.visible=not _pit.text.is_empty() and not _paused and _race_layout.visible
 	_bottom_panel.heat = _as_percent(snapshot.get("heat", 0.0))
 	_bottom_panel.armor = _integrity_percent(snapshot)
@@ -492,7 +511,17 @@ func update_race(snapshot: Dictionary) -> void:
 				_objective_label.text = "TREMPLIN SUIVANT" if _touch_layout_enabled else _item_hint.to_upper()+"    •    TREMPLIN SUIVANT"
 			elif snapshot.all_relays and snapshot.launch == "":
 				_objective_label.text = "CHANGER DE DÉPART" if _touch_layout_enabled else _item_hint.to_upper()+"    •    DÉPART SUIVANT"
-			if snapshot.has("mail"):
+			if snapshot.has("at_gate") or snapshot.get("portal",-1)>=0:
+				_position_label.text="%d / 9  LIAISONS"%Radar.Gates.links(snapshot.passages)
+				var action:="PASSAGE" if snapshot.has("at_gate") else "PORTE SUIVANTE"
+				_objective_label.text=action if _touch_layout_enabled else _item_hint.to_upper()+"    •    "+action
+				if snapshot.has("at_gate") and String(snapshot.get("warning","")).is_empty(): snapshot["warning"]="PORTE OUVERTE   /   "+_objective_label.text
+			if snapshot.has("escort"):
+				_pause_title.text="ESCORTE"
+				_pause_subtitle.text="Les cargos et votre chrono sont en pause."
+				_pause_goal.text="Suivez chaque sillage orange. Le boost quitte l’aide d’allure. Ouvrez la carte pour abandonner sur place."
+				_retry_button.text="QUITTER ET REVENIR AU CAMP"
+			elif snapshot.has("mail"):
 				_pause_title.text = "COURRIER DES DOUZE"
 				_pause_subtitle.text = "La carte indique les étapes du trajet."
 				_pause_goal.text = "Le chrono est suspendu. Revenir au camp rend le colis au dépôt et quitte la mission."
@@ -515,6 +544,14 @@ func update_race(snapshot: Dictionary) -> void:
 					_time_label.text = "%.1f S"%maxf(0,job.seconds-snapshot.mail_time)
 				else:
 					_time_label.text = "SANS CHOC" if job.seconds==0 else "SANS BOOST"
+			elif snapshot.has("freight_offer") or snapshot.has("escorted") or snapshot.has("escort"):
+				_objective_label.text="ESCORTE" if _touch_layout_enabled else _item_hint.to_upper()+"    •    ESCORTE DU CONVOI"
+				if snapshot.has("escort"):
+					_position_label.text="CARGO   %d / 3"%mini(3,snapshot.escort+1)
+					_lap_label.text="ESCORTE    /    %d KM/H"%snapshot.formation
+					_time_label.text="%.1f S"%snapshot.escort_time if snapshot.escort_time>0 else "CONTACT"
+				elif snapshot.has("escorted"):
+					_position_label.text="ESCORTÉ"
 			elif snapshot.has("receipt"):
 				_position_label.text="LIVRÉ"
 				_objective_label.text="LIRE LE REÇU" if _touch_layout_enabled else _item_hint.to_upper()+"    •    LIRE LE REÇU"
@@ -528,6 +565,14 @@ func update_race(snapshot: Dictionary) -> void:
 			_lap_label.text = "BALISES  %02d / %02d" % [int(snapshot.gate)-1,radar.chart.route.size()-1]
 			_objective_label.text = "SUIVRE LES BALISES"
 			_track_label.text += "    /    %02d" % (radar.chart.route.size()-1) if snapshot.trip_label != "ARRIVÉE" else ""
+		if _config.has("special"):
+			var path:=String(_config.special)
+			var next:=int(snapshot.gate)
+			_track_label.text="VERS "+path[next]+"    /    "+String(snapshot.trip_label).to_upper() if next<path.length() else "ARRIVÉE"
+			if snapshot.get("weather","")=="":
+				_mode_label.text="SPÉCIALE   /   "+String(radar.chart.world.name).to_upper()
+			if snapshot.has("sector_label"):
+				item_name = "FANTÔME" if snapshot.get("ghost_active",false) else "SOLO"
 		if _config.has("raid") and snapshot.get("weather","")=="":
 			_mode_label.text = "RAID %d/4    /    "%_config.stage+String(radar.chart.world.name).to_upper()
 	if snapshot.has("run_status"):
@@ -683,6 +728,10 @@ func show_finish(result: Dictionary) -> void:
 	_finish_position.text = String(call.get("position", "-- / 08"))
 	_finish_callout.text = String(call.get("callout", "Drapeau à damier."))
 	_finish_venue.text = String(call.get("venue", "NEXUS GRAND LEAGUE"))
+	if result.has("special") and result.get("finished",false) and not result.get("save_failed",false):
+		_finish_title.text="NOUVEAU RECORD" if result.get("new_record",false) else "SPÉCIALE TERMINÉE"
+		_finish_venue.text=String(result.track_name).to_upper()
+		_finish_callout.text="%d balises    •    %.2f km parcourus"%[result.gates,float(result.metres)/1000.0]
 	if result.has("k17_id") and not result.get("save_failed", false):
 		var passed := bool(result.k17_success)
 		var job: Dictionary = K17.JOBS[result.k17_id]
@@ -731,6 +780,7 @@ func _hide_countdown_after_delay(revision: int) -> void:
 
 func show_pause(paused: bool) -> void:
 	_paused = paused
+	if not paused: _chart_from_race = false
 	if not is_node_ready() or not _built:
 		return
 	_pause_overlay.visible = paused
@@ -790,7 +840,8 @@ func _build_interface() -> void:
 	_pit.name="PitCall"
 	add_child(_pit)
 	_pit.position=Vector2(42,303)
-	_pit.size=Vector2(346,74)
+	_pit.size=Vector2(376,84)
+	_pit.clip_text=true
 	_pit.focus_mode=Control.FOCUS_NONE
 	_pit.add_theme_font_size_override("font_size",22)
 	_pit.add_theme_color_override("font_color",Color("66ffd4"))

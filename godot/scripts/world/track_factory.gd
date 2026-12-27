@@ -39,7 +39,9 @@ static func begin_track(spec: Dictionary) -> Node3D:
 	root.name = "Track_%s" % String(spec.get("id", "unknown"))
 
 	if spec.has("frontier"):
-		var chart := Frontier.new(spec.id)
+		var chart := Frontier.new(spec.id,bool(spec.get("tides",true)))
+		if spec.has("special"):
+			chart.use_card(spec.special)
 		var scenery := Territory.new()
 		scenery.setup(chart,spec)
 		root.add_child(scenery)

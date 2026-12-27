@@ -11,6 +11,8 @@ uniform int region;
 uniform int detail = 1;
 uniform float seconds;
 uniform float wetness;
+uniform bool tides = false;
+uniform vec2 waterline;
 uniform float front;
 uniform float day;
 uniform float deposit;
@@ -22,6 +24,11 @@ uniform float row = 0.75;
 uniform vec4 footprints[8];
 uniform int racers;
 uniform int mirrors;
+uniform bool shipping = false;
+uniform vec4 hulls[3];
+uniform int tow_ship = -1;
+uniform bool tow_link = false;
+uniform float tow_time;
 uniform vec4 units[8];
 uniform vec4 paints[8];
 
@@ -35,6 +42,7 @@ void fragment() {
 	float dist = length(VERTEX);
 	float shelter = COLOR.b;
 	float soft = COLOR.r;
+	if (tides) soft = (soft*(1.0-UV.x-UV.y)+dot(UV,waterline))*(1.0-COLOR.a);
 	float near_detail = 1.0-smoothstep(30.0,155.0,dist);
 	float wet = smoothstep(0.35,0.95,soft);
 	vec2 uv = p*(region==2 ? 0.031 : 0.052);
@@ -74,12 +82,51 @@ void fragment() {
 		road += vec3(0.29,0.61,0.54)*foam*(0.6+0.65*relief);
 		road += vec3(0.045,0.117,0.13)*caustic*near_detail*wet;
 		gloss = mix(0.73,0.155,pools);
+		if (tides) {
+			float terrace = COLOR.a;
+			float strip = 4.0*terrace*(1.0-terrace);
+			float flood = dot(UV,waterline);
+			road = mix(road,vec3(0.24,0.137,0.042)+grain*vec3(0.97,0.71,0.33),terrace);
+			fire = vec3(1.0,0.61,0.09)*strip*(0.22+0.51*relief);
+			road += vec3(0.023,0.25,0.29)*flood*(0.78+0.14*bank+0.09*capillary);
+			float wash = smoothstep(0.41,0.72,flood)*(1.0-smoothstep(0.72,1.0,flood));
+			road += vec3(0.24,0.47,0.42)*wash*(0.55+0.45*trough);
+			gloss = mix(gloss,0.83,terrace);
+			pools *= 1.0-terrace;
+		}
 	} else if (region==2) {
 		road = mix(vec3(0.33,0.47,0.65)+broad*0.40,road*0.81,soft);
 		pools = wet*0.90;
 		gloss = mix(0.75,0.19,pools);
 		glint = smoothstep(0.5,0.94,grain.b)*0.16*wet;
 		ripple = grain.rg - vec2(0.38);
+	} else if (region==4) {
+		// Dry root ridges are visibly firmer than loose amber leaf beds.
+		float leaves = smoothstep(0.08,0.36,grain.r-0.64*grain.g);
+		vec3 roots = (road+0.037)*vec3(0.60,1.39,0.83);
+		road = mix(roots,vec3(0.093,0.043,0.012)+road*vec3(1.65,0.91,0.42),soft);
+		vec2 sway = 0.023*vec2(sin(phase*0.71),cos(phase*0.93));
+		vec3 dapple = texture(beach,p*0.0067+0.19*broad.gb+sway).rgb;
+		float sun_patch = smoothstep(0.032,0.29,dapple.r*0.56+broad.g*0.31+grain.b*0.13);
+		road *= mix(vec3(0.71,0.78,0.84),vec3(1.1,1.08,1.06),sun_patch);
+		road = mix(road,road.rrg*vec3(0.94,0.47,0.37),0.14);
+		road *= 0.95-0.42*COLOR.g*(0.92-0.54*sun_patch);
+		glint = 0.076*sun_patch*near_detail*leaves*soft;
+		pools = wetness*0.43*(1.0-shelter)*(1.0-0.45*soft);
+		gloss = 0.84-0.61*pools;
+	} else if (region==5) {
+		// Salt ridges break up the reflection of the storm, with ripples
+		// only on the flooded flats. Dry mica sparkles at a grazing angle.
+		float crystal = smoothstep(0.32,0.71,relief+0.32*grain.b);
+		float fringe = 1.0-smoothstep(0.0,0.23,abs(soft-0.55));
+		vec2 tiny = texture(beach,p*0.038+vec2(0.04,-0.01)*phase).gb - vec2(0.41);
+		ripple = tiny*0.26+vec2(sin(p.x*1.46+p.y+phase),cos(p.y*1.4-phase+tiny.x))*0.11;
+		pools = clamp(0.23+0.71*wet+0.16*wetness*(1.0-shelter),0.0,1.0);
+		road = mix((road+0.064)*vec3(0.81,0.83,1.1),vec3(0.016,0.012,0.056)+road*0.083,wet);
+		road += vec3(0.14,0.18,0.33)*fringe*crystal;
+		gloss = mix(0.46,0.079,pools);
+		glint = pow(crystal,3.0)*near_detail*(1.0-wet)*0.084;
+		fire = vec3(0.31,0.13,0.71)*fringe*crystal*(0.1+0.22*front);
 	} else {
 		float pressure = sin(p.y*0.38+1.49*sin(p.x*0.092)+p.x*0.031+3.1*broad.r);
 		float pores = smoothstep(0.025,0.19,grain.r-0.98*grain.g);
@@ -105,6 +152,7 @@ void fragment() {
 		float rim = pow(1.0-clamp(dot(VIEW,NORMAL),0.0,1.0),3.0);
 		reflected = hemicycle(horizon,vec3(echo.x,abs(echo.y),echo.z),row,2.25) * (0.055+0.33*rim) * pools * (0.65+0.35*day);
 	}
+	if (region==5) reflected *= vec3(1.12,1.06,1.23);
 	// Intersect the reflected ray with local paint volumes. The banked
 	// surface supplies the reflection plane; no second camera on WebGL.
 	if (mirrors > 0 && pools > 0.03 && length(VERTEX) < 70.0) {
@@ -145,6 +193,28 @@ void fragment() {
 			shade = max(shade,0.71*(1.0-smoothstep(0.18,1.0,dot(d,d))));
 		}
 	}
+	// Exact orientation and extent of the three passing carriers. The
+	// luminous capture zone follows the actual terrain, even at a ford.
+	vec3 tow=vec3(0.0);
+	if (shipping && dist<350.0) {
+		for (int i=0;i<3;i++) {
+			vec2 d=hulls[i].xy-p;
+			vec2 axis=hulls[i].zw;
+			float along=dot(d,axis);
+			float side=abs(dot(d,vec2(-axis.y,axis.x)));
+			vec2 patch_uv=vec2(along,side)*vec2(0.073,0.087);
+			float penumbra=(1.0-smoothstep(0.20,1.22,dot(patch_uv,patch_uv)));
+			shade=max(shade,0.55*penumbra*(1.0-smoothstep(200.0,345.0,dist)));
+			if (i==tow_ship && along>3.0 && along<92.0 && side<28.0) {
+				float inside=smoothstep(3.0,8.0,along)*(1.0-smoothstep(87.0,92.0,along));
+				float edge=1.0-smoothstep(0.36,1.31,abs(side-26.2));
+				float repeat_line=fract((along-side*0.42)*0.065+tow_time*0.79);
+				float bars=(1.0-smoothstep(0.035,0.11,abs(repeat_line-0.5)))*(1.0-smoothstep(6.0,9.0,side));
+				vec3 light=tow_link ? vec3(0.05,0.87,0.57) : vec3(1.0,0.29,0.012);
+				tow+=light*inside*(0.09+0.86*edge+0.66*bars);
+			}
+		}
+	}
 	float border = max(abs(p.x),abs(p.y));
 	float fence = smoothstep(914.0,957.0,border);
 	vec3 safety = vec3(0.92,0.28,0.044)*fence*smoothstep(0.2,0.58,cos(border*0.78));
@@ -153,6 +223,8 @@ void fragment() {
 	// Permanent skylight occlusion also works with shadow maps off.
 	shade = max(shade,shelter*0.63);
 	vec3 minerals = region==0 ? vec3(1.0,0.31,0.04) : region==1 ? vec3(0.06,0.96,0.74) : region==2 ? vec3(0.09,0.43,1.0) : vec3(1.0,0.12,0.037);
+	if (region==4) minerals = vec3(1.0,0.55,0.021);
+	if (region==5) minerals = vec3(0.55,0.17,1.0);
 	float mouth = (1.0-abs(2.0*shelter-1.0));
 	vec3 bounce = minerals*(shelter*0.041+mouth*mouth*0.10)*(0.47+0.61*relief);
 	reflected *= 1.0-shelter*0.87;
@@ -160,5 +232,5 @@ void fragment() {
 	ROUGHNESS = gloss;
 	SPECULAR = 0.14+pools*0.17;
 	METALLIC = 0.12 + pools*0.10;
-	EMISSION = (reflected + glint*solar_tint + road*(0.046+0.07*(1.0-day)))*(1.0-shade)+safety+fire+bounce;
+	EMISSION = (reflected + glint*solar_tint + road*(0.046+0.07*(1.0-day)))*(1.0-shade)+safety+fire+bounce+tow;
 }

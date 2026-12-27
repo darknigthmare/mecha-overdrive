@@ -45,7 +45,7 @@ func _run() -> void:
 		var id := Atlas.routes_for(zone)[0]
 		var race := RaceController.new()
 		root.add_child(race)
-		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel"}[zone]
+		var craft: String = {"kharis":"tracked","nacre":"quadruped","vesper":"hover","silex":"monowheel","oree":"hexapod","ione":"centurion"}[zone]
 		var request := session.configure({"category_chassis_id":craft, "mode":"quick", "track_id":id, "roam":true})
 		race.start(request)
 		race.set_process(false)
@@ -155,10 +155,11 @@ func _run() -> void:
 					race._update_camera(2)
 					race._update_feedback()
 					await _snap(zone+"-shelter")
+		race._audio._player.stop()
 		race.queue_free()
 		await process_frame
 	await create_timer(0.35).timeout
-	print("COVER | 8 vaulted passages, local weather, echo, collision bounds | ",failed," failures")
+	print("COVER | 12 vaulted passages, local weather, echo, collision bounds | ",failed," failures")
 	quit(1 if failed>0 else 0)
 
 

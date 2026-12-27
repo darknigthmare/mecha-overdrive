@@ -20,6 +20,10 @@ func _layout(sheet: Control) -> void:
 		_check(line.get_line_count()*line.get_line_height() <= line.size.y+2,"Hauteur de "+line.text)
 	for node: Node in sheet.find_children("*","Button",true,false):
 		var button := node as Button
+		for sibling: Node in sheet.get_children():
+			var other := sibling as Button
+			if other and other!=button and button.visible and other.visible:
+				_check(not button.get_rect().intersects(other.get_rect()),"Chevauchement %s et %s" % [button.name,other.name])
 		var text := button.get_theme_font("font").get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size"))
 		_check(text.x<=button.size.x-22,"Largeur de "+button.text)
 
@@ -74,6 +78,13 @@ func _exercise() -> void:
 				dock._cycle(1)
 			if i==6:
 				dock._launch()
+				_check(launched.grid_policy=="division","Course de quai fermée par défaut")
+				for pilot: Dictionary in launched.roster:
+					_check(pilot.chassis_id==launched.category_chassis_id,"Aucun intrus dans la catégorie")
+				dock._toggle_grid()
+				dock._launch()
+				_check(launched.grid_policy=="mixed","Open volontaire au quai")
+				dock._toggle_grid()
 				_check(launched.get("track_id")=="caldera" and launched.get("mode")=="quick","Course de Mara")
 			dock._close()
 	for chassis: Dictionary in GameDatabase.get_all_chassis():

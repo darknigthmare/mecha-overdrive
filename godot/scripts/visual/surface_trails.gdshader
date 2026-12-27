@@ -88,6 +88,12 @@ void fragment() {
 			float chip = smoothstep(0.68,0.90,speck*clump+rim);
 			ink = mix(vec3(0.055,0.19,0.37),vec3(0.74,0.98,1.0),chip);
 			mask += 0.28*rim + 0.11*trough;
+		} else if (region==4) {
+			ink = mix(vec3(0.019,0.041,0.008),vec3(1.0,0.59,0.047),rim*clump);
+			mask += speck*rim*0.33;
+		} else if (region==5) {
+			ink = mix(vec3(0.026,0.011,0.104),vec3(0.71,0.77,1.0),rim);
+			ink += vec3(0.37,0.23,0.91)*(1.0-smoothstep(0.09,0.92,age))*speck;
 		} else {
 			float hot = (1.0-smoothstep(0.08,1.8,age))*smoothstep(0.3,0.75,speck*0.56+clump*0.43);
 			ink = vec3(0.014,0.008,0.026) + vec3(1.85,0.34,0.016)*hot;

@@ -18,6 +18,10 @@ func monolith(region: int, variation: int, distant: bool) -> ArrayMesh:
 		palette = ["092058","0a4474","236da9","4ac7ed","b5f4fe","e6fbff"]
 	if region==3:
 		palette = ["1d1828","583142","302738","443643","534156","f76431"]
+	if region==4:
+		palette = ["261d1e","5c3026","7a3a22","9f4f28","ad7533","dd9e48"]
+	if region==5:
+		palette = ["1c1536","282040","282353","352755","533d86","9b91e4"]
 	var width := 1.0 if not distant else 0.9
 	var mass := _stack(region,8 if distant else 18,Vector3.ZERO,Vector2(width,0.98),0.38,0,palette,distant)
 	if distant and variation==9:
@@ -38,7 +42,7 @@ func monolith(region: int, variation: int, distant: bool) -> ArrayMesh:
 			# Split spires leave the skyline visible between the peaks.
 			h *= 0.58 if i>1 else 1.06
 			r *= 0.68 if i>0 else 0.75
-		if region==2:
+		if region in [2,5]:
 			r *= 0.76
 		if i==0:
 			base *= 0.55
@@ -46,9 +50,57 @@ func monolith(region: int, variation: int, distant: bool) -> ArrayMesh:
 		if not distant and region==1:
 			for j in 3:
 				_fronds(top[j*4],0.18+r*0.36,_metal(Color("76b550").darkened(rng.randf()*0.22)),6,0.074)
+	if region==4 and variation!=9:
+		_elder(variation,distant)
 	if not distant:
 		_rim_detail(region,variation,mass,palette)
 	return _tool.commit()
+
+
+# Giant orchard trees. Wide leaf plates stay above vehicle height, while
+# the exposed roots share the collision radius of the underlying outcrop.
+func _elder(variation: int, distant: bool) -> void:
+	var trunk := Color("75412e").srgb_to_linear()
+	var height := 1.37+0.14*(variation%3)
+	var joint := Vector3.UP*height+Vector3(0.093*sin(variation),0,0.12*cos(variation))
+	_shoot(Vector3.UP*0.15,joint,0.53,0.24,trunk,10)
+	var arms := 6 if distant else 11
+	for index in arms:
+		var yaw := TAU*index/arms+variation*0.43
+		var aim := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+		var reach := rng.randf_range(0.54,1.31)
+		var bough := joint+aim*reach*0.44-Vector3.UP*(0.07+0.21*sin(index*3.9))
+		var tip := joint+aim*reach+Vector3.UP*(0.09+0.18*cos(index*1.58))
+		_shoot(joint*0.71,bough,0.135,0.077,trunk)
+		_shoot(bough,tip,0.084,0.043,trunk,5)
+		if not distant and index%2:
+			var end := tip+Vector3.DOWN*rng.randf_range(0.23,0.42)
+			_shoot(tip,end,0.014,0.006,trunk,4)
+			_shoot(end,end+Vector3.DOWN*0.066,0.014,0.028,_light(AMBER),6)
+		for k in (5 if distant else 7):
+			var axis := aim.rotated(Vector3.UP,k*2.39+variation)
+			var b := tip+Vector3.UP*(0.012+0.094*sin(index*3.1+k))
+			var stem := axis*(0.39+0.1*sin(k*1.72))+Vector3.UP*(0.19+0.12*cos(k*3.3+index))
+			var width := axis.cross(Vector3.UP)*(0.47+0.16*cos(index+k*0.57))
+			_leaf_fan(b,stem,width,(index+k+variation)%4)
+
+
+func _leaf_fan(at: Vector3, stem: Vector3, side: Vector3, quadrant: int) -> void:
+	# Two sides bend away from the stem. The middle seam also keeps the
+	# root fixed when the frond twists in the vertex shader.
+	var origin := Vector2(quadrant%2,floori(quadrant*0.5))*0.5
+	var n := side.cross(stem).normalized()
+	for j in 2:
+		for uv: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,1),Vector2(1,1),Vector2(1,0),Vector2(0,0)]:
+			var st := Vector2(0.5*(uv.x+j),uv.y)
+			var spread := st.x*2.0-1.0
+			var pos := at+side*spread+stem*(0.92-st.y)-Vector3.UP*(spread*spread*0.087)
+			_tool.set_normal(n)
+			_tool.set_uv(origin+Vector2(0.006,0.003)+st*Vector2(0.488,0.494))
+			_tool.set_color(Color(0.9,0.57,0.18,0.32))
+			_tool.add_vertex(pos)
+			_tool.add_index(_count)
+			_count += 1
 
 
 # The outside faces are scaled with the rock body, not the terrain grid.
@@ -96,6 +148,19 @@ func _rim_detail(region: int, variation: int, mass: PackedVector3Array, tones: A
 					_shoot(tooth,tooth-Vector3.UP*rng.randf_range(0.062,0.28),0.029,0.001,tint,5)
 				var spike := foot + Vector3.UP*rng.randf_range(0.5,0.98) - radial*0.112
 				_shoot(foot,spike,0.133,0.008,tint.lightened(0.16),5)
+			4:
+				var root := foot + radial*0.024
+				var joint := radial*0.46+Vector3.UP*(0.25+scale*0.13)
+				_shoot(root,joint,0.15,0.081,tint,7)
+				_shoot(joint,Vector3.UP*0.74,0.085,0.062,tint.darkened(0.08),6)
+				if i%3==0:
+					_crown(joint,0.27,0.09,_metal(Color("d66721")),0.021)
+			5:
+				var axle := foot+Vector3.UP*scale*rng.randf_range(0.45,0.97)-radial*0.17
+				_shoot(foot,axle,0.122,0.052,tint,5)
+				_shoot(axle,axle+Vector3.UP*0.094,0.052,0.001,tint.lightened(0.23),5)
+				if i%4==0:
+					_shoot(foot+radial*0.062,axle,0.011,0.004,_light(Color("a887ff")),3)
 			3:
 				# Columnar joints. Tiny hot seams follow the broken caps.
 				var top := foot + Vector3.UP*(0.34+0.54*scale*absf(sin(i*0.4+variation)))
@@ -135,6 +200,12 @@ func _stack(region: int, count: int, center: Vector3, radii: Vector2, height: fl
 	if region==3:
 		profile = PackedVector2Array([Vector2(1.0,-0.5),Vector2(0.89,0),Vector2(0.92,0.19),Vector2(0.77,0.22),
 			Vector2(0.78,0.83),Vector2(0.68,0.85),Vector2(0.68,0.98),Vector2(0.62,1.0)])
+	if region==4:
+		profile = PackedVector2Array([Vector2(1,-0.5),Vector2(1,0),Vector2(0.86,0.14),Vector2(0.69,0.29),
+			Vector2(0.59,0.55),Vector2(0.54,0.72),Vector2(0.45,0.83),Vector2(0.30,1)])
+	if region==5:
+		profile = PackedVector2Array([Vector2(1,-0.5),Vector2(0.97,0),Vector2(0.79,0.24),Vector2(0.82,0.35),
+			Vector2(0.72,0.38),Vector2(0.59,0.81),Vector2(0.56,0.84),Vector2(0.025,1)])
 	if index==0:
 		profile = PackedVector2Array([Vector2(1.0,-0.58),Vector2(0.98,0.03),Vector2(0.95,0.46),Vector2(0.73,0.74),Vector2(0.66,1.0)])
 	elif distant and region!=2:
@@ -187,8 +258,8 @@ func _stack(region: int, count: int, center: Vector3, radii: Vector2, height: fl
 func rostrum(region: int) -> ArrayMesh:
 	# Two packed mezzanines flank the start. Only the lamp and crowd wave
 	# use a second draw. Clearance is defined by the site, not this mesh.
-	var main := _metal([Color("be5537"),Color("208778"),Color("4261a6"),Color("753457")][region])
-	var glow := _light([Color("ffb453"),ICE,AMBER,Color("ff6930")][region])
+	var main := _metal([Color("be5537"),Color("208778"),Color("4261a6"),Color("753457"),Color("c78129"),Color("694ccc")][region])
+	var glow := _light([Color("ffb453"),ICE,AMBER,Color("ff6930"),Color("9eff56"),Color("a7a5ff")][region])
 	var alloy := _metal(BONE)
 	var shade := _metal(INK)
 	sides = 10
@@ -236,7 +307,7 @@ func rostrum(region: int) -> ArrayMesh:
 func sky_projector(region: int) -> ArrayMesh:
 	# Recessed heat sinks, split shell and a luminous vertical comb.
 	sides=12
-	var skin := _metal(Color(["ebbe79","90ddc9","deeafc","f36f3b"][region]))
+	var skin := _metal(Color(["ebbe79","90ddc9","deeafc","f36f3b","efb86e","b6afff"][region]))
 	var ink := _metal(INK)
 	var core := _light(Color("ff3860"))
 	var white := _light(Color("ffe7d6"))
@@ -266,7 +337,7 @@ func sky_arrow() -> ArrayMesh:
 
 
 func sky_crown(region: int) -> ArrayMesh:
-	var skin := _metal(Color(["4e2e28","155169","284178","512337"][region]))
+	var skin := _metal(Color(["4e2e28","155169","284178","512337","653719","2e2151"][region]))
 	var trim := _metal(BONE)
 	var hot := _light(Color("ff2952"))
 	var white := _light(Color("f0ffff"))
@@ -403,8 +474,8 @@ func undergrowth(region: int) -> ArrayMesh:
 		var ray := Vector3(cos(t),0,sin(t))
 		var a := ray * rng.randf_range(0,1.7)
 		var b := a + Vector3.UP*rng.randf_range(0.32,1.07) + ray*rng.randf_range(0.09,0.51)
-		var hue: Color = [Color("de9942"),Color("77ba47"),Color("6bb2ef"),Color("bb694c")][region]
-		if region in [2,3]:
+		var hue: Color = [Color("de9942"),Color("77ba47"),Color("6bb2ef"),Color("bb694c"),Color("d89728"),Color("9577d9")][region]
+		if region in [2,3,5]:
 			_shoot(a-Vector3.UP*0.26,b,0.35,0.05,hue.lightened(rng.randf()*0.49),5)
 		else:
 			_shoot(a-Vector3.UP*0.21,b,0.105,0.01,_metal(hue.darkened(0.16)),3)
@@ -502,6 +573,54 @@ func crest(tint: Color) -> ArrayMesh:
 	for j in 3:
 		for side: int in [-1,1]:
 			box(Vector3(1.72*side,25.0+j*3,0),Vector3(4.1,0.95,1.35),lamp,Vector3(0,0,0.50*side))
+	return _tool.commit()
+
+
+
+## Transit engines float high above the approach. The frame and the suspended
+## lens turn independently. Their clear central aperture marks the safe side.
+func transit(color: Color, inner: bool) -> ArrayMesh:
+	var ink := _metal(INK)
+	var paint := _metal(BONE)
+	var glow := _light(Color("d4fffc"))
+	var signal_color := _light(color)
+	if inner:
+		for i in 12:
+			var angle:=TAU*i/12.0
+			var b:=Basis(Vector3.BACK,angle)
+			var pos:=b*Vector3.UP*9.3
+			var pivot:=Vector3(0,0,angle)
+			box(pos,Vector3(4.5,1.3,1.9),ink,pivot)
+			box(pos*1.04,Vector3(3.2,0.64,2.1),paint,pivot)
+			box(pos*0.91,Vector3(3.8,0.7,1.45),signal_color,pivot)
+			for side: int in [-1,1]:
+				box(pos+Vector3.BACK*side*1.14,Vector3(0.7,1.18,0.21),glow,pivot)
+				if i%3==0:
+					_shoot(pos*0.84+Vector3.BACK*side*1.4,pos*0.41+Vector3.BACK*side*2.7,0.64,0.14,paint)
+		return _tool.commit()
+	for i in 3:
+		var b:=Basis(Vector3.BACK,TAU*i/3.0)
+		var lower:=b*Vector3.UP*-16.5
+		var pivot:=b.get_euler()
+		for j in 9:
+			var tile:=lower+b*Vector3.RIGHT*(j-4)*5.82
+			box(tile,Vector3(5.78,4.0,5.1),ink,pivot)
+			box(tile+b*Vector3.DOWN*2.12,Vector3(5.07,0.74,4.5),paint,pivot)
+			box(tile+b*Vector3.UP*2.24,Vector3(5.7,0.67,4.3),signal_color,pivot)
+			for side: int in [-1,1]:
+				var mask:=tile+Vector3.BACK*side*2.65
+				box(mask,Vector3(5.63,3.8,0.35),paint if j%3!=0 else ink,pivot)
+				box(mask+Vector3.BACK*side*0.4,Vector3(5.04,1.76,0.63),ink,pivot)
+				box(mask+Vector3.BACK*side*0.76,Vector3(3.84,0.6,0.32),glow if j==4 else signal_color,pivot)
+		var apex:=b*Vector3.UP*32.5
+		_shoot(apex-Vector3.BACK*3.1,apex+Vector3.BACK*3.1,4.2,4.2,ink,10)
+		for side: int in [-1,1]:
+			var bearing:=apex+Vector3.BACK*side*3.18
+			_drum(bearing,3.94,1.21,paint,Vector3(PI*0.5,0,0))
+			_drum(bearing+Vector3.BACK*side*0.66,3.13,0.58,ink,Vector3(PI*0.5,0,0))
+			_drum(bearing+Vector3.BACK*side*1.44,2.57,1.25,signal_color,Vector3(PI*0.5,0,0))
+			_drum(bearing+Vector3.BACK*side*2.05,1.56,0.45,glow,Vector3(PI*0.5,0,0))
+			_shoot(b*Vector3(side*3.84,33.48,0),b*Vector3(side*6,39.73,0),0.8,0.18,paint)
 	return _tool.commit()
 
 
