@@ -12,9 +12,24 @@ La capture montre le menu en jeu sur une illustration originale générée avec 
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
 
+### 2.31.0 · Corps étrangers
+
+**Douze espèces non humanoïdes rejoignent les six bipèdes.** Oko marche sur huit pattes, Nao est une colonie de champignons et Miiri un banc qui pilote autour d’un relais commun. Les douze dossiers illustrés dans **Codex → Univers** décrivent comment ces espèces se déplacent et communiquent.
+
+- Ouvrez **Pilotes → Au sol** ou **En suspension**. Utilisez les onglets, les flèches gauche et droite depuis la liste, les touches de page ou **LB et RB**.
+- Validez une licence. **Morphologie** montre le corps entier. **T** ou **X** lance un essai en deux temps. Dans **Capteurs**, cette commande déclenche la radio.
+- **Affecter** enregistre le pilote sur le châssis actif, sans frais. Le choix reste visuel. Les performances dépendent de la machine.
+- Explorez un port à pied. Quatre voyageurs non humanoïdes circulent sur le quai et quatre autres en ville. Les porteurs et les techniciens qui travaillent avec des outils gardent leur équipement.
+
+[Les douze fiches et les captures](docs/guide-circuit-zero.html#pilotes231) · [Au sol](docs/SOL_231.md) · [En suspension](docs/PELAGIQUES_231.md) · [Dans la cabine](docs/CABINES_231.md)
+
+Pour recréer les fichiers autonomes, exécutez `node tools/portable.mjs` pour le jeu et `node tools/portable-guide.mjs` pour le guide illustré. Les douze dossiers et leurs captures restent disponibles sans réseau. Le lien vers l’Atlas ouvre une page externe.
+
+![Les deux groupes de Miiri en mouvement autour du relais dans le hangar](media/stand/miiri.jpg)
+
 ### 2.30.0 · Sous la verrière
 
-Dans **Pilotes**, choisissez une des six licences pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
+Dans **Pilotes**, choisissez une des six licences bipèdes pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
 
 **I** ou **Y** ouvre la cabine. Choisissez la combinaison, le portrait ou la machine. **T** ou **X** lance le contrôle correspondant. Les mains se referment, la radio appelle le stand ou le moteur passe du ralenti à la pleine charge avant de refroidir. La vue animée a sa propre mesure dans **Options → Fluidité**.
 
@@ -125,7 +140,7 @@ Après la course, revenez voir les mécaniciens, parlez aux pilotes et suivez le
 
 [Guide de visite](docs/HANGAR_08.md) · [Achat et remise en état](docs/COMMERCES_219.md) · [Lecture des huit tracés](docs/TRACES_219.md) · [Guide interactif et simulateur de primes](docs/guide-circuit-zero.html)
 
-L’export Web utilise les huit parties du paquet de jeu. Déployez le dossier `godot3d/` entier. Après un export Godot 4.7.2, `npm run stamp:godot-web` prépare ces parties et leurs empreintes. Pour recréer le fichier autonome hors ligne, lancez `node tools/portable.mjs` avec un chemin de sortie inédit. Les sources du projet et le mode Canvas historique restent distincts.
+L’export Web utilise toutes les parties indiquées dans `godot3d/build.json`. Déployez le dossier `godot3d/` entier. Après un export Godot 4.7.2, `npm run stamp:godot-web` prépare ces parties et leurs empreintes. Pour recréer le fichier autonome hors ligne, lancez `node tools/portable.mjs` avec un chemin de sortie inédit. Les sources du projet et le mode Canvas historique restent distincts.
 
 ### 2.18.0 · Les Convois libres
 
@@ -141,7 +156,7 @@ La commande `node tools/portable.mjs` produit un fichier HTML autonome depuis l�
 
 **Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
 
-**Équipe** présente six pilotes animés. Sept machines montrent le pilote au poste de conduite et ses gants en vue intérieure. Les trois autres se pilotent à distance.
+**Équipe** propose dix-huit pilotes animés. Sept machines montrent le pilote au poste de conduite et les commandes adaptées en vue intérieure. Les trois autres se pilotent à distance.
 
 **Sur les huit circuits**, cherchez les flèches avant la bifurcation. À gauche, la plaque d’assistance change de place selon le tour. À droite, la corde est courte et le boost se coupe. Les contrats de K-17 gardent leur parcours de référence.
 

@@ -149,7 +149,12 @@ func _ring(b: Batch,center: Vector2,col: Color) -> void:
 func _person(parent: Node3D,p: Vector3,idx: int,tint: Color,carry := false) -> Pilot:
 	var pilot := Pilot.new()
 	parent.add_child(pilot)
-	pilot.fit(posmod(idx+int(port.index),6),idx%4,tint,_quiet,carry)
+	var traveller := parent == self and not carry
+	var species := posmod(idx+int(port.index),6)
+	if traveller:
+		# Shift to the next pair of species from the hangar on this port.
+		species = 6+posmod(int(port.index)*2+idx-1+(3 if idx>4 else 0),12)
+	pilot.fit(species,idx%4,tint,_quiet,carry,traveller)
 	pilot.position = p
 	pilot.rotation.y = PI
 	return pilot

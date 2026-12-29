@@ -44,6 +44,7 @@ const Console := preload("res://scripts/ui/stand_console.gd")
 const Licence := preload("res://scripts/ui/pilot_licence.gd")
 var _trial := -1
 var _licence_home := false
+var _catalogue_index := -1
 const Showroom := preload("res://scripts/ui/stand_showroom.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 var _panel: Console
@@ -266,7 +267,9 @@ func _show(page: String, preferred: String = "") -> void:
 	if _surface:
 		remove_child(_surface)
 		_surface.queue_free()
-	if page=="licences": _licence_home = _page=="home"
+	if page=="licences" and _page!="licences":
+		_licence_home = _page=="home"
+		_catalogue_index = -1
 	_page = page
 	if page not in ["showroom","licences"]: _trial = -1
 	if page in ["home","modes","worlds","routes","plan"]:
@@ -492,7 +495,7 @@ func _home() -> void:
 		rail.append(_command("Quit","QUITTER","quit",Rect2(539,975,238,78),_show.bind("quit"),"Fermer le jeu.",0,true))
 	if has_recording:
 		rail.append(_command("NexusTV","NEXUS TV","resume",Rect2(799,975,230,78),screen_requested.emit.bind(&"nexus"),"Revoir la dernière course enregistrée.",0,true))
-	rail.append(_command("Licences","PILOTES","book",Rect2(1115,975,254,78),_show.bind("licences"),"Parcourir les six licences et essayer un pilote en 3D.",0,true))
+	rail.append(_command("Licences","PILOTES","book",Rect2(1115,975,254,78),_show.bind("licences"),"Parcourir les dix-huit licences et essayer un pilote en 3D.",0,true))
 	rail.append(_command("InspectRig","INSPECTION  3D","inspect",Rect2(1486,975,338,78),_show.bind("showroom"),"Observer le pilote, sa combinaison et son mécha.   /   I",0,true))
 	_link_rows(entries,rail)
 
@@ -522,6 +525,14 @@ func _fitting() -> Dictionary:
 	demo.styles = {id:kit}
 	return demo
 
+func _browse(page:int) -> void:
+	var photo := _surface.get_node("Licence") as Licence
+	_catalogue_index = posmod(page,3)*6+photo.current%6
+	if _catalogue_index==photo.current:
+		(_surface.get_node("Pilot%d"%photo.current) as Control).grab_focus()
+		return
+	_show("licences")
+
 func _licences() -> void:
 	var id := String(_profile().get("selected_chassis","biped"))
 	var assigned := int(Workshop.for_chassis(_profile(),id).pilot)
@@ -532,33 +543,61 @@ func _licences() -> void:
 	photo.name = "Licence"
 	_put(photo,Rect2(0,0,1920,1080))
 	photo.registered = assigned
-	photo.choose(_trial if _trial>=0 else assigned)
+	photo.choose(_catalogue_index if _catalogue_index>=0 else (_trial if _trial>=0 else assigned))
+	var page := int(photo.current/6)
 	_stand_page(false,true)
-	_label(" PILOTES",Rect2(86,128,680,106),85,WHITE,true)
-	_label("LICENCES      /      "+_panel.rig,Rect2(107,225,734,60),32,ICE)
+	_label(" PILOTES",Rect2(86,108,619,108),82,WHITE,true)
+	var count := _label("%02d   /   18"%(photo.current+1),Rect2(519,129,200,70),34,Entry.WARM,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	count.add_theme_font_override("font",Entry.SPEED)
+	var tabs: Array[Control] = []
+	for n in 3:
+		var x := int([105,321,508][n])
+		var w := int([190,166,268][n])
+		var tab := _command("Group%d"%n,Licence.Traits.GROUP[n],"book",Rect2(x,218,w,70),_browse.bind(n),"Ouvrir les licences du groupe "+Licence.Traits.GROUP[n],0,true)
+		tabs.append(tab)
+		if page==n:
+			var bar := ColorRect.new()
+			bar.color = Entry.WARM
+			_put(bar,Rect2(x,288,w,4))
 	var controls: Array[Control] = []
-	for i in Workshop.CHOICES.pilot.size():
+	for row in 6:
+		var i := page*6+row
 		var title := Licence.identity(i)
 		var detail := Licence.origin(i)+("    /    EN SERVICE" if i==assigned else "")
-		var b := _command("Pilot%d"%i,title,"inspect",Rect2(106,293+108*i,611,101),_try_pilot.bind(i),"Essayer "+title+" en 3D",i+1,false,detail)
+		var b := _command("Pilot%d"%i,title,"inspect",Rect2(106,309+106*row,621,100),_try_pilot.bind(i),"Essayer "+title+" en 3D. "+String(Licence.Traits.IDENTITY[i][2]),i+1,false,detail)
 		b.focus_entered.connect(photo.choose.bind(i))
+		b.focus_entered.connect(func() -> void: count.text = "%02d   /   18"%(photo.current+1))
 		controls.append(b)
-	var rail: Array[Control] = []
-	rail.append(_command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’inspection",0,true))
-	_label("Validez une licence pour essayer le pilote en 3D.",Rect2(379,974,1200,80),29,WHITE)
+	var back := _command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’accueil" if _licence_home else "Retour à l’inspection",0,true)
+	var hint := _label("Changer de groupe    ‹    ›    /    LB    RB",Rect2(370,974,635,81),28,ICE)
+	hint.add_theme_font_override("font",Entry.TYPE)
+	var help := _label("Validez une licence pour essayer le pilote en 3D.",Rect2(1030,974,774,81),29,WHITE,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	help.add_theme_font_override("font",Entry.TYPE)
+	var rail: Array[Control] = [back]
 	_link_rows(controls,rail)
+	UI.connect_focus_chain(tabs,true)
+	for tab in tabs:
+		tab.focus_neighbor_top = tab.get_path_to(back)
+		tab.focus_neighbor_bottom = tab.get_path_to(controls.front())
+	controls[0].focus_neighbor_top = controls[0].get_path_to(tabs[page])
+	back.focus_neighbor_bottom = back.get_path_to(tabs[page])
+	var chain := tabs+controls+rail
+	for k in chain.size():
+		chain[k].focus_next = chain[k].get_path_to(chain[(k+1)%chain.size()])
+		chain[k].focus_previous = chain[k].get_path_to(chain[(k-1+chain.size())%chain.size()])
 	_initial = "Pilot%d"%photo.current
 
 func _try_pilot(index: int) -> void:
 	var id := String(_profile().get("selected_chassis","biped"))
 	_trial = -1 if index==Workshop.for_chassis(_profile(),id).pilot else index
-	_show("showroom","FaceView")
+	_show("showroom","SuitView" if index>=6 else "FaceView")
 
 func _adopt_pilot(header: Label) -> void:
 	if not _save or _trial<0: return
 	if _save.assign_pilot(_trial):
+		var mode := "SuitView" if _trial>=6 else "FaceView"
 		_trial = -1
-		_show("showroom","FaceView")
+		_show("showroom",mode)
 	else:
 		header.text = "ÉCHEC DE LA SAUVEGARDE"
 		header.add_theme_color_override("font_color",GOLD)
@@ -573,8 +612,9 @@ func _showroom() -> void:
 	var kit := Workshop.for_chassis(_fitting(),id)
 	var controls: Array[Control] = []
 	for i in 3:
-		var words := String(["COMBINAISON","PORTRAIT","MÉCHA"][i])
+		var words := String(["MORPHOLOGIE","CAPTEURS","MÉCHA"][i] if kit.pilot>=6 else ["COMBINAISON","PORTRAIT","MÉCHA"][i])
 		var detail := String([Workshop.CHOICES.suit[kit.suit],Workshop.CHOICES.pilot[kit.pilot],_panel.rig][i]).to_upper()
+		if i==0 and kit.pilot>=6: detail = Licence.identity(kit.pilot)+"    /    "+detail
 		var key := String(["SuitView","FaceView","ChassisView"][i])
 		var b := _command(key,words,"inspect",Rect2(106,325+112*i,575,104),_viewer.select.bind(i),words+"   /   "+detail,i+1,false,detail)
 		# Moving the pointer down to "Test" must not activate each view
@@ -605,7 +645,7 @@ func _showroom() -> void:
 	var rail: Array[Control] = []
 	rail.append(_command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’accueil",0,true))
 	rail.append(_command("GarageButton","ATELIER","shop",Rect2(345,978,225,75),screen_requested.emit.bind(&"garage"),"Modifier l’équipement",0,true))
-	rail.append(_command("Licences","PILOTES","inspect",Rect2(615,978,224,75),_show.bind("licences"),"Voir les six licences et essayer un pilote",0,true))
+	rail.append(_command("Licences","PILOTES","inspect",Rect2(615,978,224,75),_show.bind("licences"),"Voir les dix-huit licences et essayer un pilote",0,true))
 	if _trial>=0:
 		rail.append(_command("Assign","AFFECTER","race",Rect2(875,978,256,75),_adopt_pilot.bind(header),"Enregistrer le pilote sur ce châssis sans dépense",0,true))
 	rail.append(_command("Left","TOURNER  G.","inspect",Rect2(1220,978,277,75),_viewer.turn.bind(-PI*0.25),"Faire pivoter vers la gauche",0,true))
@@ -2737,6 +2777,23 @@ func _commit_controls() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and _page=="licences" and event.is_pressed() and not event.is_echo():
+		var tab_key := event as InputEventKey
+		var pad_key := event as InputEventJoypadButton
+		var direction := 0
+		var focused := get_viewport().gui_get_focus_owner()
+		var list := focused and String(focused.name).begins_with("Pilot")
+		if pad_key and pad_key.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			direction = -1 if pad_key.button_index==JOY_BUTTON_LEFT_SHOULDER else 1
+		elif tab_key and tab_key.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			direction = -1 if tab_key.keycode==KEY_PAGEUP else 1
+		elif list and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+			direction = -1 if event.is_action_pressed("ui_left") else 1
+		if direction!=0:
+			get_viewport().set_input_as_handled()
+			var photo := _surface.get_node("Licence") as Licence
+			_browse(int(photo.current/6)+direction)
+			return
 	if is_visible_in_tree() and _page in ["home","showroom"] and event.is_pressed() and not event.is_echo():
 		var key_event := event as InputEventKey
 		var joy_event := event as InputEventJoypadButton

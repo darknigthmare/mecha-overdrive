@@ -70,6 +70,9 @@ func _process(dt: float) -> void:
 	elif _spin: _spin.rotation.y+=dt*0.32
 	for i in _people.size():
 		var person:=_people[i]
+		if person.arms.is_empty():
+			person.pose(Vector2.ZERO,0,_clock+i,sin(_clock*2.0+i)>0.0)
+			continue
 		person.pose(Vector2.ZERO,0,_clock+i)
 		person.arms[0].rotation.x=2.36+0.32*sin(_clock*4+i)
 		person.body.position.y=absf(sin(_clock*3+i))*(0.1 if i==0 else 0.03)
@@ -186,7 +189,7 @@ func _machine(id: String,edition: String,progress: int) -> void:
 	kit.style=Styles.for_chassis(_save.profile,id)
 	kit.locomotion_id=_save.get_locomotion(id)
 	if edition!="":
-		kit.style=Salvage.series(edition)
+		kit.style=Styles.with_driver(Salvage.series(edition),kit.style)
 		paint=Color(Salvage.SITES[edition][2])
 	_spin=Node3D.new()
 	_stage.add_child(_spin)
@@ -307,8 +310,8 @@ func _podium(ids: Array) -> void:
 		for j in i+1: stand.box(Vector3(x+0.22*(j-i*0.5),height*0.5,0.895),Vector3(0.13,0.23,0.035),tint)
 		var person:=Pilot.new()
 		_stage.add_child(person)
-		var style:=Styles.for_chassis(_save.profile,_save.profile.selected_chassis)
-		person.fit(style.pilot if id=="player" else (Weekend.FIELD.find(id)+1)%6,style.suit if id=="player" else Weekend.FIELD.find(id)%4,tint,_quiet)
+		var style:=Styles.for_chassis(_save.profile,_save.profile.selected_chassis) if id=="player" else Styles.rival(id)
+		person.fit(style.pilot,style.suit,tint,_quiet)
 		person.position=Vector3(x,height+0.08,0)
 		person.rotation.y=PI-x*0.16
 		_people.append(person)

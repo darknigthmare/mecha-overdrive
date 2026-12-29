@@ -31,6 +31,7 @@ var _entries: Array[Dictionary] = []
 
 func _ready() -> void:
 	theme = ThemeFactory.create_theme(_settings())
+	lore_tab.text = "UNIVERS  //  %d"%LoreData.count()
 	entries_list.fixed_icon_size = Vector2i(74, 62)
 	entries_list.add_theme_font_size_override("font_size", 23 if _settings().get("large_text", false) else 21)
 	for body: Label in [detail_description, feature_description]:
@@ -100,8 +101,8 @@ func _populate_list() -> void:
 		var icon := _illustration(entry)
 		entries_list.add_item(_entry_label(entry, index), icon)
 		entries_list.set_item_metadata(index, String(entry.get("id", "")))
-	count_summary.text = "%d ARCHITECTURES   •   %d PILOTES   •   %d CIRCUITS   •   %d ARCHIVES" % [
-		GameDatabase.CHASSIS.size(), GameDatabase.PILOTS.size() + 1, GameDatabase.TRACKS.size(), LoreData.ENTRIES.size(),
+	count_summary.text = "%d ARCHITECTURES   •   %d ENGAGÉS   •   %d CIRCUITS   •   %d ARCHIVES" % [
+		GameDatabase.CHASSIS.size(), GameDatabase.PILOTS.size() + 1, GameDatabase.TRACKS.size(), LoreData.count(),
 	]
 	if not _entries.is_empty():
 		entries_list.select(0)
@@ -111,8 +112,12 @@ func _populate_list() -> void:
 func _illustration(entry: Dictionary) -> Texture2D:
 	var id := String(entry.get("id", ""))
 	if _category == &"pilots" and id == "player":
-		return LeagueArt.picture(&"chassis", String(_profile().get("selected_chassis", "biped")))
+		var current := _profile()
+		var kit := LoreData.Gear.for_chassis(current,String(current.get("selected_chassis","biped")))
+		return LeagueArt.credential(kit.pilot)
 	if _category == &"lore":
+		if entry.has("licence"):
+			return LeagueArt.credential(entry.licence)
 		match id:
 			"mara_vex": return LeagueArt.picture(&"pilots", "vex")
 			"circuit_zero": return LeagueArt.picture(&"tracks", "caldera")
@@ -192,6 +197,9 @@ func _show_pilot(entry: Dictionary) -> void:
 	detail_title.text = String(entry.get("name", callsign)).to_upper()
 	detail_subtitle.text = "INDICATIF %s   •   ORIGINE %s" % [callsign, String(entry.get("origin", "NEXUS")).to_upper()]
 	detail_description.text = String(entry.get("bio", "Pilote homologué pour le Grand Tour des Huit Mondes."))
+	var rival := String(entry.get("id",""))
+	if LoreData.Gear.SEATS.has(rival):
+		detail_subtitle.text += "   •   "+LeagueArt.Licence.origin(LoreData.Gear.SEATS[rival])
 	feature_name.text = "STYLE // %s" % _trait_name(trait_id)
 	feature_description.text = _trait_description(trait_id)
 	telemetry_label.text = "ÉCURIE       %s\nORIGINE      %s\nSTATUT       %s" % [String(entry.get("team", "INDÉPENDANT")).to_upper(), String(entry.get("origin", "NEXUS")).to_upper(), "PLACE DU JOUEUR" if bool(entry.get("player", false)) else "RIVAL ACTIF"]

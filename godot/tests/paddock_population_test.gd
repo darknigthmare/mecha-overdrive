@@ -63,6 +63,12 @@ func _town(quiet: bool) -> void:
 	var town := Square.new()
 	root.add_child(town)
 	town.build(port,quiet,false)
+	var visitors := {}
+	for traveller in town.walkers:
+		if traveller.xeno:
+			visitors[traveller.xeno.species] = true
+			_check(traveller.arms.is_empty() and traveller.xeno.get_child_count()==1,"Passant compact en ville")
+	_check(visitors.size()==4,"Quatre espèces distinctes en ville")
 	var porter := town.walkers[0]
 	_check(porter.visible and porter._distant.visible and (porter.get_node("Case") as MeshInstance3D).is_visible_in_tree(),"Livraison conservée à distance")
 	var elbow := town.citizens[0]

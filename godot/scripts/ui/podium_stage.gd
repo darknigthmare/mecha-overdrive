@@ -60,6 +60,7 @@ func _light(angles: Vector3, tint: Color, power: float) -> void:
 
 
 func present(entries: Array[Dictionary], reduced: bool) -> void:
+	_platforms.process_mode = Node.PROCESS_MODE_DISABLED if reduced else Node.PROCESS_MODE_INHERIT
 	if _reveal != null:
 		_reveal.kill()
 	_fan = null
@@ -127,6 +128,7 @@ func present(entries: Array[Dictionary], reduced: bool) -> void:
 
 
 func _freeze() -> void:
+	_platforms.process_mode = Node.PROCESS_MODE_DISABLED
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -185,7 +187,11 @@ func _add_machine(base: Node3D, entry: Dictionary, spec: Dictionary) -> Node3D:
 		modules["locomotion_id"] = spec.locomotion_id
 	var pivot := Node3D.new()
 	base.add_child(pivot)
-	modules["style"] = spec.get("style", {})
+	const Styles := preload("res://scripts/data/workshop_style.gd")
+	var identity: Variant = spec.get("occupied_style",spec.get("style",spec.get("identity")))
+	if identity == null and racer_id != "player":
+		identity = Styles.rival(racer_id)
+	modules["style"] = Styles.sanitize(identity)
 	const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
 	var driver := Wardrobe.pilot(modules.style, paint)
 	Wardrobe.animate(driver, _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS)

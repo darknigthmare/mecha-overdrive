@@ -1749,8 +1749,14 @@ func _build_racers(only_index: int = -1) -> void:
 		var style := Workshop.for_chassis(profile, chassis_id) if is_player else Workshop.rival(racer_id)
 		if entrant.has("identity"):
 			style = Workshop.sanitize(entrant.identity)
+		# A borrowed machine retains its owner's livery in the contract.
+		# Record the real occupant in the film and at the finish.
+		var appearance := {"paint": paint_text, "loadout": loadout, "locomotion_id": locomotion_id, "style": style}
+		if is_player and (entrant.has("heritage") or Dictionary(_config.get("outing",{})).get("kind")=="loan"):
+			style = Workshop.with_driver(style,Workshop.for_chassis(profile,selected_id))
+			appearance["occupied_style"] = style
 		customization["style"] = style
-		_appearances[racer_id] = {"paint": paint_text, "loadout": loadout, "locomotion_id": locomotion_id, "style": style}
+		_appearances[racer_id] = appearance
 		_film_roster.append({
 			"racer_id": racer_id, "name": spec.display_name, "pilot_id": pilot_id,
 			"is_player": is_player, "chassis_id": chassis_id, "paint": paint_text,

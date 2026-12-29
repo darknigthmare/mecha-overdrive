@@ -46,7 +46,9 @@ var steering := 0.0
 var boosting := false
 var damage_ratio := 0.0
 var reduced_motion := false
+const XenoSeat := preload("res://scripts/visual/xeno_seat.gd")
 var onboard_face: ShaderMaterial
+var onboard_form: XenoSeat
 var first_person := false
 
 # Independent per vehicle. All its burners share a single colour update.
@@ -210,6 +212,8 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 	reduced_motion = use_reduced_motion
 	if onboard_face:
 		onboard_face.set_shader_parameter("active", not reduced_motion)
+	if onboard_form and reduced_motion:
+		onboard_form.lean(0.0,0.0,0.0)
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
 		_cooling_pose(0.0)
@@ -323,6 +327,8 @@ func _process(delta: float) -> void:
 	_cooling_pose(frame_delta if is_processing() else 0.0)
 	if onboard_face and not first_person and not reduced_motion:
 		onboard_face.set_shader_parameter("steering", _smoothed_steering)
+	if onboard_form and onboard_form.visible and not first_person and not reduced_motion and not _far:
+		onboard_form.lean(_smoothed_steering,_boost_blend,_braking)
 	_animate_body_response()
 	_animate_articulated_locomotion()
 	_animate_suspension()

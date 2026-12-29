@@ -1,5 +1,13 @@
 # Provenance des assets
 
+## Corps étrangers · 2.31.0
+
+Les deux planches de portraits, [Au sol](../godot/assets/stand/terrestres.webp) et [En suspension](../godot/assets/stand/pelagiques.webp), ont été générées avec OpenAI pour ce jeu puis converties en WebP. Chaque planche contient six illustrations sur une grille de trois colonnes par deux lignes. Le [guide](guide-circuit-zero.html#pilotes231) utilise les copies identiques sous `media/stand/`.
+
+Les maillages animés, les matériaux et les poses sont construits dans Godot par les scripts [de sculpture](../godot/scripts/visual/xeno_sculpt.gd), [au sol](../godot/scripts/visual/xeno_terrestrial.gd) et [en suspension](../godot/scripts/visual/xeno_pelagic.gd). Les portraits restent des illustrations fixes. Les quatorze fichiers JPEG du registre proviennent du rendu WebGL du jeu, dont deux prises de vue de Miiri dans le fichier autonome avec émulation tactile.
+
+Les formes empruntent au monde vivant et minéral. Les espèces, les personnages et les équipements sont des créations pour ce jeu. Aucun modèle, portrait, personnage, extrait sonore ou nom d’espèce d’une autre franchise n’a été importé pour ce lot.
+
 ## Sous la verrière · 2.30.0
 
 La [verrière](../godot/assets/stand/atelier.webp) et les [six portraits de licence](../godot/assets/stand/licences.webp) ont été générés avec OpenAI pour ce jeu, puis encodés en WebP. La référence des portraits est une vue des six têtes originales du moteur. Ordre dans l’atlas de trois colonnes et deux rangées, de gauche à droite et de haut en bas, Sol, Lou, Taal, Rhun, Ina et Yû. Les portraits sont fixes et distincts des têtes animées. La verrière sert de fond et alimente l’éclairage réfléchi.

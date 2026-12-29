@@ -4,6 +4,7 @@ extends Node3D
 signal delivery_completed
 
 const District := preload("res://scripts/world/dock_district.gd")
+const Style := preload("res://scripts/data/workshop_style.gd")
 const Shift := preload("res://scripts/world/dock_shift.gd")
 const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
@@ -62,7 +63,8 @@ func make(quiet: bool) -> void:
 			for k in 4:
 				_lit.box(Vector3(x + 0.29*s, 0.028, -1.04 - k*0.57), Vector3(0.66, 0.018, 0.105), TINT[i], Vector3(0, -s*0.50, 0))
 		# Team chief by the ramp, leaving the central aisle accessible.
-		var chief := _worker(Vector3(x - 2.6, 0.04, -1.4), [0, 3, 5, 1][i], i, TINT[i])
+		var uniform := Style.rival(Shift.IDS[i]) if i>0 else {"pilot":0,"suit":0}
+		var chief := _worker(Vector3(x - 2.6, 0.04, -1.4), uniform.pilot, uniform.suit, TINT[i])
 		chief.rotation.y = PI + 0.52
 		locations.append({"pos":Vector2(x - 2.38, -0.33), "label": "ATELIER" if i == 0 else OWNERS[i], "tint":TINT[i], "kind":"ramp", "index":i})
 		obstacles.append(Rect2(x - 2.91, -1.64, 0.62, 0.56))
@@ -104,7 +106,11 @@ func make(quiet: bool) -> void:
 	for i in 6:
 		var walker := Pilot.new()
 		add_child(walker)
-		walker.fit(i, i % 4, TINT[i%4], quiet, i % 3 == 0)
+		var cargo := i % 3 == 0
+		# Two freight handlers keep the two-handed cargo rig. Other travellers
+		# rotate by port, with both ground and airborne forms on each deck.
+		var species := i if cargo else 6 + posmod(int(port.get("index",0))*2+i%3-1+(6 if i>2 else 0),12)
+		walker.fit(species, i % 4, TINT[i%4], quiet, cargo, not cargo)
 		walker.position = Vector3(-37 + i*14, 0.02, 2.2+i*1.35)
 		walker.rotation.y = PI * 0.62
 		traffic.append(walker)

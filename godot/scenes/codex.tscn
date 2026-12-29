@@ -56,7 +56,7 @@ text = "CODEX DES HUIT MONDES"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "10 ARCHITECTURES   •   10 PILOTES   •   8 CIRCUITS   •   8 ARCHIVES"
+text = "10 ARCHITECTURES   •   10 PILOTES   •   8 CIRCUITS   •   20 ARCHIVES"
 
 [node name="BackButton" type="Button" parent="SafeArea/Page/Header"]
 unique_name_in_owner = true
@@ -104,7 +104,7 @@ custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-text = "UNIVERS  //  8"
+text = "UNIVERS  //  20"
 
 [node name="Content" type="HBoxContainer" parent="SafeArea/Page"]
 layout_mode = 2

@@ -46,7 +46,7 @@ func _exercise() -> void:
 	(menu._surface.get_node("Licences") as Button).pressed.emit()
 	(menu._surface.get_node("Pilot5") as Button).pressed.emit()
 	check(menu._viewer.current==1 and menu._viewer._call_sign=="Yû","Preview the live head")
-	check(service.profile==before and not service.assign_pilot(6) and not service.assign_pilot(-1),"Invalid ID and preview")
+	check(service.profile==before and not service.assign_pilot(Gear.choice_count("pilot")) and not service.assign_pilot(-1),"Invalid ID and preview")
 	check(service.writes==0,"No write during preview")
 	service.fails = true
 	(menu._surface.get_node("Assign") as Button).pressed.emit()

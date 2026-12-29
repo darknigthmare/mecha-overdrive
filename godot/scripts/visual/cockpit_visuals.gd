@@ -79,6 +79,10 @@ static func drive_instruments(root: RacerVisual, modules: Dictionary) -> void:
 	for i in 2:
 		var thrust := clampf(float(modules.get("left" if i == 0 else "right", 0.0)), 0.0, 1.0)
 		var hit := float(modules.get("hit_left" if i == 0 else "hit_right", 0.0))
+		if root.onboard_form:
+			var port: MeshInstance3D = root.get_meta("pilot_controls")[i]
+			var steer := clampf(root._smoothed_steering * (-1.0 if i==0 else 1.0),0.0,1.0)
+			(port.material_override as ShaderMaterial).set_shader_parameter("readings",Vector3(steer,thrust,hit))
 		var guide := lamps[i * 2] as StandardMaterial3D
 		var display := lamps[i * 2 + 1] as StandardMaterial3D
 		guide.emission = Color("ff713a") if hit > 0.04 else Color("58deff")
@@ -97,6 +101,8 @@ const PILOT_EYES := {
 	"hover": Vector3(0, 2.96, -1.41), "tracked": Vector3(0, 2.99, -0.92),
 	"monowheel": Vector3(0, 3.40, -0.94)
 }
+const XenoSeat := preload("res://scripts/visual/xeno_seat.gd")
+const Workshop := preload("res://scripts/data/workshop_style.gd")
 const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 static var _glass: StandardMaterial3D
@@ -110,8 +116,14 @@ static func _build_crewed_shell(root: RacerVisual, profile: String, primary: Mat
 	canopy.add_to_group("mecha_fps_occluder")
 	canopy.set_meta("cockpit_profile", profile)
 	root.add_child(canopy)
-	var pilot := Portrait.install(canopy, root.style_index("pilot", 6), true, _accent(root), 0.0)
-	root.onboard_face = pilot.material_override as ShaderMaterial
+	var species := root.style_index("pilot", Workshop.choice_count("pilot"))
+	if species >= 6:
+		root.onboard_form = XenoSeat.new()
+		root.onboard_form.fit(species,root.style_index("suit"),root.get_meta("works_paint",Color.WHITE))
+		canopy.add_child(root.onboard_form)
+	else:
+		var pilot := Portrait.install(canopy, species, true, _accent(root), 0.0)
+		root.onboard_face = pilot.material_override as ShaderMaterial
 	if not _glass:
 		_glass = StandardMaterial3D.new()
 		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -172,13 +184,19 @@ static func _controls(root: RacerVisual, holder: Node3D) -> void:
 	var controls: Array[MeshInstance3D] = []
 	var accent := _accent(root)
 	var fabric := Color(Wardrobe.COATS[root.style_index("suit")])
+	var species := root.style_index("pilot", Workshop.choice_count("pilot"))
 	var mat := FlightDeck.finish(0,accent)
 	for side: float in [-1, 1]:
-		var arm := FlightDeck.new()
 		var glove := MeshInstance3D.new()
-		glove.name = "PilotGloveL" if side < 0 else "PilotGloveR"
-		glove.mesh = arm.grip(side,fabric,accent)
-		glove.material_override = mat
+		if species >= 6:
+			glove.name = "ContactPortL" if side < 0 else "ContactPortR"
+			glove.mesh = XenoSeat.control(species,side,accent)
+			# Independent pressure readings for the left and right receivers.
+			glove.material_override = mat if side < 0 else mat.duplicate()
+		else:
+			glove.name = "PilotGloveL" if side < 0 else "PilotGloveR"
+			glove.mesh = FlightDeck.new().grip(side,fabric,accent)
+			glove.material_override = mat
 		glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(glove)
 		glove.add_to_group("mecha_cockpit_interior")

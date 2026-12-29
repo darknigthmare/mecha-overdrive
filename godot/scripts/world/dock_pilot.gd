@@ -1,5 +1,11 @@
 extends Node3D
 ## Shoulder anchors stay compatible with hand tools in the hangar and ship.
+const Form := preload("res://scripts/visual/xeno_form.gd")
+var xeno: Form
+var _far_form: Form
+var _xeno_cut := 0
+var _xeno_color := Color.WHITE
+var _walking_phase := 0.0
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
 const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
@@ -36,14 +42,33 @@ func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	return pivot
 
 
-func fit(species: int, suit: int, paint: Color, quiet: bool, cargo := false) -> void:
+func fit(species: int, suit: int, paint: Color, quiet: bool, cargo := false, compact := false) -> void:
 	reduced = quiet
 	add_child(body)
 	body.add_child(_jacket)
 	_offset = species*1.17+suit*0.79
 	var shadow := Batch.new()
-	shadow.dome(Vector3(0,0.026,0),Vector3(0.26,0.012,0.215),Color("142236"))
+	var radius := 0.26 if species<6 else 0.46
+	shadow.dome(Vector3(0,0.026,0),Vector3(radius,0.012,radius*0.825),Color("142236"))
 	shadow.mount(self,"Appui",Batch.coating(true))
+	if species>=6:
+		_xeno_cut = suit
+		_xeno_color = paint
+		xeno = Form.new()
+		xeno.build(species,suit,paint,compact)
+		body.add_child(xeno)
+		if compact: _far_form = xeno
+		if cargo:
+			var clamp_kit := Grip.cloth()
+			clamp_kit.set_shader_parameter("cloth",Color(Wardrobe.COATS[suit]))
+			clamp_kit.set_shader_parameter("accent",paint)
+			_case = Kit.piece(self,"Case",clamp_kit)
+			_case.position = Vector3(0,xeno.bounds().get_center().y-1.185,xeno.bounds().end.z+0.69)
+			set_meta("cargo",true)
+		set_meta("species",species)
+		set_meta("outfit",suit)
+		pose(Vector2.ZERO,0,0)
+		return
 	var cloth := Color(Wardrobe.COATS[suit]).lerp(paint, 0.072)
 	var accent := Color(Wardrobe.TRIM[suit]).lerp(paint, 0.48)
 	head = _joint(body, Vector3(0, 1.77, 0))
@@ -86,6 +111,20 @@ func fit(species: int, suit: int, paint: Color, quiet: bool, cargo := false) -> 
 # Only the city has a long sight line. Allocate the proxy at first use and
 # keep the parent visible so shop visibility and delivery cases still work.
 func set_distance(metres: float) -> void:
+	if xeno:
+		if _far_form==xeno: return
+		# Hysteresis prevents switching every frame at the range boundary.
+		if metres>23.0 and xeno.visible:
+			if not _far_form:
+				_far_form = Form.new()
+				_far_form.build(xeno.species,_xeno_cut,_xeno_color,true)
+				body.add_child(_far_form)
+			xeno.hide()
+			_far_form.show()
+		elif metres<19.0 and not xeno.visible:
+			xeno.show()
+			_far_form.hide()
+		return
 	var weight := 1.0 - smoothstep(18.0,29.0,metres)
 	if weight == _detail: return
 	if not _distant:
@@ -107,6 +146,13 @@ func pose(direction: Vector2, distance: float, t: float, working := false) -> vo
 	var dt := t-_last_time
 	_last_time = t
 	var speed := distance/dt if dt>0.00001 else 0.0
+	if xeno:
+		if moving: rotation.y = atan2(-direction.x,-direction.y)
+		_walking_phase += distance*0.21 if moving else clampf(dt,0.0,0.12)
+		var gait := clampf(speed/4.0,0.30,1.0) if moving else 0.0
+		var active := xeno if xeno.visible else _far_form
+		active.pose(0.0 if reduced and not moving else _walking_phase,gait,1.0 if busy else 0.0,0.0)
+		return
 	var run := smoothstep(3.2,7.2,speed) if moving and not cargo else 0.0
 	var amplitude := 0.435+0.217*run
 	if moving:
@@ -188,6 +234,9 @@ func pose(direction: Vector2, distance: float, t: float, working := false) -> vo
 
 
 func grip_position(index: int) -> Vector3:
+	if xeno:
+		var side := -1.0 if index==0 else 1.0
+		return xeno.focus+Vector3(side*0.18,-0.09,-0.12)
 	# Compute in actor space, including when previewing outside a scene tree.
 	var sleeve := elbows[index].get_parent() as Node3D
 	var wrist := sleeve.transform*elbows[index].transform*Grip.GRIP.rotated(Vector3.UP,wrist_roll[index])
@@ -195,6 +244,9 @@ func grip_position(index: int) -> Vector3:
 
 
 func set_grip(index: int, amount: float, trigger := 0.0) -> void:
+	if xeno:
+		xeno.pose(0.0 if reduced else _walking_phase,0.0,amount,0.0)
+		return
 	Grip.close_hand(gloves[index],amount,trigger)
 
 
@@ -205,6 +257,9 @@ func _roll_wrist(index: int, angle: float) -> void:
 
 
 func inspect_hands(amount: float, t: float) -> void:
+	if xeno:
+		xeno.pose(0.0 if reduced else t,0.0,amount,0.0)
+		return
 	# Apply after pose(). Rotate each arm as the wearer checks the flexible
 	# knuckles, then close the hand gradually from the little finger inwards.
 	var blend := smoothstep(0.0,1.0,amount)
@@ -226,6 +281,9 @@ func inspect_hands(amount: float, t: float) -> void:
 
 
 func touch_panel(world_point: Vector3, weight: float) -> void:
+	if xeno:
+		xeno.pose(0.0 if reduced else _walking_phase,0.0,weight,0.0)
+		return
 	# Two-link reach with the extended index as the endpoint. Keep a little
 	# flexion at full extension and leave the other fingers clear of the glass.
 	var mix_in := clampf(weight,0.0,1.0)

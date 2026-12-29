@@ -15,14 +15,42 @@ const SHOULDER := Vector3(0.215,1.485,0)
 const HIP := Vector3(0.102,0.98,0)
 
 
+# Display the whole articulated animal at floor level. This presentation
+# shares the pilot's rig with the promenade, without the walk controller.
+class Exhibit extends Node3D:
+	const Form := preload("res://scripts/visual/xeno_form.gd")
+	var form := Form.new()
+	var clock := 0.0
+	var active := true
+
+	func _init(species: int, suit: int, paint: Color) -> void:
+		name = "Pilot"
+		rotation.y = PI
+		add_child(form)
+		form.build(species,suit,paint)
+		form.pose(0.0,0.0,0.0,0.0)
+
+	# animate() may be called before the display enters its SubViewport.
+	func _ready() -> void:
+		set_process(active)
+
+	func _process(dt: float) -> void:
+		if not is_visible_in_tree(): return
+		clock += dt
+		form.pose(clock,0.0,0.0,0.0)
+
+
 static func pilot(style: Dictionary, paint: Color) -> Node3D:
+	var species := int(style.get("pilot", 0))
+	if species >= 6:
+		return Exhibit.new(species,int(style.get("suit",0)),paint)
 	var actor := Node3D.new()
 	actor.name = "Pilot"
 	var helmet := Node3D.new()
 	helmet.name = "Helmet"
 	helmet.position.y = 1.77
 	actor.add_child(helmet)
-	dress(actor, int(style.get("pilot", 0)), int(style.get("suit", 0)), paint, true)
+	dress(actor, species, int(style.get("suit", 0)), paint, true)
 	actor.rotation.y = PI
 	return actor
 
@@ -85,4 +113,9 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 
 
 static func animate(actor: Node3D, enabled: bool) -> void:
+	if actor is Exhibit:
+		(actor as Exhibit).active = enabled
+		actor.set_process(enabled)
+		if not enabled: (actor as Exhibit).form.pose(0.0,0.0,0.0,0.0)
+		return
 	Portrait.animate(actor, enabled)

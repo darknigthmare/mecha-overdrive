@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.31.0] — 2026-12-29 · Corps étrangers
+
+- Douze espèces jouables s’ajoutent aux six licences initiales. Le hangar permet de les examiner en entier et d’observer leurs organes sensoriels.
+- Les contrôles du banc, les réactions à la radio et les contacts en cabine suivent l’anatomie du pilote. La conduite et les temps de référence restent communs à tous les pilotes.
+- Les pilotes peuvent se déplacer sur les quais et en ville, embarquer, monter sur le podium et conserver leur équipement à bord des machines empruntées.
+- Quatre concurrents du week-end et huit voyageurs par port utilisent les nouvelles silhouettes. Les archives du Codex passent de huit à vingt dossiers.
+- Deux planches originales et quatorze captures du moteur complètent le guide. Les commandes de sélection prennent en charge le clavier, la manette et le tactile.
+- Quatre tests Godot supplémentaires couvrent les licences et le Codex, les deux familles de modèles et les cabines.
+
 ## [2.30.0] — 2026-12-29 · Sous la verrière
 
 - Six licences illustrées, essayage sur le châssis actif, affectation gratuite et restauration du profil en cas d’échec.

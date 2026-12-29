@@ -287,6 +287,14 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/visor_test.gd
       - name: Inspection and preflight checks
         run: .godot-bin/godot --headless --path godot --script res://tests/preflight_test.gd
+      - name: Pilot morphology, inspection and save compatibility
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_roster_test.gd
+      - name: Species controls and pilot seating
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_cockpit_test.gd
+      - name: Ground morphology and foot placement
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_ground_test.gd
+      - name: Suspended morphology and motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_pelagic_test.gd
       - name: Pilot licence selection and rollback
         run: .godot-bin/godot --headless --path godot --script res://tests/licence_test.gd
       - name: Hand articulation and tools

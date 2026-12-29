@@ -1,4 +1,11 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.31.0 · Corps étrangers · Godot 4.7.2 · 29 décembre 2026
+Source ff97724e6b38a969b0e8a4c2a6107ede5dfb10d26eb7e31739e99fba8b387401
+Godot WebGL 2 monothread · 60 139 860 octets en 21 parties
+18 licences illustrées · 12 morphologies non humanoïdes · 20 dossiers Univers
+130 scénarios Godot inscrits · docs/QA_REPORT.md · docs/CABINES_231.md
+
+Historique de Sous la verrière
 Version 2.30.0 · Sous la verrière · Godot 4.7.2 · 29 décembre 2026
 Source 7ad58c104080c8ff5f19749db8157b95aed4a1da75b18d7b48d03d4663c9bd8c
 Godot WebGL 2 monothread · 56 905 928 octets en 19 parties

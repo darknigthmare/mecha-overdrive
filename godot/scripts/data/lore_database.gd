@@ -4,6 +4,8 @@ class_name LoreDatabase
 ## Original setting bible exposed by the in-game Codex. These entries keep the
 ## stakes readable without borrowing names, factions or designs from existing IP.
 
+const Traits := preload("res://scripts/data/pilot_traits.gd")
+const Gear := preload("res://scripts/data/workshop_style.gd")
 const ENTRIES: Array[Dictionary] = [
 	{
 		"id": "grand_tour",
@@ -88,6 +90,10 @@ const ENTRIES: Array[Dictionary] = [
 ]
 
 
+static func count() -> int:
+	return ENTRIES.size()+Traits.FIELD_NOTES.size()
+
+
 static func get_all() -> Array[Dictionary]:
 	var entries := ENTRIES.duplicate(true)
 	var names := division_names()
@@ -95,6 +101,21 @@ static func get_all() -> Array[Dictionary]:
 		if String(entry.get("id", "")) == "five_divisions":
 			entry["description"] = "%s classent les affinités de modules et les compatibilités d’atelier. Chaque cadre conserve sa catégorie. Seuls une grille Open ou le Grand Open permettent de les mélanger." % _french_list(names)
 			entry["telemetry"] = "DIVISIONS       %d\nARCHITECTURES   10\nCONFIGURATIONS  500" % names.size()
+	for i in Traits.FIELD_NOTES.size():
+		var licence := i+6
+		var pair := String(Gear.CHOICES.pilot[licence]).split(" · ")
+		var group := String(Traits.GROUP[1 if licence<12 else 2])
+		var spec: Array = Traits.IDENTITY[licence]
+		var phases: Array = Traits.SEQUENCE[i]
+		entries.append({
+			"id":"licence_%d"%licence, "licence":licence,
+			"title":pair[0].to_upper(),
+			"epoch":"ESPÈCES   /   "+group,
+			"subtitle":"%s    /    %s"%[pair[1].to_upper(),spec[0]],
+			"description":Traits.FIELD_NOTES[i],
+			"protocol":spec[1], "protocol_description":spec[2],
+			"telemetry":"01    %s\n02    %s\nESSAI LIBRE    /    PILOTES    /    %s"%[phases[0],phases[1],group],
+		})
 	return entries
 
 

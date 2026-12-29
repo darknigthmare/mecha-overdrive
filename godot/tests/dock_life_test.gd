@@ -28,6 +28,12 @@ func _deck(quiet: bool, locale: String) -> Deck:
 		signs.append((node as Label3D).text)
 	_check(deck.port.vendor in signs and deck.port.breaker in signs,"Noms des deux commerçants locaux")
 	_check(deck.locations.size()==12 and deck.workers.size()==7,"Douze accès et sept postes fixes")
+	var visitors := {}
+	for traveller in deck.traffic:
+		if traveller.xeno:
+			visitors[traveller.xeno.species] = true
+			_check(traveller.arms.is_empty() and traveller.xeno.get_child_count()==1,"Passant compact sans bras humains")
+	_check(visitors.size()==4,"Quatre voyageurs distincts sur le quai")
 	deck.delivery_completed.connect(func() -> void: receipts+=1)
 	return deck
 

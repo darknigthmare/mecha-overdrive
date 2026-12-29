@@ -2,6 +2,7 @@ extends SubViewportContainer
 ## Optional live inspection of the saved outfit, face and current build.
 ## The stage is created only on request and released with this menu page.
 signal readout(action: String, detail: String, level: float)
+const Traits := preload("res://scripts/data/pilot_traits.gd")
 const Studio := preload("res://scripts/visual/workshop_light.gd")
 const Face := preload("res://scripts/visual/pilot_portrait.gd")
 const Radio := preload("res://scripts/ui/stand_radio.gd")
@@ -182,7 +183,7 @@ func select(slot: int) -> void:
 	current = clampi(slot,0,2)
 	if _close != (current==1):
 		_close = current==1
-		Face.inspection(pilot.head.get_node("Headset") as MeshInstance3D, _close)
+		if not pilot.xeno: Face.inspection(pilot.head.get_node("Headset") as MeshInstance3D, _close)
 	refresh_readout()
 	_back.set_shader_parameter("defocus",3.7 if current==1 else 1.4)
 	_floor.set_shader_parameter("span",maxf(0.75,_span*0.52) if current==2 else 0.51)
@@ -190,6 +191,9 @@ func select(slot: int) -> void:
 	holder.visible = current==2
 	rig.set_process(holder.visible and not _quiet)
 	yaw = -0.38 if current==1 else -0.54
+	if pilot.xeno and current!=2:
+		yaw = -0.21 if current==1 else (0.50 if pilot.xeno.species in [13,17] else -0.34)
+		_floor.set_shader_parameter("span",clampf(pilot.xeno.bounds().size.x*0.49,0.42,0.88))
 	zoom = 1.0
 	_pitch = 0.0
 	_angle = 0.0
@@ -208,9 +212,26 @@ func _pose() -> void:
 	distance = lerpf(distance,1.72,_stroke)*zoom
 	camera.fov = [43.0,31.0,41.0][current]
 	var offset_y: float = [0.17,0.025,0.235*distance][current]
-	var side := -0.53*distance*tan(deg_to_rad(camera.fov*0.5))
-	camera.position = Vector3(side,aim+offset_y+_pitch*distance,distance)
-	camera.look_at(Vector3(side,aim,0))
+	var target := Vector3.ZERO
+	var tangent := tan(deg_to_rad(camera.fov*0.5))
+	if pilot.xeno and current!=2:
+		var form := pilot.xeno
+		var b := form.bounds()
+		# Frame the animal at its actual centre of mass or its sensory organ.
+		# Following the point in model space keeps it in shot while turning.
+		var centre := b.get_center()
+		var close := form.focus
+		var blend := 1.0 if current==1 else _stroke*0.24
+		target = (pivot.transform*pilot.transform)*centre.lerp(close,blend)
+		var extent := maxf(b.size.y*1.41,maxf(b.size.x,b.size.z)*1.13)
+		var height := lerpf(extent,form.close_size,blend)
+		distance = maxf(0.9,height/(2.0*tangent))*zoom
+		if current==0: distance += 0.18*minf(1.0,b.size.z)
+		aim = target.y
+		offset_y = (0.073 if current==1 else 0.168)*distance
+	var side := target.x-0.53*distance*tangent
+	camera.position = Vector3(side,aim+offset_y+_pitch*distance,target.z+distance)
+	camera.look_at(Vector3(side,aim,target.z))
 	if view.size.y>0:
 		_back.set_shader_parameter("seam",clampf(camera.unproject_position(Vector3(0,0,-8.4)).y/view.size.y,0.14,1.0))
 
@@ -286,7 +307,11 @@ func _process(delta: float) -> void:
 
 func refresh_readout() -> void:
 	var hints := ["Flexion et prise en main","Liaison avec le stand","Charge et refroidissement"]
-	readout.emit(ACTION[current],hints[current],0.0)
+	if pilot.xeno and current==0:
+		var traits: Array = Traits.IDENTITY[pilot.xeno.species]
+		readout.emit(traits[1],traits[2],0.0)
+	else:
+		readout.emit(ACTION[current],hints[current],0.0)
 
 func run_test() -> void:
 	if _elapsed>=0.0:
@@ -305,6 +330,7 @@ func run_test() -> void:
 		else:
 			add_child(_motor)
 	_advance_test(0.0)
+	if _quiet: _pose()
 
 func stop_test() -> void:
 	if _elapsed<0.0: return
@@ -314,8 +340,9 @@ func stop_test() -> void:
 		_motor.free()
 		_motor = null
 	_stroke = 0.0
-	pilot._face.set_shader_parameter("speech",0.0)
-	pilot._face.set_shader_parameter("rounding",0.0)
+	if not pilot.xeno:
+		pilot._face.set_shader_parameter("speech",0.0)
+		pilot._face.set_shader_parameter("rounding",0.0)
 	pilot.pose(Vector2.ZERO,0,_time)
 	if current==2: _drive(0.0,0.0)
 	refresh_readout()
@@ -348,11 +375,16 @@ func _advance_test(delta: float) -> void:
 			_stroke = level if not _quiet else 0.0
 			pilot.inspect_hands(level,t)
 			detail = "Flexion des doigts" if t<2.6 else "Rotation des poignets"
-			if _quiet: detail = "Contrôle des gants"
+			if pilot.xeno:
+				detail = String(Traits.SEQUENCE[pilot.xeno.species-6][0 if t<2.6 else 1])
+				if _quiet: detail = String(Traits.IDENTITY[pilot.xeno.species][0])
+			elif _quiet: detail = "Contrôle des gants"
 			level = t/duration
 		1:
 			var shape := _voice.shape(t)
-			if not _quiet:
+			if pilot.xeno and not _quiet:
+				pilot.xeno.pose(t,0.0,0.0,shape.x)
+			elif not _quiet:
 				pilot._face.set_shader_parameter("speech",shape.x)
 				pilot._face.set_shader_parameter("rounding",shape.y)
 			detail = _voice.line

@@ -1,4 +1,32 @@
-# Rapport QA — MECHA OVERDRIVE 2.30.0
+# Rapport QA — MECHA OVERDRIVE 2.31.0
+
+## Corps étrangers · 29 décembre 2026
+
+[Registre et captures](guide-circuit-zero.html#pilotes231) · [Au sol](SOL_231.md) · [En suspension](PELAGIQUES_231.md) · [Commandes en cabine](CABINES_231.md) · [Manifeste](../godot3d/build.json)
+
+Le [workflow](../.github/workflows/quality.yml) compte 130 scénarios Godot. Les quatre nouveaux scénarios sont passés sous Godot 4.7.2 en mode sans affichage. Les essais de lecture et d’écriture du profil emploient des dossiers isolés.
+
+| Scénario | Contrôles effectués |
+|---|---|
+| [Licences et dossiers](../godot/tests/xeno_roster_test.gd) | Dix-huit licences distinctes et conservées après conversion JSON, douze essais sans écriture, navigation clavier et manette simulée, changement de modèle à distance, affectation, vingt archives et portraits des rivaux. |
+| [Pilotes terrestres](../godot/tests/xeno_ground_test.gd) | Six modèles articulés et leurs doublures compactes, limites de géométrie, analyse des appuis sur sol plan à trois allures. |
+| [Pilotes en suspension](../godot/tests/xeno_pelagic_test.gd) | Corps et doublures, échantillonnage de 96 poses par pilote, limites de déformation, nombre de surfaces et de triangles. |
+| [Cabines](../godot/tests/xeno_cockpit_test.gd) | Douze paires de commandes, sept cabines, trois machines télécommandées et 108 poses. Contrôle du dossier, de la traverse et du volume de verrière. Maximum relevé de 2 480 triangles pour l’intérieur échantillonné. |
+
+Le [test de licence](../godot/tests/licence_test.gd) vérifie séparément l’abandon d’un essai, le refus d’un indice hors limites et le rétablissement du profil lors d’une écriture échouée. Le contrôle statique conserve la liste des huit dossiers historiques et vérifie les douze textes d’espèces ainsi que l’identité des deux planches entre le guide et le moteur.
+
+### Vérifications Web
+
+- `npm run qa` et `npm run progress` ont abouti. La grille de progression historique ne mesure pas ce lot.
+- `npm run test:portal` couvre neuf formats de bureau et dix tactiles simulés. `npm run test:browser` vérifie la course légère, l’arrivée, le chrono et le Grand Prix.
+- Chromium WebGL 2 sous SwiftShader. Captures des douze pilotes au stand, choix d’un pilote, essai des pinces, vue des capteurs et test de cohésion. Les captures ont précédé l’intégration des dossiers au Codex. L’export final a fait l’objet d’un second passage.
+- Guide autonome à 390 et 1 280 pixels. Sélection des douze fiches, navigation au clavier, comparaison des anciennes images et des vues de stand, vérification des images et des ancres. `node tools/portable-guide.mjs` produit le même fichier que la copie contrôlée.
+
+Les commandes tactiles sont émulées. Le rendu logiciel ne permet pas de déduire une fréquence sur un vrai téléphone ou une console. Les maillages restent procéduraux. Le quartz et la cloche ont un aspect brillant opaque. Les modèles compacts des passants et des cabines simplifient l’articulation. Les appuis au sol supposent une surface plane. Les espèces en suspension restent soumises aux limites des trajets à pied.
+
+Paquet de 60 139 860 octets en 21 fragments. Empreinte des sources `ff97724e6b38a969b0e8a4c2a6107ede5dfb10d26eb7e31739e99fba8b387401`. Fichier autonome du jeu de 95 435 118 octets.
+
+# Historique · MECHA OVERDRIVE 2.30.0
 
 ## Sous la verrière · 29 décembre 2026
 
