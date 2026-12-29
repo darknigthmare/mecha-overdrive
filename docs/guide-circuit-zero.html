@@ -37,6 +37,13 @@ footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-s
 .jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}.pilot-links{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}.pilot-links a{border:1px solid #406076;text-decoration:none;padding:7px 13px;border-radius:4px;background:#102234;color:#a6e8fa;font-weight:650;font-size:15px}.pilot-links a:hover{color:var(--yellow);border-color:var(--yellow)}.pilot-links a:first-child{color:var(--yellow)}
 article .label+h2{margin-top:10px}#eclat{margin-top:36px}h1{text-wrap:balance}article p,li{overflow-wrap:anywhere}
 header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:11px}header .label span{border-bottom:1px solid #76e5ea80;padding-bottom:3px}.profiles{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.profiles button{padding:10px 18px;font:inherit;font-weight:720;border:1px solid #547085;background:#13253a;color:#ecfafa;border-radius:4px;cursor:pointer}.profiles button[aria-pressed=true]{color:#10202e;background:var(--cyan);border-color:var(--cyan)}#fit{display:block;border-left:3px solid var(--yellow);padding:14px 18px;margin:16px 0 25px;background:#102133;max-width:79ch}#fit b{color:var(--yellow)}.sights{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px;counter-reset:view}.sights li{padding:16px 0 5px 45px;border-top:1px solid #2b455a;counter-increment:view;position:relative}.sights li:before{content:counter(view,decimal-leading-zero);color:var(--yellow);font-weight:770;position:absolute;left:2px}.sights strong{display:block;color:white}.sights p{line-height:1.55;margin-top:3px}.sights a{font-weight:720}@media(max-width:750px){.sights{grid-template-columns:1fr}.profiles button{padding:10px 14px}}@media print{.profiles{display:none}#fit{display:none}}
+
+#portraits228{width:min(100%,800px);margin:28px 0 34px;border:1px solid #324a60;background:#0d1b2b;padding:clamp(7px,1vw,15px)}
+#portraits228 .reelbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#portraits228 button{min-height:44px;background:transparent;border:0;border-bottom:2px solid #34516a;color:#c5d7e8;cursor:pointer;font:700 clamp(12px,1.3vw,15px) system-ui;padding:6px clamp(7px,1.3vw,16px)}
+#portraits228 button[aria-pressed="true"]{border-color:var(--yellow);background:#263442;color:var(--yellow)}
+#portraits228 figure{margin:0}#portraits228 img{display:block;width:100%;height:auto}
+#portraits228 figcaption{font-size:15px;line-height:1.55;min-height:3.8em;padding:12px 4px 2px;color:#c8dcec}
 </style></head>
 <body id="haut">
 <nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#piste228">Caméras</a><a href="#apres">Relecture</a><a href="#eclat">Image</a><a href="#ligue">Ligue</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
@@ -48,6 +55,23 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 <article id="piste228"><span class="label">Visite &nbsp; / &nbsp; 2.28</span>
 <h2>Des quais à la galerie de Néréide</h2>
 <p>Commencez dans le <b>Hangar à pied</b> du port où vous êtes amarré. Les mêmes commandes fonctionnent dans les huit quartiers.</p>
+<section id="portraits228" aria-label="Vues du jeu"><div class="reelbar"><span class="label">Néréide &nbsp; / &nbsp; En jeu</span><div role="group" aria-label="Choisir la vue" hidden><button type="button" aria-controls="shot-hangar">Quais</button><button type="button" aria-controls="shot-arcade">Arcade</button><button type="button" aria-controls="shot-duel">Duel</button><button type="button" aria-controls="shot-viaduc">Viaduc</button></div></div><div aria-live="polite"><figure id="shot-hangar"><img width="768" height="432" alt="Le pilote entre le stand cyan du Hangar 08 et les palans ambre de Rook." src="../media/piste-228/hangar.jpg"><figcaption>Dans le grand hangar, deux pressions sur V puis un glissement permettent de suivre les quatre équipes.</figcaption></figure><figure id="shot-arcade"><img width="768" height="432" alt="Le pilote devant les quatre bornes de slalom, réparties de part et d’autre du vendeur." src="../media/piste-228/arcade.jpg"><figcaption>Sur le plan de Néréide, choisissez Arcade. Les pistes défilent derrière les manettes. E ouvre le simulateur.</figcaption></figure><figure id="shot-duel"><img width="768" height="432" alt="Deux rivaux côte à côte sous la pluie à 6,70 secondes, au poste TV 04." src="../media/piste-228/duel.jpg"><figcaption>Néréide, 6,70 s. Après un choc, appuyez sur T puis revenez cinq secondes en arrière pour revoir l’entrée du rival dans la galerie.</figcaption></figure><figure id="shot-viaduc"><img width="768" height="432" alt="Un mécha au sommet du viaduc, le virage signalé en ambre et ivoire devant lui." src="../media/piste-228/viaduc.jpg"><figcaption>Néréide, 10,30 s. Le poste TV 07 cadre la sortie du virage et laisse voir la pente suivante.</figcaption></figure></div></section>
+<script>
+(() => {
+  const box=document.getElementById("portraits228");
+  const controls=Array.from(box.querySelectorAll("button"));
+  function show(selected) {
+    for(const button of controls){
+      const on=button===selected;
+      button.setAttribute("aria-pressed",String(on));
+      document.getElementById(button.getAttribute("aria-controls")).hidden=!on;
+    }
+  }
+  for(const button of controls) button.addEventListener("click",()=>show(button));
+  show(controls[0]);
+  box.querySelector('[role="group"]').hidden=false;
+})();
+</script>
 <ol class="sights">
 <li><strong>Descendez à hauteur du pilote.</strong><p>Appuyez deux fois sur <b>V</b> ou sur le bouton de vue. Maintenez <b>J</b> ou <b>L</b> pour pivoter. Un glissement horizontal ou vertical oriente la caméra. Un appui bref au sol donne une destination. Avec les flèches, avancez dans la direction du regard. Une nouvelle pression sur V retrouve la vue normale.</p></li>
 <li><strong>Suivez une caisse du Hangar 08.</strong><p>Reculez dans l’allée et regardez le palan soulever la charge avant le passage au-dessus de la rampe. Un aller-retour prend trente secondes. Au sol, le cyan repère votre emplacement, l’ambre celui de Rook, le rose celui d’Iris et le rouge celui de Vex.</p></li>

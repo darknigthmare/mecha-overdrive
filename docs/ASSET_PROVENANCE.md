@@ -4,6 +4,8 @@
 
 Les [ponts roulants](../godot/scripts/world/dock_hoist.gd), les [vitrines](../godot/scripts/visual/shopfront.gd), les [volets](../godot/scripts/mecha/cooling_vanes.gd) et le [viaduc](../godot/scripts/visual/viaduct.gd) sont construits dans Godot par les scripts du jeu. Les écrans, les pictogrammes et les mécanismes emploient des formes originales. Les matériaux reprennent les textures déjà documentées pour le hangar et les pistes. Aucun nouveau modèle ou enregistrement extérieur.
 
+Les [quatre captures du guide](../media/piste-228/) proviennent du jeu en WebGL 2 sous Chromium. Les scènes de contrôle positionnent le pilote de Néréide devant l’arcade et au Hangar 08. Les deux autres vues viennent d’une même rediffusion de course.
+
 ## Après la pluie · 2.27.0
 
 Les [installations du virage ouest](../godot/scripts/visual/port_landmark.gd), les façades et le [portique de lavage](../godot/scripts/world/service_bay.gd) utilisent des géométries procédurales du projet. Les gouttes, les sillages et les projections sont calculés dans des shaders dédiés. Cette révision n’ajoute aucune ressource externe.
