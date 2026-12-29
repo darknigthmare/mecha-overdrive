@@ -3,6 +3,12 @@ shader_type spatial;
 // All fairings are one unit long along local Z. Damage stays in the same
 // place on the paint while the chassis leans, folds and steers.
 uniform sampler2D coat : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D engraving : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm : filter_linear_mipmap, repeat_enable;
+uniform float emboss = 0.0;
+uniform float level = 0.5;
+uniform vec4 film = vec4(0.); // water, dirt, frost, brine
+uniform vec4 exposure = vec4(0.); // spray height, heat, ash, rinse
 uniform vec3 paint : source_color;
 uniform float metal;
 uniform float polish;
@@ -162,6 +168,9 @@ void vertex() {
 }
 
 void fragment() {
+	NORMAL_MAP = vec3(0.5, 0.5, 1.);
+	NORMAL_MAP_DEPTH = 0.;
+	AO = 1.;
 	float depth = condition.x;
 	float k = feed ? rest.y : rest.z;
 	float band = 0.;
@@ -178,8 +187,28 @@ void fragment() {
 		ROUGHNESS = 0.54;
 		EMISSION = mix(vec3(0.04,0.53,0.92), vec3(1.,0.19,0.018), depth) * (1. - 0.85 * crimp) * (1. - collar);
 	} else {
+		vec2 uv = UV;
+		float eye = clamp(dot(NORMAL, VIEW), 0., 1.);
+		float near_panel = 1. - smoothstep(3., 9., length(VERTEX));
+		// Four depth slices, close hero panels only. Use explicit gradients
+		// so adjacent fragments can finish on different slices.
+		vec2 dx = dFdx(UV);
+		vec2 dy = dFdy(UV);
+		if (detailed && near_panel > 0. && emboss > 0.) {
+			vec2 slope = vec2(dot(VIEW, TANGENT), -dot(VIEW, BINORMAL));
+			vec2 ray = slope * (0.012 * near_panel * emboss / max(0.42, eye));
+			float travel = 0.;
+			for (int i = 0; i < 4; i++) {
+				float depth_left = 0.80 - textureGrad(orm, uv, dx, dy).a - travel;
+				travel += clamp(depth_left, 0., 0.24);
+				uv = UV - ray * travel;
+			}
+		}
+		vec3 stamp = textureGrad(orm, uv, dx, dy).rgb;
+		NORMAL_MAP = textureGrad(engraving, uv, dx, dy).rgb;
+		AO = stamp.r;
 		vec3 grain = texture(coat, UV).rgb;
-		vec3 base = enamel(grain * paint, grain, 1. - clamp(dot(NORMAL, VIEW), 0., 1.));
+		vec3 base = enamel(grain * paint, grain, 1. - eye);
 		if (livery > 0) {
 			base = vinyl(base,grain,UV);
 		} else if (pinstripe) {
@@ -205,8 +234,9 @@ void fragment() {
 		float rim = (1. - smoothstep(0.005,0.021,abs(line - 0.041))) * depth * rub;
 		float chip = 0.5 + 0.5 * sin((rest.y + rest.x * 0.41) * 144.);
 		ALBEDO = mix(base,vec3(0.055,0.037,0.024),scorch) + rim * vec3(0.56,0.49,0.39) * chip;
-		METALLIC = mix(mix(metal,0.06,inked),0.67,rim);
-		ROUGHNESS = mix(mix(polish,0.55,inked),0.82,scorch);
+		NORMAL_MAP_DEPTH = emboss * (1. - 0.74 * inked) * (finish == 3 ? 0.57 : 1.);
+		METALLIC = mix(mix(metal * stamp.b,0.06,inked),0.67,rim);
+		ROUGHNESS = mix(mix(polish * stamp.g,0.55,inked),0.82,scorch);
 		if (depth > 0.001) {
 			// Raking contact peels the enamel in progressively longer,
 			// irregular streaks. Scraped metal shows through the vinyl.
@@ -220,7 +250,38 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS,0.19,exposed);
 			METALLIC = mix(METALLIC,0.91,exposed);
 		}
-		EMISSION = base * ((0.17 + 0.18 * inked) * (1. - scorch)) + vec3(1.,0.16,0.008) * (torn * (0.63 + 1.95 * condition.y) * (0.35 + chip) + scorch * condition.y * 0.10);
+		vec3 rinse_light = vec3(0.);
+		if (dot(film, vec4(1.)) + exposure.z > 0.) {
+			// Surface-local masks use the mould, never screen coordinates or TIME.
+			float blot = clamp(0.24 + grain.g * 0.47 + (1.-stamp.r) * 0.45
+				+ (stamp.g - 0.85) * 1.55, 0., 1.);
+			float altitude = clamp(level + rest.y * 0.26 + 0.18 * (0.5 - blot), 0., 1.);
+			float low = 1. - smoothstep(exposure.x - 0.20, exposure.x + 0.17, altitude);
+			float up = smoothstep(0.04, 0.83, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y);
+			float hot = max(condition.y, exposure.y * smoothstep(-0.2, 0.35, rest.z));
+			float remain = 1.;
+			if (exposure.w > 0.) {
+				float sweep = clamp(0.5 + rest.z * 0.77, 0., 1.) - (exposure.w * 1.4 - 0.2);
+				remain = smoothstep(-0.10, 0.10, sweep);
+				rinse_light = vec3(0.11, 0.48, 0.62) * (1. - smoothstep(0., 0.068, abs(sweep)));
+			}
+			float wet = film.x * (1. - 0.85 * hot) * remain;
+			float dirt = film.y * (0.18 + low * 0.82);
+			float ash = exposure.z * (0.33 + up * 0.67);
+			float snow = film.z * (0.09 + up * 0.91) * (1. - hot);
+			float salt = film.w * low * (1. - 0.82 * wet);
+			float density = clamp((dirt + ash + snow + salt) * (0.35 + blot), 0., 0.91);
+			float coverage = density * remain * (1. - 0.88 * inked) * (1. - 0.65 * scorch);
+			vec3 tint = mix(vec3(0.52,0.29,0.12),vec3(0.17,0.083,0.044),wet);
+			vec3 stain = (tint*dirt + vec3(0.10,0.08,0.08)*ash + vec3(0.73,0.89,1.)*snow
+				+ vec3(0.83,0.82,0.71)*salt) / max(0.001, dirt+ash+snow+salt);
+			ALBEDO = mix(ALBEDO,stain,coverage) * (1. - wet * 0.16);
+			ROUGHNESS = mix(mix(ROUGHNESS,0.88,coverage),0.12,wet);
+			METALLIC *= 1. - coverage;
+			NORMAL_MAP_DEPTH *= 1. - 0.55 * coverage;
+		}
+		EMISSION = ALBEDO * AO * ((0.17 + 0.18 * inked) * (1. - scorch)) + rinse_light
+			+ vec3(1.,0.16,0.008) * (torn * (0.63 + 1.95 * condition.y) * (0.35 + chip) + scorch * condition.y * 0.10);
 	}
 	EMISSION += band * vec3(0.19,1.35,0.83);
 }

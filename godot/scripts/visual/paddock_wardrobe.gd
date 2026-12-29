@@ -3,6 +3,7 @@ extends RefCounted
 ## Shared by the two working mechanics, the pilot and the podium. Each
 ## articulated head uses one surface. Hands, tools and pivots stay in place.
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
+const Kit := preload("res://scripts/visual/paddock_kit.gd")
 const NAVY := Color("102032")
 const STEEL := Color("526273")
 const IVORY := Color("ccbfab")
@@ -38,24 +39,18 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 	actor.set_meta("species", species)
 	actor.set_meta("outfit", outfit)
 	var shell := Batch.new()
-	# Fitted suit, harness and separate joint guards. Only the helmet and
-	# arms need their own transform; boots stay planted on the deck.
-	shell.piston(Vector3(0, 1.22, 0), 0.22, 0.56, cloth, Vector3.ZERO, 1.38)
-	shell.piston(Vector3(0, 1.02, 0), 0.25, 0.09, STEEL)
-	shell.piston(Vector3(0, 1.47, 0), 0.31, 0.14, tint, Vector3.ZERO, 0.78)
-	shell.piston(Vector3(0, 1.57, 0), 0.17, 0.15, STEEL)
-	shell.box(Vector3(0, 1.29, 0.25), Vector3(0.34, 0.47, 0.26), STEEL)
-	for side: float in [-1.0, 1.0]:
-		var x := side * 0.151
-		var z := side * 0.082
-		shell.box(Vector3(x, 1.39, -0.212), Vector3(0.075, 0.31, 0.07), STEEL, Vector3(0, 0, side * -0.2))
-		shell.piston(Vector3(x, 0.77, z * 0.5), 0.106, 0.46, cloth, Vector3(side * -0.17, 0, 0), 1.23)
-		shell.piston(Vector3(x, 0.35, z), 0.129, 0.42, cloth, Vector3.ZERO, 0.78)
-		shell.piston(Vector3(x, 0.44, z), 0.124, 0.06, tint)
-		shell.box(Vector3(x, 0.56, z - 0.072), Vector3(0.179, 0.164, 0.149), STEEL)
-		shell.box(Vector3(x, 0.115, z - 0.045), Vector3(0.218, 0.172, 0.397), NAVY)
-		shell.box(Vector3(x, 0.032, z - 0.045), Vector3(0.232, 0.06, 0.412), STEEL)
+	# Bake the fitted modules into the existing one-surface podium costume.
+	# Mechanics already have moving sleeves with tool-specific pivots.
+	var palette: Array[Color] = [cloth,tint,NAVY,Color("748b9e"),accent.lightened(0.39),IVORY]
+	Kit.sew(shell,"Torso",palette)
+	Kit.sew(shell,"Pack",palette)
 	for side: float in [-1, 1]:
+		Kit.sew(shell,"Thigh",palette,Vector3(side*0.145,0.98,side*0.041),side,-0.093*side)
+		Kit.sew(shell,"Calf",palette,Vector3(side*0.145,0.54,side*0.082),side)
+		Kit.sew(shell,"Boot",palette,Vector3(side*0.145,0.125,side*0.082),side)
+		if is_pilot:
+			Kit.sew(shell,"Sleeve",palette,Vector3(side*0.35,1.465,0),side)
+			Kit.sew(shell,"Gauntlet",palette,Vector3(side*0.35,1.135,0),side,0.56)
 		var x := 0.32 * side
 		# Distinct shoulder cuts, respirators, protective aprons and lapels.
 		match outfit:
@@ -77,30 +72,6 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 				shell.box(Vector3(0.112 * side, 1.32, -0.24), Vector3(0.104, 0.46, 0.052), tint, Vector3(0, 0, -side * 0.37))
 				for n in 3:
 					shell.box(Vector3(0.16 * side, 1.41 - 0.048 * n, -0.277), Vector3(0.11, 0.021, 0.021), IVORY)
-		if is_pilot:
-			shell.dome(Vector3(x, 1.47, 0), Vector3(0.134, 0.138, 0.151), accent)
-			shell.piston(Vector3(x * 1.14, 1.29, 0.02), 0.099, 0.39, cloth, Vector3(0, 0, side * 0.19), 1.25)
-			shell.dome(Vector3(x * 1.24, 1.096, 0.02), Vector3.ONE * 0.11, NAVY)
-			shell.piston(Vector3(x * 1.14, 0.96, -0.068), 0.087, 0.35, accent, Vector3(0.50, 0, -side * 0.25), 1.28)
-			shell.dome(Vector3(x, 0.786, -0.165), Vector3(0.089, 0.123, 0.111), NAVY)
-			shell.box(Vector3(side * 0.058, 1.32, -0.274), Vector3(0.088, 0.187, 0.036), accent)
-		# Knee hinges, boot laces, shin piping and belt hardware.
-		var shin := side * 0.151
-		var forward := side * 0.082
-		shell.piston(Vector3(shin, 0.553, forward - 0.081), 0.084, 0.188, NAVY, Vector3(PI / 2, 0, 0), 0.9)
-		shell.box(Vector3(shin + side * 0.067, 0.327, forward - 0.077), Vector3(0.029, 0.174, 0.058), tint)
-		shell.box(Vector3(shin, 0.116, forward - 0.245), Vector3(0.20, 0.063, 0.034), STEEL)
-		for n in 3:
-			shell.box(Vector3(shin, 0.207, forward - 0.092 - n * 0.045), Vector3(0.149, 0.017, 0.024), STEEL)
-		shell.box(Vector3(0.211 * side, 1.013, -0.176), Vector3(0.101, 0.183, 0.106), NAVY)
-		shell.box(Vector3(0.211 * side, 1.033, -0.238), Vector3(0.088, 0.069, 0.019), STEEL)
-		if is_pilot:
-			shell.piston(Vector3(x * 1.14, 1.282, 0.02), 0.116, 0.044, tint, Vector3(0, 0, side * 0.19))
-			shell.piston(Vector3(x * 1.06, 0.869, -0.121), 0.107, 0.054, STEEL, Vector3(0.50, 0, -side * 0.25))
-			for finger in 4:
-				shell.dome(Vector3(x + side * 0.058, 0.765, -0.235 + finger * 0.05), Vector3(0.036, 0.073, 0.028), STEEL)
-	shell.box(Vector3(0, 1.015, -0.268), Vector3(0.171, 0.102, 0.088), NAVY)
-	shell.box(Vector3(0, 1.015, -0.317), Vector3(0.088, 0.041, 0.023), tint)
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("res://scripts/visual/paddock_fabric.gdshader")
 	fabric.set_shader_parameter("weave", preload("res://assets/textures/openai/garage_crew.png"))

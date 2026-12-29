@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal wall_contact(distance: float, side: int, time: float, seed_value: int)
+
 ## All four pilots use the same fixed-step chassis model. The two hairpins
 ## follow the setbacks of the houses, on decks above their actual roofs.
 const Square := preload("res://scripts/world/town_square.gd")
@@ -153,12 +155,14 @@ func _bot(i: int,r: RacerState,turn: float) -> Dictionary:
 	input.drift = i==1 and absf(turn)>0.68
 	return input
 
-func _impact(i: int,push: float) -> void:
+func _impact(i: int,push: float,wall := false) -> void:
 	if elapsed<_hit[i]: return
 	_hit[i] = elapsed+0.64
 	var r := field[i]
 	r.speed *= 0.68
 	r.lane_velocity = push
+	if wall:
+		wall_contact.emit(r.distance,int(signf(r.lane)),elapsed,roundi(elapsed/STEP)*4+i)
 	if i==0:
 		contacts += 1
 		cue = "Contact    /    Recentrez le mécha"
@@ -180,7 +184,7 @@ func _step(input: Dictionary) -> void:
 		var grip := 1.0-weather*(0.39 if hazard=="ice" else 0.1)
 		r.step(STEP,controls,{"elapsed":elapsed,"race_active":true,"speed_multiplier":speed_factor*(1.0-0.09*weather),
 			"grip":grip,"curvature":turn,"hazard":hazard,"hazard_intensity":weather})
-		if absf(r.lane)>0.995 and r.speed>9.0: _impact(i,-signf(r.lane)*0.82)
+		if absf(r.lane)>0.995 and r.speed>9.0: _impact(i,-signf(r.lane)*0.82,true)
 		if gap<r.distance-before and before>=0 and r.lane*goals[gate]>0.31:
 			r.boost_energy = minf(1.0,r.boost_energy+0.23)
 			r.heat = maxf(0,r.heat-0.18)

@@ -46,6 +46,7 @@ static func light(parent: Node3D, port: Dictionary, shadows: bool) -> void:
 	env.fog_sky_affect = 0.09
 	sky.environment = env
 	parent.add_child(sky)
+	preload("res://scripts/visual/scene_light.gd").new().install(parent,env,"dock",port.id)
 	for i in 2:
 		var spot := DirectionalLight3D.new()
 		spot.rotation_degrees = Vector3(-46 if i==0 else -24, 34 if i==0 else 158, 0)

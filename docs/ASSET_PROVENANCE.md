@@ -1,5 +1,9 @@
 # Provenance des assets
 
+## Éclat des circuits · 2.26.0
+
+Le [kit des équipages](../godot/assets/paddock/crew.glb) est généré par [le script Blender du projet](../tools/blender/paddock.py). Les dix modules partagent leurs régions de couleur et leurs articulations avec les personnages du quai. Les [cartes de relief](../godot/scripts/visual/armor_atlas.gd) et les [petits reliefs du terrain](../godot/scripts/visual/sector_stream.gd) sont procéduraux. Le plateau et les rues réutilisent les textures du manifeste ci-dessous.
+
 ## Édition Godot 2.24.0 · Rivages
 
 Le [manifeste](../godot/assets/textures/openai/manifest.json) répertorie 80 images OpenAI originales avec leur consigne de génération, leur identifiant, leurs dimensions, leur emploi et leur SHA-256. Les vingt dernières entrées complètent les 60 de la réunion des branches. Les aperçus Web de `media/rivages` proviennent de ces originaux. Les photos du rapport de validation sont des captures du jeu et du navigateur.

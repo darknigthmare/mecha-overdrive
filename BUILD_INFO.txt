@@ -1,4 +1,12 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.26.0 · Éclat des circuits · Godot 4.7.2 · 29 décembre 2026
+Source 6ee1c3a8a0646b70b274daf1dfbd6f1cbe42f952eb2bd339ea980e1b06f2b39e
+Godot WebGL 2 monothread · 53 556 536 octets en 18 parties
+10 familles de méchas · 10 modules d’équipage · 190 spectateurs en ville
+8 quartiers et circuits urbains · 32 tracés de Ligue · 6 territoires
+107 suites Godot · docs/QA_REPORT.md · docs/ECLAT_226.md
+
+Historique de Ligue vivante
 Version 2.25.0 · Ligue vivante · Godot 4.7.2 · 29 décembre 2026
 Source 17dc809a2b0464a23071857a11bd8b2663e03a653a230b7609f32d4efb7c9135
 Godot WebGL 2 monothread · 53 376 344 octets en 18 parties

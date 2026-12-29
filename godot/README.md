@@ -1,6 +1,12 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.25.0 · Ligue vivante** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.26.0 · Éclat des circuits** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.26.0 · Éclat des circuits
+
+[Les dix nouveautés](../docs/ECLAT_226.md) · [Armures et lavage](../docs/ARMURES_226.md) · [Appuis et glissières](../docs/APPUIS_226.md) · [Pilotes et tribunes](../docs/PILOTES_226.md)
+
+Les lanceurs LANCER_ULTRA.bat et LANCER_ULTRA.sh demandent Forward+ et Vulkan. Le jeu autonome, la version web et les lanceurs locaux habituels utilisent WebGL 2. Les fonctions de rendu ne modifient ni les chronos ni les profils sauvegardés.
 
 ## 2.25.0 · Ligue vivante
 

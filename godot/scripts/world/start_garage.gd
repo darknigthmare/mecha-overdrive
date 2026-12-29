@@ -26,6 +26,8 @@ var service:=Vector3.ZERO
 var finish:=Vector3.ZERO
 var bay: Node3D
 var grid_offset:=0.0
+const SceneLight := preload("res://scripts/visual/scene_light.gd")
+var lighting := SceneLight.new()
 var _head: Node3D
 
 func build(profile: Dictionary, open_lane: bool, slot: int = 0, back := false) -> void:
@@ -36,7 +38,7 @@ func build(profile: Dictionary, open_lane: bool, slot: int = 0, back := false) -
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("d4ebff")
 	env.ambient_light_energy=0.87
-	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	lighting.install(self,env,"garage",String(profile.get("port_id","foundry")),quiet)
 	add_child(camera)
 	camera.current=true
 	camera.environment=env
@@ -46,11 +48,18 @@ func build(profile: Dictionary, open_lane: bool, slot: int = 0, back := false) -
 		light.rotation_degrees=Vector3(-52 if i==0 else -26,35 if i==0 else 156,0)
 		light.light_color=Color("fff0d6") if i==0 else Color("96dfff")
 		light.light_energy=1.44 if i==0 else .87
+		light.shadow_enabled=i==0 and bool(Dictionary(profile.settings).get("dynamic_shadows",false))
+		light.directional_shadow_max_distance=32
+		light.shadow_opacity=0.64
+		light.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		add_child(light)
 	var metal:=Batch.new()
 	var lit:=Batch.new()
-	metal.box(Vector3(0,-.17,-1),Vector3(26,.34,23),Color("223750"))
-	metal.box(Vector3(0,.14,0),Vector3(8,.28,8),STEEL)
+	var slab:=Batch.new()
+	slab.box(Vector3(0,-.17,-1),Vector3(26,.34,23),Color("223750"))
+	slab.box(Vector3(0,.14,0),Vector3(8,.28,8),STEEL)
+	var deck_plate:=SceneLight.architecture(slab.mount(self,"Dalle",Batch.coating()))
+	deck_plate.material_override=lighting.pavement
 	for j in range(-4,5):
 		metal.box(Vector3(j*2.7,.008,0),Vector3(.028,.016,20),INK)
 	for side: int in [-1,1]:
@@ -85,15 +94,17 @@ func build(profile: Dictionary, open_lane: bool, slot: int = 0, back := false) -
 			frame.box(Vector3(0,1.52,0),Vector3(.45,3,.46),STEEL)
 			frame.box(Vector3(0,2.18,0),Vector3(1.95,.27,.39),GOLD)
 			frame.box(Vector3(0,.28,0),Vector3(1.4,.46,1.94),INK)
-			frame.mount(arm,"Vérin",Batch.coating())
+			frame.mount(arm,"Vérin",Batch.coating()).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			gear.append(arm)
 		lift=Node3D.new()
 		add_child(lift)
 		var deck:=Batch.new()
 		deck.box(Vector3(0,-.10,0),Vector3(1.75,.2,1.66),GOLD)
 		deck.mount(lift,"Nacelle",Batch.coating())
-	metal.mount(self,"ZoneTechnique",Batch.coating())
-	lit.mount(self,"Repères",Batch.coating(true))
+	_service_bays(metal,lit)
+	var architecture:=SceneLight.architecture(metal.mount(self,"ZoneTechnique",Batch.coating()))
+	preload("res://scripts/visual/dock_paint.gd").finish(architecture,"room",AQUA)
+	SceneLight.neon(lit.mount(self,"Repères",Batch.coating(true)))
 
 func _lane(m:Batch,l:Batch,slot:int,back:bool)->void:
 	grid_offset=-62.0-(7-clampi(slot,0,7))*5.0
@@ -156,6 +167,7 @@ func mount_machine(profile:Dictionary,id:String,driver:String="",paint:=AQUA,dam
 	else:
 		kit.style=Style.rival(driver)
 	vehicle=Factory.build(spec,paint,false,kit)
+	vehicle.impact_rig.close_up(true)
 	bay.add_child(vehicle)
 	vehicle.set_accessibility(quiet)
 	vehicle.set_camera_mode("tps")
@@ -202,6 +214,7 @@ func hatch(progress:float)->void:
 
 func raise_gate(f:float)->void:
 	gate.position.y=f*6.15
+	lighting.gate(f)
 	for j in gear.size():
 		var side:=1 if j==1 else -1
 		gear[j].position=Vector3((3.45+f*3.1)*side,0,-1.85)
@@ -216,5 +229,44 @@ func technician(x:float,z:float,i:int,tint:Color)->void:
 
 func advance(dt:float)->void:
 	clock+=dt
+	lighting.illuminate(dt,vehicle.position if is_instance_valid(vehicle) else Vector3.ZERO,0.0)
 	if repair:repair.advance(dt)
 	for j in crew.size():crew[j].pose(Vector2.ZERO,0,clock+j,true)
+
+# Structural ribs stop above the orbiting box camera. The open service lane and
+# the walking route keep the same clearances as the base layout.
+func _service_bays(metal: Batch, lit: Batch) -> void:
+	for s: int in [-1,1]:
+		var x := 11.96*s
+		metal.box(Vector3(x,5.95,-0.5),Vector3(0.55,3.8,20.8),Color("273a53"))
+		for j in 6:
+			var z := -8.1+3.45*j
+			metal.box(Vector3(x-0.42*s,3.5,z),Vector3(0.56,7.0,0.44),STEEL)
+			metal.box(Vector3(x-1.6*s,6.42,z),Vector3(3.2,0.42,0.5),INK,Vector3(0,0,-0.57*s))
+			metal.box(Vector3(x-0.72*s,3.03,z),Vector3(0.12,3.0,0.28),INK)
+			lit.box(Vector3(x-0.79*s,3.6,z),Vector3(0.07,1.34,0.14),Color("c4faff"))
+			for k in 3:
+				metal.box(Vector3(x-0.75*s,0.55+k*0.28,z),Vector3(0.15,0.13,0.44),GOLD,Vector3(0.36,0,0))
+			for k in 4:
+				metal.box(Vector3(x-0.31*s,4.52+0.23*k,z+1.68),Vector3(0.21,0.13,2.77),INK)
+		for y: float in [1.4,1.78,5.85]:
+			metal.piston(Vector3(x-0.35*s,y,0.0),0.105,18.55,Color("be8558") if y<1.6 else STEEL,Vector3(PI*0.5,0,0))
+		# Service carts carry a tilting diagnostic display and hose couplings.
+		var at := Vector3(s*6.35,0,-5.62)
+		metal.box(at+Vector3.UP*0.59,Vector3(1.63,1.06,0.78),INK)
+		metal.box(at+Vector3.UP*1.14,Vector3(1.76,0.12,0.86),GOLD)
+		for k in 3:
+			metal.box(at+Vector3(0,0.36+0.25*k,0.41),Vector3(1.38,0.19,0.11),STEEL)
+			metal.box(at+Vector3(0,0.39+0.25*k,0.48),Vector3(0.74,0.05,0.05),INK)
+		metal.box(at+Vector3(0,1.64,0),Vector3(1.32,0.86,0.17),INK,Vector3(-0.15,0,0))
+		for k in 5:
+			lit.box(at+Vector3(-0.52,1.55+0.066*k,0.125-k*0.01),Vector3(0.07,0.027,0.038),AQUA)
+			lit.box(at+Vector3(-0.04,1.55+0.066*k,0.125-k*0.01),Vector3(0.56+sin(k*3.8)*0.27,0.019,0.042),GOLD if k==1 else AQUA)
+		for k in 3: metal.piston(at+Vector3(0.97*s,0.6+k*0.24,0),0.105,0.46,STEEL,Vector3(0,0,PI*0.5))
+	for j in 4:
+		var z := -7.5+j*5.25
+		metal.box(Vector3(0,7.98,z),Vector3(24.4,0.52,0.67),INK)
+		for s: int in [-1,1]:
+			metal.box(Vector3(5.5*s,7.6,z),Vector3(5.6,0.32,0.69),STEEL)
+			lit.box(Vector3(5.5*s,7.39,z),Vector3(5.18,0.115,0.46),Color("deffff"))
+	metal.box(Vector3(0,8.52,-0.6),Vector3(25.0,0.5,21.8),Color("243452"))

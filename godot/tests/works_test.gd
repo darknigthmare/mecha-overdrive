@@ -73,7 +73,7 @@ func _inspect(frame: RacerVisual, style: Dictionary, hulls: Dictionary) -> void:
 			_check(mat.get_shader_parameter("livery") == style.livery, label+" selected print")
 			print_count += 1
 	hulls[silhouette] = true
-	_check((print_count > 0) == (int(style.livery) > 0), label+" printable surfaces")
+	_check(print_count > 0, label+" printable surfaces with stock or custom enamel")
 	var exhaust := frame.exhaust.material_override as ShaderMaterial
 	_check(exhaust.get_shader_parameter("jet_type") == style.vfx, label+" jet profile")
 	frame.set_drive_condition(Vector2.ZERO,Vector2.ZERO)

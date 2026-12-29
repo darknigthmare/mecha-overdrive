@@ -541,6 +541,7 @@ func _step_simulation(delta: float) -> void:
 		var controls: Dictionary = _player_controls() if bool(before.get("is_player", false)) else racer.call(&"ai_controls", context)
 		if _session_clock: _session_clock.regulate(racer as RacerState,_elapsed,controls)
 		var after: Dictionary = racer.call(&"step", delta, controls, context)
+		_soil_armor(racer as RacerState, delta, context)
 		if _session_clock: _session_clock.sample(racer as RacerState,racer_distance,_elapsed,delta,float(context.speed_multiplier))
 		if racer == _player:
 			var driver := racer as RacerState
@@ -626,6 +627,7 @@ func _step_frontier(dt: float) -> void:
 		if _roam:
 			_guide.fleet.assist(racer,inputs)
 		var after := racer.step(dt,inputs,context)
+		_soil_armor(racer, dt, context)
 		if racer.is_player and _echo:
 			_echo.advance(after)
 		if racer.frontier.landing>0.0 and _visuals.has(racer.racer_id):
@@ -2321,6 +2323,40 @@ func _request_menu() -> void:
 	menu_requested.emit()
 
 
+func _soil_armor(racer: RacerState, dt: float, context: Dictionary) -> void:
+	if not _weather or not _visuals.has(racer.racer_id):
+		return
+	var climate := _weather.id
+	var strength := _weather.strength
+	var road := _weather.wetness
+	var loose := smoothstep(racer.offroad_lane, racer.lane_limit, absf(racer.lane))
+	var lift := 0.0
+	var water := 0.0
+	if _chart:
+		strength *= 1.0 - _chart.shelter(racer.frontier.p)
+		loose = racer.frontier.rough
+		lift = racer.frontier.lift
+		water = racer.frontier.current
+	else:
+		var intensity := float(context.get("hazard_intensity", 0.0))
+		match String(context.get("hazard", "")):
+			"mud", "sand": loose = maxf(loose, intensity)
+			"rain": road = maxf(road, intensity)
+			"ice", "eruption", "vent", "spores": strength = maxf(strength, intensity)
+	_visuals[racer.racer_id].impact_rig.residue.advance(dt, climate, strength, road,
+		racer.speed / maxf(racer.top_speed, 1.0), racer.heat, loose, lift, water,
+		_chart != null and _chart.zone == "ione", _elapsed if _tape and _elapsed <= FinishTape.MAX_SECONDS else -1.0)
+
+
+func finish_residue() -> Dictionary:
+	var visual: RacerVisual = _visuals.get("player")
+	if visual:
+		var layers := visual.impact_rig.residue.snapshot()
+		if not layers.is_empty():
+			return {String(visual.get_meta("chassis_id")): layers}
+	return {}
+
+
 func _update_racer_visuals(_delta: float, replay: Dictionary = {}, grid: Array[Dictionary] = []) -> Dictionary:
 	var shadows := 0
 	var near_ground := 0
@@ -2337,6 +2373,7 @@ func _update_racer_visuals(_delta: float, replay: Dictionary = {}, grid: Array[D
 		var lane := float(state.get("lane", 0.0))
 		visual.transform = _pose(state)
 		visual.set_road_motion(_track,distance,float(state.speed),state.get("reverse",false))
+		visual.footing.course(_track,_chart,distance,lane,int(state.get("deck",-1)))
 		visual.visible = not bool(state.get("eliminated", false))
 		if _session_clock: visual.visible=_session_clock.visible(id,_elapsed)
 		if _road_surface and visual.visible and shadows < GRID_SIZE and int(state.get("deck",-1))<0:
@@ -2496,6 +2533,7 @@ func _present_world(time: float, replay: Dictionary = {}, sample: Dictionary = {
 	if _territory:
 		var frame: Dictionary = replay.player if replay.has("player") else sample if not sample.is_empty() else _player.call(&"snapshot")
 		_territory.present(time,frame,_weather.strength)
+		if _chart and frame.has("xz"): _weather.adapt_to_roof(time,_chart.shelter(frame.xz))
 	else:
 		_living.present(time, _weather.strength, _weather.quality)
 	if _trails:
@@ -2719,6 +2757,7 @@ func _seek_replay(time: float, angle: int, delta: float) -> void:
 	var replay := _tape.at(time)
 	if _changes: _changes.present(time)
 	for id: String in _visuals:
+		_visuals[id].impact_rig.residue.seek(time)
 		_visuals[id].visible = replay.has(id)
 	_update_racer_visuals(delta, replay)
 	var state: Dictionary = replay.player

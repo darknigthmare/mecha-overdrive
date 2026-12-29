@@ -2325,7 +2325,7 @@ func _options() -> void:
 	_label("QUALITÉ 3D", Rect2(80, 175, 320, 115), 38, ICE, true)
 	var modes := {"auto": "Auto", "eco": "Éco", "balanced": "Équilibré", "ultra": "Ultra"}
 	var descriptions := {
-		"auto": "La résolution 3D s’adapte en course. Les instruments restent nets.",
+		"auto": "La 3D s’adapte au garage, à pied et en course. Les instruments restent nets.",
 		"eco": "3D fixe à 70 % pour alléger le rendu. Instruments à pleine résolution.",
 		"balanced": "3D fixe à 85 % pour préserver les détails. Instruments à pleine résolution.",
 		"ultra": "3D fixe à 100 % pour le maximum de détails. Plus exigeant sur mobile.",

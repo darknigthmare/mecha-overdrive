@@ -20,6 +20,7 @@ class Nacelle:
 	var last_tint := Vector2(-1, -1)
 
 var thrust := Vector2.ZERO
+var skid_ground := Vector2.ZERO
 var _pods: Array[Nacelle] = []
 var _body: Node3D
 var _drive := ""
@@ -114,6 +115,8 @@ func advance(delta: float, speed: float, steer: float, throttle: float, brake: f
 				tilt.x *= 2.8
 			var amplitude := 1.0 if _drive == "twin_antigrav" else (0.30 if _drive == "hover_skids" else 0.55)
 			pod.node.transform = Transform3D(Basis.from_euler(tilt * amplitude) * pod.rest.basis, pod.rest.origin + pod.offset * amplitude)
+			if _drive == "hover_skids":
+				pod.node.position.y += skid_ground[index]
 		if pod.rotor != null:
 			pod.rotor.set_meta("rotation_rate", pod.rate * (0.76 + power * 0.67) * (1.0 - 0.65 * fault))
 		if pod.nozzle != null:

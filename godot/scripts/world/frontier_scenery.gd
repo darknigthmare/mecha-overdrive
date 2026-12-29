@@ -33,6 +33,10 @@ var flight:Migration
 const Phenomena := preload("res://scripts/world/frontier_phenomena.gd")
 var columns: Phenomena
 const GroundCover := preload("res://scripts/visual/frontier_foliage.gd")
+const Stream := preload("res://scripts/visual/sector_stream.gd")
+const Coast := preload("res://scripts/visual/coast_reflection.gd")
+var stream: Stream
+var coast: Coast
 var plants: GroundCover
 var chart: Course
 var free_mode: bool
@@ -193,6 +197,13 @@ func _land(root: Node3D) -> void:
 	mat.shader = SUBSTRATE
 	mat.set_shader_parameter("geology",preload("res://assets/textures/openai/geology.png"))
 	_freight_surface=mat
+	stream = Stream.new()
+	add_child(stream)
+	stream.setup(chart)
+	if chart.zone=="nacre":
+		coast = Coast.new()
+		add_child(coast)
+		coast.install(chart,mat)
 	if not channels.is_empty():
 		_tidal=mat
 		mat.set_shader_parameter("tides",true)
@@ -1186,6 +1197,7 @@ func guide_to(goal: Vector2, parcel:=false, convoy:=false) -> void:
 
 
 func photo_mode(active: bool) -> void:
+	if coast: coast.photo(active)
 	if _chevrons: _chevrons.visible=not active and _shown_steps>0
 	if _freight_surface:
 		_freight_surface.set_shader_parameter("sampling",free_mode and not active)
@@ -1218,6 +1230,12 @@ func present(seconds: float, player: Dictionary, strength:=0.0) -> void:
 				drone.position = Vector3(side*(22.0+lift*65),lift*97,-lift*25.0)
 				drone.rotation.z = side*lift*-0.4
 	if _tidal: _tide_levels(seconds)
+	if is_inside_tree() and stream:
+		var quality := clampi(int(get_viewport().get_meta(&"weather_quality",1)),0,2)
+		if player.has("xz"): stream.advance(player.xz,float(player.get("heading",0)),float(player.get("speed",0)),int(player.get("gate",1)),quality)
+		if coast:
+			if coast._studio: coast.disable() # the light or weather changed while paused
+			else: coast.present(get_viewport().get_camera_3d(),quality,seconds)
 	var time := 0.0 if reduced else seconds
 	_fly(time)
 	if flight: flight.present(time,strength)

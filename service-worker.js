@@ -1,4 +1,4 @@
-const CACHE = 'mecha-overdrive-cz-v2.25.0';
+const CACHE = 'mecha-overdrive-cz-v2.26.0';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest', './media/icon.svg',
   './media/openai/mecha-overdrive-hero.png', './js/core.js', './js/data.js', './js/storage.js',

@@ -28,6 +28,7 @@ var _applied_controls := {}
 var _active_screen: Node
 var _race: RaceController
 var _last_config: Dictionary = {}
+var _road_film: Dictionary = {}
 var _menu_focus := ""
 var _from_deck := false
 var _meeting := false
@@ -58,8 +59,25 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var racing := is_instance_valid(_race) and not _preparing_grid and not _race._paused and _race.start_phase() == "racing"
-	_render_quality.advance(delta, racing)
+	_render_quality.sample(delta, _visual_activity())
+
+
+func _visual_activity() -> String:
+	if _preparing_grid or get_tree().paused: return ""
+	if is_instance_valid(_race):
+		if _race._paused or _race.start_phase() != "racing": return ""
+		return "frontier" if _race._chart else "league"
+	if not is_instance_valid(_active_screen) or not _active_screen.can_process(): return ""
+	if _active_screen is Town:
+		var city := _active_screen as Town
+		if city._paused: return ""
+		if city._course: return "urban" if city._course.route.elapsed >= 0 and city._course._out==0 else ""
+		if city._overlay.visible: return ""
+		return "walk"
+	if _active_screen is GridWalk or _active_screen is GarageScreen: return "garage"
+	if _active_screen is DockWalk and (_active_screen as DockWalk)._hud.visible: return "walk"
+	if _active_screen is Ship and (_active_screen as Ship)._page == "": return "walk"
+	return ""
 
 
 func _show_opening() -> void:
@@ -114,6 +132,8 @@ func _open_dock() -> void:
 	_from_deck = false
 	_menu_focus = "WalkButton"
 	var dock := DockWalk.new()
+	dock.road_film = _road_film
+	_road_film = {}
 	dock.at = _dock_at
 	dock.port_requested.connect(_travel)
 	dock.ship_requested.connect(_board)
@@ -232,6 +252,8 @@ func _return_to_box() -> void:
 	var walk:=GridWalk.new()
 	walk.config=_last_config
 	walk.phase=GridWalk.Phase.INBOUND
+	walk.road_film = _road_film
+	_road_film = {}
 	walk.damage=Dictionary((get_node("/root/SaveSystem") as SaveSystemService).profile.get("dock_repair",{})).duplicate()
 	walk.closed.connect(_back_from_track)
 	_replace_screen(walk)
@@ -346,6 +368,7 @@ func _season_reel(result: Dictionary = {}) -> void:
 
 
 func _start_race(config: Dictionary, recording: FinishTape = null) -> void:
+	_road_film = {}
 	if _preparing_grid:
 		return
 	_preparing_grid = true
@@ -489,6 +512,8 @@ func _loading_card(config: Dictionary, stage: Label, meter: ColorRect) -> Contro
 
 
 func _show_results(result: Dictionary) -> void:
+	if _from_deck and is_instance_valid(_race):
+		_road_film = _race.finish_residue()
 	if result.has("outing"):
 		var stage: Dictionary = Dictionary(result.outing).duplicate(true)
 		stage.report = result.report

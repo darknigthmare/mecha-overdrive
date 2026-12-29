@@ -17,6 +17,7 @@ var bridge: MeshInstance3D
 var sections: Array[MeshInstance3D] = []
 var stages: Array[MeshInstance3D] = []
 var audience: MeshInstance3D
+var supporters := Square.Crowd.new(2*2*16)
 var motors := AudioDirector.new()
 var _crowd: Array[Vector3] = []
 var _stall: Vector3
@@ -28,6 +29,7 @@ var _wide := false
 var _scars: Node3D
 var _mark_count := 0
 var _locator: MeshInstance3D
+var furniture := preload("res://scripts/world/street_furniture.gd").new()
 
 static func survey(r: Race,parent: Node3D) -> Node3D:
 	var b := Batch.new()
@@ -70,6 +72,8 @@ func build(town: Square,r: Race,profile: Dictionary,marks: Node3D,quiet: bool) -
 	for person in square.citizens: person.show()
 	for i in 6:
 		_section(i)
+	add_child(furniture)
+	furniture.install(route,square.port.color,_scars,quiet)
 	_gallery()
 	_grandstand()
 	var player_ring := Batch.new()
@@ -126,7 +130,9 @@ func _section(section: int) -> void:
 			for s: int in [-1,1]:
 				led.box(p+f*(step-1)*0.92+across*s*0.62,Vector3(0.25,0.055,1.51),CHARGE,Vector3(0,-0.5*s,0))
 	sections.append(road.mount(self,"Viaduc%d"%section,Batch.coating()))
+	sections[sections.size()-1].material_override = square.radiance.pavement
 	stages.append(led.mount(self,"Glissières%d"%section,Batch.coating(true)))
+	Square.SceneLight.neon(stages[stages.size()-1])
 
 func _gallery() -> void:
 	var shop := Batch.new()
@@ -148,17 +154,18 @@ func _gallery() -> void:
 
 func _grandstand() -> void:
 	var b := Batch.new()
+	var seat := 0
 	for s: int in [-1,1]:
 		for row in 2:
 			var p := Vector3(21*s,0.41+0.44*row,32+1.55*row)
 			b.box(p,Vector3(19,0.81+0.88*row,1.52),INK)
 			for k in 16:
-				var pos := p+Vector3(1.12*k-8.4,0.77+0.44*row,0)
+				var pos := p+Vector3(1.12*k-8.4,0.405+0.44*row,0)
 				var tint: Color = [square.port.color,STRIPE,CHARGE,CYAN][posmod(k*7+row,4)]
-				b.box(pos,Vector3(0.56,0.73,0.42),tint)
-				b.piston(pos+Vector3.UP*0.51,0.225,0.34,STRIPE)
-				b.box(pos+Vector3(0.35,0.36,0),Vector3(0.15,0.88,0.16),tint,Vector3(0,0,-0.43))
+				supporters.seat(seat,pos,tint,s*0.19)
+				seat += 1
 	audience = b.mount(self,"TribunesSud",Batch.coating())
+	audience.add_child(supporters)
 
 func _marshal(t: float) -> void:
 	var depart := smoothstep(0.0,0.35,t)
@@ -183,6 +190,7 @@ func _marshal(t: float) -> void:
 			sections[i].position.y = h
 	audience.position.y = -4.0*(1-smoothstep(0.26,0.69,t))
 	bridge.position.y = stages.back().position.y
+	furniture.marshal(sections)
 
 func _assemble(profile: Dictionary) -> void:
 	var i := machines.size()
@@ -246,6 +254,9 @@ func _view(camera: Camera3D,dt: float) -> void:
 		camera.fov = 65.0
 		camera.look_at(next+Vector3.UP*1.0)
 		bridge.visible = (p.z>10 or absf(p.x)>10.0) and (camera.position.z>11 or absf(camera.position.x)>10.0)
+	square.radiance.illuminate(dt,p,1.0 if player.boosting else 0.0,not wide,bridge.visible)
+	square.race_crowd(route.elapsed+5.0,p,camera.global_position,dt)
+	if not _quiet: supporters.cheer(route.elapsed+5.0,p)
 	for i in machines.size():
 		var actor := machines[i]
 		var rider := route.field[i]
@@ -255,6 +266,14 @@ func _view(camera: Camera3D,dt: float) -> void:
 		if not actor.visible: continue
 		actor.position = route.point(d,3.15*rider.lane)+Vector3.UP*0.12
 		actor.look_at(actor.position+route.forward(d))
+		actor.footing.street(route.point,d,3.15*rider.lane)
+		actor.set_support(rider.support.pose,0.0)
+		if route.elapsed >= 0.0 and not rider.finished:
+			var front := route.exposed(d, rider.lane)
+			actor.impact_rig.residue.advance(dt, route.hazard, front, front if route.hazard == "rain" else 0.0,
+				rider.speed / rider.top_speed, rider.heat, front if route.hazard == "sand" else 0.0)
+		actor.position += actor.transform.basis.y.normalized()*rider.support.pose.w
+		if _quiet: actor.settle_feet()
 		if i==0: _locator.transform = Transform3D(actor.transform.basis.orthonormalized(),actor.position)
 		actor.set_motion(rider.speed/rider.top_speed,rider.heat,rider.boosting,rider.lane_velocity*0.3)
 
@@ -282,6 +301,7 @@ func advance(dt: float,input: Dictionary,profile: Dictionary,camera: Camera3D) -
 		_out += dt
 		_marshal(1.0-clampf((_out-0.7)*0.56,0,1))
 	_previous = t
+	furniture.advance(t,_out)
 	motors.set_motion(driver.speed/driver.top_speed if _out==0.0 else 0.0,driver.boosting and _out==0,0.0)
 	_view(camera,dt)
 	return _out>=2.6

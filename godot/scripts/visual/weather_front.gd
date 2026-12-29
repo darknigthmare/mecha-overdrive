@@ -166,6 +166,21 @@ func traction_label() -> String:
 	return "%s   /   GRIP −%d %%" % [label, loss] if loss > 0 else label
 
 
+var _tunnel := 0.0
+var _last_lux := -1.0
+
+func adapt_to_roof(seconds: float, shelter: float) -> void:
+	if _reduced or not _env: return
+	var target := clampf(shelter,0,1)
+	var dt := seconds-_last_lux
+	_last_lux = seconds
+	if dt<0 or dt>0.45: _tunnel = target
+	else: _tunnel = lerpf(_tunnel,target,1.0-exp(-dt*(3.4 if target>_tunnel else 6.0)))
+	# _light writes the baseline once every frame, including replay seeks.
+	_env.tonemap_exposure *= 1.0+_tunnel*0.13
+	_env.fog_density *= 1.0-_tunnel*0.53
+
+
 func present(seconds: float) -> void:
 	var level := clampi(int(_view.get_meta(&"weather_quality", 1)), 0, 2)
 	if quality != level:

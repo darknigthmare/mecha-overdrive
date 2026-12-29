@@ -70,6 +70,9 @@ func _ready() -> void:
 	_large = bool(Dictionary(_save.profile.settings).get("large_text",false))
 	add_child(square)
 	square.build(Ports.get_port(_id),_quiet,_life.night)
+	square._sun.shadow_enabled = bool(Dictionary(_save.profile.settings).get("dynamic_shadows",false))
+	square._sun.directional_shadow_max_distance = 42
+	square._sun.shadow_opacity = 0.66
 	var route := Course.Race.new(square.port.index)
 	_street_markers = route.stops
 	_street_beacons = Course.survey(route,square)
@@ -576,6 +579,7 @@ func _watch(dt: float) -> void:
 		camera.position = Vector3(0,13,-24)
 		camera.fov = 52
 	camera.look_at(aim)
+	square.race_crowd(_time,leader.global_position,camera.global_position,dt)
 	if ended:
 		_watching = false
 		for racer in race.racers: racer.set_process(false)

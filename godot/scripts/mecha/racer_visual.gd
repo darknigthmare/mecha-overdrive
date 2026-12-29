@@ -10,6 +10,7 @@ const MAX_FRAME_DELTA := 0.05
 const IMPACT_SPRING := 34.0
 const IMPACT_DAMPING := 8.5
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+var footing := preload("res://scripts/mecha/footing.gd").new()
 const ExhaustStream := preload("res://scripts/mecha/exhaust_stream.gd")
 var exhaust: ExhaustStream
 const PodDynamics := preload("res://scripts/mecha/pod_dynamics.gd")
@@ -87,7 +88,6 @@ const PIVOT := {"hip":HIP, "knee":KNEE, "ankle":ANKLE, "foot":FOOT}
 var _leg_phase := PackedFloat32Array()
 var _rest := PackedVector3Array()
 var _offsets := PackedVector3Array()
-var _foot_pitch := PackedFloat32Array()
 var _ram_ends := PackedInt32Array()
 var _ram_size := PackedVector3Array()
 var _pivots := PackedInt32Array()
@@ -284,6 +284,7 @@ func set_camera_mode(mode: String) -> void:
 
 var adaptive_pose := false
 var _pose_elapsed := 0.0
+var _far := false
 
 
 func pose_interval(metres_squared: float) -> float:
@@ -298,12 +299,15 @@ func _process(delta: float) -> void:
 	# The vehicle transform and contact state still arrive every simulation tick.
 	# Only the articulation of distant rivals can skip work. Camera cuts,
 	# impacts, repairs and offline replay seeks must respond immediately.
+	_far = false
 	if adaptive_pose and _cache_ready and delta > 0 and is_inside_tree() and is_processing():
 		var camera := get_viewport().get_camera_3d()
 		if camera and not _contact_pending and _repair_pending == Vector2.ZERO:
+			var range_squared := global_position.distance_squared_to(camera.global_position)
 			_pose_elapsed += delta
-			if _pose_elapsed < pose_interval(global_position.distance_squared_to(camera.global_position)):
+			if _pose_elapsed < pose_interval(range_squared):
 				return
+			_far = range_squared > 65.0 * 65.0
 			delta = _pose_elapsed
 	_pose_elapsed = 0.0
 	if not _cache_ready:
@@ -323,6 +327,12 @@ func _process(delta: float) -> void:
 	var throttle := _throttle if _throttle >= 0.0 else minf(1.0, _smoothed_speed)
 	impact_rig.advance(self, _propulsion_pods, frame_delta, _wear, _thermal, _repair_pending, reduced_motion)
 	_repair_pending = Vector2.ZERO
+	if _drive_id == "hover_skids" and not _propulsion_pods.is_empty():
+		pod_dynamics.skid_ground = Vector2.ZERO
+		if footing.begin(transform,_propulsion_pods[0].get_parent(),_propulsion_pods.size(),_far or first_person or reduced_motion or _tuck>0.0):
+			for i in _propulsion_pods.size():
+				var rest: Transform3D = _propulsion_pods[i].get_meta("animation_base_transform")
+				pod_dynamics.skid_ground[i] = footing.skid(i,rest.origin,_smoothed_speed,_support.y)
 	pod_dynamics.advance(frame_delta, _smoothed_speed, _smoothed_steering, throttle, _braking, _boost_blend,
 		_heat, reduced_motion, _emp, _output, _thermal, impact_rig.dent)
 	var drive := pod_dynamics.thrust if not _propulsion_pods.is_empty() else Vector2(-1, -1)
@@ -392,8 +402,15 @@ func _animate_body_response() -> void:
 			node.transform = (cabin if _cockpits[i] else hull)*_body_bases[i]
 
 
+## In the static street view the full animation loop is disabled.
+func settle_feet() -> void:
+	if not _cache_ready: _rebuild_animation_cache()
+	_animate_articulated_locomotion()
+
+
 func _animate_articulated_locomotion() -> void:
 	if _leg_phase.is_empty(): return
+	var grounded := footing.begin(transform,_contacts[0].get_parent(),_contacts.size(),_far or first_person or _tuck>0.0)
 	var motion := _motion_scale()
 	var pace := _locomotion_speed()
 	var step := _stride_length()*pace*motion if speed_ratio>IDLE_SPEED_THRESHOLD else 0.0
@@ -414,7 +431,19 @@ func _animate_articulated_locomotion() -> void:
 		_offsets[first+KNEE] = Vector3(steer*absf(_rest[first+KNEE].x)*0.34,rise*0.42+shock*0.66,forward*0.34)
 		_offsets[first+ANKLE] = Vector3(steer*absf(_rest[first+ANKLE].x)*0.74,rise*0.82+shock*0.26,forward*0.74)
 		_offsets[first+FOOT] = Vector3(steer*absf(_rest[first+FOOT].x),rise,forward)
-		_foot_pitch[leg] = lerpf(-swing*0.10*pace,0.22,_tuck)*motion
+		var pitch := lerpf(-swing*0.10*pace,0.22,_tuck)*motion
+		var pad := _foot_bases[leg]
+		if grounded:
+			_offsets[first+HIP].y += clampf(_support.x*_rest[first+HIP].x,-0.16,0.16)*motion
+			pad.basis = footing.plant(leg,_rest,_offsets,pad,pitch)*pad.basis
+		else:
+			if _tuck>0.0 and not reduced_motion:
+				var extension := footing.retract(leg,pad.origin.y,_tuck)
+				_offsets[first+FOOT].y += extension
+				_offsets[first+ANKLE].y += extension
+			pad.basis = pad.basis.rotated(Vector3.RIGHT,pitch)
+		pad.origin += _offsets[first+FOOT]
+		_contacts[leg].transform = pad
 	for i in _segments.size():
 		var index := _ram_ends[2*i]
 		var terminal := _ram_ends[2*i+1]
@@ -427,11 +456,6 @@ func _animate_articulated_locomotion() -> void:
 		size.y *= length
 		var rotation := Basis(Quaternion(Vector3.UP,side/length))
 		_segments[i].transform = Transform3D(rotation.scaled_local(size),(start+end)*0.5)
-	for i in _contacts.size():
-		var pad := _foot_bases[i]
-		pad.basis = pad.basis.rotated(Vector3.RIGHT,_foot_pitch[i])
-		pad.origin += _offsets[i*4+FOOT]
-		_contacts[i].transform = pad
 	for i in _joints.size():
 		var joint := _pivots[i]
 		# The two-link rig tags its pad as the terminal joint too.
@@ -442,7 +466,7 @@ func _animate_articulated_locomotion() -> void:
 func _bind_legs() -> void:
 	var count := _contacts.size()
 	_leg_phase.resize(count)
-	_foot_pitch.resize(count)
+	footing.bind(_contacts)
 	_rest.resize(count*4)
 	_offsets.resize(count*4)
 	_foot_bases.resize(count)

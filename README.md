@@ -12,6 +12,14 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
 
+### 2.26.0 · Éclat des circuits
+
+Au départ, la lumière passe sous le rideau du box et glisse sur les plaques du mécha. En ville, les supporters se lèvent au passage du leader. Les appuis suivent le relief et les impacts détachent des plaques de glissière. Au retour, le lavage révèle les rayures laissées par la course.
+
+Essayez **Hangar à pied → Plan → Championnat → Écuries** pour inspecter les machines, puis les rues de Néréide pour les reflets sous la galerie. En **Ultra**, testez le miroir de Nacre au ras de la mer. Le mode **Auto** ajuste la 3D séparément dans chaque activité.
+
+[Les dix nouveautés](docs/ECLAT_226.md) · [Armures et lavage](docs/ARMURES_226.md) · [Appuis et glissières](docs/APPUIS_226.md) · [Pilotes et tribunes](docs/PILOTES_226.md)
+
 ### 2.25.0 · Ligue vivante
 
 Les huit villes accueillent chacune une épreuve de trois tours dans les rues que le pilote peut visiter à pied. La ligne choisie et la surface modifient les appuis des dix familles. Les sept rivaux du Grand Tour roulent pendant les essais et les qualifications. Les arrêts, transferts et dépenses suivent le classement de chaque manche.

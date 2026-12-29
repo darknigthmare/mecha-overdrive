@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://scripts/visual/pilot_detail.gdshaderinc"
 uniform vec3 tint : source_color;
 uniform bool active = true;
 uniform bool onboard = false;
@@ -33,6 +34,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (detail < 1.0 && screen_threshold(FRAGCOORD.xy) >= detail) discard;
 	vec3 base = pigment * (0.28 + 0.72*pigment);
 	ALBEDO = base * (onboard ? 0.89 : 0.60);
 	ROUGHNESS = 0.67;

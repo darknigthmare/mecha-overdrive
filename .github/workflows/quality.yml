@@ -249,3 +249,13 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/track_session_test.gd
       - name: Team transfers, radio and start procedure
         run: .godot-bin/godot --headless --path godot --script res://tests/league_life_test.gd
+      - name: Armor materials and weather
+        run: .godot-bin/godot --headless --path godot --script res://tests/armor_finish_test.gd
+      - name: Adaptive support and rail impacts
+        run: .godot-bin/godot --headless --path godot --script res://tests/footing_test.gd
+      - name: Pilots and animated spectators
+        run: .godot-bin/godot --headless --path godot --script res://tests/paddock_population_test.gd
+      - name: Scene lighting and frame timings
+        run: .godot-bin/godot --headless --path godot --script res://tests/radiance_test.gd
+      - name: Predictive streaming and coast mirror
+        run: .godot-bin/godot --headless --path godot --script res://tests/frontier_stream_test.gd
