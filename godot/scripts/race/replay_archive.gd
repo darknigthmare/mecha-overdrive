@@ -3,11 +3,13 @@ extends RefCounted
 ## Last completed race only. The profile, rewards and session are independent.
 ## Read JSON + fixed-width numeric channels, never objects or resource paths.
 const Tape := preload("res://scripts/race/finish_tape.gd")
+const Residue := preload("res://scripts/mecha/armor_residue.gd")
 const Rush := preload("res://scripts/race/frontier_rush.gd")
 const PATH := "user://nexus-tv.mor"
 const MAGIC := 0x31524F4D # MOR1
 const HEADER_MAX := 98304
-const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.WORLD_STRIDE * 4) + 40
+const COAT_MAX := int(Tape.MAX_SECONDS / Residue.INTERVAL) + 2
+const FILE_MAX := HEADER_MAX + Tape.MAX_SAMPLES * (8 + 8 * Tape.WORLD_STRIDE * 4) + 8 * COAT_MAX * Residue.KEY_BYTES + 40
 const CONFIG_KEYS := ["track_id", "mode", "laps", "grid_policy", "category_chassis_id", "performance_class_id", "drive_damage", "tape_sun", "racer_count", "roster", "k17_id", "route_version", "cut_at", "variant", "track_changes", "pit_log", "tide_version", "special"]
 
 
@@ -29,14 +31,34 @@ static func write(tape: Tape, path := PATH) -> bool:
 		"config": config, "grid": tape.grid, "moments": tape.moments,
 		"count": tape.clock.size(),
 	}
-	if not _valid(meta):
+	if not _valid(meta) or tape.samples.size() != tape.clock.size() * tape.grid.size() * Tape.stride_for(config):
 		return false
+	# Append in grid order, never in the order the visuals happened to load.
+	var tracks := PackedByteArray()
+	if not tape.coats.is_empty():
+		var counts: Array[int] = []
+		var matched := 0
+		for row in tape.grid:
+			if not tape.coats.has(row.racer_id):
+				counts.append(0)
+				continue
+			matched += 1
+			var data := tape.coats[row.racer_id]
+			if data.size() > COAT_MAX * Residue.KEY_BYTES or not Residue.valid_track(data, tape.clock[-1]):
+				return false
+			counts.append(data.size() / Residue.KEY_BYTES)
+			tracks.append_array(data)
+		if matched != tape.coats.size():
+			return false
+		if not tracks.is_empty():
+			meta.coats = {"version": 1, "counts": counts}
 	var body := JSON.stringify(meta).to_utf8_buffer()
 	var size := body.size()
 	if size > HEADER_MAX:
 		return false
 	body.append_array(tape.clock.to_byte_array())
 	body.append_array(tape.samples.to_byte_array())
+	body.append_array(tracks)
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if not file:
@@ -68,11 +90,12 @@ static func read(path := PATH) -> Tape:
 		return null
 	var count := int(meta.count)
 	var stride := Tape.stride_for(meta.config)
-	if size + count * (8 + Array(meta.grid).size() * stride * 4) != body.size():
+	var offset := size + count * (8 + Array(meta.grid).size() * stride * 4)
+	if offset > body.size():
 		return null
 	var tape := Tape.new()
 	tape.clock = body.slice(size, size + count * 8).to_float64_array()
-	tape.samples = body.slice(size + count * 8).to_float32_array()
+	tape.samples = body.slice(size + count * 8, offset).to_float32_array()
 	tape.config = meta.config
 	if tape.config.has("variant"): tape.config.variant = int(tape.config.variant)
 	tape.grid.assign(meta.grid)
@@ -82,6 +105,8 @@ static func read(path := PATH) -> Tape:
 	for i in range(1, count):
 		if not is_finite(tape.clock[i]) or tape.clock[i] <= tape.clock[i - 1]:
 			return null
+	if not _read_coats(tape, meta, body, offset):
+		return null
 	var player := tape.grid.find_custom(func(row: Dictionary) -> bool: return row.racer_id == "player")
 	var rush := Tape.Atlas.rush(tape.config.track_id)
 	var forks := Tape.Atlas.delta(tape.config.track_id) and not tape.config.has("special")
@@ -129,12 +154,38 @@ static func read(path := PATH) -> Tape:
 	return tape
 
 
+static func _read_coats(tape: Tape, meta: Dictionary, body: PackedByteArray, offset: int) -> bool:
+	if not meta.has("coats"):
+		return offset == body.size()
+	if not meta.coats is Dictionary:
+		return false
+	var coats: Dictionary = meta.coats
+	if not _number(coats.get("version"), 1, 1) or not coats.get("counts") is Array:
+		return false
+	var counts: Array = coats.counts
+	if counts.size() != tape.grid.size():
+		return false
+	for i in counts.size():
+		if not _number(counts[i], 0, COAT_MAX) or counts[i] != int(counts[i]):
+			return false
+		var end := offset + int(counts[i]) * Residue.KEY_BYTES
+		if end > body.size():
+			return false
+		if end != offset:
+			var data := body.slice(offset, end)
+			if not Residue.valid_track(data, tape.clock[-1]):
+				return false
+			tape.coats[tape.grid[i].racer_id] = data
+		offset = end
+	return offset == body.size()
+
+
 static func _number(value: Variant, low: float, high: float) -> bool:
 	return (value is float or value is int) and value >= low and value <= high
 
 
 static func _valid(meta: Dictionary) -> bool:
-	if not _number(meta.get("count"), 2, Tape.MAX_SAMPLES) or not meta.get("config") is Dictionary:
+	if not _number(meta.get("count"), 2, Tape.MAX_SAMPLES) or int(meta.count) != meta.count or not meta.get("config") is Dictionary:
 		return false
 	var config: Dictionary = meta.config
 	for key: String in config:

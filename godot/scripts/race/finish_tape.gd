@@ -15,6 +15,8 @@ var times := PackedFloat64Array()
 var frames: Array[Dictionary] = []
 var clock := PackedFloat64Array()
 var samples := PackedFloat32Array()
+# Optional sparse cosmetic tracks, independent from motion and race physics.
+var coats: Dictionary[String, PackedByteArray] = {}
 var grid: Array[Dictionary] = []
 var config := {}
 var moments: Array[Dictionary] = []

@@ -257,5 +257,15 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/paddock_population_test.gd
       - name: Scene lighting and frame timings
         run: .godot-bin/godot --headless --path godot --script res://tests/radiance_test.gd
+      - name: Scrub the city race without settling rewards again
+        run: .godot-bin/godot --headless --path godot --script res://tests/street_replay_test.gd
+      - name: Restore chassis finish in race archives
+        run: .godot-bin/godot --headless --path godot --script res://tests/film_residue_test.gd
+      - name: Seek street weather and the eight landmarks
+        run: .godot-bin/godot --headless --path godot --script res://tests/street_weather_test.gd
+      - name: Exercise the maintenance gantry on ten chassis
+        run: .godot-bin/godot --headless --path godot --script res://tests/service_bay_test.gd
+      - name: Check frame percentiles and accessible report
+        run: .godot-bin/godot --headless --path godot --script res://tests/quality_report_test.gd
       - name: Predictive streaming and coast mirror
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_stream_test.gd

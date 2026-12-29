@@ -33,6 +33,8 @@ var port: Dictionary
 var local: Array
 const SceneLight := preload("res://scripts/visual/scene_light.gd")
 var radiance := SceneLight.new()
+var plant := preload("res://scripts/visual/port_landmark.gd").new()
+var weather := preload("res://scripts/visual/street_weather.gd").new()
 var _root := Batch.new()
 var _lit := Batch.new()
 var _sky := WorldEnvironment.new()
@@ -83,6 +85,8 @@ func build(source: Dictionary, quiet: bool, night: bool) -> void:
 		var center:Vector2=sites[i]
 		positions[site] = center+Vector2(0,2.1)
 		_house(site,center)
+	add_child(weather)
+	weather.install(port,radiance.pavement,houses,quiet)
 	positions[8] = Vector2(0,-21.5)
 	positions[10] = ENTRANCE
 	_ring(_lit,positions[8],GOLD)
@@ -250,13 +254,14 @@ func _roof(b: Batch, led: Batch, side: int) -> void:
 
 func _skyline() -> void:
 	_lower_city()
+	add_child(plant)
+	plant.build(port)
 	for i in range(-7,8):
 		var h := float(12+posmod(i*7+int(port.index),17))
 		for sign_x: int in [-1,1]:
 			var p := Vector3(sign_x*float(56+(i%2)*3),0,8*i)
-			_root.box(p+Vector3.UP*0.49*h,Vector3(10,h,7.6),INK)
-			for j in range(1,int(h*0.4)):
-				_lit.box(p+Vector3(-5.01*sign_x,j*2.35,0),Vector3(0.15,0.55,5.5),port.color)
+			if sign_x<0 and i in [-1,0,1,2]: p.x -= 19.0
+			_facade(p,h,sign_x,posmod(7*i+sign_x*3+int(port.index),11))
 		var v := Vector3(i*9,0,-117.0+4.0*sin(i))
 		var tint := Color(port.color)
 		match port.id:
@@ -337,6 +342,7 @@ func race_crowd(t: float, driver: Vector3, eye: Vector3, dt: float) -> void:
 
 func advance(dt: float, at: Vector2,booked: bool) -> void:
 	_time += dt
+	_weather_frame(_time,Vector3(at.x,0,at.y),[])
 	radiance.illuminate(dt,Vector3(at.x,0,at.y),0.0)
 	if not _quiet and not booked and at.distance_to(Vector2(_merchant.position.x,23))>3.9: _travel += dt
 	_merchant.position.x = 34.0*sin(0.064*_travel+0.32)
@@ -413,3 +419,45 @@ func _lower_city() -> void:
 	# Support the full horizon row, including narrow chimneys and masts.
 	_root.box(Vector3(0,-5.08,-117),Vector3(163,10.36,23),local_ink)
 	_lit.box(Vector3(0,0.17,-106),Vector3(162,0.17,0.5),accent)
+
+# Driving and film playback supply the same sampled clock, never wall time.
+func road_weather(t: float, racers: Array[RacerVisual], focus: int) -> void:
+	if focus < 0 or focus >= racers.size(): return
+	_weather_frame(t,racers[focus].position,racers)
+
+func _weather_frame(t: float, at: Vector3, racers: Array[RacerVisual]) -> void:
+	plant.present(0.0 if _quiet or radiance.tier==0 else t)
+	weather.present(t,at,racers,radiance.tier,radiance.night)
+
+
+# Fold the housing, window strips, roof equipment and warning lights into
+# the two existing static batches. The pattern is stable for the whole port.
+func _facade(p: Vector3, h: float, side: int, code: int) -> void:
+	var x := Vector3.LEFT*side
+	var roof := p+Vector3.UP*(0.99*h)
+	var tint := Color(port.color)
+	var shell := INK.lerp(METAL,0.07+0.034*code)
+	_root.box(p+Vector3.UP*0.49*h,Vector3(10,h,7.6),shell)
+	_root.box(roof,Vector3(10.3,0.5,7.94),INK)
+	for sign_z: int in [-1,1]:
+		_root.box(p+x*5.07+Vector3(0,0.48*h,sign_z*3.48),Vector3(0.47,h,0.43),METAL.darkened(0.27))
+	for floor_id in range(1,int(h*0.404)):
+		var span := p+x*5.018+Vector3.UP*(floor_id*2.35)
+		_root.box(span,Vector3(0.14,1.31,6.51),INK.darkened(0.58))
+		var bays := 2+code%3
+		var pitch := 6.4/bays
+		for bay in bays:
+			var pattern := posmod(code*5+floor_id*7+bay*(floor_id+3)+side,13)
+			if pattern<4: continue
+			var light := Color("ffdfa3") if pattern==4 else WHITE if pattern==7 else tint
+			_lit.box(span+x*0.094+Vector3.BACK*((bay+0.5)*pitch-3.2),Vector3(0.075,0.8 if code%2==0 else 0.53,pitch-0.33),light.darkened(0.07+0.08*(pattern%6)))
+		if floor_id%3==0: _root.box(span+Vector3.DOWN*0.83,Vector3(1.47,0.25,7.35),shell)
+	if code%3==0:
+		_root.piston(roof+Vector3.UP*2.1,1.99,4.2,METAL.darkened(0.35),Vector3.ZERO,0.72)
+		_lit.piston(roof+Vector3.UP*3.9,1.58,0.16,tint)
+	else:
+		_root.box(roof+Vector3.UP*1.6,Vector3(6,3,4),shell.lightened(0.06))
+		_root.piston(roof+Vector3.UP*4.68,0.105,5.63,METAL)
+		_lit.piston(roof+Vector3.UP*7.52,0.21,0.48,Color("ff765c"))
+		if code%2==0:
+			_root.piston(roof+x*2.32+Vector3.UP*4.0,1.78,0.88,METAL,Vector3(0,0,side*0.78),0.18)

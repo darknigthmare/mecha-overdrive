@@ -1,6 +1,14 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.26.0 · Éclat des circuits** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.27.0 · Après la pluie** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.27.0 · Après la pluie
+
+Reprenez une course de rue depuis les résultats et suivez le rival qui vous a dépassé. La barre de lecture permet de remonter au contact et de le revoir au quart de la vitesse. Les huit quartiers ont chacun un repère mécanique et une météo qui suit le curseur. À Néréide, la pluie forme des anneaux dans les flaques en Ultra.
+
+Dans Nexus TV, les nouveaux films conservent les traces du passage dans les dunes, la neige ou l’eau. Les mécaniciens accompagnent le lavage au retour. Pour mesurer le coût des effets sur votre appareil, ouvrez **Options → Fluidité** après une partie.
+
+[Visite des huit quartiers](../docs/APRES_LA_PLUIE_227.md) · [Relecture en ville](../docs/REPLAY_URBAIN_227.md) · [Films de Ligue et de l’Atlas](../docs/FILMS_227.md) · [Équipe de maintenance](../docs/ATELIER_227.md)
 
 ## 2.26.0 · Éclat des circuits
 

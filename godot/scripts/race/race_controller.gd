@@ -1375,6 +1375,11 @@ func _finish_race(player_state: Dictionary) -> void:
 		return
 	if _tape:
 		_tape.record(_elapsed, _snapshots, true)
+		if not _tape.clock.is_empty():
+			for id: String in _visuals:
+				var track := _visuals[id].impact_rig.residue.finish_track(_tape.clock[-1])
+				if not track.is_empty():
+					_tape.coats[id] = track
 	if _atmosphere != null:
 		_atmosphere.hide()
 	if _audio:
@@ -2727,6 +2732,9 @@ func park_for_results() -> void:
 func open_recording(tape: FinishTape, back: Callable) -> void:
 	# A restored scene never participates in GameSession.
 	_tape = tape
+	for id: String in tape.coats:
+		if _visuals.has(id):
+			_visuals[id].impact_rig.residue.load_track(tape.coats[id])
 	_elapsed = tape.clock[-1]
 	_finished = true
 	_set_start_lights(0)

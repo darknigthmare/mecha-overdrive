@@ -182,3 +182,18 @@ func replay(events: Array[Vector4], time: float) -> void:
 	for event in events:
 		if event.z<=time: strike(event.x,int(event.y),event.z,int(event.w))
 	advance(time,0.0)
+
+
+# Replay the prefix only when reversing across a strike. A smaller rewind
+# can still bring fragments that had expired back into the live window.
+func seek(events: Array[Vector4], time: float) -> void:
+	if not hits.is_empty() and hits[-1].z>time:
+		replay(events,time)
+		return
+	while _first_live>0 and hits[_first_live-1].z+LIFE>time:
+		_first_live -= 1
+	for i in range(hits.size(),events.size()):
+		var event := events[i]
+		if event.z>time: break
+		strike(event.x,int(event.y),event.z,int(event.w))
+	advance(time,0.0)

@@ -65,12 +65,12 @@ func _process(delta: float) -> void:
 func _visual_activity() -> String:
 	if _preparing_grid or get_tree().paused: return ""
 	if is_instance_valid(_race):
-		if _race._paused or _race.start_phase() != "racing": return ""
+		if _race._paused or _race._replay or _race.start_phase() != "racing": return ""
 		return "frontier" if _race._chart else "league"
 	if not is_instance_valid(_active_screen) or not _active_screen.can_process(): return ""
 	if _active_screen is Town:
 		var city := _active_screen as Town
-		if city._paused: return ""
+		if city._paused or (city._course and city._course.replaying): return ""
 		if city._course: return "urban" if city._course.route.elapsed >= 0 and city._course._out==0 else ""
 		if city._overlay.visible: return ""
 		return "walk"
@@ -316,6 +316,7 @@ func _show_main_menu(previous: Dictionary = {}) -> void:
 	if menu == null:
 		push_error("Main menu scene root must use MainMenuScreen.")
 		return
+	menu.frame_report = _render_quality
 	menu.race_requested.connect(_start_race)
 	menu.screen_requested.connect(_show_secondary_screen)
 	menu.quit_requested.connect(_quit_game)

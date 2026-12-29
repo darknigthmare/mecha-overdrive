@@ -33,8 +33,7 @@ func configure(profile: Dictionary) -> void:
 		return
 	_mode = mode
 	_levels.clear()
-	_timings.clear()
-	_indices.clear()
+	clear_report()
 	var initial := 1 if OS.has_feature("web") or OS.has_feature("mobile") else 2
 	_apply(FIXED.get(mode, initial))
 
@@ -86,6 +85,7 @@ var context := ""
 var _levels := {}
 var _timings := {}
 var _indices := {}
+var _seen_tiers := {}
 var _settle := 0.0
 
 func sample(delta: float, activity: String) -> void:
@@ -103,11 +103,18 @@ func sample(delta: float, activity: String) -> void:
 	if _settle > 0:
 		_settle -= minf(delta,0.1)
 		return
-	if not _timings.has(context): _timings[context] = []
+	if not _timings.has(context):
+		_timings[context] = []
+		_seen_tiers[context] = []
+	var levels: Array = _seen_tiers[context]
 	var list: Array = _timings[context]
 	var index := int(_indices.get(context,0))
-	if list.size() < HISTORY: list.append(delta * 1000)
-	else: list[index] = delta * 1000
+	if list.size() < HISTORY:
+		list.append(delta * 1000)
+		levels.append(_tier)
+	else:
+		list[index] = delta * 1000
+		levels[index] = _tier
 	_indices[context] = (index + 1) % HISTORY
 	advance(delta,true)
 
@@ -119,3 +126,28 @@ func stats(activity: String) -> Dictionary:
 	times.sort()
 	return {"frames": times.size(), "median_ms": (float(times[(times.size()-1)/2])+float(times[times.size()/2]))*0.5,
 		"p95_ms": times[ceili(0.95 * times.size()) - 1]}
+
+# Reports are snapshots. Never sort the live ring or reset adaptive tiers
+# when the player clears measurement history.
+func clear_report() -> void:
+	_timings.clear()
+	_indices.clear()
+	_seen_tiers.clear()
+
+func report(activity: String) -> Dictionary:
+	var summary := stats(activity)
+	if summary.is_empty(): return {}
+	var ordered: Array = _timings[activity]
+	var start := int(_indices[activity]) if ordered.size()==HISTORY else 0
+	var trace := PackedFloat32Array()
+	var levels: Array = _seen_tiers[activity]
+	var total := 0.0
+	for k in ordered.size():
+		var idx := (k+start)%ordered.size()
+		trace.append(ordered[idx])
+		total += float(ordered[idx])
+	summary["trace"] = trace
+	summary["fps"] = float(ordered.size())*1000.0/total
+	summary["low"] = levels.min()
+	summary["high"] = levels.max()
+	return summary

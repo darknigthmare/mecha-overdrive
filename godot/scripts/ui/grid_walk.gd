@@ -301,6 +301,8 @@ func _refresh()->void:
 		Phase.BOX:
 			_title.text="07   /   CONTRÔLE À L’ARRIVÉE"
 			_hint.text="Machine intacte. Aucune intervention nécessaire."
+			if garage.repair: _hint.text=garage.repair.status()
+			if garage.wash: _hint.text=garage.vehicle.impact_rig.residue.status()
 			_action.text="Podium et presse"
 
 func act()->void:
@@ -355,7 +357,7 @@ func advance(dt:float,axis:Vector2)->void:
 			if garage.repair:_hint.text=garage.repair.status()+"    /    Le classement est enregistré."
 			if not road_film.is_empty():
 				var residue := garage.vehicle.impact_rig.residue
-				if residue.rinse(dt, garage.quiet):
+				if garage.wash and garage.wash.clean:
 					road_film = {}
 					_hint.text = "Carrosserie nettoyée. Le classement est enregistré."
 				else:
@@ -410,6 +412,7 @@ func _drive(axis:Vector2,dt:float)->void:
 		if back:
 			garage.raise_gate(0.0)
 			garage.fix(damage)
+			garage.receive(not road_film.is_empty())
 			if garage.repair and damage==save.profile.dock_repair:
 				garage.repair.completed.connect(_repair_done)
 		_phase(Phase.BOX if back else Phase.GRID)
