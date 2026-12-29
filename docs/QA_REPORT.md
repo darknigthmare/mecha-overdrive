@@ -1,4 +1,26 @@
-# Rapport QA — MECHA OVERDRIVE 2.24.0
+# Rapport QA — MECHA OVERDRIVE 2.25.0
+
+## Ligue vivante · 29 décembre 2026
+
+[Visite et radio](LIGUE_225.md) · [Courses urbaines](RUES_225.md) · [Appuis](MORPHOLOGIES_225.md) · [Séances en piste](SEANCES_225.md)
+
+Les 102 suites Godot 4.7.2 du [workflow](../.github/workflows/quality.yml) ont été exécutées en local avec des profils isolés. Après une correction du briefing de tribune, neuf suites ont été rejouées, dont le passage complet par les écrans du Grand Tour. Les échecs de sauvegarde sont injectés volontairement dans les tests de restauration et de paiement.
+
+| Essai | Résultat et méthode |
+|---|---|
+| [Rues](../godot/tests/town_circuit_test.gd) | 32 haltes à pied et 24 tours contre les trois adversaires, avec simulation des commandes tactiles. Une dernière vérification confirme la reprise sans boost depuis les deux bords de la rue après ajout de l’indication de direction à basse vitesse. |
+| [Appuis](../godot/tests/ground_response_test.gd) | Vérification des familles, des montages et des appuis. La campagne de terrain a couvert 360 trajets, 360 sauts et 180 livraisons. La correction du pivot à faible vitesse évite deux collisions lors du demi-tour sur Gill. |
+| [Séances](../godot/tests/track_session_test.gd) | Qualification en peloton, jaune et rouge. La vérification complémentaire à 120 Hz sur les huit manches a produit 56 tours rivaux. |
+| [Engagements](../godot/tests/league_life_test.gd) | Sept boxes, changements d’équipe, dégradation, retour en Ligue et utilisation de la réserve. Messages de chauffe, position, incident et service. Les dix machines rejoignent la grille avec pilotage manuel puis guidé. |
+| [Championnat](../godot/tests/weekend_test.gd) | Le test navigue dans les écrans et injecte le classement et les temps avant la validation. Le retour des vestiaires laisse le profil identique. Le classement du Grand Tour résiste à une erreur d’écriture dans le [test croisé](../godot/tests/grand_tour_frontier_test.gd). |
+| Interface | Les intitulés de radio et de voix ont été raccourcis après un dépassement en grand texte. Le test de lisibilité et le contrôle des sous-titres Nexus TV passent. |
+| Navigateur | Chromium avec WebGL 2 logiciel. Le contrôle a parcouru le hangar, le plan, les deux premiers garages concurrents, le sponsor, les essais et la tribune. Le fichier autonome a permis de rejoindre le portique, de consulter la carte des Forges et de prendre le départ à Meridian. Le guide a été vérifié en largeurs de 390 et 1 280 pixels, y compris ses liens internes. La copie locale installée sur le serveur de test redémarre avec le réseau désactivé. |
+
+Le [paquet](../godot3d/build.json) contient 18 fragments pour 53 375 368 octets. L’empreinte des sources est `c11f51882763f6b0254dde2912114cc6a87707344ad03cc4a0a9394e38a4b9cb`. La validation web et le tableau de progression se reproduisent avec `npm run qa` et `npm run progress`.
+
+Les séquences de ville et de formation ont leurs propres règles. Le circuit homologué se charge séparément. La synthèse vocale dépend des voix disponibles sur l’appareil. Les performances sur téléphone, les commandes sur manette physique et le rendu audio sur matériel restent à vérifier.
+
+## Archives 2.24.0
 
 ## Rivages · 27 décembre 2026
 

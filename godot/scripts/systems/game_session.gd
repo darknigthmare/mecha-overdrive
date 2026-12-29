@@ -915,6 +915,7 @@ func _sanitize_classification(value: Variant) -> Array[Dictionary]:
 			"delta": delta_text,
 			"gap": delta_text,
 			"position": output.size() + 1,
+			"armor_ratio": clampf(float(entry.get("armor_ratio",1.0)),0.0,1.0) if typeof(entry.get("armor_ratio")) in [TYPE_FLOAT,TYPE_INT] else 1.0,
 			"elapsed": finish_time,
 			"finish_time": finish_time,
 			"finished": bool(entry.get("finished", false)),

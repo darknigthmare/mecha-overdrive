@@ -1,4 +1,11 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.24.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.25.0
+
+LIGUE VIVANTE
+Hangar à pied → M → Ville → E → Circuit. Repérez les quatre passages puis prenez le départ.
+Hangar à pied → M → Championnat → Écuries pour examiner les sept boxes.
+Après les qualifications, choisissez Vestiaires et grille ou Départ.
+Dans les options, Radio équipe active les conseils et Voix TV + radio utilise une voix française si elle est disponible.
+Voir docs/LIGUE_225.md pour les commandes, les essais et les règles de la saison.
 
 DÉMARRAGE
 Windows · Extraire tout le dossier, garder le PCK et l’exécutable ensemble.

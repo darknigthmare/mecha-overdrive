@@ -55,8 +55,10 @@ func _initialize()->void:
 	for j in 8:
 		for step: String in ["arrive","camp","inspect","pass"]:
 			check(s.port_action("weekend",step,"",j%3),"phase "+step)
+		var times:={}
+		for index in Weekend.FIELD.size(): times[Weekend.FIELD[index]]=22000+index*1000
 		var stage:={"kind":"qualify","track":Weekend.VENUES[j],"variant":Weekend.FORMATS[j]}
-		check(Weekend.timed(s.profile,stage,{"done":true,"elapsed":12.5}),"qualification")
+		check(Weekend.timed(s.profile,stage,{"done":true,"elapsed":12.5,"rivals":times}),"qualification")
 		check(s.port_action("weekend","parade"),"parade")
 		var cfg:=g.configure(Weekend.race_config(s.profile.weekend,s.profile))
 		var goal:=int(Purse.quote(cfg.track_id,cfg.roster[0].chassis_id,cfg.laps,"quick","pilot",1,Weekend.FORMATS[j]).base)

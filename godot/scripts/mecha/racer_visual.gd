@@ -36,6 +36,8 @@ var _repair_pending := Vector2.ZERO
 var _road: Node3D
 var _distance := 0.0
 var _speed_mps := 0.0
+var _support := Vector4.ZERO
+var _tuck := 0.0
 
 var speed_ratio := 0.0
 var steering := 0.0
@@ -121,6 +123,13 @@ func set_road_motion(track: Node3D, distance: float, metres_per_second: float, r
 	_road = track
 	_distance = distance
 	_speed_mps = metres_per_second
+
+
+## Fixed-step roll, strut compression, yaw and clearance. The controller
+## moves the complete vehicle through the jump, the rig retracts its feet.
+func set_support(loads: Vector4, lift: float) -> void:
+	_support = loads
+	_tuck = smoothstep(0.0, 0.65, maxf(loads.w, lift))
 
 
 func style_index(slot: String, count := 4) -> int:
@@ -251,6 +260,8 @@ func animation_snapshot() -> Dictionary:
 		"brake": _braking,
 		"reduced_motion": reduced_motion,
 		"motion_scale": _motion_scale(),
+		"support": _support * _motion_scale(),
+		"tuck": _tuck * _motion_scale(),
 		"cached_nodes": _cached_node_count(),
 	}
 
@@ -367,10 +378,10 @@ func _animate_body_response() -> void:
 	var idle_servo := sin(_time * 1.45 + float(get_instance_id() % 13) * 0.17) * 0.012
 	var technology_bob := _technology_bob(locomotion_speed)
 	var anticipated_steering := clampf(_smoothed_steering + _steering_velocity * 0.055, -1.0, 1.0)
-	var roll := (-anticipated_steering * _roll_response() + _impact_roll) * motion_scale
-	var yaw := -anticipated_steering * 0.032 * motion_scale
+	var roll := (-anticipated_steering * _roll_response() + _impact_roll + _support.x) * motion_scale
+	var yaw := (-anticipated_steering * 0.032 + _support.z) * motion_scale
 	var pitch := (-_longitudinal_load * _pitch_response() - _boost_blend * 0.018 - _braking * 0.075) * motion_scale
-	var vertical := (idle_servo + technology_bob + _impact_offset) * motion_scale
+	var vertical := (idle_servo + technology_bob + _impact_offset - _support.y) * motion_scale
 	var lateral := -anticipated_steering * locomotion_speed * 0.028 * motion_scale
 	var origin := Vector3(lateral, vertical, 0)
 	var hull := Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll),EULER_ORDER_ZYX),origin)
@@ -388,7 +399,7 @@ func _animate_articulated_locomotion() -> void:
 	var step := _stride_length()*pace*motion if speed_ratio>IDLE_SPEED_THRESHOLD else 0.0
 	var lift := _step_height()*sqrt(pace)*motion
 	var steer := _smoothed_steering*0.035*pace*motion
-	var shock := _impact_offset*motion
+	var shock := (_impact_offset - _support.y)*motion
 	# Compute pitch and stride only once per leg. The translated foot pad
 	# retains its own physical contact offset relative to the end of the ram.
 	for leg in _leg_phase.size():
@@ -396,13 +407,14 @@ func _animate_articulated_locomotion() -> void:
 		var swing := sin(_gait_time+phase)
 		var rise := lift if speed_ratio>IDLE_SPEED_THRESHOLD else (0.012+sin(_time*1.7+phase)*0.006)*motion
 		rise *= maxf(0.0,cos(_gait_time+phase))
-		var forward := -swing*step
+		rise = lerpf(rise, 0.30 * motion, _tuck)
+		var forward := -swing*step*(1.0-_tuck)
 		var first := leg*4
 		_offsets[first+HIP] = Vector3(steer*absf(_rest[first+HIP].x)*0.08,rise*0.12+shock*0.92,forward*0.08)
 		_offsets[first+KNEE] = Vector3(steer*absf(_rest[first+KNEE].x)*0.34,rise*0.42+shock*0.66,forward*0.34)
 		_offsets[first+ANKLE] = Vector3(steer*absf(_rest[first+ANKLE].x)*0.74,rise*0.82+shock*0.26,forward*0.74)
 		_offsets[first+FOOT] = Vector3(steer*absf(_rest[first+FOOT].x),rise,forward)
-		_foot_pitch[leg] = -swing*0.10*pace*motion
+		_foot_pitch[leg] = lerpf(-swing*0.10*pace,0.22,_tuck)*motion
 	for i in _segments.size():
 		var index := _ram_ends[2*i]
 		var terminal := _ram_ends[2*i+1]

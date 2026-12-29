@@ -584,7 +584,7 @@ func update_settings(changes: Dictionary) -> bool:
 		return false
 	var snapshot := profile.duplicate(true)
 	var settings: Dictionary = Dictionary(profile.get("settings", {})).duplicate()
-	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice", "twin_touch", "terrain_guide"]:
+	for key: String in ["high_contrast", "reduced_motion", "large_text", "camera_shake", "metric_units", "season_intro_arc_2_seen", "dynamic_shadows", "tv_voice", "engineer", "twin_touch", "terrain_guide"]:
 		if changes.has(key) and changes[key] is bool:
 			settings[key] = changes[key]
 	for key: String in ["master_volume", "music_volume", "effects_volume"]:
@@ -1083,7 +1083,7 @@ func _default_profile() -> Dictionary:
 			"high_contrast": false, "reduced_motion": false, "large_text": false,
 			"dynamic_shadows": not OS.has_feature("web"),
 			"render_quality": "auto",
-			"sun_phase": "cycle", "tv_voice": false,
+			"sun_phase": "cycle", "tv_voice": false, "engineer": true,
 			"camera_shake": true, "metric_units": true,
 			"season_intro_arc_2_seen": false,
 			"master_volume": 0.85, "music_volume": 0.65, "effects_volume": 0.85,

@@ -7,6 +7,7 @@ extends Node
 const MAIN_MENU_SCENE := preload("res://scenes/main_menu.tscn")
 const SEASON_INTRO_SCENE := preload("res://scenes/season_intro.tscn")
 const Variants := preload("res://scripts/data/track_variants.gd")
+const GridWalk := preload("res://scripts/ui/grid_walk.gd")
 const Office := preload("res://scripts/ui/paddock_office.gd")
 const Ship := preload("res://scripts/ui/ship_walk.gd")
 const Town := preload("res://scripts/ui/dock_town.gd")
@@ -30,6 +31,7 @@ var _last_config: Dictionary = {}
 var _menu_focus := ""
 var _from_deck := false
 var _meeting := false
+var _immersive := false
 var _news := ""
 var _office_return: Callable
 var _boarded_at := ""
@@ -193,13 +195,46 @@ func _office(page: String,at: Vector2,back := Callable()) -> void:
 	office.closed.connect(_office_return)
 	office.garage.connect(_garage_return.bind(_office.bind(page,at,_office_return)))
 	office.launch.connect(_start_meeting)
+	office.stables.connect(_visit_stables)
 	_replace_screen(office)
+
+
+func _visit_stables() -> void:
+	var tour:=GridWalk.new()
+	tour.phase=GridWalk.Phase.TOUR
+	tour.closed.connect(_office.bind("weekend",_dock_at,_office_return))
+	_replace_screen(tour)
 
 
 func _start_meeting(config: Dictionary) -> void:
 	_meeting=true
 	_from_deck=true
-	_start_race(config)
+	_immersive=config.get("immersive",false) and config.has("weekend")
+	if not _immersive:
+		_start_race(config)
+		return
+	var launch:=config.duplicate(true)
+	launch.erase("immersive")
+	var walk:=GridWalk.new()
+	walk.config=launch
+	walk.depart.connect(_start_race.bind(launch))
+	walk.closed.connect(_cancel_departure)
+	_replace_screen(walk)
+
+
+func _cancel_departure() -> void:
+	# The timing session has not started yet. An abort would file a DNF.
+	_show_main_menu()
+
+
+func _return_to_box() -> void:
+	_end_race_node()
+	var walk:=GridWalk.new()
+	walk.config=_last_config
+	walk.phase=GridWalk.Phase.INBOUND
+	walk.damage=Dictionary((get_node("/root/SaveSystem") as SaveSystemService).profile.get("dock_repair",{})).duplicate()
+	walk.closed.connect(_back_from_track)
+	_replace_screen(walk)
 
 
 func _travel() -> void:
@@ -245,6 +280,7 @@ func _dock_course(config: Dictionary, at: Vector2) -> void:
 func _show_main_menu(previous: Dictionary = {}) -> void:
 	if _meeting:
 		_meeting=false
+		_immersive=false
 		_from_deck=false
 		_end_race_node()
 		_office("weekend",_dock_at,_office_return)
@@ -459,9 +495,9 @@ func _show_results(result: Dictionary) -> void:
 		if stage.kind in ["practice","qualify"]:
 			var save := get_node("/root/SaveSystem") as SaveSystemService
 			var snapshot := save.profile.duplicate(true)
-			_news="Tour incomplet. Tu peux reprendre la séance."
+			_news=String(Dictionary(result.report).get("notice","Tour incomplet. Tu peux reprendre la séance."))
 			if Weekend.timed(save.profile,stage,result.report):
-				_news="Temps enregistré   •   %.3f s"%result.report.elapsed if save._commit_profile(snapshot) else "Échec de sauvegarde. Séance à reprendre."
+				_news=String(Dictionary(result.report).get("notice","Temps enregistré   •   %.3f s"%result.report.elapsed)) if save._commit_profile(snapshot) else "Échec de sauvegarde. Séance à reprendre."
 			_show_main_menu.call_deferred()
 			return
 		if stage.kind in ["duel","shadow","speed","rematch"] and not (get_node("/root/SaveSystem") as SaveSystemService).record_challenge(stage,result.report):
@@ -488,7 +524,7 @@ func _show_results(result: Dictionary) -> void:
 		_dock_at = DockWalk.SERVICE if not Dictionary(result.get("dock_repair",{})).is_empty() else DockWalk.START
 	results.retry_requested.connect(_retry_last_race)
 	results.persistence_retry_requested.connect(_retry_result_persistence.bind(results))
-	results.menu_requested.connect(_back_from_track)
+	results.menu_requested.connect(_return_to_box if _immersive and result.has("weekend") and not result.get("save_failed",false) else _back_from_track)
 	results.career_requested.connect(_return_to_career)
 	results.convoy_requested.connect(_return_to_convoy)
 	results.next_requested.connect(_start_next_round)

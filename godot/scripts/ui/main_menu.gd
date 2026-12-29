@@ -2364,15 +2364,17 @@ func _options() -> void:
 		_label("%s     %d %%" % [volumes[key], roundi(float(_settings.get(key, 0.8)) * 100)], Rect2(1140, y, 565, 110), 34, WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
 		_action(key + "_up", "+", Rect2(1722, y, 118, 110), _volume.bind(key, 0.1))
 		index += 1
-	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 830, 110), _edit_controls, true)
+	_action("Controls", "COMMANDES     ›", Rect2(1010, 780, 424, 110), _edit_controls, true)
+	var radio:="Oui" if _settings.get("engineer", true) else "Non"
+	_action("engineer","Radio équipe  /  "+radio,Rect2(1450,780,390,110),_toggle.bind("engineer"),false,false,29)
 	var lighting := "Dynamiques" if _settings.get("dynamic_shadows", not OS.has_feature("web")) else "De contact"
 	_action("dynamic_shadows", "Ombres en piste    /    " + lighting, Rect2(80, 910, 815, 110), _toggle.bind("dynamic_shadows"), false, false, 32)
 	var phase_names := {"cycle": "Cycle", "day": "Jour", "sunset": "Couchant", "night": "Nuit"}
 	var phase := String(_settings.get("sun_phase", "cycle"))
 	_action("sun_phase", "Soleil    /    " + phase_names[phase], Rect2(1010, 910, 424, 110), _toggle.bind("sun_phase"), false, false, 29)
 	var voice := "Oui" if _settings.get("tv_voice", false) else "Non"
-	var toggle := _action("tv_voice", "Voix TV    /    " + voice, Rect2(1450, 910, 390, 110), _toggle.bind("tv_voice"), false, false, 29)
-	toggle.tooltip_text = "Commentaires avec la voix française de l’appareil, si disponible."
+	var toggle := _action("tv_voice", "Voix TV + radio / " + voice, Rect2(1450, 910, 390, 110), _toggle.bind("tv_voice"), false, false, 29)
+	toggle.tooltip_text = "Voix française de l’appareil pour la TV et la radio, si disponible."
 	toggle.accessibility_description = toggle.tooltip_text
 	_note = _label("", Rect2(80, 1024, 1760, 54), 28, UI.RED)
 	_initial = "Quality_" + selected

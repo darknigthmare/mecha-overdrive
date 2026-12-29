@@ -2,6 +2,9 @@ extends Control
 signal closed
 signal salvage_requested
 
+const Course := preload("res://scripts/world/town_course.gd")
+const Telemetry := preload("res://scripts/ui/town_telemetry.gd")
+const CONTROLS := ["race_left","race_right","race_drift","race_brake","race_boost"]
 const Square := preload("res://scripts/world/town_square.gd")
 const Life := preload("res://scripts/data/town_life.gd")
 const Arcade := preload("res://scripts/ui/town_arcade.gd")
@@ -14,6 +17,14 @@ const GOLD := Color("ffda66")
 const STATUS := Color("b8cce1")
 const RAD := 0.39
 
+var _course: Course
+var _telemetry: Telemetry
+var _held := {}
+var _touches := {}
+var _scars := Node3D.new()
+var _street_beacons: Node3D
+var _street_markers: Array[Vector2]
+var _paused := false
 var square := Square.new()
 var at := Square.ENTRANCE+Vector2.UP*1.6
 var pilot := Square.Pilot.new()
@@ -59,6 +70,10 @@ func _ready() -> void:
 	_large = bool(Dictionary(_save.profile.settings).get("large_text",false))
 	add_child(square)
 	square.build(Ports.get_port(_id),_quiet,_life.night)
+	var route := Course.Race.new(square.port.index)
+	_street_markers = route.stops
+	_street_beacons = Course.survey(route,square)
+	square.add_child(_scars)
 	add_child(pilot)
 	var craft := String(_save.profile.selected_chassis)
 	var style := Style.for_chassis(_save.profile,craft)
@@ -75,6 +90,7 @@ func _ready() -> void:
 	_overlay.hide()
 	_box(_hud,Rect2(34,30,812,101))
 	_banner = _label(_hud,"",Rect2(62,33,766,94),29,TEAL)
+	_btn(_hud,"Street","Circuit",Rect2(863,31,218,85),_street_menu,GOLD)
 	_btn(_hud,"View","V  /  Vue",Rect2(1100,31,217,85),_elevate)
 	_btn(_hud,"Map","M  /  Plan",Rect2(1332,31,240,85),_map,GOLD)
 	_btn(_hud,"Hangar","Retour au hangar",Rect2(1588,31,296,85),closed.emit)
@@ -166,6 +182,9 @@ func _walk(axis: Vector2,dt: float,run: bool) -> void:
 func _process(delta: float) -> void:
 	var dt := minf(0.12,delta)
 	_time+=dt
+	if _course:
+		_run_street(dt)
+		return
 	if _watching:
 		_watch(dt)
 		return
@@ -190,10 +209,24 @@ func _refresh() -> void:
 		if d<closest:
 			closest = d
 			_near = i
+	var goal := -1
+	if _near<0:
+		for i in _street_markers.size():
+			if _street_markers[i].distance_to(at)<2.05:
+				_near = 11
+				goal = i
+				break
 	_banner.text = "%s    /    %s\n%s    •    %d CR" % [String(square.port.name).to_upper(),String(_region[0]).to_upper(),"Nuit" if _life.night else "Jour",_save.profile.credits]
 	_prompt.visible = _near>=0 and _path.is_empty()
-	if _prompt.visible: _prompt.text = "E    /    "+String(Life.PLACES[_near])
+	if _prompt.visible:
+		_prompt.text = "E    /    "+("Circuit urbain" if _near==11 else String(Life.PLACES[_near]))
 	if _target>=0: _status.text = "Vers %s    /    %d m    •    Direction pour reprendre la main" % [Life.PLACES[_target],ceili(at.distance_to(square.positions[_target]))]
+	elif _near==11 and _prompt.visible:
+		var notes := Course.Race.SCHEDULE[int(square.port.index)] as Array
+		if goal<2:
+			_status.text = "Recharge %s    /    %s en course    •    E pour ouvrir la grille" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
+		else:
+			_status.text = "Virage %d    /    %s    •    Restez à la corde, loin des stries orange." % [goal-1,notes[5]]
 	elif _prompt.visible: _status.text = "Touchez la commande ou appuyez sur E pour entrer.   /   M pour choisir une halte"
 	else: _status.text = "M   /   Choisir une adresse    •    Touchez le sol ou utilisez les flèches    •    Maj pour courir"
 
@@ -207,6 +240,9 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _input(event: InputEvent) -> void:
+	if _course:
+		_street_event(event)
+		return
 	var key := event as InputEventKey
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -310,10 +346,13 @@ func _map() -> void:
 		var text := "%s\n%d m" % [Life.PLACES[i],ceili(p.distance_to(at))]
 		var button := _btn(_overlay,"Address%d"%i,text,point,_go.bind(p,i),GOLD if i in [3,8] else Color.WHITE)
 		if i==0: button.grab_focus()
-	_label(_overlay,"Flèches pour quitter le trajet",Rect2(1209,784,439,119),24,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_btn(_overlay,"Urban","Circuit urbain",Rect2(1199,784,442,119),_street_menu,GOLD)
 
 func _enter() -> void:
 	if _near<0: return
+	if _near==11:
+		_street_menu()
+		return
 	if _near==10:
 		closed.emit()
 		return
@@ -327,8 +366,8 @@ func _option(id: String,title: String,cb: Callable,tint := Color.WHITE) -> void:
 	if not _first: _first = btn
 	_action_count+=1
 
-func _write(action: String,value := 0) -> bool:
-	var next := Life.change(_save.profile.get("town",{}),_id,_save.profile.credits,action,value)
+func _write(action: String,value := 0,place := 0) -> bool:
+	var next := Life.change(_save.profile.get("town",{}),_id,_save.profile.credits,action,value,place)
 	if next.is_empty():
 		_notice = "Opération indisponible. Vérifiez le solde et les conditions du contrat."
 		return false
@@ -462,6 +501,7 @@ func _place(index: int) -> void:
 				var motor := square.arena.kit(i,square.port,_life.season)
 				_option("Driver%d"%i,"%s    /    %s" % [entry.name,square.arena.MOTORS[motor]],_start_sprint.bind(i),Color(entry.paint).lightened(0.35))
 			_option("Spectate","Regarder sans pronostic",_start_sprint.bind(-1))
+			_option("Urban","Piloter en ville",_street_menu,GOLD)
 		9:
 			title = "Fanion    /    "+String(_region[4])
 			var price := Life.PRICE-(15 if _life.table else 0)-(15 if _life.fan else 0)
@@ -545,3 +585,134 @@ func _watch(dt: float) -> void:
 			_notice = "Bon pronostic !" if result else ("Course terminée." if _pick<0 else "Un autre pilote a gagné.")
 		_message = "Arrivée    /    "+race.comment()
 		_place(8)
+
+func _street_menu(summary := "") -> void:
+	_sheet("CIRCUIT URBAIN    /    "+String(_region[0]).to_upper())
+	_path.clear()
+	_target = -1
+	var line := Course.Race.new(square.port.index)
+	var radar := Telemetry.new()
+	_put(_overlay,radar,Rect2(278,305,581,412))
+	radar.setup(square,line,false,_large)
+	_label(_overlay,line.name,Rect2(900,289,731,65),33,GOLD)
+	var best := "%.3f s    /    P%d" % [_life.street_ms*0.001,_life.street_place] if _life.street_ms>0 else "Aucun temps"
+	_label(_overlay,"%d m par tour    •    3 tours    •    4 pilotes\nMeilleurs résultats    %s" % [roundi(line.length),best],Rect2(900,364,731,92),25,TEAL)
+	var message := line.condition+". Sur les toits, évitez les stries orange. Les chevrons jaunes rechargent le boost."
+	if summary!="": message = summary
+	_label(_overlay,message,Rect2(900,461,730,129),26)
+	_label(_overlay,"Accélération auto. Dirigez-vous avec les flèches ou les touches de course. Frein, dérapage et boost restent actifs.",Rect2(900,595,730,132),23,STATUS)
+	_btn(_overlay,"StreetStart","Prendre le départ",Rect2(277,759,442,97),_launch_street,GOLD).grab_focus()
+	for i in 4:
+		var title := String(["Galerie","Départ","Virage 1","Virage 2"][i])
+		_btn(_overlay,"Scout%d"%i,title,Rect2(735+227*i,759,215,97),_go.bind(line.stops[i]),TEAL)
+	var info := "Repérage à pied    /    Rejoignez une recharge jaune ou le pied d’un virage sur les toits."
+	_label(_overlay,_notice if _notice!="" else info,Rect2(279,865,1360,80),24,GOLD if _notice!="" else STATUS)
+
+func _launch_street() -> void:
+	_clear()
+	_notice = ""
+	_message = ""
+	_paused = false
+	_street_beacons.hide()
+	pilot.hide()
+	for mark in _scars.get_children(): mark.queue_free()
+	_course = Course.new()
+	square.add_child(_course)
+	_course.build(square,Course.Race.new(square.port.index),_save.profile,_scars,_quiet)
+	_drive_panel()
+	_run_street(0)
+
+func _drive_panel() -> void:
+	_clear()
+	_held.clear()
+	_touches.clear()
+	_telemetry = Telemetry.new()
+	_put(_overlay,_telemetry,Rect2(0,0,1920,1080))
+	_telemetry.setup(square,_course.route,true,_large)
+	_btn(_overlay,"PauseStreet","Pause",Rect2(1674,29,203,113),_pause_street).focus_mode = FOCUS_NONE
+	if not _quiet: _btn(_overlay,"StreetView","Vue",Rect2(1443,29,203,113),_course.switch_view).focus_mode=FOCUS_NONE
+	for i in 5:
+		var id := String(CONTROLS[i])
+		var box := Rect2([39,310,1074,1344,1614][i],894,255,140)
+		var btn := _btn(_overlay,id,["‹   Gauche","Droite   ›","Dérapage","Frein","Boost"][i],box,Callable(),GOLD if i==4 else Color.WHITE)
+		btn.focus_mode = FOCUS_NONE
+		btn.button_down.connect(_hold.bind(id,true))
+		btn.button_up.connect(_hold.bind(id,false))
+
+func _hold(id: String,pressed: bool) -> void:
+	_held[id] = pressed
+
+func _strength(id: String) -> float:
+	if _held.get(id,false) or id in _touches.values(): return 1.0
+	return Input.get_action_strength(id)
+
+func _street_event(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("race_pause"):
+		_pause_street()
+		get_viewport().set_input_as_handled()
+		return
+	if _paused: return
+	if event.is_action_pressed("race_camera"):
+		_course.switch_view()
+		get_viewport().set_input_as_handled()
+		return
+	var touch := event as InputEventScreenTouch
+	var drag := event as InputEventScreenDrag
+	if not touch and not drag: return
+	var idx := touch.index if touch else drag.index
+	var p := touch.position if touch else drag.position
+	var active := _touches.has(idx)
+	if not active and not touch: return
+	_touches.erase(idx)
+	if not touch or touch.pressed:
+		for id: String in CONTROLS:
+			var btn := _overlay.get_node(NodePath(id)) as Button
+			if btn.get_global_rect().has_point(p):
+				_touches[idx] = id
+				active = true
+				break
+	if active: get_viewport().set_input_as_handled()
+
+func _run_street(dt: float) -> void:
+	if _paused: return
+	var brake := _strength("race_brake")
+	var input := {"steer":_strength("race_right")-_strength("race_left"),"brake":brake,
+		"throttle":1.0-brake,"boost":_strength("race_boost")>0.5,"drift":_strength("race_drift")>0.5}
+	for id: String in CONTROLS:
+		var button := _overlay.get_node(NodePath(id)) as Button
+		button.modulate = GOLD if _strength(id)>0.1 else Color.WHITE
+	if _course.advance(dt,input,_save.profile,camera):
+		_end_street()
+		return
+	_telemetry.queue_redraw()
+
+func _pause_street() -> void:
+	_paused = not _paused
+	_course.motors.suspend(_paused)
+	for rig in _course.machines: rig.set_process(not _paused and not _quiet)
+	if not _paused:
+		_drive_panel()
+		return
+	_clear()
+	_box(_overlay,Rect2(470,350,980,369))
+	_label(_overlay,"CIRCUIT URBAIN    /    PAUSE",Rect2(530,393,860,85),34,TEAL)
+	_btn(_overlay,"Resume","Reprendre",Rect2(530,548,410,111),_pause_street,GOLD).grab_focus()
+	_btn(_overlay,"QuitStreet","Rouvrir les rues",Rect2(973,548,413,111),_end_street)
+
+func _end_street() -> void:
+	var r := _course.route
+	var summary := "Course interrompue. Le quartier est rouvert."
+	if r.finish>=0:
+		var place := 1+r.order.find(0)
+		var ms := clampi(roundi(r.finish*1000),1,150000)
+		_write("street",ms,place)
+		summary = "Arrivée P%d    /    %.3f s\nRecharges   %d sur 6    •    Contacts   %d" % [place,ms*0.001,r.charge_count,r.contacts]
+	elif r.elapsed>=Course.Race.LAP_LIMIT: summary = "Temps écoulé. Le quartier est rouvert."
+	_course.reopen()
+	_course = null
+	_paused = false
+	_street_beacons.show()
+	pilot.show()
+	square.advance(0,at,true)
+	_refresh()
+	_street_menu(summary)

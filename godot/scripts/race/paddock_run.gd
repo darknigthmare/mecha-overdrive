@@ -2,13 +2,14 @@ extends RefCounted
 
 ## Private sessions share the race integrator, never the league scoring path.
 const Salvage := preload("res://scripts/data/salvage.gd")
+const Weekend := preload("res://scripts/data/race_weekend.gd")
 const Styles := preload("res://scripts/data/workshop_style.gd")
 const RIVALS := ["rook","iris","vex"]
 const MACHINES := {"rook":"biped","iris":"hover","vex":"tracked"}
 const NAMES := {"practice":"Essais libres","qualify":"Qualifications","duel":"Duel", "shadow":"Entraînement", "speed":"Pointe", "rematch":"Revanche", "loan":"Prêt du mécha", "sample":"Essai comparatif", "incident":"Reprise du virage", "sector":"Essai de secteur"}
 const GOALS := {
-	"practice":"Boucle un tour pour mémoriser ton temps.",
-	"qualify":"Un tour pour fixer ta place sur la grille.",
+	"practice":"Un tour de chauffe puis un tour lancé.",
+	"qualify":"Prends ta place sur la grille en un tour lancé.",
 	"duel":"Gagner un tour en face-à-face.",
 	"shadow":"Finir avec 1,5 s cumulée dans son aspiration.",
 	"speed":"Tenir 90 % de la vitesse de pointe pendant 1 s et finir.",
@@ -156,13 +157,21 @@ static func configure(profile: Dictionary, outing: Dictionary) -> Dictionary:
 	var roster: Array[Dictionary] = [driver]
 	if rivals and outing.kind!="loan": roster.append(_guest(outing.rival))
 	var stage := outing.duplicate(true)
+	var session: bool = outing.kind in ["practice","qualify"]
+	if session:
+		var w: Dictionary=profile.weekend
+		if w.stage!=outing.kind or Weekend.VENUES[w.round]!=outing.track or Weekend.FORMATS[w.round]!=outing.variant: return {}
+		if outing.kind=="qualify" and (outing.get("observe",false) or w.seal!=Weekend.seal(profile)): return {}
+		for i in Weekend.FIELD.size(): roster.append({})
+		Weekend.assign(w,roster)
+		for i in roster.size(): roster[i].grid_slot=i
 	if outing.kind in ["practice","qualify","sector","sample"]: Salvage.decorate(roster,profile)
-	var segment: bool = not rivals and outing.kind not in ["practice","qualify"]
+	var segment: bool = not rivals and not session
 	stage.segment = segment
 	stage.caption = String(NAMES[outing.kind]) + (("   /   B" if outing.pass_b else "   /   A") if outing.kind=="sample" else "")
 	return {"outing":stage,"mode":"quick","track_id":outing.track,"variant":int(outing.variant),
 		"category_chassis_id":driver.chassis_id,"roster":roster,"grid_policy":"mixed","performance_class_id":"unlimited",
-		"items_enabled":false,"racer_count":roster.size(),"laps":2 if segment or outing.kind=="rematch" else 1,
+		"items_enabled":false,"racer_count":roster.size(),"laps":2 if session or segment or outing.kind=="rematch" else 1,
 		"drive_damage":true,"difficulty":"pilot","camera_view":Dictionary(profile.settings).get("camera_view","tps"),
 		"seed":int(GameDatabase.get_track(outing.track).seed),"time_limit":120.0 if segment else 300.0}
 

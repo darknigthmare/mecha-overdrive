@@ -241,3 +241,11 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
       - name: Grand Tour and frontier save migration
         run: .godot-bin/godot --headless --path godot --script res://tests/grand_tour_frontier_test.gd
+      - name: Chassis support and cornering
+        run: .godot-bin/godot --headless --path godot --script res://tests/ground_response_test.gd
+      - name: Walk and drive on the same streets
+        run: .godot-bin/godot --headless --path godot --script res://tests/town_circuit_test.gd
+      - name: Live practice and qualification
+        run: .godot-bin/godot --headless --path godot --script res://tests/track_session_test.gd
+      - name: Team transfers, radio and start procedure
+        run: .godot-bin/godot --headless --path godot --script res://tests/league_life_test.gd

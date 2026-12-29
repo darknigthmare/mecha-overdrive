@@ -1,4 +1,14 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.25.0 · Ligue vivante · Godot 4.7.2 · 29 décembre 2026
+Source c11f51882763f6b0254dde2912114cc6a87707344ad03cc4a0a9394e38a4b9cb
+Godot WebGL 2 monothread · 53 375 368 octets en 18 parties
+8 courses urbaines · 32 points de reconnaissance · 7 boxes · 10 familles
+Séances chronométrées, vestiaires et voie de formation, radio d'équipe
+6 territoires · 36 courses de terrain · 32 tracés de Ligue · 12 raids
+102 suites Godot · docs/QA_REPORT.md · docs/LIGUE_225.md
+
+Historique de Rivages
+
 Version 2.24.0 · Rivages · Godot 4.7.2 · 27 décembre 2026
 Source a03944452056a556717740cf93551332e0e37ecd50f7c48b08d95b08a7f93e0a
 WebGL 2 monothread · godot3d/build.json · moteur WASM 39 514 754 octets

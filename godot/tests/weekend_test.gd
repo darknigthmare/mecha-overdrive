@@ -1,7 +1,8 @@
 extends SceneTree
 ## Exercise the same scene transitions and result persistence as a player.
-## Only the final race state is injected, immediately before classification.
+## Lap times and finishing states are injected just before classification.
 const Weekend := preload("res://scripts/data/race_weekend.gd")
+const GridWalk := preload("res://scripts/ui/grid_walk.gd")
 const Office := preload("res://scripts/ui/paddock_office.gd")
 var app: MechaOverdriveApp
 var failed := false
@@ -56,26 +57,60 @@ func _test() -> void:
 	_press("Map")
 	_press("Weekend")
 	await process_frame
+	_press("Stables")
+	await process_frame
+	_press("Next")
+	_check((app._active_screen as GridWalk).seat==1,"Changer de box")
+	_press("Close")
+	await process_frame
 	_press("Sponsor0")
 	_press("Camp")
+	_press("Stand")
+	await process_frame
+	while app._preparing_grid: await process_frame
+	var tribune:=app._race
+	_check(tribune._session_clock.observing and tribune._session_clock.release.size()==7,"Les sept rivaux s’entraînent sans le joueur")
+	_check(not tribune._hud._briefing_grid.text.contains("VOUS"),"Aucun participant fictif en tribune")
+	tribune._request_menu()
+	await process_frame
+	_check(save.profile.weekend.laps==0 and save.profile.weekend.stage=="practice","Sortie des tribunes sans tour fantôme")
 	_press("Practice")
 	await _finish(26.0)
 	_check(save.profile.weekend.laps==1 and save.profile.weekend.best==26000,"Essais libres enregistrés")
+	_press("Table")
+	_press("Clocks")
+	_check((app._active_screen as Office)._timing,"Tableau des temps de séance")
+	_press("Table")
 	_press("Inspect")
 	_press("Pass")
 	_press("Qualify")
 	await _finish(45.0)
 	_check(save.profile.weekend.stage=="parade" and save.profile.weekend.qual==45000 and int(save.profile.stats.races)==0,"Qualification sans prime")
+	_press("RetryQual")
+	_press("KeepQual")
+	_check(save.profile.weekend.stage=="parade" and save.profile.weekend.qual==45000,"Conserver la grille en cas de deuxième tentative annulée")
 	for i in 8:
 		_press("Later")
 		await process_frame
 	_press("Parade")
-	_press("Race")
+	var saved:=save.profile.duplicate(true)
+	_press("Immersive")
+	await process_frame
+	(app._active_screen as GridWalk)._finish(false)
+	await process_frame
+	_check(save.profile==saved and save.profile.weekend.stage=="race","Retour vestiaire sans abandon")
+	_check(app._active_screen.find_child("Race",true,false)!=null,"Départ direct disponible")
+	_press("Immersive")
+	await process_frame
+	_press("Skip")
 	await _finish(86.0)
 	var results:=app._active_screen as ResultsScreen
 	_check(results!=null and results.menu_button.text=="PODIUM ET PRESSE" and not results.retry_button.visible,"Podium sans répétition des primes")
 	_check(save.profile.weekend.stage=="press" and save.profile.weekend.points==25 and save.profile.weekend.last.sponsor==180,"Classement et sponsor")
 	results.menu_button.pressed.emit()
+	await process_frame
+	_check(app._active_screen is GridWalk and (app._active_screen as GridWalk).phase==GridWalk.Phase.INBOUND,"Retour au garage")
+	_press("Skip")
 	await process_frame
 	_check(app._active_screen is Office and (app._active_screen as Office)._people.size()==3,"Animation des pilotes")
 	_press("Table")
@@ -90,9 +125,11 @@ func _test() -> void:
 		for step: String in ["arrive","camp","inspect","pass"]:
 			_check(save.port_action("weekend",step,"",j%3),"Changement de phase "+step)
 		p=save.profile
+		var times:={}
+		for index in Weekend.FIELD.size(): times[Weekend.FIELD[index]]=22000+index*1000
 		var stage:={"kind":"qualify","track":Weekend.VENUES[j],"variant":Weekend.FORMATS[j]}
 		_check(not Weekend.timed(p,stage,{"done":false,"elapsed":10}),"Rejet du tour incomplet")
-		_check(Weekend.timed(p,stage,{"done":true,"elapsed":13.55}),"Qualification")
+		_check(Weekend.timed(p,stage,{"done":true,"elapsed":13.55,"rivals":times}),"Qualification")
 		_check(save.port_action("weekend","parade"),"Présentation")
 		p=save.profile
 		var request:=Weekend.race_config(p.weekend,p)
@@ -129,6 +166,12 @@ func _finish(seconds: float) -> void:
 	var race:=app._race
 	var driver:=race._player as RacerState
 	if race._config.has("outing"):
+		_check(race._racers.size()==8 and race._config.laps==2,"Sortie à huit et tour de chauffe")
+		var clock:=race._session_clock
+		for i in Weekend.FIELD.size(): clock.times[Weekend.FIELD[i]]=24000+i*900
+		clock.starts.player=18.0
+		clock.times.player=roundi(seconds*1000)
+		seconds+=18.0
 		_check("GRAND TOUR" in String(race._hud._briefing_eyebrow.text),"Chronométrage du Grand Tour")
 	if race._config.has("weekend"):
 		_check(driver.grid_index==7 and race._config.roster[0].heritage=="foundry","Mauvais chrono en dernière ligne")

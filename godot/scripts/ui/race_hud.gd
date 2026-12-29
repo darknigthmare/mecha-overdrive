@@ -41,6 +41,7 @@ var _countdown_revision := 0
 var _focus_before_pause: Control
 
 var _mode_label: Label
+var _engineer_label: Label
 var _track_label: Label
 var _lap_label: Label
 var _objective_label: Label
@@ -311,6 +312,14 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 	_briefing_region.text = String(briefing.get("region", "SECTEUR INTERGALACTIQUE"))
 	_briefing_session.text = String(briefing.get("session", "COURSE RAPIDE"))
 	_briefing_rules.text = String(briefing.get("rules", "RÈGLEMENT STANDARD")) + "\n" + String(briefing.get("rules_detail", ""))
+	if Dictionary(config.get("outing",{})).get("observe",false):
+		var present:Array=[]
+		for row:Dictionary in grid_entries:
+			if row.get("is_player",false):continue
+			var entry:=row.duplicate()
+			entry.starting_place=present.size()+1
+			present.append(entry)
+		grid_entries=present
 	_briefing_grid.text = _grid_text(grid_entries)
 	_briefing_art.texture = LeagueArt.picture(&"tracks", String(config.get("track_id", "foundry")))
 	for old in _briefing_pilots.get_children():
@@ -348,7 +357,13 @@ func show_race_briefing(config: Dictionary, grid_entries: Array = []) -> void:
 		_objective_label.text = _outing_objective(stage)
 		if stage.kind in ["practice","qualify"]:
 			_briefing_eyebrow.text = "GRAND TOUR    /    CHRONOMÉTRAGE"
-			_briefing_rules.text = "QUALIFICATION    /    POSITION SUR LA GRILLE" if stage.kind=="qualify" else "TOUR LIBRE    /    MEILLEUR TEMPS DE LA SÉANCE"
+			_briefing_rules.text = "7 RIVAUX    /    SORTIE DES STANDS    /    CHAUFFE PUIS TOUR LANCÉ"
+			_briefing_announcer.text = "Jaune, lève le pied. Rouge, séance interrompue."
+			_briefing_conditions.text = "GRILLE DE DÉPART" if stage.kind=="qualify" else "ESSAIS LIBRES    /    MEILLEUR TEMPS"
+			if stage.get("observe",false):
+				_briefing_session.text="TRIBUNE   /   SEPT PILOTES"
+				_briefing_announcer.text="Change de vue pour suivre un autre pilote."
+				_briefing_rules.text="ESSAIS LIBRES    /    CHRONOS EN DIRECT"
 	if config.has("k17_id"):
 		var job: Dictionary = K17.JOBS[config.k17_id]
 		_briefing_eyebrow.text = "FREE RELAY    /    CONTRAT %02d SUR 03" % (K17.IDS.find(config.k17_id) + 1)
@@ -463,6 +478,11 @@ func update_race(snapshot: Dictionary) -> void:
 	if snapshot.has("run_status"):
 		_mode_label.text = String(_config.outing.caption).to_upper()
 		_lap_label.text = snapshot.run_status
+		if snapshot.has("session_flag"):
+			var flag := String(snapshot.session_flag)
+			_mode_label.text = flag
+			var color := Color("ff7276") if flag.begins_with("ROUGE") else Color("ffdb54") if flag.begins_with("JAUNE") else ThemeFactory.GREEN if flag.begins_with("VERT") else ThemeFactory.CYAN
+			_mode_label.add_theme_color_override("font_color", color)
 		_objective_label.text = _outing_objective(_config.outing)
 	_pit.text=String(snapshot.get("pit_label",""))
 	if not _pit.text.is_empty() and not mobile_controls_visible():
@@ -623,6 +643,8 @@ func update_race(snapshot: Dictionary) -> void:
 		warning = "SURCHAUFFE RÉACTEUR"
 	elif _bottom_panel.armor <= 25.0 and warning.is_empty():
 		warning = "INTÉGRITÉ CRITIQUE"
+	_engineer_label.text=String(snapshot.get("engineer",""))
+	_engineer_label.visible=not _engineer_label.text.is_empty()
 	var tv := String(snapshot.get("tv", ""))
 	var speaking := not tv.is_empty() and warning.is_empty() and not _drive_label.visible
 	if speaking:
@@ -902,6 +924,22 @@ func _build_interface() -> void:
 	_objective_label = _metric("", 18, HORIZONTAL_ALIGNMENT_RIGHT, ThemeFactory.CYAN)
 	center.add_child(_time_label)
 	center.add_child(_objective_label)
+
+	_engineer_label=_metric("",25,HORIZONTAL_ALIGNMENT_CENTER,Color("98f6d5"))
+	_engineer_label.name="EngineerRadio"
+	_engineer_label.add_theme_constant_override("outline_size",2)
+	_engineer_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	_engineer_label.custom_minimum_size.y=48
+	var comm:=StyleBoxFlat.new()
+	comm.bg_color=Color("081c27e8")
+	comm.border_color=Color("60c6bc")
+	comm.border_width_left=4
+	comm.content_margin_left=22
+	comm.content_margin_right=22
+	_engineer_label.add_theme_stylebox_override("normal",comm)
+	_engineer_label.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	_engineer_label.hide()
+	layout.add_child(_engineer_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -1,6 +1,12 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.24.0 · Rivages** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.25.0 · Ligue vivante** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.25.0 · Ligue vivante
+
+[Visite et radio](../docs/LIGUE_225.md) · [Courses urbaines](../docs/RUES_225.md) · [Appuis](../docs/MORPHOLOGIES_225.md) · [Séances en piste](../docs/SEANCES_225.md)
+
+La physique de chaque famille est calculée dans [ground_response](scripts/race/ground_response.gd). [track_session](scripts/race/track_session.gd) mesure les tours individuels et pilote les neutralisations. [league_teams](scripts/data/league_teams.gd) modifie les engagements à la validation du résultat. [grid_walk](scripts/ui/grid_walk.gd) réutilise le garage pour les visites, la formation et le retour.
 
 ## 2.24.0 · Rivages
 
