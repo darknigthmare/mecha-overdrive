@@ -31,7 +31,13 @@ func install(port: Dictionary, pavement: ShaderMaterial, houses: Array[Node3D], 
 	_paints.resize(4)
 	road.set_shader_parameter("district",_region)
 	var roofs := PackedVector2Array()
-	for node in houses: roofs.append(Vector2(node.position.x,node.position.z-2.36))
+	var signs := PackedVector3Array()
+	for node in houses:
+		roofs.append(Vector2(node.position.x,node.position.z-2.36))
+		var trim: Color = node.get_meta(&"sign_color",port.color)
+		signs.append(Vector3(trim.r,trim.g,trim.b))
+	road.set_shader_parameter("shops",roofs)
+	road.set_shader_parameter("signs",signs)
 	for node: MultiMeshInstance3D in [field,wake]:
 		add_child(node)
 		node.name = "Sillage" if node==wake else "Atmosphère"

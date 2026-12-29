@@ -42,6 +42,11 @@ void fragment() {
 			gloss = 0.76;
 		}
 		base = base*diffuse+reflection*gloss + vec3(0.17,0.22,0.25)*gloss*pow(max(0.0,dot(NORMAL,normalize(vec3(0.23,0.58,0.78)))),14.0);
+		if (mat<0.10) {
+			// Induction ring. Each side reports steering, thrust and impact.
+			vec3 charge = mix(trim,vec3(0.27,0.93,1.0),0.51);
+			base = mix(charge*(0.36+0.69*readings.x+0.42*readings.y),vec3(1.0,0.17,0.05),clamp(readings.z*4.0,0.0,1.0));
+		}
 	} else {
 		// Planar UVs on each bevel and on the face. Keep the hardware's
 		// pitch constant instead of stretching it down the whole pillar.

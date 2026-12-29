@@ -191,11 +191,15 @@ class Mechanic extends Worker:
 		fit(species, 1, Color("ffae42"), quiet)
 		panel = plate
 		aim = target
+		var handle := Batch.new()
+		var palm := Grip.socket(1.0)
+		handle.piston(palm,0.018,0.151,DARK,Vector3(0.56-PI/2,0,0))
+		handle.mount(arms[1],"Poignée",Batch.coating())
 		var tool := Batch.new()
-		tool.box(Vector3.ZERO, Vector3(0.16, 0.17, 0.29), Color("ffac34"))
-		tool.piston(Vector3(0, 0, -0.19), 0.056, 0.15, DARK, Vector3(PI / 2, 0, 0))
+		tool.box(Vector3.ZERO, Vector3(0.072,0.082,0.164),Color("c58527"))
+		tool.piston(Vector3(0,0,-0.123),0.025,0.116,DARK,Vector3(PI/2,0,0))
 		torch = tool.mount(arms[1], "Torche", Batch.coating())
-		torch.position = Vector3(0, -0.60, -0.17)
+		torch.position = palm-Vector3.BACK.rotated(Vector3.RIGHT,0.56)*0.067
 		var ray := Batch.new()
 		var light := Batch.coating(true)
 		ray.box(Vector3(0, 0, -0.5), Vector3(0.025, 0.025, 1), Color("80faff"))
@@ -209,6 +213,8 @@ class Mechanic extends Worker:
 		# Keep the repair clock running but isolate the arc during the rinse.
 		var working := not rinsing and fraction >= 0.08 and fraction <= 0.92
 		pose(Vector2.ZERO, 0.0, t, true)
+		set_grip(1,0.89,0.09 if working else -0.36)
+		set_grip(0,0.21+0.18*sin(2.1*t) if not reduced else 0.21)
 		contact.visible = working
 		beam.visible = working
 		if sparks and not working: sparks.hide()

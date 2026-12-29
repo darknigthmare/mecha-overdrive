@@ -1,4 +1,26 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.27.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.31.0
+
+CORPS ÉTRANGERS
+Pilotes ouvre 18 licences. Choisissez Bipèdes, Au sol ou En suspension.
+Flèches gauche et droite dans la liste, touches de page, LB et RB ou onglets tactiles.
+Essayez le pilote en 3D. Affecter confirme sans frais sur le châssis actif.
+Inspection 3D, I ou Y ouvre la cabine. T ou X lance ou coupe le contrôle.
+Morphologie lance un essai d’appui, de pression ou de cohésion selon l’espèce.
+Capteurs permet de vérifier la radio. Mécha permet de tester le moteur.
+Dans Codex > Univers, les dossiers 09 à 20 décrivent les nouvelles espèces.
+Guide illustré dans docs/guide-circuit-zero.html et commandes dans docs/CABINES_231.md.
+
+AVANT LA GRILLE
+I ou Y ouvre la cabine avec le pilote et le mécha de votre sauvegarde.
+J et L, LB et RB ou un glissement font tourner le modèle. La molette règle le zoom.
+Jouer montre le tracé et le relief des circuits. Hangar à pied ouvre les quais.
+Le jeu 3D se pilote en paysage. Voir docs/AVANT_GRILLE_229.md.
+
+AU RAS DE LA PISTE
+À pied, V deux fois rapproche la caméra. J et L ou un glissement orientent le regard.
+Un appui bref au sol indique où marcher. V revient au suivi.
+Sur un film urbain, T ou TV active les caméras de piste. T ou V rétablit la vue précédente.
+Les mouvements réduits conservent le plan fixe. Voir docs/PISTE_228.md.
 
 APRÈS LA PLUIE
 Hangar à pied → M → Ville → E → Circuit. Terminez trois tours et choisissez Revoir la course.
@@ -55,7 +77,7 @@ Guide complet dans docs/guide-circuit-zero.html.
 Hangar > Mes plans ou P pour garder six configurations par châssis.
 Comparez A et B, puis chargez le plan dans l’atelier. Seule la validation peut acheter des pièces.
 Atelier > Livrée pour les peintures, autocollants, sponsors et numéros.
-Atelier > Équipe pour les six pilotes animés et leurs mécaniciens.
+Atelier > Équipe pour les dix-huit pilotes animés et leurs mécaniciens.
 Huit bifurcations. À gauche, le service alterne selon le tour. À droite, raccourci sans boost.
 
 SIGNATURES DE PISTE

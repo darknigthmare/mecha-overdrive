@@ -1,6 +1,7 @@
 extends RefCounted
 ## Stable IDs keep artwork independent of the order of the race catalogue.
 const Atlas := preload("res://scripts/data/frontier_atlas.gd")
+const Licence := preload("res://scripts/ui/pilot_licence.gd")
 const ROOT := "res://assets/textures/openai/"
 const TRACKS := ["foundry", "dunes", "glacier", "orbital", "canopy", "tempest", "abyss", "caldera"]
 const PILOTS := ["vex", "k17", "rook", "nyx", "tao", "sable", "brakk", "iris", "echo"]
@@ -50,6 +51,14 @@ static func freighter(zone: String) -> AtlasTexture:
 	return _slice("freight",Rect2((index%2)*627+6,floori(index/2.0)*418+6,615,406)) if index>=0 else null
 
 
+static func credential(i: int) -> AtlasTexture:
+	var tile := AtlasTexture.new()
+	tile.atlas = Licence.atlas(i)
+	tile.region = Licence.region(i)
+	tile.filter_clip = true
+	return tile
+
+
 static func picture(section: StringName, id: String) -> Texture2D:
 	match section:
 		&"tracks":
@@ -63,6 +72,8 @@ static func picture(section: StringName, id: String) -> Texture2D:
 			if i >= 0:
 				return _slice("powerups", Rect2(roundi((i % 4) * 443.5), 444 if i >= 4 else 0, 443, 443))
 		&"pilots":
+			if Licence.Workshop.SEATS.has(id):
+				return credential(Licence.Workshop.SEATS[id])
 			var i := PILOTS.find(id)
 			if i >= 0:
 				return _slice("rivals", Rect2((i % 3) * 418 + 3, floori(i / 3.0) * 418 + 3, 412, 412))

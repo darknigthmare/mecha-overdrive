@@ -514,19 +514,33 @@ func _configure_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("050911")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("b7d3e2")
-	environment.ambient_light_energy = 0.9
+	# A neutral inspection light preserves paint hue. Reuse the two practical
+	# fixtures for a cooler fill and the amber service door behind the rig.
+	environment.ambient_light_color = Color("dcdfde")
+	environment.ambient_light_energy = 0.64
+	var key := _preview_world.get_node("KeyLight") as DirectionalLight3D
+	var fill := _preview_world.get_node("FillLight") as OmniLight3D
+	var rim := _preview_world.get_node("RimLight") as OmniLight3D
+	key.light_color = Color("ffeddb")
+	key.light_energy = 0.97
+	key.rotation_degrees = Vector3(-54,34,0)
+	fill.light_color = Color("d7e7ed")
+	fill.light_energy = 1.68
+	rim.light_color = Color("ffc487")
+	rim.light_energy = 4.1
 	# Metallic paint needs a reflection source even under GL Compatibility.
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("455872")
-	sky_material.sky_horizon_color = Color("7e96b0")
-	sky_material.ground_bottom_color = Color("1c2934")
-	sky_material.ground_horizon_color = Color("425364")
+	sky_material.sky_top_color = Color("464d52")
+	sky_material.sky_horizon_color = Color("a39e93")
+	sky_material.ground_bottom_color = Color("242627")
+	sky_material.ground_horizon_color = Color("4b5155")
 	sky_material.sun_angle_max = 0.0
 	environment.sky = Sky.new()
 	environment.sky.sky_material = sky_material
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 3.8
+	environment.tonemap_exposure = 0.93
 	_world_environment.environment = environment
 	preload("res://scripts/visual/scene_light.gd").new().install(_preview_world,environment,"preview","foundry",reduced_motion)
 

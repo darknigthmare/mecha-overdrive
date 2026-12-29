@@ -1,8 +1,8 @@
 {
   "name": "mecha-overdrive-circuit-zero",
-  "version": "2.27.0",
+  "version": "2.31.0",
   "private": true,
-  "description": "MECHA OVERDRIVE 2.27.0 · Après la pluie, qualifications en peloton et courses urbaines. Six territoires reliés, 36 courses en terrain libre, 12 raids, un atelier de spéciales et 32 tracés de championnat sous Godot.",
+  "description": "MECHA OVERDRIVE 2.31.0 · Corps étrangers, qualifications en peloton et courses urbaines. Six territoires reliés, 36 courses en terrain libre, 12 raids, un atelier de spéciales et 32 tracés de championnat sous Godot.",
   "type": "module",
   "scripts": {
     "progress": "node tools/progress.mjs",
@@ -14,6 +14,7 @@
     "test:engine": "node tests/run-tests.mjs",
     "test:integration": "node tests/smoke.mjs",
     "test:browser": "python3 tests/browser_smoke.py",
+    "test:portal": "python3 tests/portal_browser.py",
     "test:flow": "python3 tests/full_flow_qa.py",
     "test:godot-structure": "node tools/validate-godot.mjs",
     "stamp:godot-web": "node tools/stamp-godot-web.mjs",

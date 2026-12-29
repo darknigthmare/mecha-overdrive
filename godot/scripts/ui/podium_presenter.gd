@@ -1,7 +1,8 @@
 class_name PodiumPresenter
 extends HBoxContainer
 
-## Reusable top-three podium. Only validated finishers may occupy a card.
+## Broadcast captions follow the three plinths in finishing order.
+const UI := preload("res://scripts/ui/ui_theme.gd")
 
 var _cards: Array[PanelContainer] = []
 var _rank_labels: Array[Label] = []
@@ -53,7 +54,7 @@ func present(entries_value: Variant, player_position: int, player_dnf: bool, mod
 		_rank_labels[card_index].text = "0%d    /    %s" % [rank, team]
 		_pilot_labels[card_index].text = "VOUS" if is_player else pilot
 		_detail_labels[card_index].text = chassis_name
-		_cards[card_index].modulate = Color("9ff5ff") if is_player else Color.WHITE
+		_pilot_labels[card_index].add_theme_color_override("font_color",UI.CYAN if is_player else UI.TEXT)
 		var card_stack := _cards[card_index].get_parent() as Control
 		if card_stack != null:
 			card_stack.visible = true
@@ -108,13 +109,14 @@ func _build() -> void:
 		stack.alignment = BoxContainer.ALIGNMENT_END
 		add_child(stack)
 		var panel := PanelContainer.new()
-		var medal: Color = [Color("#ffd570"), Color("#caf2ff"), Color("#ff9467")][visual_rank - 1]
+		var medal: Color = [UI.YELLOW, Color("d9e1e4"), Color("dba17f")][visual_rank - 1]
 		var skin := StyleBoxFlat.new()
-		skin.bg_color = Color(0.015, 0.036, 0.072, 0.91)
-		skin.border_width_top = 5
+		skin.bg_color = Color(UI.BACKGROUND,0.84)
+		skin.border_width_top = 3
+		skin.skew = Vector2(-0.06,0)
 		skin.border_color = medal
-		skin.content_margin_top = 10
-		skin.content_margin_bottom = 10
+		skin.content_margin_top = 5
+		skin.content_margin_bottom = 6
 		panel.add_theme_stylebox_override(&"panel", skin)
 		stack.add_child(panel)
 		var content := VBoxContainer.new()
@@ -125,9 +127,10 @@ func _build() -> void:
 		var pilot_label := _label("PILOTE", &"SectionLabel")
 		var detail_label := _label("MÉCHA HOMOLOGUÉ", &"MutedLabel")
 		rank_label.add_theme_color_override(&"font_color", medal)
-		rank_label.add_theme_font_size_override(&"font_size", 15)
-		pilot_label.add_theme_font_size_override(&"font_size", 24)
-		detail_label.add_theme_font_size_override(&"font_size", 15)
+		rank_label.add_theme_font_size_override(&"font_size", 21)
+		pilot_label.add_theme_font_override(&"font", UI.SPEED)
+		pilot_label.add_theme_font_size_override(&"font_size", 32)
+		detail_label.add_theme_font_size_override(&"font_size", 21)
 		for line: Label in [rank_label, pilot_label, detail_label]:
 			line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			line.clip_text = true

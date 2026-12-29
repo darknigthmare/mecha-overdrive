@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../media/icon.svg">
-<title>Après la pluie • MECHA OVERDRIVE 2.27.0</title>
+<title>Corps étrangers • MECHA OVERDRIVE 2.31.0</title>
 <style>
-:root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffdb46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
+:root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffac46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
 *{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#d0dce8;background:var(--bg);font:16px/1.6 system-ui,sans-serif}
 a{color:var(--cyan);text-underline-offset:.2em}a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 nav{display:flex;align-items:center;gap:25px;padding:0 5vw;background:#091320fa;border-bottom:1px solid var(--line);height:54px;position:sticky;top:0;z-index:3;white-space:nowrap;overflow-x:auto}
 nav a,.label,.brand{font-weight:770;text-decoration:none;text-transform:uppercase;letter-spacing:1px;font-size:12px}
 .brand{color:white;font-style:italic;letter-spacing:1.5px;margin-right:auto;font-size:15px}.brand b{color:var(--cyan)}
 nav a:hover,nav a.active{color:var(--yellow)}header{isolation:isolate;position:relative;background:#091320}
-header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,14,25,.98) 0%,rgba(6,14,25,.90) 32%,rgba(6,14,25,.03) 82%),linear-gradient(0deg,#08101c,transparent 35%),url(../media/openai/mecha-overdrive-hero.png) center 52%/cover}
+header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,14,25,.98) 0%,rgba(6,14,25,.90) 32%,rgba(6,14,25,.03) 82%),linear-gradient(0deg,#08101c,transparent 35%),url(../media/stand/avant-grille.webp) 72% 45%/cover}
 main,.box,footer{width:min(90vw,1160px);margin:auto}.box{padding:clamp(44px,6.1vw,90px) 0 52px}
 h1,h2,h3,p{margin:0 0 1em}h1,.chapter{font-size:clamp(36px,6.1vw,94px);font-weight:990;font-style:italic;line-height:.98;text-transform:uppercase;color:white;letter-spacing:-.05em;margin:19px 0 24px}
 h1 span,.gold{color:var(--yellow)}.label{color:var(--cyan);display:block}.lede{max-width:500px;font-size:18px;color:#e3edf8;text-wrap:pretty}
@@ -37,21 +37,238 @@ footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-s
 .jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}.pilot-links{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}.pilot-links a{border:1px solid #406076;text-decoration:none;padding:7px 13px;border-radius:4px;background:#102234;color:#a6e8fa;font-weight:650;font-size:15px}.pilot-links a:hover{color:var(--yellow);border-color:var(--yellow)}.pilot-links a:first-child{color:var(--yellow)}
 article .label+h2{margin-top:10px}#eclat{margin-top:36px}h1{text-wrap:balance}article p,li{overflow-wrap:anywhere}
 header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:11px}header .label span{border-bottom:1px solid #76e5ea80;padding-bottom:3px}.profiles{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.profiles button{padding:10px 18px;font:inherit;font-weight:720;border:1px solid #547085;background:#13253a;color:#ecfafa;border-radius:4px;cursor:pointer}.profiles button[aria-pressed=true]{color:#10202e;background:var(--cyan);border-color:var(--cyan)}#fit{display:block;border-left:3px solid var(--yellow);padding:14px 18px;margin:16px 0 25px;background:#102133;max-width:79ch}#fit b{color:var(--yellow)}.sights{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px;counter-reset:view}.sights li{padding:16px 0 5px 45px;border-top:1px solid #2b455a;counter-increment:view;position:relative}.sights li:before{content:counter(view,decimal-leading-zero);color:var(--yellow);font-weight:770;position:absolute;left:2px}.sights strong{display:block;color:white}.sights p{line-height:1.55;margin-top:3px}.sights a{font-weight:720}@media(max-width:750px){.sights{grid-template-columns:1fr}.profiles button{padding:10px 14px}}@media print{.profiles{display:none}#fit{display:none}}
-</style></head>
+
+#portraits228{width:min(100%,800px);margin:28px 0 34px;border:1px solid #324a60;background:#0d1b2b;padding:clamp(7px,1vw,15px)}
+#portraits228 .reelbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#portraits228 button{min-height:44px;background:transparent;border:0;border-bottom:2px solid #34516a;color:#c5d7e8;cursor:pointer;font:700 clamp(12px,1.3vw,15px) system-ui;padding:6px clamp(7px,1.3vw,16px)}
+#portraits228 button[aria-pressed="true"]{border-color:var(--yellow);background:#263442;color:var(--yellow)}
+#portraits228 figure{margin:0}#portraits228 img{display:block;width:100%;height:auto}
+#portraits228 figcaption{font-size:15px;line-height:1.55;min-height:3.8em;padding:12px 4px 2px;color:#c8dcec}
+@font-face{font-family:BarlowStand;src:url(../media/stand/BarlowCondensed-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+header h1,#stand229 h2{font-family:BarlowStand,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
+#stand229{margin-top:42px}
+#stand229 h2{font-size:clamp(35px,4.2vw,64px);margin-bottom:.4em}
+#stand229 .showroom{background:#050d15;max-width:1120px;border-top:1px solid #496572}
+.showroom [role=group]{display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 12px}
+.showroom [role=group][hidden]{display:none}
+.showroom button{background:transparent;color:#d9ebec;cursor:pointer;border:none;font:700 19px BarlowStand,system-ui,sans-serif;padding:9px 13px;text-transform:uppercase;min-height:44px}
+.showroom button[aria-pressed=true]{color:#111820;background:var(--yellow)}
+.showroom figure{margin:0}.showroom img{display:block;width:100%;height:auto;max-width:1120px}
+.showroom figcaption{min-height:68px;font-size:15px;line-height:1.55;padding:14px 18px;border-bottom:1px solid #375059;color:#d8e3e7}
+@media(max-width:620px){.showroom button{padding:9px 6px;font-size:16px}.showroom [role=group]{gap:3px 4px;padding:6px}}
+#compare230{margin:28px 0 42px;max-width:1120px}
+#compare230 h3{margin:0 0 8px;color:#faf8ee;font:700 33px BarlowStand,system-ui,sans-serif}
+#compare230 p{max-width:900px;margin:6px 0 14px}
+#compare230 .dial{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
+#compare230 select{font:inherit;color:#fff;background:#11202c;border:1px solid #728795;padding:9px}
+#compare230 .stage{aspect-ratio:16/9;position:relative;overflow:hidden;background:#080e12;--percent:51%}
+#compare230 .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+#compare230 .old{clip-path:inset(0 calc(100% - var(--percent)) 0 0)}
+#compare230 .stage:after{content:'';position:absolute;left:var(--percent);top:0;bottom:0;width:2px;background:#ffb351}
+#compare230 .control{display:flex;gap:14px;align-items:center;background:#0b141b;padding:6px 14px}
+#compare230 input{width:100%;height:44px;min-width:32px;accent-color:#ffb351}
+#compare230 .control b{white-space:nowrap;color:#fff;font:700 20px BarlowStand,system-ui,sans-serif}
+#compare230 output{color:#ffd198}
+</style>
+<style>
+#pilotes231{margin-top:42px}
+#pilotes231 h2{margin:.35em 0 .45em}
+#pilotes231 .gal231{border-top:1px solid #617080;background:#0a1018}
+#pilotes231 .fiche231{display:grid;grid-template-columns:min(38%,460px) 1fr;align-items:center;margin:auto}
+#pilotes231 [hidden]{display:none!important}
+#pilotes231 .portrait231{display:block;width:100%;aspect-ratio:1/1;background-size:300% 200%;background-repeat:no-repeat}
+.sol231{background-image:url('../media/stand/terrestres.webp')}
+.air231{background-image:url('../media/stand/pelagiques.webp')}
+#pilotes231 .txt231{padding:clamp(16px,3vw,40px)}
+#pilotes231 h3{margin:.18em 0 0;font-size:clamp(37px,4.6vw,67px);color:white;letter-spacing:-.05em}
+#pilotes231 h3 span{color:#c3d1db;font-size:.57em;letter-spacing:-.025em;font-weight:450}
+#pilotes231 .type231{display:block;color:#ffbe72;font-size:13px;font-weight:780;letter-spacing:.11em;margin:8px 0 14px}
+#pilotes231 .act231{border-left:3px solid #ffb264;padding-left:14px;color:#c2d1dc}
+#pilotes231 .liste231{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:0;padding:10px 0;background:var(--bg)}
+#pilotes231 button{font:650 15px/1.88 system-ui;cursor:pointer;background:#172333;border:0;border-bottom:3px solid transparent;color:#d4e6ed;padding:0}
+#pilotes231 button[aria-pressed=true]{border-color:#ffb264;color:#ffbe72;background:#2c2420}
+#pilotes231 button[aria-pressed=false]:not(:hover,.active) span{opacity:.7}
+#pilotes231 .moteur231{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0 26px}
+#pilotes231 figure{padding:0;background:none}
+#pilotes231 .in231{padding:clamp(10px,2.4vw,25px) 0 15px;max-width:960px;margin:auto}
+#pilotes231 figcaption{font-size:15px;line-height:1.55;color:#bbcbd7;margin-top:8px}
+@media(max-width:900px){#pilotes231 .liste231{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:730px){#pilotes231 .fiche231,#pilotes231 .moteur231{grid-template-columns:auto}#pilotes231 .fiche231>.portrait231{max-width:390px;margin:auto}#pilotes231 button{font-size:13px}#pilotes231 .liste231{gap:3px}#pilotes231 .txt231{font-size:15px}#pilotes231 .type231{font-size:11px}}
+</style>
+</head>
 <body id="haut">
-<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#apres">Relecture</a><a href="#eclat">Image</a><a href="#ligue">Ligue</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
-<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.27.0</span>
-<h1>Après la<br><span>pluie</span></h1>
-<p class="lede">Suivez le mécha de votre rival sous l’averse de Néréide, remontez jusqu’au premier contact et retrouvez votre équipe au box.</p>
+<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#pilotes231">Pilotes</a><a href="#stand229">Stand</a><a href="#piste228">Caméras</a><a href="#apres">Relecture</a><a href="#eclat">Image</a><a href="#ligue">Ligue</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
+<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.31.0</span>
+<h1>Corps<br><span>étrangers</span></h1>
+<p class="lede">Des pinces d’Oko au banc de Miiri, essayez douze nouvelles façons de prendre les commandes.</p>
 <span class="label"><span>8 circuits urbains</span><span>32 tracés de Ligue</span><span>6 territoires</span></span></div></header>
 <main>
+<article id="pilotes231">
+<span class="label">Registre des pilotes &nbsp; / &nbsp; 2.31</span>
+<h2>Douze espèces sur la grille</h2>
+<p>Une licence peut appartenir à un banc entier. Parcourez les six espèces au sol, puis les six en suspension. Chaque portrait est une illustration. Juste en dessous, une capture montre le même pilote dans le moteur du jeu.</p>
+<div class="gal231"><div class="liste231" role="group" aria-label="Changer de pilote" hidden><button type="button" aria-controls="fiche231-0" aria-label="Oko, Neris" aria-pressed="false"><span class="portrait231 sol231" style="background-position:0% 0%"></span>Oko</button><button type="button" aria-controls="fiche231-1" aria-label="Vaï, Dorsan" aria-pressed="false"><span class="portrait231 sol231" style="background-position:50% 0%"></span>Vaï</button><button type="button" aria-controls="fiche231-2" aria-label="Ssil, Savax" aria-pressed="false"><span class="portrait231 sol231" style="background-position:100% 0%"></span>Ssil</button><button type="button" aria-controls="fiche231-3" aria-label="Khelt, Orvek" aria-pressed="false"><span class="portrait231 sol231" style="background-position:0% 100%"></span>Khelt</button><button type="button" aria-controls="fiche231-4" aria-label="Nao, Mycèle" aria-pressed="false"><span class="portrait231 sol231" style="background-position:50% 100%"></span>Nao</button><button type="button" aria-controls="fiche231-5" aria-label="Tor, Lithra" aria-pressed="false"><span class="portrait231 sol231" style="background-position:100% 100%"></span>Tor</button><button type="button" aria-controls="fiche231-6" aria-label="Eïra, Aélis" aria-pressed="false"><span class="portrait231 air231" style="background-position:0% 0%"></span>Eïra</button><button type="button" aria-controls="fiche231-7" aria-label="Ulm, Ophyre" aria-pressed="false"><span class="portrait231 air231" style="background-position:50% 0%"></span>Ulm</button><button type="button" aria-controls="fiche231-8" aria-label="Voa, Sériel" aria-pressed="false"><span class="portrait231 air231" style="background-position:100% 0%"></span>Voa</button><button type="button" aria-controls="fiche231-9" aria-label="Oss, Kélide" aria-pressed="false"><span class="portrait231 air231" style="background-position:0% 100%"></span>Oss</button><button type="button" aria-controls="fiche231-10" aria-label="Miiri, Nébril" aria-pressed="false"><span class="portrait231 air231" style="background-position:50% 100%"></span>Miiri</button><button type="button" aria-controls="fiche231-11" aria-label="Lyss, Vélume" aria-pressed="false"><span class="portrait231 air231" style="background-position:100% 100%"></span>Lyss</button></div><div aria-live="polite"><section id="fiche231-0" class="fiche231"><div class="portrait231 sol231" style="background-position:0% 0%" role="img" aria-label="Illustration de Oko, espèce Neris"></div>
+<div class="txt231"><span class="label">Licence 07 &nbsp; / &nbsp; Au sol</span>
+<h3>Oko <span>· Neris</span></h3><span class="type231">CARAPACE À HUIT APPUIS</span><p>Sur les hauts-fonds soumis aux marées, les Neris gardent quatre pattes en appui quand la vague passe. Oko peut maintenir une pince fermée sur le frein et lâcher l’autre à la première vibration du départ.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Deux pinces dosent la pression sur les leviers.</div></div></section><figure class="in231" id="modele231-0"><img src="../media/stand/oko.jpg" alt="Oko au banc de contrôle, en jeu dans Godot Web."><figcaption>Oko au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-1" class="fiche231"><div class="portrait231 sol231" style="background-position:50% 0%" role="img" aria-label="Illustration de Vaï, espèce Dorsan"></div>
+<div class="txt231"><span class="label">Licence 08 &nbsp; / &nbsp; Au sol</span>
+<h3>Vaï <span>· Dorsan</span></h3><span class="type231">QUADRUPÈDE CUIRASSÉ</span><p>Dans les cols de cendre, les Dorsans franchissent les éboulis à petits pas. Vaï s’installe en travers du berceau. Du côté où la piste se dérobe, on voit d’abord fléchir l’épaule, puis basculer le bouclier dorsal.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Le berceau mesure le transfert de poids entre les pattes.</div></div></section><figure class="in231" id="modele231-1"><img src="../media/stand/vai.jpg" alt="Vaï au banc de contrôle, en jeu dans Godot Web."><figcaption>Vaï au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-2" class="fiche231"><div class="portrait231 sol231" style="background-position:100% 0%" role="img" aria-label="Illustration de Ssil, espèce Savax"></div>
+<div class="txt231"><span class="label">Licence 09 &nbsp; / &nbsp; Au sol</span>
+<h3>Ssil <span>· Savax</span></h3><span class="type231">CORPS SERPENTIN</span><p>Les Savax glissent dans d’étroites cheminées de roche. Ssil replie son col pour passer sous la verrière. Ses palpes effleurent les contacts tandis que les anneaux du tronc se resserrent.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Les anneaux du corps serrent des capteurs de pression.</div></div></section><figure class="in231" id="modele231-2"><img src="../media/stand/ssil.jpg" alt="Ssil au banc de contrôle, en jeu dans Godot Web."><figcaption>Ssil au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-3" class="fiche231"><div class="portrait231 sol231" style="background-position:0% 100%" role="img" aria-label="Illustration de Khelt, espèce Orvek"></div>
+<div class="txt231"><span class="label">Licence 10 &nbsp; / &nbsp; Au sol</span>
+<h3>Khelt <span>· Orvek</span></h3><span class="type231">HEXAPODE AILÉ</span><p>Les Orveks s’agrippent sous les branches à l’aide de deux crochets. Au stand, Khelt peut fermer les étriers sans déplacer ses six appuis. Ses antennes trahissent la moindre reprise de la radio.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Les crochets de chasse verrouillent deux étriers.</div></div></section><figure class="in231" id="modele231-3"><img src="../media/stand/khelt.jpg" alt="Khelt au banc de contrôle, en jeu dans Godot Web."><figcaption>Khelt au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-4" class="fiche231"><div class="portrait231 sol231" style="background-position:50% 100%" role="img" aria-label="Illustration de Nao, espèce Mycèle"></div>
+<div class="txt231"><span class="label">Licence 11 &nbsp; / &nbsp; Au sol</span>
+<h3>Nao <span>· Mycèle</span></h3><span class="type231">COLONIE FONGIQUE</span><p>Une colonie de Mycèles échange des impulsions par les racines. Nao, c’est toute la colonie. Le mécanicien pose sa clé sur le châssis pour saluer le réseau avant de serrer le premier écrou.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Les filaments sous la colonie lisent les vibrations du châssis.</div></div></section><figure class="in231" id="modele231-4"><img src="../media/stand/nao.jpg" alt="Nao au banc de contrôle, en jeu dans Godot Web."><figcaption>Nao au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-5" class="fiche231"><div class="portrait231 sol231" style="background-position:100% 100%" role="img" aria-label="Illustration de Tor, espèce Lithra"></div>
+<div class="txt231"><span class="label">Licence 12 &nbsp; / &nbsp; Au sol</span>
+<h3>Tor <span>· Lithra</span></h3><span class="type231">TRIPODE MINÉRAL</span><p>Sur les tables de basalte, les Lithras reconnaissent leurs proches à la vibration de leurs cristaux. Tor prend d’abord appui sur trois pointes. Les fentes ambrées se rallument quand le siège répond.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Les pointes de quartz transmettent leurs vibrations au siège.</div></div></section><figure class="in231" id="modele231-5"><img src="../media/stand/tor.jpg" alt="Tor au banc de contrôle, en jeu dans Godot Web."><figcaption>Tor au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-6" class="fiche231"><div class="portrait231 air231" style="background-position:0% 0%" role="img" aria-label="Illustration de Eïra, espèce Aélis"></div>
+<div class="txt231"><span class="label">Licence 13 &nbsp; / &nbsp; En suspension</span>
+<h3>Eïra <span>· Aélis</span></h3><span class="type231">VOILURE VIVANTE</span><p>Les Aélis suivent les courants ascendants des falaises. Eïra replie le bord de ses ailes sans cesser de battre de la queue. Les franges dorées permettent au mécanicien de vérifier la flexion.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Chaque aile plie une membrane de commande latérale.</div></div></section><figure class="in231" id="modele231-6"><img src="../media/stand/eira.jpg" alt="Eïra au banc de contrôle, en jeu dans Godot Web."><figcaption>Eïra au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-7" class="fiche231"><div class="portrait231 air231" style="background-position:50% 0%" role="img" aria-label="Illustration de Ulm, espèce Ophyre"></div>
+<div class="txt231"><span class="label">Licence 14 &nbsp; / &nbsp; En suspension</span>
+<h3>Ulm <span>· Ophyre</span></h3><span class="type231">CÉPHALOPODE À COQUE</span><p>Les Ophyres font pivoter leur coquille pour s’orienter dans les tourbillons. Ulm pose deux bras sur les manettes. Les six autres se déploient pour équilibrer le poids de la spirale.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Les bras préhensiles répartissent l’effort sur les manettes.</div></div></section><figure class="in231" id="modele231-7"><img src="../media/stand/ulm.jpg" alt="Ulm au banc de contrôle, en jeu dans Godot Web."><figcaption>Ulm au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-8" class="fiche231"><div class="portrait231 air231" style="background-position:100% 0%" role="img" aria-label="Illustration de Voa, espèce Sériel"></div>
+<div class="txt231"><span class="label">Licence 15 &nbsp; / &nbsp; En suspension</span>
+<h3>Voa <span>· Sériel</span></h3><span class="type231">CLOCHE PULSATILE</span><p>Chez les Sériels, le rythme de la cloche porte la conversation. Quand Voa accuse réception du départ, le noyau corail se dilate avant que les longs rubans aient fini de répondre.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Une impulsion du dôme traverse les filaments conducteurs.</div></div></section><figure class="in231" id="modele231-8"><img src="../media/stand/voa.jpg" alt="Voa au banc de contrôle, en jeu dans Godot Web."><figcaption>Voa au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-9" class="fiche231"><div class="portrait231 air231" style="background-position:0% 100%" role="img" aria-label="Illustration de Oss, espèce Kélide"></div>
+<div class="txt231"><span class="label">Licence 16 &nbsp; / &nbsp; En suspension</span>
+<h3>Oss <span>· Kélide</span></h3><span class="type231">SYMÉTRIE RADIALE</span><p>Les Kélides ont cinq directions de prise. Chez Oss, une onde passe d’un rayon à l’autre avant que les bras se rabattent sur le cercle de commande. L’œil reste au centre du mouvement.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Cinq bras poussent sur une couronne sensible à la pression.</div></div></section><figure class="in231" id="modele231-9"><img src="../media/stand/oss.jpg" alt="Oss au banc de contrôle, en jeu dans Godot Web."><figcaption>Oss au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-10" class="fiche231"><div class="portrait231 air231" style="background-position:50% 100%" role="img" aria-label="Illustration de Miiri, espèce Nébril"></div>
+<div class="txt231"><span class="label">Licence 17 &nbsp; / &nbsp; En suspension</span>
+<h3>Miiri <span>· Nébril</span></h3><span class="type231">CONSCIENCE COLLECTIVE</span><p>Les Nébrils pensent en banc. Miiri inscrit une seule signature au registre de la Ligue. Dans le hangar, deux groupes tournent en sens inverse. En cabine, chacun occupe un côté du relais.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>Le banc se resserre autour d’un relais de pilotage commun.</div></div></section><figure class="in231" id="modele231-10"><img src="../media/stand/miiri.jpg" alt="Miiri au banc de contrôle, en jeu dans Godot Web."><figcaption>Miiri au banc de contrôle, en jeu dans Godot Web.</figcaption></figure><section id="fiche231-11" class="fiche231"><div class="portrait231 air231" style="background-position:100% 100%" role="img" aria-label="Illustration de Lyss, espèce Vélume"></div>
+<div class="txt231"><span class="label">Licence 18 &nbsp; / &nbsp; En suspension</span>
+<h3>Lyss <span>· Vélume</span></h3><span class="type231">CRÊTE FOLIACÉE</span><p>Entre les algues géantes, les Vélumes dorment ancrés par la queue. Lyss reprend cette prise sur le manche. L’ouverture des crêtes et le mouvement des rubans indiquent que les contacts sont établis.</p>
+<div class="act231"><strong>Au poste de pilotage</strong><br>La queue s’enroule autour du manche tandis que les crêtes s’ouvrent.</div></div></section><figure class="in231" id="modele231-11"><img src="../media/stand/lyss.jpg" alt="Lyss au banc de contrôle, en jeu dans Godot Web."><figcaption>Lyss au banc de contrôle, en jeu dans Godot Web.</figcaption></figure></div></div>
+<h3>Retrouver ces pilotes en jeu</h3>
+<p>Dans <b>Codex → Univers</b>, les dossiers 09 à 20 retracent les habitudes des douze espèces. Pour les essayer au stand, ouvrez <b>Pilotes</b>. Touchez <b>Au sol</b> ou <b>En suspension</b>. Au clavier, utilisez les flèches gauche et droite depuis la liste ou les touches de page. À la manette, utilisez <b>LB</b> et <b>RB</b>. Les six licences d’origine restent dans <b>Bipèdes</b>.</p>
+<p>Validez pour voir le corps entier en 3D. Sur <b>Morphologie</b>, lancez le test avec <b>T</b> ou <b>X</b>. Passez à <b>Capteurs</b> pour observer la réaction à la radio. <b>Affecter</b> conserve le pilote sur le châssis actif, sans frais. <b>Retour</b> quitte l’essai. Les chronos, les réglages et la puissance dépendent toujours de la machine.</p>
+<div class="moteur231"><figure><img src="../media/stand/capteurs.jpg" alt="Les capteurs d’Oko"><figcaption>Les capteurs d’Oko. La vue rapprochée accompagne les yeux pendant la rotation du pilote.</figcaption></figure>
+<figure><img src="../media/stand/cohesion.jpg" alt="Essai tactile de Miiri"><figcaption>Essai tactile de Miiri. Le mouvement des deux groupes change quand on lance le test de cohésion.</figcaption></figure>
+</div>
+<p>Sur les quais et en ville, les voyageurs changent selon le port. En course, les sept machines habitées montrent les contacts du pilote en vue intérieure. Les trois machines télécommandées gardent leur caméra embarquée.</p>
+</article>
+<script>
+(()=>{
+ const menu=document.querySelector('#pilotes231 .liste231'), group=[...menu.querySelectorAll('button')];
+ const choose=k=>group.forEach((b,j)=>{
+    document.getElementById(b.getAttribute('aria-controls')).hidden=k!==j;
+    document.getElementById('modele231-'+j).hidden=k!==j;
+    b.setAttribute('aria-pressed',k===j?'true':'false');
+ });
+ group.forEach((b,j)=>{
+    b.addEventListener('click',()=>choose(j));
+    b.addEventListener('keydown',e=>{
+      const next={ArrowLeft:(j+11)%12,ArrowRight:(j+1)%12,Home:0,End:11}[e.key];
+      if(next===undefined)return;
+      e.preventDefault();group[next].focus();choose(next);
+    });
+ });
+ choose(0);menu.hidden=false;
+})();
+</script>
+<article id="stand229"><span class="label">Hangar 08 &nbsp; / &nbsp; 2.30</span>
+<h2>Passer les contrôles du stand</h2>
+<p>Après le prologue, ouvrez <b>Pilotes</b>. Sélectionnez une licence pour essayer son modèle 3D avec votre équipement. Le pilote casqué et les photos de licence sont des illustrations fixes. La cabine vous laisse tourner autour des modèles animés.</p>
+<section class="showroom" aria-label="Captures du moteur"><div role="group" aria-label="Changer de vue" hidden><button type="button" aria-controls="vue-accueil" aria-pressed="false">Stand</button><button type="button" aria-controls="vue-licence" aria-pressed="false">Licence</button><button type="button" aria-controls="vue-yulicence" aria-pressed="false">Yû</button><button type="button" aria-controls="vue-tenue" aria-pressed="false">Tenue</button><button type="button" aria-controls="vue-gants" aria-pressed="false">Gants</button><button type="button" aria-controls="vue-portrait" aria-pressed="false">Visage 3D</button><button type="button" aria-controls="vue-radio" aria-pressed="false">Radio</button><button type="button" aria-controls="vue-machine" aria-pressed="false">Moteur</button><button type="button" aria-controls="vue-atelier" aria-pressed="false">Atelier</button><button type="button" aria-controls="vue-casse" aria-pressed="false">Casse</button><button type="button" aria-controls="vue-podium" aria-pressed="false">Podium</button><button type="button" aria-controls="vue-trace" aria-pressed="false">Tracé</button><button type="button" aria-controls="vue-equipe" aria-pressed="false">Équipage</button><button type="button" aria-controls="vue-visages" aria-pressed="false">Sol et Lou</button><button type="button" aria-controls="vue-taal" aria-pressed="false">Essai de Taal</button><button type="button" aria-controls="vue-visiere" aria-pressed="false">Course</button></div><figure id="vue-accueil"><img src="../media/stand/accueil.jpg" alt="Le pilote casqué porte une bande assortie au Raptor R2."><figcaption>Choisissez <b>Pilotes</b> pour parcourir les licences. Pour retrouver le châssis de votre sauvegarde, ouvrez <b>Inspection 3D</b>.</figcaption></figure><figure id="vue-licence"><img src="../media/stand/licence.jpg" alt="Licence de Sol et liste des six bipèdes."><figcaption>Cette photo de licence est une illustration. Ici Sol occupe le siège du Raptor R2. Parcourez les six noms pour consulter les autres portraits.</figcaption></figure><figure id="vue-yulicence"><img src="../media/stand/yulicence.jpg" alt="Portrait de licence de Yû, l’une des six licences bipèdes."><figcaption><b>Essai libre</b> indique un autre pilote disponible. Validez pour le voir sur le plateau 3D. Sa sélection reste temporaire jusqu’à la commande <b>Affecter</b>.</figcaption></figure><figure id="vue-tenue"><img src="../media/stand/tenue.jpg" alt="Le pilote en combinaison devant la verrière."><figcaption>L’atelier permet de changer de tenue. Ici, la combinaison Sprint reprend les coutures et les sangles de la tenue de piste.</figcaption></figure><figure id="vue-gants"><img src="../media/stand/gants.jpg" alt="En cabine, le pilote contrôle les articulations des gants."><figcaption>Sur <b>Combinaison</b>, appuyez sur <b>T</b> ou <b>X</b>. Les doigts se referment à tour de rôle. Pivotez pour regarder la prise de profil.</figcaption></figure><figure id="vue-portrait"><img src="../media/stand/portrait.jpg" alt="Sol, en temps réel dans la cabine, casque radio sur les oreilles."><figcaption>Cette fois, le moteur dessine la tête en trois dimensions. Faites tourner le modèle. Les yeux, la bouche, le micro et les mèches de cheveux ont chacun leur relief.</figcaption></figure><figure id="vue-radio"><img src="../media/stand/radio.jpg" alt="Essai de liaison avec le stand."><figcaption>Le sous-titre appelle la licence par son nom. La synthèse vocale est facultative et dépend des voix françaises de votre appareil.</figcaption></figure><figure id="vue-machine"><img src="../media/stand/machine.jpg" alt="Le Raptor R2 au banc moteur de l’atelier."><figcaption>Sur <b>Mécha</b>, lancez le test. La charge redescend avant la chaleur. Le châssis ne se déplace pas et les valeurs ne passent pas dans la course.</figcaption></figure><figure id="vue-atelier"><img src="../media/stand/atelier.jpg" alt="Commandes et mesures du plateau de préparation."><figcaption><b>Scène de contrôle de l’atelier.</b> Sur un grand écran horizontal, comparez les six indices avant de modifier le montage. Sur petit écran, ouvrez <b>Fiche</b>.</figcaption></figure><figure id="vue-casse"><img src="../media/stand/casse.jpg" alt="Comparaison au comptoir de la casse."><figcaption><b>Scène de contrôle de la casse.</b> Les traits partent du centre. À gauche, la pièce fait baisser l’indice. À droite, elle le fait progresser.</figcaption></figure><figure id="vue-podium"><img src="../media/stand/podium.jpg" alt="Huit pilotes classés après une course de référence à Fonderie Néon."><figcaption><b>Exemple de classement.</b> Consultez le meilleur tour, les crédits et les écarts des pilotes avant de reprendre la piste.</figcaption></figure><figure id="vue-trace"><img src="../media/stand/trace.jpg" alt="Tracé et profil altimétrique en course rapide."><figcaption>La ligne inférieure suit les montées et les descentes. Les deux points ambre représentent le même endroit sur le circuit.</figcaption></figure><figure id="vue-equipe"><img src="../media/stand/equipe.jpg" alt="Contrôle des gestes et des prises des gants."><figcaption><b>Scène de contrôle.</b> Les poignées et les outils sont associés à des repères de prise. Le pouce peut rester opposé pendant que l’index se tend.</figcaption></figure><figure id="vue-visages"><img src="../media/stand/visages.jpg" alt="Gros plan sur les têtes 3D de Sol et de Lou, en scène de contrôle."><figcaption><b>Scène de contrôle des volumes.</b> Sol à gauche, Lou à droite. Observez les différences de grain de peau et de pilosité entre les deux visages.</figcaption></figure><figure id="vue-taal"><img src="../media/stand/taal.jpg" alt="Le modèle de Taal sur le banc de la cabine."><figcaption><b>Essai tactile.</b> Le mot Essai dans le coin supérieur gauche signale la sélection provisoire. <b>Affecter</b> est disponible en bas de l’écran.</figcaption></figure><figure id="vue-visiere"><img src="../media/stand/visiere.jpg" alt="Affichage du pilote en course urbaine, avec une recharge annoncée à droite à 68 mètres."><figcaption>Le repère ambre indique une recharge à droite dans 68 mètres. Le plan situe les concurrents.</figcaption></figure></section>
+<script>
+(() => {
+ const panel=document.querySelector('#stand229 .showroom')
+ const group=panel.querySelector('[role=group]')
+ const buttons=[...group.querySelectorAll('button')]
+ const select=target=>buttons.forEach(b=>{
+   const live=b===target
+   b.setAttribute('aria-pressed',String(live))
+   document.getElementById(b.getAttribute('aria-controls')).hidden=!live
+ })
+ group.addEventListener('keydown',e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+   e.preventDefault()
+   const b=buttons[(buttons.indexOf(e.target)+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length]
+   select(b)
+   b.focus()
+ })
+ for(const b of buttons)b.addEventListener('click',()=>select(b))
+ select(buttons[0])
+ group.hidden=false
+})()
+</script>
+<div class="sources230" hidden><img src="../media/stand/ancien.jpg" alt="ancien"><img src="../media/stand/ancienstand.jpg" alt="ancienstand"><img src="../media/stand/ancienneauto.jpg" alt="ancienneauto"></div><section id="compare230">
+<h3>Comparer deux versions du moteur</h3>
+<p>Déplacez le curseur vers la gauche pour révéler la 2.30 ou vers la droite pour revoir la 2.29. Le même pilote et le même châssis sont cadrés à deux instants du jeu. La pose et le regard varient.</p>
+<div class="dial"><label for="subject230">Vue à comparer</label><select id="subject230"><option>Portrait</option><option>Combinaison</option><option>Mécha</option></select><output id="part230" for="slider230">49 % de la vue récente</output></div>
+<div class="stage"><img class="recent" alt="Vue 3D de la version 2.30" src="../media/stand/portrait.jpg"><img class="old" alt="Vue 3D de la version 2.29" src="../media/stand/ancien.jpg"></div>
+<div class="control"><b>2.29</b><input type="range" min="0" max="100" value="51" id="slider230" aria-label="Part occupée par la version 2.29"><b>2.30</b></div>
+</section>
+<script>
+(() => {
+ const panel=document.getElementById('compare230')
+ const input=panel.querySelector('input'),stage=panel.querySelector('.stage')
+ const sources=[['ancien','portrait'],['ancienstand','tenue'],['ancienneauto','machine']]
+ const pictures=Object.fromEntries([...document.querySelectorAll('#stand229 figure img')].map(img=>[img.parentElement.id.slice(4),img.src]))
+ for(const img of document.querySelectorAll('.sources230 img')) pictures[img.alt]=img.src
+ panel.querySelector('select').addEventListener('change',e=>{
+   const [before,after]=sources[e.target.selectedIndex]
+   panel.querySelector('.old').src=pictures[before]
+   panel.querySelector('.recent').src=pictures[after]
+ })
+ input.addEventListener('input',()=>{
+   stage.style.setProperty('--percent',input.value+'%')
+   panel.querySelector('output').value=(100-Number(input.value))+' % de la vue récente'
+ })
+})()
+</script><ol class="sights">
+<li><strong>Affecter un pilote.</strong><p><b>Affecter</b> enregistre gratuitement le pilote essayé sur la machine active. Cette commande apparaît si le pilote diffère de la licence en service. <b>Retour</b> abandonne l’essai.</p></li>
+<li><strong>Lancer un contrôle.</strong><p><b>T</b>, <b>X</b> à la manette ou le bouton d’essai démarre le geste des gants, la liaison radio ou la montée en charge. La même commande coupe le contrôle.</p></li>
+<li><strong>Observer le pilote.</strong><p><b>I</b> ou <b>Y</b> ouvre et referme l’inspection. Choisissez <b>Combinaison</b>, <b>Portrait</b> ou <b>Mécha</b>. La consultation laisse le solde et l’équipement intacts.</p></li>
+<li><strong>Changer d’angle.</strong><p>Glissez, utilisez les touches <b>J</b> et <b>L</b> ou les boutons <b>LB</b> et <b>RB</b>. Le stick droit tourne la vue sur son axe horizontal et règle la distance sur son axe vertical. La molette et le pincement règlent aussi le zoom.</p></li>
+<li><strong>Lire un tour.</strong><p>Dans <b>Jouer</b>, survolez chacun des quatre formats. Le repère orange suit le même point sur le plan et le profil. Le circuit présenté sert d’exemple. Vous choisirez votre parcours en poursuivant la sélection.</p></li>
+<li><strong>Trouver un commerce.</strong><p>Ouvrez <b>Hangar à pied → Plan</b> et choisissez une destination. La visière projette les chevrons sur le trajet et oriente le compas vers le prochain virage. Un mouvement manuel rend la main au pilote.</p></li>
+</ol>
+<p><b>Confort.</b> Jouez en paysage. Activez le contraste renforcé pour assombrir le fond ou réduisez les mouvements pour figer le projecteur et le repère du tracé. La rotation manuelle reste disponible. <b>Options → Fluidité</b> sépare la cabine animée et l’atelier. Sur les 240 dernières images, le compteur indique combien ont dépassé 33,34 ms.</p>
+</article>
+<article id="piste228"><span class="label">Visite &nbsp; / &nbsp; 2.28</span>
+<h2>Des quais à la galerie de Néréide</h2>
+<p>Commencez dans le <b>Hangar à pied</b> du port où vous êtes amarré. Les mêmes commandes fonctionnent dans les huit quartiers.</p>
+<section id="portraits228" aria-label="Vues du jeu"><div class="reelbar"><span class="label">Néréide &nbsp; / &nbsp; En jeu</span><div role="group" aria-label="Choisir la vue" hidden><button type="button" aria-controls="shot-hangar">Quais</button><button type="button" aria-controls="shot-arcade">Arcade</button><button type="button" aria-controls="shot-duel">Duel</button><button type="button" aria-controls="shot-viaduc">Viaduc</button></div></div><div aria-live="polite"><figure id="shot-hangar"><img width="768" height="432" alt="Le pilote entre le stand cyan du Hangar 08 et les palans ambre de Rook." src="../media/piste-228/hangar.jpg"><figcaption>Dans le grand hangar, deux pressions sur V puis un glissement permettent de suivre les quatre équipes.</figcaption></figure><figure id="shot-arcade"><img width="768" height="432" alt="Le pilote devant les quatre bornes de slalom, réparties de part et d’autre du vendeur." src="../media/piste-228/arcade.jpg"><figcaption>Sur le plan de Néréide, choisissez Arcade. Les pistes défilent derrière les manettes. E ouvre le simulateur.</figcaption></figure><figure id="shot-duel"><img width="768" height="432" alt="Deux rivaux côte à côte sous la pluie à 6,70 secondes, au poste TV 04." src="../media/piste-228/duel.jpg"><figcaption>Néréide, 6,70 s. Après un choc, appuyez sur T puis revenez cinq secondes en arrière pour revoir l’entrée du rival dans la galerie.</figcaption></figure><figure id="shot-viaduc"><img width="768" height="432" alt="Un mécha au sommet du viaduc, le virage signalé en ambre et ivoire devant lui." src="../media/piste-228/viaduc.jpg"><figcaption>Néréide, 10,30 s. Le poste TV 07 cadre la sortie du virage et laisse voir la pente suivante.</figcaption></figure></div></section>
+<script>
+(() => {
+  const box=document.getElementById("portraits228");
+  const controls=Array.from(box.querySelectorAll("button"));
+  function show(selected) {
+    for(const button of controls){
+      const on=button===selected;
+      button.setAttribute("aria-pressed",String(on));
+      document.getElementById(button.getAttribute("aria-controls")).hidden=!on;
+    }
+  }
+  for(const button of controls) button.addEventListener("click",()=>show(button));
+  show(controls[0]);
+  box.querySelector('[role="group"]').hidden=false;
+})();
+</script>
+<ol class="sights">
+<li><strong>Descendez à hauteur du pilote.</strong><p>Appuyez deux fois sur <b>V</b> ou sur le bouton de vue. Maintenez <b>J</b> ou <b>L</b> pour pivoter. Un glissement horizontal ou vertical oriente la caméra. Un appui bref au sol donne une destination. Avec les flèches, avancez dans la direction du regard. Une nouvelle pression sur V retrouve la vue normale.</p></li>
+<li><strong>Suivez une caisse du Hangar 08.</strong><p>Reculez dans l’allée et regardez le palan soulever la charge avant le passage au-dessus de la rampe. Un aller-retour prend trente secondes. Au sol, le cyan repère votre emplacement, l’ambre celui de Rook, le rose celui d’Iris et le rouge celui de Vex.</p></li>
+<li><strong>Reconnaissez les boutiques.</strong><p>Ouvrez le plan avec <b>M</b>, choisissez <b>Ville</b> puis franchissez la porte avec <b>E</b>. Dans le quartier, rejoignez l’arcade et regardez les quatre bornes. À l’hôtel, attendez la nuit. Revenez au marché pour voir les propulseurs en exposition et discuter avec le vendeur.</p></li>
+<li><strong>Observez le moteur en charge.</strong><p>Sur le banc d’essai, regardez l’arrière du Raptor R2. Alternez accélération, boost et freinage. Chaque groupe de trois lames découvre les canaux du radiateur. Un côté plus chaud peut rester ouvert pendant que l’autre se referme.</p></li>
+<li><strong>Repérez le prochain virage.</strong><p>Depuis la ville, choisissez <b>Circuit</b>. Les bandes en haut des glissières passent à l’ambre et à l’ivoire dans les courbes. Au sol, les grands chevrons jaunes indiquent la trajectoire à prendre pour recharger.</p></li>
+<li><strong>Revivez un duel depuis les tribunes.</strong><p>Aux résultats, ouvrez <b>Revoir la course</b>, puis activez <b>T</b> ou <b>TV</b>. Le numéro indique le poste qui filme. Passez au rival avec <b>P</b>, puis revenez cinq secondes en arrière. <b>T</b> ou <b>V</b> rend la vue que vous aviez avant de passer en TV.</p></li>
+</ol>
+<details><summary>Pourquoi le bouton TV ou les animations sont-ils absents ?</summary>
+<p>Les mouvements réduits conservent le plan fixe pendant le film. Pour voir les changements de caméra, désactivez cette option avant de revenir en ville. Pour observer les palans et les volets en mouvement, choisissez le profil Équilibré ou Ultra et sortez du cockpit. Les réglages de confort laissent les boutiques accessibles.</p></details>
+<a href="#apres">Retrouver un contact en rediffusion ↓</a></article>
 <article id="apres"><span class="label">Visite &nbsp; / &nbsp; 2.27</span>
 <h2>Revoir un dépassement</h2>
 <p>Depuis le <b>Hangar à pied</b>, ouvrez le <b>Plan</b> avec M. Choisissez <b>Ville</b>, entrez avec E et touchez <b>Circuit</b>. Après les trois tours, choisissez <b>Revoir la course</b>. Vous retrouverez aussi le film dans Circuit jusqu’au prochain départ ou à la sortie de la ville.</p>
 <ol class="sights">
 <li><b>Trouvez le choc.</b> Page suivante passe au prochain temps fort et sélectionne le mécha concerné. Sur la barre de lecture, cherchez les contacts en orange, les recharges en jaune et les arrivées en blanc.</li>
 <li><b>Remontez la piste.</b> Glissez le curseur ou reculez de cinq secondes avec la flèche gauche. La glissière se reconstitue avant le choc. Appuyez deux fois sur R pour passer à ×0,25 puis sur Espace pour lire.</li>
-<li><b>Changez de place.</b> P passe au pilote suivant, V alterne entre suivi, plan et drone. Échap retrouve les résultats. Le classement et les crédits restent inchangés.</li>
+<li><b>Changez de place.</b> P passe au pilote suivant, V alterne entre suivi, plan et drone. T confie la réalisation aux caméras de piste. Échap retrouve les résultats. Le classement et les crédits restent inchangés.</li>
 <li><b>Repérez la sortie.</b> À Néréide, cherchez la roue à aubes au virage ouest. Sous la galerie, observez les reflets des livrées. L’averse se raréfie sous les abris.</li>
 <li><b>Retrouvez votre équipe.</b> Après une manche immersive, garez la machine dans le cadre jaune. La rampe suit le châssis. Les techniciens attendent la fin des jets pour souder les plaques abîmées.</li>
 <li><b>Comparez les performances.</b> Dans Options → Fluidité, lisez les mesures des cinq activités. Un P95 de 24 ms signifie que 95 % des images ont demandé au plus 24 ms. Changez de qualité et refaites le même trajet.</li>
@@ -416,7 +633,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 <p>La durée de conduite est limitée à cinq minutes par sortie. Après votre arrivée, les pilotes encore en piste disposent d’au plus 45 secondes dans cette limite. Si votre mécha est détruit ou si vous manquez la ligne avant la clôture, reprenez la séance. Un abandon en tribune ne compte aucun tour pour votre pilote.</p>
 <p>Les sauvegardes antérieures à la version 2.25 conservent la grille déjà obtenue. La présentation indique que seul votre chrono était enregistré. Une nouvelle qualification remplace cette ancienne grille. Les temps de séance sont remis à zéro au changement de planète.</p>
 <a href="#haut">Haut du guide ↑</a></article>
-<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.27.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
+<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.31.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
 <h3 id="le-premier-week-end-à-meridian">Le premier week-end à Meridian</h3>
 <ol type="1">
 <li><strong>Arrivez en orbite.</strong> Choisissez un sponsor pour cette manche. Sillage verse 180 CR à l’arrivée. Fulgur demande un podium pour 420 CR. Bastion verse 310 CR si vous terminez avec au moins 75 % de blindage. Un abandon ne rapporte aucune prime.</li>
@@ -905,7 +1122,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 <p>Choisissez <strong>Piloter cette série</strong> puis ouvrez une <strong>course rapide</strong> avec le châssis correspondant. Vérifiez la livrée et le numéro de série. Le changement s’applique à votre pilote et conserve la peinture habituelle pour le retour au montage de série. La course rapide distingue les records de la restauration de ceux du châssis courant. Le contre-la-montre homologué conserve le réglage de série.</p>
 <p><a href="#tour">↑ Destinations</a></p></article><article id="vaisseau"><span class="label">Grand Tour &nbsp; / &nbsp; 06</span><h2>Le vaisseau</h2><p>Depuis le plan du paddock ou la table de navigation du Hangar 08, choisissez <strong>Mon vaisseau</strong>. Vous arrivez au centre de la coursive. Pour votre première sortie, ouvrez le plan, choisissez <strong>Cockpit</strong>, puis activez la table dans le cercle doré. Sélectionnez Vermillon. À l’arrivée, passez voir Noor au salon, puis exposez le globe de Vermillon dans la cabine.</p>
 <h3 id="marcher-à-bord">Marcher à bord</h3>
-<p>Les flèches, ZQSD ou WASD déplacent le pilote. Maintenez Maj pour courir et appuyez sur V pour passer en vue haute. Vous pouvez aussi toucher le sol. Le pilote contourne les cloisons, les machines et les membres d’équipage.</p>
+<p>Les flèches, ZQSD ou WASD déplacent le pilote. Maintenez Maj pour courir et appuyez sur V pour passer en vue haute puis encore une fois pour la vue à l’épaule. Vous pouvez aussi toucher le sol. Le pilote contourne les cloisons, les machines et les membres d’équipage.</p>
 <p><strong>M</strong> ouvre le plan des huit pièces. Choisissez une destination et laissez le pilote s’y rendre, ou reprenez la main à tout moment avec une direction. Dans le cercle doré, utilisez <strong>E</strong> ou touchez le nom de l’action. Échap ferme le panneau ouvert puis permet de débarquer.</p>
 <h3 id="les-huit-pièces">Les huit pièces</h3>
 <div class="table" tabindex="0"><table>
@@ -1252,7 +1469,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 </tr>
 <tr class="odd">
 <td>S’orienter</td>
-<td><strong>V</strong> alterne la vue de suivi et la vue haute. La caméra de suivi se rapproche dans les soutes.</td>
+<td><strong>V</strong> fait défiler le suivi, la vue haute et la vue à l’épaule. En vue à l’épaule, faites glisser le doigt ou utilisez J et L pour pivoter.</td>
 </tr>
 <tr class="even">
 <td>Rejoindre un lieu</td>

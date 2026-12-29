@@ -1,5 +1,35 @@
 # Provenance des assets
 
+## Corps étrangers · 2.31.0
+
+Les deux planches de portraits, [Au sol](../godot/assets/stand/terrestres.webp) et [En suspension](../godot/assets/stand/pelagiques.webp), ont été générées avec OpenAI pour ce jeu puis converties en WebP. Chaque planche contient six illustrations sur une grille de trois colonnes par deux lignes. Le [guide](guide-circuit-zero.html#pilotes231) utilise les copies identiques sous `media/stand/`.
+
+Les maillages animés, les matériaux et les poses sont construits dans Godot par les scripts [de sculpture](../godot/scripts/visual/xeno_sculpt.gd), [au sol](../godot/scripts/visual/xeno_terrestrial.gd) et [en suspension](../godot/scripts/visual/xeno_pelagic.gd). Les portraits restent des illustrations fixes. Les quatorze fichiers JPEG du registre proviennent du rendu WebGL du jeu, dont deux prises de vue de Miiri dans le fichier autonome avec émulation tactile.
+
+Les formes empruntent au monde vivant et minéral. Les espèces, les personnages et les équipements sont des créations pour ce jeu. Aucun modèle, portrait, personnage, extrait sonore ou nom d’espèce d’une autre franchise n’a été importé pour ce lot.
+
+## Sous la verrière · 2.30.0
+
+La [verrière](../godot/assets/stand/atelier.webp) et les [six portraits de licence](../godot/assets/stand/licences.webp) ont été générés avec OpenAI pour ce jeu, puis encodés en WebP. La référence des portraits est une vue des six têtes originales du moteur. Ordre dans l’atlas de trois colonnes et deux rangées, de gauche à droite et de haut en bas, Sol, Lou, Taal, Rhun, Ina et Yû. Les portraits sont fixes et distincts des têtes animées. La verrière sert de fond et alimente l’éclairage réfléchi.
+
+Les illustrations de l’accueil et les polices gardent leurs crédits ci-dessous. Le moteur produit les sons mécaniques. La voix optionnelle est fournie à l’exécution par le système du joueur. Aucun enregistrement de voix n’est distribué.
+
+## Captures
+
+Les vues du guide proviennent de la version Web du jeu ou des scènes de vérification de ses modèles et interfaces. Les épreuves de référence portent une légende distincte.
+
+## Avant la grille · 2.29.0
+
+L’[illustration du pilote H08](../godot/assets/stand/avant-grille.png) a été générée avec OpenAI pour le projet. Le [portail](../media/stand/avant-grille.webp) reprend cette illustration en WebP. Le [logotype](../godot/assets/stand/overdrive.svg), les pictogrammes vectoriels, la lumière et le bruit du relais ont été créés pour le jeu. Les vues JPG dans media/stand sont des captures WebGL du moteur, sans retouche. La typographie Barlow Condensed est fournie en Bold et Bold Italic, © 2017 The Barlow Project Authors, [SIL Open Font License 1.1](../godot/assets/stand/OFL.txt).
+
+La [combinaison](../tools/blender/paddock.py) et les [têtes](../godot/scripts/visual/pilot_portrait.gd) sont des géométries originales du projet. Les personnages sont animés dans le moteur.
+
+## Au ras de la piste · 2.28.0
+
+Les [ponts roulants](../godot/scripts/world/dock_hoist.gd), les [vitrines](../godot/scripts/visual/shopfront.gd), les [volets](../godot/scripts/mecha/cooling_vanes.gd) et le [viaduc](../godot/scripts/visual/viaduct.gd) sont construits dans Godot par les scripts du jeu. Les écrans, les pictogrammes et les mécanismes emploient des formes originales. Les matériaux reprennent les textures déjà documentées pour le hangar et les pistes. Aucun nouveau modèle ou enregistrement extérieur.
+
+Les [quatre captures du guide](../media/piste-228/) proviennent du jeu en WebGL 2 sous Chromium. Les scènes de contrôle positionnent le pilote de Néréide devant l’arcade et au Hangar 08. Les deux autres vues viennent d’une même rediffusion de course.
+
 ## Après la pluie · 2.27.0
 
 Les [installations du virage ouest](../godot/scripts/visual/port_landmark.gd), les façades et le [portique de lavage](../godot/scripts/world/service_bay.gd) utilisent des géométries procédurales du projet. Les gouttes, les sillages et les projections sont calculés dans des shaders dédiés. Cette révision n’ajoute aucune ressource externe.

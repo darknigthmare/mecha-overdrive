@@ -135,8 +135,10 @@ func _rail(mid: Vector3, length: float, yaw: float) -> void:
 	_light.box(mid+Vector3.UP*1.07,Vector3(length,0.08,0.09),_tint,angle)
 	_solid.box(mid+Vector3.UP*0.61,Vector3(length,0.083,0.063),STEEL,angle)
 
-func frame(camera: Camera3D, at: Vector2, high: bool) -> void:
-	if at.x<44: return
+func frame(camera: Camera3D, at: Vector2, high: bool, orbit := false) -> void:
+	if orbit or at.x<44:
+		for building in _buildings: building.show()
+		return
 	if at.x<54 and at.y>0.9 and at.y<10.0:
 		# The trailing camera would otherwise pass through the south gate pillar.
 		var top := 1.0-smoothstep(1.47,4.0,absf(at.x-48.75))

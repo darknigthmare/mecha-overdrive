@@ -170,7 +170,7 @@ func mount_machine(profile:Dictionary,id:String,driver:String="",paint:=AQUA,dam
 		paint=Color(String(profile.paints[id]))
 		var serial:=Salvage.selected(profile)
 		if serial!="":
-			kit.style=Salvage.series(serial)
+			kit.style=Style.with_driver(Salvage.series(serial),kit.style)
 			paint=Color(Salvage.SITES[serial][2])
 	else:
 		kit.style=Style.rival(driver)

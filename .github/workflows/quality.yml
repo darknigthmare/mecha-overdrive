@@ -238,7 +238,7 @@ jobs:
       - name: Pilot ship, compartments and refits
         run: .godot-bin/godot --headless --path godot --script res://tests/ship_walk_test.gd
       - name: Race weekend and eight rounds
-        run: .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
+        run: timeout --kill-after=10s 210s .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
       - name: Grand Tour and frontier save migration
         run: .godot-bin/godot --headless --path godot --script res://tests/grand_tour_frontier_test.gd
       - name: Chassis support and cornering
@@ -267,5 +267,41 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/service_bay_test.gd
       - name: Check frame percentiles and accessible report
         run: .godot-bin/godot --headless --path godot --script res://tests/quality_report_test.gd
+      - name: Shopfronts and pedestrian routes
+        run: .godot-bin/godot --headless --path godot --script res://tests/shopfront_test.gd
+      - name: Freight transfer and crane clearance
+        run: .godot-bin/godot --headless --path godot --script res://tests/dock_industry_test.gd
+      - name: Dynamic cooling for all frames
+        run: .godot-bin/godot --headless --path godot --script res://tests/cooling_vanes_test.gd
+      - name: Pedestrian orbit and obstacles
+        run: .godot-bin/godot --headless --path godot --script res://tests/walk_camera_test.gd
+      - name: Road continuity and trackside cameras
+        run: .godot-bin/godot --headless --path godot --script res://tests/viaduct_test.gd
+      - name: Race desk and live 3D inspection
+        run: .godot-bin/godot --headless --path godot --script res://tests/stand_test.gd
+      - name: Close and distant crew anatomy
+        run: .godot-bin/godot --headless --path godot --script res://tests/anatomy_test.gd
+      - name: Six pilot faces and cockpit geometry
+        run: .godot-bin/godot --headless --path godot --script res://tests/faces_test.gd
+      - name: Visor and projected navigation
+        run: .godot-bin/godot --headless --path godot --script res://tests/visor_test.gd
+      - name: Inspection and preflight checks
+        run: .godot-bin/godot --headless --path godot --script res://tests/preflight_test.gd
+      - name: Pilot morphology, inspection and save compatibility
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_roster_test.gd
+      - name: Species controls and pilot seating
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_cockpit_test.gd
+      - name: Ground morphology and foot placement
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_ground_test.gd
+      - name: Suspended morphology and motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/xeno_pelagic_test.gd
+      - name: Pilot licence selection and rollback
+        run: .godot-bin/godot --headless --path godot --script res://tests/licence_test.gd
+      - name: Hand articulation and tools
+        run: .godot-bin/godot --headless --path godot --script res://tests/grasp_test.gd
+      - name: Pilot geometry and facial motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/facial_performance_test.gd
+      - name: Pit wall instrumentation
+        run: .godot-bin/godot --headless --path godot --script res://tests/pit_display_test.gd
       - name: Predictive streaming and coast mirror
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_stream_test.gd

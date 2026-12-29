@@ -1,5 +1,7 @@
 # Revoir une course en ville · 2.27
 
+Depuis la [version 2.28](PISTE_228.md), **T** active aussi la réalisation TV. **T** ou **V** rend la vue précédente.
+
 Terminez les trois tours de l’un des [huit circuits urbains](RUES_225.md). Sur la fiche d’arrivée, choisissez **Revoir la course**. Le film commence au feu vert et s’arrête au passage de votre mécha sur la ligne. Vous pouvez aussi fermer la fiche, reprendre la visite à pied et retrouver le film dans **Circuit**.
 
 ## Examiner un incident

@@ -605,6 +605,20 @@ func update_settings(changes: Dictionary) -> bool:
 	return _commit_profile(snapshot)
 
 
+## A licence is a cosmetic choice on the equipped chassis. Do not process a
+## shop order, change the livery, or unlock hardware when changing a pilot.
+func assign_pilot(index: int) -> bool:
+	if index<0 or index>=Workshop.choice_count("pilot"): return false
+	var id := String(profile.get("selected_chassis",""))
+	if not GameDatabase.has_chassis(id): return false
+	var kit := Workshop.for_chassis(profile,id)
+	if kit.pilot==index: return true
+	var snapshot := profile.duplicate(true)
+	kit.pilot = index
+	profile.styles[id] = kit
+	return _commit_profile(snapshot)
+
+
 func set_pilot_name(pilot_name: String) -> bool:
 	var sanitized := pilot_name.strip_edges().substr(0, 18)
 	if sanitized.is_empty():

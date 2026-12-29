@@ -90,3 +90,15 @@ static func coating(luminous := false) -> StandardMaterial3D:
 	if luminous:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
+
+# Clockwise vertices as seen from outside. A pair of shared cross sections
+# keeps the curved deck watertight and the longitudinal UVs in metres.
+func ribbon(a: Vector3, b: Vector3, c: Vector3, d: Vector3, paint: Color, uv: Rect2, up_a: Vector3, up_b: Vector3) -> void:
+	for i in 4:
+		_tool.set_color(paint)
+		_tool.set_normal(up_a if i==0 or i==3 else up_b)
+		_tool.set_uv(uv.position+Vector2(uv.size.x if i in [1,2] else 0.0,uv.size.y if i>=2 else 0.0))
+		_tool.add_vertex([a,b,c,d][i])
+	for index: int in [0,1,2,0,2,3]:
+		_tool.add_index(_count+index)
+	_count+=4

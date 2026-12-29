@@ -79,7 +79,7 @@ func advance(delta: float, racing: bool) -> void:
 
 # Record samples separately. A slow night market cannot permanently change
 # the first frame of the next trial. Only controlled, interactive frames count.
-const CONTEXTS := ["garage", "walk", "urban", "league", "frontier"]
+const CONTEXTS := ["garage", "walk", "urban", "league", "frontier", "inspection"]
 const HISTORY := 240
 var context := ""
 var _levels := {}
@@ -142,11 +142,14 @@ func report(activity: String) -> Dictionary:
 	var trace := PackedFloat32Array()
 	var levels: Array = _seen_tiers[activity]
 	var total := 0.0
+	var missed := 0
 	for k in ordered.size():
 		var idx := (k+start)%ordered.size()
 		trace.append(ordered[idx])
 		total += float(ordered[idx])
+		if float(ordered[idx])>33.34: missed+=1
 	summary["trace"] = trace
+	summary["over_33"] = missed
 	summary["fps"] = float(ordered.size())*1000.0/total
 	summary["low"] = levels.min()
 	summary["high"] = levels.max()

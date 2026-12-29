@@ -14,8 +14,9 @@ const Style := preload("res://scripts/data/workshop_style.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const DARK := Color("071727f5")
-const TEAL := Color("8debff")
-const GOLD := Color("ffda66")
+const Visor := preload("res://scripts/ui/visor_hud.gd")
+const TEAL := Visor.ICE
+const GOLD := Visor.AMBER
 const STATUS := Color("b8cce1")
 const RAD := 0.39
 
@@ -44,13 +45,16 @@ var _step := 0
 var _target := -1
 var _near := -1
 var _hud := Control.new()
+var _visor := Visor.new()
 var _overlay := Control.new()
 var _status: Label
 var _banner: Label
+var _balance: Label
 var _prompt: Button
 var _flag: Node3D
 var _time := 0.0
 var _high := false
+var _shoulder := preload("res://scripts/visual/walk_camera.gd").new()
 var _quiet := false
 var _large := false
 var _arcade: Arcade
@@ -100,14 +104,14 @@ func _ready() -> void:
 		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
 	_overlay.hide()
-	_box(_hud,Rect2(34,30,812,101))
-	_banner = _label(_hud,"",Rect2(62,33,766,94),29,TEAL)
+	_visor.mount(_hud,_save.profile.settings,square.port.color)
+	_banner = _label(_hud,"",Rect2(135,37,560,54),27,Visor.WHITE)
+	_balance = _label(_hud,"",Rect2(135,85,550,43),24,TEAL)
 	_btn(_hud,"Street","Circuit",Rect2(863,31,218,85),_street_menu,GOLD)
-	_btn(_hud,"View","V  /  Vue",Rect2(1100,31,217,85),_elevate)
-	_btn(_hud,"Map","M  /  Plan",Rect2(1332,31,240,85),_map,GOLD)
+	_btn(_hud,"View","Vue",Rect2(1100,31,217,85),_elevate)
+	_btn(_hud,"Map","Plan",Rect2(1332,31,240,85),_map,GOLD)
 	_btn(_hud,"Hangar","Retour au hangar",Rect2(1588,31,296,85),closed.emit)
 	_prompt = _btn(_hud,"Use","",Rect2(630,813,660,98),_enter,GOLD)
-	_box(_hud,Rect2(36,958,1848,90))
 	_status = _label(_hud,"",Rect2(67,960,1780,82),25,Color.WHITE)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_refresh()
@@ -161,7 +165,7 @@ func _go(point: Vector2,index := -1) -> void:
 	_hide()
 	_path = _grid.get_point_path(_cell(at),_cell(point))
 	_step = 0
-	_target = index
+	_target = index if not _path.is_empty() else -1
 
 func _walk(axis: Vector2,dt: float,run: bool) -> void:
 	var before := at
@@ -203,7 +207,7 @@ func _process(delta: float) -> void:
 	if _overlay.visible: return
 	var axis := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	var keys := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z)))
-	_walk(keys if keys!=Vector2.ZERO else axis,dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
+	_walk(_shoulder.motion(keys if keys!=Vector2.ZERO else axis,dt),dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
 	square.advance(dt,at,_target==9 or _near==9)
 	_refresh()
 
@@ -214,6 +218,9 @@ func _refresh() -> void:
 	var aim := pilot.position + Vector3(0,0.84,-2.36-6.0*deep)
 	camera.position = pilot.position + (Vector3(0,25.0,6.3) if _high else Vector3(0,8.35,10.12))
 	camera.look_at(aim)
+	if _shoulder.active:
+		for house in square.houses: house.show()
+		_shoulder.frame(camera,pilot.position,Square.BOUNDS,square.obstacles)
 	_near = -1
 	var closest := 2.45
 	for i in square.positions.size():
@@ -228,24 +235,33 @@ func _refresh() -> void:
 				_near = 11
 				goal = i
 				break
-	_banner.text = "%s    /    %s\n%s    •    %d CR" % [String(square.port.name).to_upper(),String(_region[0]).to_upper(),"Nuit" if _life.night else "Jour",_save.profile.credits]
+	_banner.text = "%s   /   %s" % [String(square.port.name).to_upper(),String(_region[0]).to_upper()]
+	_balance.text = "%s    •    %d CR" % ["Nuit" if _life.night else "Jour",_save.profile.credits]
 	_prompt.visible = _near>=0 and _path.is_empty()
+	var contact := at
 	if _prompt.visible:
-		_prompt.text = "E    /    "+("Circuit urbain" if _near==11 else String(Life.PLACES[_near]))
+		_prompt.text = "Circuit urbain" if _near==11 else String(Life.PLACES[_near])
+		_prompt.accessibility_name = _prompt.text
+		contact = _street_markers[goal] if _near==11 else square.positions[_near]
+	_visor.guide(camera,pilot.position,_path,_step,_prompt,contact)
 	if _target>=0: _status.text = "Vers %s    /    %d m    •    Direction pour reprendre la main" % [Life.PLACES[_target],ceili(at.distance_to(square.positions[_target]))]
 	elif _near==11 and _prompt.visible:
 		var notes := Course.Race.SCHEDULE[int(square.port.index)] as Array
 		if goal<2:
-			_status.text = "Recharge %s    /    %s en course    •    E pour ouvrir la grille" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
+			_status.text = "Recharge %s    /    %s en course    •    Ouvrez la grille pour courir" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
 		else:
 			_status.text = "Virage %d    /    %s    •    Restez à la corde, loin des stries orange." % [goal-1,notes[5]]
-	elif _prompt.visible: _status.text = "Touchez la commande ou appuyez sur E pour entrer.   /   M pour choisir une halte"
-	else: _status.text = "M   /   Choisir une adresse    •    Touchez le sol ou utilisez les flèches    •    Maj pour courir"
+	elif _prompt.visible: _status.text = "Touchez la commande ambre ou validez pour interagir"
+	elif _shoulder.active: _status.text = "Glissez ou utilisez J et L pour regarder autour de vous    •    Changez de vue pour sortir"
+	else: _status.text = "Touchez le sol ou utilisez les flèches    •    Maj pour courir"
 
 func _gui_input(event: InputEvent) -> void:
 	if _overlay.visible: return
+	if _shoulder.handle(event):
+		accept_event()
+		return
 	var mouse := event as InputEventMouseButton
-	if mouse and mouse.pressed and mouse.button_index==MOUSE_BUTTON_LEFT:
+	if mouse and mouse.pressed!=_shoulder.active and mouse.button_index==MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = mouse.position
 		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
 		if hit!=null: _go(Vector2(hit.x,hit.z))
@@ -274,12 +290,14 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("race_camera"):
 		_elevate()
 		get_viewport().set_input_as_handled()
-	elif (key and key.pressed and not key.echo and key.keycode==KEY_M) or event.is_action_pressed("ui_select"):
+	elif (key and key.pressed and not key.echo and key.keycode==KEY_M) or event.is_action_pressed("ui_select") or event.is_action_pressed("race_map"):
 		_map()
 		get_viewport().set_input_as_handled()
 
 func _elevate() -> void:
-	_high = not _high
+	_high = _shoulder.cycle(_high)
+	(_hud.get_node("View") as Button).text = "Proche" if _shoulder.active else ("Haut" if _high else "Vue")
+	square.advance(0.0,at,true)
 	_refresh()
 
 func _put(parent: Control,node: Control,r: Rect2) -> void:
@@ -315,6 +333,7 @@ func _btn(parent: Control,id: String,words: String,r: Rect2,action: Callable,tin
 	if parent==_hud: btn.focus_mode = Control.FOCUS_NONE
 	if action.is_valid(): btn.pressed.connect(action)
 	_put(parent,btn,r)
+	_visor.skin(btn,_save.profile.settings,parent==_hud or id in CONTROLS or id in ["StreetView","PauseStreet"],tint)
 	return btn
 
 func _clear() -> void:
@@ -341,8 +360,7 @@ func _sheet(title: String) -> void:
 	_overlay.show()
 	_hud.hide()
 	_box(_overlay,Rect2(0,0,1920,1080),Color("04091692"))
-	_box(_overlay,Rect2(216,92,1488,896))
-	_box(_overlay,Rect2(216,92,1488,6),square.port.color)
+	Visor.sheet(_overlay,Rect2(216,92,1488,896),_visor.contrast)
 	_label(_overlay,title,Rect2(277,136,1084,76),39,TEAL)
 	_btn(_overlay,"Close","‹   Retour",Rect2(1390,132,258,84),_hide)
 	_box(_overlay,Rect2(276,251,1370,2),Color("3d586f"))
@@ -646,6 +664,8 @@ func _drive_panel() -> void:
 	_held.clear()
 	_touches.clear()
 	_telemetry = Telemetry.new()
+	_telemetry.camera = camera
+	_telemetry.high = _visor.contrast
 	_put(_overlay,_telemetry,Rect2(0,0,1920,1080))
 	_telemetry.setup(square,_course.route,true,_large)
 	_btn(_overlay,"PauseStreet","Pause",Rect2(1674,29,203,113),_pause_street).focus_mode = FOCUS_NONE
@@ -717,7 +737,7 @@ func _pause_street() -> void:
 		_drive_panel()
 		return
 	_clear()
-	_box(_overlay,Rect2(470,350,980,369))
+	Visor.sheet(_overlay,Rect2(470,350,980,369),_visor.contrast)
 	_label(_overlay,"CIRCUIT URBAIN    /    PAUSE",Rect2(530,393,860,85),34,TEAL)
 	_btn(_overlay,"Resume","Reprendre",Rect2(530,548,410,111),_pause_street,GOLD).grab_focus()
 	_btn(_overlay,"QuitStreet","Rouvrir les rues",Rect2(973,548,413,111),_end_street)
@@ -769,14 +789,18 @@ func _open_film() -> void:
 	_course = Course.new()
 	square.add_child(_course)
 	_course.build(square,Course.Race.new(square.port.index),_save.profile,_scars,_quiet,_film)
-	_box(_overlay,Rect2(40,28,1014,124))
+	Visor.sheet(_overlay,Rect2(40,28,1014,124),_visor.contrast)
 	_readout = _label(_overlay,"",Rect2(67,35,975,56),28,TEAL)
 	_moment = _label(_overlay,"",Rect2(67,88,977,54),24,GOLD)
 	_btn(_overlay,"FilmFollow","Pilote suivant",Rect2(1072,30,286,114),_follow_next)
 	if not _quiet: _btn(_overlay,"FilmAngle","Vue   /   Suivi",Rect2(1370,30,262,114),_film_view)
 	_btn(_overlay,"FilmBack","Résultats",Rect2(1644,30,236,114),_end_street,GOLD)
-	_box(_overlay,Rect2(40,831,1840,212))
-	_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
+	Visor.sheet(_overlay,Rect2(40,831,1840,212),_visor.contrast)
+	if _quiet:
+		_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
+	else:
+		var tv := _btn(_overlay,"FilmTV","T   /   TV",Rect2(66,839,224,73),_film_tv,TEAL)
+		tv.accessibility_name = "Activer ou quitter les caméras de bord de piste"
 	_scrub = HSlider.new()
 	_scrub.name = "FilmPosition"
 	_scrub.accessibility_name = "Position de la rediffusion"
@@ -809,6 +833,10 @@ func _draw_events() -> void:
 
 func _show_frame(time: float,step := 0.0) -> void:
 	_course.seek(camera,time,step,RATES[_rate])
+	if _course.television:
+		var tv := _overlay.get_node("FilmTV") as Button
+		tv.text = "TV   /   %02d"%(_course.director.station+1)
+		tv.add_theme_color_override("font_color",GOLD)
 	var r := _course.route
 	var i := _course.focus
 	var rider := r.field[i]
@@ -862,11 +890,22 @@ func _follow_next() -> void:
 	_course.focus = (_course.focus+1)%_course.machines.size()
 	_show_frame(_course.route.elapsed)
 
+func _film_tv() -> void:
+	if _quiet: return
+	_course.television = not _course.television
+	_film_angle()
+
 func _film_view() -> void:
 	if _quiet: return
 	_course.switch_view()
+	_film_angle()
+
+func _film_angle() -> void:
+	var tv := _overlay.get_node("FilmTV") as Button
+	tv.text = "T   /   TV"
+	tv.add_theme_color_override("font_color",TEAL)
 	var title := "Plan" if _course._wide else ("Drone" if _course._aerial else "Suivi")
-	(_overlay.get_node("FilmAngle") as Button).text = "Vue   /   "+title
+	(_overlay.get_node("FilmAngle") as Button).text = ("Retour vue" if _course.television else "Vue   /   "+title)
 	_show_frame(_course.route.elapsed)
 
 func _film_event(event: InputEvent) -> void:
@@ -889,6 +928,7 @@ func _film_event(event: InputEvent) -> void:
 			KEY_SPACE: _play_film()
 			KEY_LEFT: _skip(-5)
 			KEY_RIGHT: _skip(5)
+			KEY_T: _film_tv()
 			KEY_P: _follow_next()
 			KEY_R: _rate_film()
 			KEY_PAGEUP: _highlight(-1)

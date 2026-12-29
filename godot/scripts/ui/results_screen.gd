@@ -42,12 +42,14 @@ const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
 @onready var _metrics: GridContainer = $SafeArea/ContentPanel/Content/Metrics
 @onready var _leaderboard: VBoxContainer = %Leaderboard
 @onready var _board_title: Label = %BoardTitle
-var _art := TextureRect.new()
-var _stage := Stage.new()
+@onready var _art := TextureRect.new()
+@onready var _stage := Stage.new()
+@onready var _survey := Control.new()
+@onready var _route := preload("res://scripts/ui/stand_route.gd").new()
 var _result: Dictionary = {}
 var _entrance: Tween
-var _toggle := Button.new()
-var _replay := Button.new()
+@onready var _toggle := Button.new()
+@onready var _replay := Button.new()
 var recording_saved := false
 var return_to_dock := false
 var _series_visible := false
@@ -198,7 +200,7 @@ func _apply_result() -> void:
 	var elapsed := float(_value(["time", "elapsed", "race_time"], 0.0))
 	var best := float(_value(["best_lap", "best_time", "record_time"], 0.0))
 	time_value.text = _format_time(elapsed) if elapsed > 0.0 else "--:--.---"
-	best_value.text = ("NOUVEAU  •  " if is_record else "") + (_format_time(best) if best > 0.0 else "--:--.---")
+	best_value.text = ("NOUVEAU  •  " if is_record and mode != "time_trial" else "") + (_format_time(best) if best > 0.0 else "--:--.---")
 	var credits := int(_value(["credits", "credits_earned", "reward"], 0))
 	var points := int(_value(["points", "championship_points"], 0))
 	reward_value.text = "LIBRE" if _result.has("special") else "+%d CR" % credits
@@ -224,6 +226,8 @@ func _apply_result() -> void:
 				if not champion_id.is_empty():
 					podium_headline.text = "PODIUM // LA COURONNE ÉCHAPPE À VEX"
 	_art.texture = LeagueArt.picture(&"tracks", String(_result.get("track_id", "foundry")))
+	_survey.hide()
+	_route.set_process(false)
 	_board_title.text = "CLASSEMENT   /   ÉCARTS"
 	_series_visible = false
 	_toggle.visible = false
@@ -232,11 +236,12 @@ func _apply_result() -> void:
 	_populate_standings(position, total)
 	championship_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	championship_panel.size_flags_vertical = Control.SIZE_FILL
-	championship_summary.add_theme_font_size_override(&"font_size", 17)
+	championship_summary.add_theme_font_size_override(&"font_size", 25 if _large() else 22)
 	_populate_championship(mode)
 	if mode == "time_trial" and not save_failed:
 		_show_telemetry(dnf, elapsed)
-	(_metrics.get_node("PositionPanel/Position/PositionLabel") as Label).text = "OBJECTIF" if contract else "CLASSEMENT"
+	var position_title := "STATUT" if mode == "time_trial" else "CLASSEMENT"
+	(_metrics.get_node("PositionPanel/Position/PositionLabel") as Label).text = "OBJECTIF" if contract else position_title
 	(_metrics.get_node("BestPanel/Best/BestLabel") as Label).text = "CONTRAT" if contract else "RECORD PERSONNEL"
 	if contract:
 		podium_panel.hide()
@@ -414,9 +419,7 @@ func _populate_standings(player_position: int, total: int) -> void:
 				var rank := int(entry_dictionary.get("position", entry_dictionary.get("rank", index + 1)))
 				var pilot := String(entry_dictionary.get("pilot", entry_dictionary.get("name", entry_dictionary.get("display_name", "PILOTE %02d" % (index + 1)))))
 				var delta := String(entry_dictionary.get("delta", entry_dictionary.get("gap", "")))
-				var id := String(entry_dictionary.get("racer_id", ""))
-				var picture := LeagueArt.picture(&"chassis", String(entry_dictionary.get("chassis_id", ""))) if id == "player" else LeagueArt.picture(&"pilots", id)
-				standings_list.add_item("%02d    %s      %s" % [rank, pilot.to_upper(), delta], picture)
+				_add_row(rank,pilot,delta)
 				if bool(entry_dictionary.get("player", false)) or rank == player_position:
 					standings_list.select(index)
 	if not has_entries:
@@ -479,13 +482,28 @@ func _populate_championship(mode: String) -> void:
 				var rank := standings_list.item_count + 1
 				var pilot := String(entrant.get("pilot", entrant.get("name", "PILOTE")))
 				var id := String(entrant.get("racer_id", ""))
-				var picture := LeagueArt.picture(&"chassis", category_chassis_id) if id == "player" else LeagueArt.picture(&"pilots", id)
 				var placings := Table.details(entrant)
-				standings_list.add_item("%02d   %s     %d PTS     %s" % [rank,pilot.to_upper(),int(entrant.get("points",0)),placings],picture)
+				_add_row(rank,pilot,"%d PTS    %s" % [int(entrant.get("points",0)),placings])
 				standings_list.set_item_tooltip(rank-1,pilot+"    /    "+placings+"\n"+Table.RULE)
 				if id == "player" or bool(entrant.get("player", false)):
 					standings_list.select(rank - 1)
 	championship_summary.text = "\n".join(lines)
+
+
+func _large() -> bool:
+	return bool(_settings().get("large_text",false))
+
+
+# Measure each run in the actual face. ItemList keeps native scrolling,
+# selection and accessibility, with a stable column for times or points.
+func _add_row(rank: int, pilot: String, result: String) -> void:
+	var prefix := "  %02d    %s" % [rank,pilot.to_upper()]
+	var font := standings_list.get_theme_font("font")
+	var px := standings_list.get_theme_font_size("font_size")
+	var space := maxf(1.0, font.get_string_size(" ",HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
+	var used := font.get_string_size(prefix,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var gap := maxi(2,roundi((285.0-used)/space))
+	standings_list.add_item(prefix + " ".repeat(gap) + result)
 
 
 func _build_presentation() -> void:
@@ -495,7 +513,20 @@ func _build_presentation() -> void:
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_art)
 	move_child(_art, 0)
-	($Background as ColorRect).color = Color(0.012, 0.028, 0.065, 0.66)
+	var strong := bool(_settings().get("high_contrast",false))
+	var bg := $Background as ColorRect
+	bg.color = Color(ThemeFactory.BACKGROUND,0.94 if strong else 0.67)
+	bg.draw.connect(_backlight.bind(bg))
+	_survey.name = "Tracé"
+	_survey.size_flags_horizontal = SIZE_EXPAND_FILL
+	_survey.size_flags_stretch_ratio = 1.45
+	_survey.mouse_filter = MOUSE_FILTER_IGNORE
+	_classification.add_child(_survey)
+	_classification.move_child(_survey,0)
+	_survey.add_child(_route)
+	_route.mouse_filter = MOUSE_FILTER_IGNORE
+	_survey.resized.connect(_fit_route)
+	_survey.hide()
 	content_panel.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	podium_panel.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -510,29 +541,55 @@ func _build_presentation() -> void:
 	_replay.pressed.connect(replay_requested.emit)
 	_actions.add_child(_replay)
 	_actions.move_child(_replay, menu_button.get_index())
-	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
-	font.variation_embolden = 0.72
-	font.variation_transform = Transform2D(Vector2.RIGHT, Vector2(-0.15, 1.0), Vector2.ZERO)
-	result_title.add_theme_font_override(&"font", font)
+	var big := _large()
+	result_eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	result_eyebrow.add_theme_font_size_override("font_size",29 if big else 25)
+	result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	result_title.add_theme_font_override("font",ThemeFactory.SPEED)
+	result_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_metrics.add_theme_constant_override("h_separation",0)
+	_metrics.add_theme_constant_override("v_separation",2)
 	for metric: PanelContainer in _metrics.get_children():
 		var strip := StyleBoxFlat.new()
-		strip.bg_color = Color(0.01, 0.03, 0.06, 0.86)
-		strip.border_width_left = 4
-		strip.border_color = ThemeFactory.CYAN
-		strip.content_margin_top = 9
-		strip.content_margin_bottom = 9
+		strip.bg_color = Color.BLACK if strong else Color(ThemeFactory.SURFACE,0.87)
+		strip.border_width_top = 3 if metric.get_index()==0 else 1
+		strip.border_color = ThemeFactory.YELLOW if metric.get_index()==0 else Color(ThemeFactory.MUTED,0.46)
+		strip.set_content_margin_all(9)
+		strip.content_margin_left = 22
 		metric.add_theme_stylebox_override(&"panel", strip)
-	result_summary.add_theme_color_override(&"font_color", Color.WHITE)
-	result_summary.add_theme_font_size_override(&"font_size", 19)
-	podium_headline.add_theme_font_size_override(&"font_size", 20)
+		var heading := metric.get_child(0).get_child(0) as Label
+		var amount := metric.get_child(0).get_child(1) as Label
+		for line: Label in [heading,amount]: line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		heading.add_theme_font_size_override("font_size",25 if big else 22)
+		heading.add_theme_color_override("font_color",ThemeFactory.MUTED)
+		amount.add_theme_color_override("font_color",ThemeFactory.YELLOW if metric.get_index()==0 else ThemeFactory.TEXT)
+	result_summary.add_theme_color_override(&"font_color", ThemeFactory.TEXT)
+	result_summary.add_theme_font_size_override(&"font_size", 28 if big else 25)
+	podium_headline.add_theme_font_size_override(&"font_size", 27 if big else 24)
 	podium_headline.add_theme_color_override(&"font_color", ThemeFactory.YELLOW)
-	championship_summary.add_theme_font_size_override(&"font_size", 17)
-	standings_list.fixed_icon_size = Vector2i(40, 40)
-	standings_list.add_theme_font_size_override(&"font_size", 19)
-	standings_list.add_theme_constant_override(&"v_separation", 6)
+	podium_headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_board_title.add_theme_font_size_override("font_size",29 if big else 26)
+	_board_title.add_theme_color_override("font_color",ThemeFactory.CYAN)
+	ThemeFactory.instrument(championship_panel,ThemeFactory.CYAN,strong,16)
+	_toggle.add_theme_font_size_override("font_size",25 if big else 23)
+	standings_list.add_theme_font_size_override(&"font_size", 28 if big else 25)
+	standings_list.add_theme_constant_override(&"v_separation", 13)
 	standings_list.add_theme_constant_override(&"h_separation", 12)
 	standings_list.add_theme_color_override(&"font_selected_color", ThemeFactory.YELLOW)
+	standings_list.add_theme_color_override(&"guide_color", Color(ThemeFactory.MUTED,0.26))
+
+
+func _backlight(bg: Control) -> void:
+	var dark := ThemeFactory.BACKGROUND
+	ThemeFactory.Lens.shade(bg,Rect2(0,0,bg.size.x,bg.size.y*0.4),dark,Color(dark,0))
+	ThemeFactory.Lens.shade(bg,Rect2(0,bg.size.y*0.65,bg.size.x,bg.size.y*0.35),Color(dark,0),dark)
+
+
+func _fit_route() -> void:
+	var bounds := Vector2(970,680)
+	var ratio := minf(_survey.size.x/bounds.x,_survey.size.y/bounds.y)
+	_route.scale = Vector2.ONE * ratio
+	_route.position = (_survey.size - bounds * ratio) * 0.5
 
 
 func _switch_standings() -> void:
@@ -558,7 +615,15 @@ func _layout() -> void:
 	_metrics.columns = 2 if portrait else 4
 	podium_panel.custom_minimum_size = Vector2(0, 435 if portrait else 0)
 	_leaderboard.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_leaderboard.custom_minimum_size.x = 0 if portrait else 475
+	_survey.custom_minimum_size.y = 420 if portrait else 0
+	_leaderboard.custom_minimum_size.x = 0 if portrait else 556
+	podium_panel.size_flags_stretch_ratio = 1.92
+	for amount: Label in [position_value,time_value,best_value,reward_value]:
+		var px := 46 if _large() else 40
+		var font := amount.get_theme_font("font")
+		while px>25 and font.get_string_size(amount.text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>367: px-=1
+		amount.add_theme_font_size_override("font_size",px)
+	_actions.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_safe.scale = Vector2.ONE * factor
 	_safe.size = Vector2(logical_width, logical_height)
 	_safe.position = (size - Vector2(logical_width, logical_height) * factor) * 0.5
@@ -566,10 +631,23 @@ func _layout() -> void:
 	result_title.add_theme_color_override(&"font_color", ThemeFactory.YELLOW if result_title.text in ["CONVOI LIVRÉ", "ÉTAPE VALIDÉE", "RAID REMPORTÉ", "VICTOIRE", "NOUVEAU RECORD", "COUPE REMPORTÉE", "COURONNE DES HUIT MONDES", "CONTRAT VALIDÉ"] else Color.WHITE)
 	for button: Button in [retry_button, next_button, menu_button, _replay]:
 		button.custom_minimum_size = Vector2(320, 100 if portrait else 78)
-		button.add_theme_font_size_override(&"font_size", 23 if portrait else 19)
+		button.add_theme_font_size_override(&"font_size", 29 if _large() else 26)
+		if button.theme_type_variation == &"PrimaryButton":
+			button.add_theme_font_override("font",ThemeFactory.SPEED)
 
 
 func _show_telemetry(dnf: bool, elapsed: float) -> void:
+	# The selector knows the standard course only. Never substitute its
+	# outline for a custom stage, variant or a point-to-point race.
+	var circuit := String(_result.get("track_id",""))
+	if not _result.has("special") and int(_result.get("variant",0)) == 0:
+		for spec: Dictionary in GameDatabase.TRACKS:
+			if spec.id == circuit:
+				_survey.show()
+				_route.watch(circuit,_settings())
+				_route.set_process(ThemeFactory.motion_duration(_settings())>0)
+				_fit_route()
+				break
 	standings_list.visible = false
 	championship_panel.visible = true
 	championship_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -577,6 +655,13 @@ func _show_telemetry(dnf: bool, elapsed: float) -> void:
 	championship_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	championship_summary.add_theme_font_size_override(&"font_size", 28)
 	var lines := PackedStringArray(["CHRONOMÉTRAGE   /   HANGAR 08"])
+	var laps := int(_result.get("laps_completed",0))
+	if _survey.visible and not dnf and laps > 0 and elapsed > 0:
+		lines.append("%d m    /    %d %s" % [roundi(_route.distance*laps),laps,"tour" if laps==1 else "tours"])
+		if laps > 1:
+			lines.append("Moyenne au tour     "+_format_time(elapsed/laps))
+	else:
+		lines.append("Temps total     " + time_value.text)
 	var prior := float(_result.get("previous_record", 0.0))
 	if prior > 0.0 and not dnf:
 		lines.append("Ancienne référence    %s     •     %+.3f s" % [_format_time(prior), elapsed - prior])
@@ -585,7 +670,7 @@ func _show_telemetry(dnf: bool, elapsed: float) -> void:
 		lines.append(("DERNIÈRES BALISES\n" if _result.has("special") else "DERNIER TOUR\n") + sectors)
 	if bool(_result.get("ghost_saved", false)) and not dnf:
 		lines.append("Fantôme enregistré")
-	championship_summary.text = "\n\n".join(lines)
+	championship_summary.text = ("\n" if lines.size()>4 else "\n\n").join(lines)
 
 
 func _play_entrance() -> void:

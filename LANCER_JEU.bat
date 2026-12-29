@@ -6,7 +6,7 @@ set "PORT=8080"
 
 echo.
 echo ================================================
-echo   MECHA OVERDRIVE - CIRCUIT ZERO 2.27.0
+echo   MECHA OVERDRIVE - CIRCUIT ZERO 2.31.0
 echo ================================================
 echo Le lanceur choisit un port local disponible et ouvre le jeu.
 echo Conservez cette fenetre ouverte pendant la partie.

@@ -1,6 +1,41 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.27.0 · Après la pluie** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.31.0 · Corps étrangers** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.31.0 · Corps étrangers
+
+**Douze espèces non humanoïdes rejoignent les six bipèdes.** Oko marche sur huit pattes, Nao est une colonie de champignons et Miiri un banc qui pilote autour d’un relais commun. Les douze dossiers illustrés dans **Codex → Univers** décrivent comment ces espèces se déplacent et communiquent.
+
+- Ouvrez **Pilotes → Au sol** ou **En suspension**. Utilisez les onglets, les flèches gauche et droite depuis la liste, les touches de page ou **LB et RB**.
+- Validez une licence. **Morphologie** montre le corps entier. **T** ou **X** lance un essai en deux temps. Dans **Capteurs**, cette commande déclenche la radio.
+- **Affecter** enregistre le pilote sur le châssis actif, sans frais. Le choix reste visuel. Les performances dépendent de la machine.
+- Explorez un port à pied. Quatre voyageurs non humanoïdes circulent sur le quai et quatre autres en ville. Les porteurs et les techniciens qui travaillent avec des outils gardent leur équipement.
+
+[Les douze fiches et les captures](../docs/guide-circuit-zero.html#pilotes231) · [Au sol](../docs/SOL_231.md) · [En suspension](../docs/PELAGIQUES_231.md) · [Dans la cabine](../docs/CABINES_231.md)
+
+## 2.30.0 · Sous la verrière
+
+Dans **Pilotes**, choisissez une des six licences bipèdes pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
+
+**I** ou **Y** ouvre la cabine. Choisissez la combinaison, le portrait ou la machine. **T** ou **X** lance le contrôle correspondant. Les mains se referment, la radio appelle le stand ou le moteur passe du ralenti à la pleine charge avant de refroidir. La vue animée a sa propre mesure dans **Options → Fluidité**.
+
+[Visite guidée](../docs/VERRIERE_230.md) · [Visages et parole](../docs/VISAGES_230.md) · [Gants et interactions](../docs/GANTS_230.md) · [Guide illustré](../docs/guide-circuit-zero.html#stand229)
+
+## 2.29.0 · Avant la grille
+
+Depuis le stand, **I** ou **Y** ouvre **Inspection 3D**. Passez de la combinaison au portrait et à la machine équipée. Utilisez **J** et **L**, les gâchettes hautes ou un glissement pour pivoter. À la manette, **A** valide et **B** revient en arrière.
+
+Dans **Jouer**, parcourez les quatre formats pour afficher le plan et le relief d’un tour. Dans **Hangar à pied**, choisissez une adresse sur le plan. Les repères de la visière suivent alors le chemin au sol.
+
+[Commandes et inspection](../docs/AVANT_GRILLE_229.md) · [Visages](../docs/VISAGES_229.md) · [Silhouettes](../docs/SILHOUETTES_229.md) · [Visière](../docs/VISEUR_229.md)
+
+## 2.28.0 · Au ras de la piste
+
+Dans le hangar, appuyez deux fois sur **V** pour passer à hauteur du pilote. Faites glisser la vue ou utilisez **J** et **L** pour suivre une caisse de votre rampe au support suspendu. En ville, regardez les bornes de l’arcade et revenez au marché après la tombée de la nuit.
+
+Une fois la course terminée, choisissez **Revoir la course** et activez **T** ou **TV**. Huit postes par circuit filment le duel. Passez au rival avec **P** et remontez au contact. La caméra reprend le même angle au même instant.
+
+[Commandes et circuit](../docs/PISTE_228.md) · [Ponts roulants](../docs/QUAIS_228.md) · [Vitrines](../docs/VITRINES_228.md) · [Volets de refroidissement](../docs/REFROIDISSEMENT_228.md)
 
 ## 2.27.0 · Après la pluie
 
@@ -127,7 +162,7 @@ Les essais dock_ports, dock_repair, dock_life et shortcut contrôlent la lecture
 
 **Mes plans** ou la touche **P** ouvre six emplacements par châssis. Gardez une idée de montage avant d’acheter les pièces. Alternez A et B pour comparer les deux machines sous le même angle avec six indices, le solde et le prix des pièces manquantes. Charger un plan le rappelle dans l’atelier. L’achat se confirme séparément.
 
-**Équipe** présente six pilotes animés. Sept machines montrent le pilote au poste de conduite et ses gants en vue intérieure. Les trois autres se pilotent à distance.
+**Équipe** propose dix-huit pilotes animés. Sept machines montrent le pilote au poste de conduite et les commandes adaptées en vue intérieure. Les trois autres se pilotent à distance.
 
 **Sur les huit circuits**, cherchez les flèches avant la bifurcation. À gauche, la plaque d’assistance change de place selon le tour. À droite, la corde est courte et le boost se coupe. Les contrats de K-17 gardent leur parcours de référence.
 

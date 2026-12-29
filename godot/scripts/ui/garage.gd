@@ -4,6 +4,8 @@ class_name GarageScreen
 signal back_requested
 
 const ThemeFactory = preload("res://scripts/ui/ui_theme.gd")
+const Readings := preload("res://scripts/ui/pit_readings.gd")
+@onready var _readings := Readings.new()
 const Instruments := preload("res://scripts/ui/garage_instruments.gd")
 const GarageBench := preload("res://scripts/ui/garage_bench.gd")
 const STAT_IDS: Array[String] = ["speed", "acceleration", "handling", "armor", "stability", "reactor"]
@@ -426,6 +428,14 @@ func _play_engine() -> void:
 
 
 func _setup_sheet() -> void:
+	var strong := bool(_settings().get("high_contrast",false))
+	Instruments.gradient(%Header,true,strong)
+	Instruments.gradient(%Dock,false,strong)
+	ThemeFactory.instrument(drawer,ThemeFactory.YELLOW,strong,18)
+	ThemeFactory.instrument(toast,ThemeFactory.CYAN,strong,18)
+	_readings.name = "Performance"
+	add_child(_readings)
+	move_child(_readings,toast.get_index())
 	_setup_styles()
 	_setup_plans()
 	bench.layout_changed.connect(_configure_focus)
@@ -433,6 +443,7 @@ func _setup_sheet() -> void:
 		var tab := actions.get_node(key.capitalize() + "Tab") as Button
 		tab.pressed.connect(_toggle_drawer.bind(key))
 		Instruments.decorate(tab, key)
+		tab.theme_type_variation = &"DockTab"
 	Instruments.decorate(back_button, "back")
 	Instruments.decorate(%CloseDrawer, "close")
 	(%CloseDrawer as Button).pressed.connect(_back)
@@ -472,7 +483,7 @@ func _setup_sheet() -> void:
 			paint_box.bg_color = color if state == "normal" else color.lightened(0.20)
 			paint_box.border_color = Color.WHITE if state != "normal" else Color.WHITE.darkened(0.4)
 			paint_box.set_border_width_all(2)
-			paint_box.set_corner_radius_all(5)
+			paint_box.skew = Vector2(-0.06,0)
 			tile.add_theme_stylebox_override(state, paint_box)
 		tile.pressed.connect(_on_paint_selected.bind(index))
 		%Swatches.add_child(tile)
@@ -495,11 +506,11 @@ func _layout() -> void:
 		theme.set_meta(&"instruments", true)
 	var unit := ratio * (1.18 if large else 1.0) * (1.1 if compact else 1.0)
 	var height := maxf(52.0, (94.0 if compact else 76.0) * ratio)
-	var font := roundi(24.0 * unit)
+	var font := roundi(25.0 * unit)
 	for kind: StringName in [&"Label", &"Button", &"OptionButton", &"ItemList", &"PopupMenu", &"MutedLabel", &"WarningLabel"]:
 		theme.set_font_size(&"font_size", kind, font)
 	theme.set_font_size(&"font_size", &"EyebrowLabel", roundi(22.0 * unit))
-	theme.set_font_size(&"font_size", &"TitleLabel", roundi(36.0 * unit))
+	theme.set_font_size(&"font_size", &"TitleLabel", roundi(41.0 * unit))
 	theme.set_font_size(&"font_size", &"MetricLabel", roundi(27.0 * unit))
 	theme.set_color(&"font_focus_color", &"PrimaryButton", Color("111923"))
 	theme.set_constant(&"v_separation", &"ItemList", int(height * 0.28))
@@ -513,7 +524,7 @@ func _layout() -> void:
 				button.custom_minimum_size.y = maxf(52.0, height * 0.81)
 			button.add_theme_font_size_override(&"font_size", roundi(21 * unit))
 		if button.get_parent() == actions:
-			button.add_theme_font_size_override(&"font_size", roundi((21 if compact or narrow else 24) * unit))
+			button.add_theme_font_size_override(&"font_size", roundi((23 if compact or narrow else 27) * unit))
 			button.add_theme_constant_override(&"icon_max_width", roundi(28 * ratio))
 			button.add_theme_constant_override(&"h_separation", roundi(11 * ratio))
 		if button is OptionButton:
@@ -526,23 +537,10 @@ func _layout() -> void:
 		choice.custom_minimum_size = Vector2(180.0 * unit, height)
 	var bar_height := maxf(height, 82.0 * unit) + 36.0
 	var foot_height := height * (2 if narrow else 1) + (44 if narrow else 36)
-	for panel: PanelContainer in [%Header, %Dock, drawer, toast]:
-		var surface := StyleBoxFlat.new()
-		surface.bg_color = Color("020812") if bool(_settings().get("high_contrast", false)) else Color("071120f7")
-		surface.set_content_margin_all(18.0)
-		surface.border_color = ThemeFactory.CYAN if panel == drawer else Color("26546c")
-		if panel == drawer:
-			surface.border_width_top = 4
-			surface.border_width_left = 1
-			surface.shadow_color = Color("00030898")
-			surface.shadow_size = 12
-		elif panel == %Header:
-			surface.border_width_bottom = 2
-			surface.border_width_left = 7
-			surface.border_color = Color("2a859e")
-		else:
-			surface.border_width_top = 2
-		panel.add_theme_stylebox_override(&"panel", surface)
+	_readings.visible = not drawer.visible and not portrait and size.x >= 1250
+	var read_height := 222 if large else 194
+	_readings.size = Vector2(682 if large else 616,read_height)
+	_readings.position = Vector2(34,size.y-foot_height-read_height-26)
 	(%Header as Control).offset_bottom = bar_height
 	(%Dock as Control).offset_top = -foot_height
 	selected_badge.visible = not portrait and size.x > 900.0
@@ -593,6 +591,9 @@ func open_drawer(key: String) -> void:
 	if key == "bench":
 		bench.start(garage_preview as GaragePreview, _focused_slot if last_page == "modules" else "")
 	_configure_focus()
+	# follow_focus can still see the previous sheet's bounds on the first frame.
+	# Start each page at its header, then let navigation scroll normally.
+	sheet_scroll.set_deferred(&"scroll_vertical", 0)
 	if _drawer_transition != null:
 		_drawer_transition.kill()
 	drawer.modulate = Color.WHITE
@@ -610,13 +611,13 @@ func _show_page(key: String) -> void:
 		chassis_list.call_deferred("ensure_current_is_visible")
 	for page: Node in pages.get_children():
 		(page as Control).visible = page.name == StringName(key.capitalize())
-	(%DrawerTitle as Label).text = "Détails" if _detail_open else String(DRAWERS.get(_drawer_id, "Plans"))
+	(%DrawerTitle as Label).text = "DÉTAILS" if _detail_open else String(DRAWERS.get(_drawer_id, "Plans")).to_upper()
 	(%CloseDrawer as Button).text = "Retour" if _detail_open else "Fermer"
 	details_button.visible = not _detail_open and key not in ["camera", "upgrades", "bench", "paint", "plans"]
 	details_button.text = "Fiche technique" if key != "specs" else "Montage et constructeur"
 	for name_id: String in DRAWERS:
 		var button := actions.get_node(name_id.capitalize() + "Tab") as Button
-		button.theme_type_variation = &"PrimaryButton" if name_id == _drawer_id else &""
+		button.theme_type_variation = &"PrimaryButton" if name_id == _drawer_id else &"DockTab"
 		button.add_theme_color_override(&"icon_normal_color", Color("111923") if name_id == _drawer_id else ThemeFactory.CYAN)
 		button.add_theme_color_override(&"icon_hover_color", Color("111923") if name_id == _drawer_id else Color.WHITE)
 	sheet_scroll.scroll_vertical = 0
@@ -668,7 +669,7 @@ func close_drawer() -> void:
 	_detail_open = false
 	drawer.hide()
 	for tab: Node in actions.get_children():
-		(tab as Button).theme_type_variation = &""
+		(tab as Button).theme_type_variation = &"DockTab"
 		(tab as Button).add_theme_color_override(&"icon_normal_color", ThemeFactory.CYAN)
 		(tab as Button).add_theme_color_override(&"icon_hover_color", Color.WHITE)
 	_layout()
@@ -1245,6 +1246,7 @@ func _calculate_stats(loadout: Dictionary, drive: String) -> Dictionary:
 func _refresh_stats() -> void:
 	var base: Dictionary = GameDatabase.get_chassis(_current_id).get("stats", {})
 	var final_values := _calculate_stats(_draft_loadout, _draft_locomotion_id)
+	_readings.configure(final_values,{},_settings())
 	_set_stat(speed_bar, speed_value, int(base.get("speed", 0)), int(final_values["speed"]))
 	_set_stat(acceleration_bar, acceleration_value, int(base.get("acceleration", 0)), int(final_values["acceleration"]))
 	_set_stat(handling_bar, handling_value, int(base.get("handling", 0)), int(final_values["handling"]))

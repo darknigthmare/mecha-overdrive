@@ -180,6 +180,7 @@ func _private_grid() -> void:
 	app.free()
 	var session := root.get_node("GameSession") as GameSessionService
 	var last_result := session.last_result.duplicate(true)
+	_save.profile.styles[_save.profile.selected_chassis] = Styles.sanitize({"pilot":13,"suit":2})
 	var previous := _save.profile.duplicate(true)
 	for kind: String in ["shadow","loan","duel"]:
 		var config := _invite(kind,"iris")
@@ -192,6 +193,9 @@ func _private_grid() -> void:
 		var driver := race._player as RacerState
 		_check(race._racers.size()==config.racer_count and driver.racer_id=="player","Grille privée "+kind)
 		if kind=="loan":
+			var model := race._visuals.player as RacerVisual
+			_check(model.onboard_form!=null and model.style.pilot==13 and model.style.suit==2,"Le prêt conserve le pilote et sa tenue")
+			_check(race._film_roster[0].identity.pilot==13 and race._appearances.player.occupied_style.pilot==13,"Pilote réel dans le film et le résultat")
 			_check(driver.chassis_id=="hover" and race._appearances.player.style==Styles.rival("iris"),"Livrée et châssis d’Iris en piste")
 		else:
 			var other := race._racers[1] as RacerState

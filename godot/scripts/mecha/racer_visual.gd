@@ -10,6 +10,7 @@ const MAX_FRAME_DELTA := 0.05
 const IMPACT_SPRING := 34.0
 const IMPACT_DAMPING := 8.5
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+var cooling := preload("res://scripts/mecha/cooling_vanes.gd").new()
 var footing := preload("res://scripts/mecha/footing.gd").new()
 const ExhaustStream := preload("res://scripts/mecha/exhaust_stream.gd")
 var exhaust: ExhaustStream
@@ -45,7 +46,9 @@ var steering := 0.0
 var boosting := false
 var damage_ratio := 0.0
 var reduced_motion := false
+const XenoSeat := preload("res://scripts/visual/xeno_seat.gd")
 var onboard_face: ShaderMaterial
+var onboard_form: XenoSeat
 var first_person := false
 
 # Independent per vehicle. All its burners share a single colour update.
@@ -209,8 +212,11 @@ func set_accessibility(use_reduced_motion: bool) -> void:
 	reduced_motion = use_reduced_motion
 	if onboard_face:
 		onboard_face.set_shader_parameter("active", not reduced_motion)
+	if onboard_form and reduced_motion:
+		onboard_form.lean(0.0,0.0,0.0)
 	set_meta("animation_reduced_motion", reduced_motion)
 	if reduced_motion:
+		_cooling_pose(0.0)
 		impact_rig.sync_camera(first_person, true)
 		for pack in accumulators:
 			pack.sync_camera(first_person, true)
@@ -312,13 +318,17 @@ func _process(delta: float) -> void:
 	_pose_elapsed = 0.0
 	if not _cache_ready:
 		_rebuild_animation_cache()
+	if delta == 0.0 and not is_processing(): _cooling_pose(0.0)
 	if delta <= 0.0 or not visible:
 		return
 	var frame_delta := minf(delta, MAX_FRAME_DELTA)
 	_time += frame_delta
 	_update_motion_response(frame_delta)
+	_cooling_pose(frame_delta if is_processing() else 0.0)
 	if onboard_face and not first_person and not reduced_motion:
 		onboard_face.set_shader_parameter("steering", _smoothed_steering)
+	if onboard_form and onboard_form.visible and not first_person and not reduced_motion and not _far:
+		onboard_form.lean(_smoothed_steering,_boost_blend,_braking)
 	_animate_body_response()
 	_animate_articulated_locomotion()
 	_animate_suspension()
@@ -350,6 +360,16 @@ func _process(delta: float) -> void:
 	if exhaust != null and not first_person and not reduced_motion:
 		exhaust.advance(frame_delta, _smoothed_speed, _boost_blend, _smoothed_steering, _braking,
 			module_dynamics.drive_pair(), Vector4(_wear.x, _wear.y, _thermal.x, _thermal.y))
+
+
+# Replay camera cuts can jump directly to a sample without advancing time.
+func _cooling_pose(dt: float) -> void:
+	if not reduced_motion and (first_person or _far): return
+	var gas := _throttle if _throttle>=0.0 else minf(speed_ratio,1.0)
+	var brake := maxf(0.0,_brake_input) if dt==0.0 else _braking
+	var boost := float(boosting) if dt==0.0 else _boost_blend
+	var compact := is_inside_tree() and int(get_viewport().get_meta(&"weather_quality",1))==0
+	cooling.present(dt,gas,brake,boost,_heat,_thermal,reduced_motion or compact)
 
 
 func _update_motion_response(delta: float) -> void:
@@ -404,6 +424,7 @@ func _animate_body_response() -> void:
 
 ## In the static street view the full animation loop is disabled.
 func settle_feet() -> void:
+	_cooling_pose(0.0)
 	if not _cache_ready: _rebuild_animation_cache()
 	_animate_articulated_locomotion()
 

@@ -4,6 +4,7 @@ extends Node3D
 const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const MACHINES := ["biped","hover","tracked"]
+const Styles := preload("res://scripts/data/workshop_style.gd")
 const DRIVERS := ["rook","iris","vex"]
 const RADIUS := 35.0
 const STEPS := 96
@@ -52,7 +53,7 @@ func advance(delta: float, player: Vector2) -> void:
 	if racers.size()<DRIVERS.size():
 		var idx := racers.size()
 		var pilot := GameDatabase.get_pilot(DRIVERS[idx])
-		var actor := MechaFactory.build(GameDatabase.get_chassis(MACHINES[idx]), Color(pilot.paint))
+		var actor := MechaFactory.build(GameDatabase.get_chassis(MACHINES[idx]), Color(pilot.paint), false, {"style":Styles.rival(DRIVERS[idx])})
 		add_child(actor)
 		actor.set_accessibility(_quiet)
 		actor.set_camera_mode("tps")

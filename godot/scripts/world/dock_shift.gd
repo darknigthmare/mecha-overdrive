@@ -126,9 +126,12 @@ func release() -> void:
 func _tools() -> void:
 	# Hand-mounted spanner, tread on the adjacent service crate.
 	var tool := Batch.new()
-	tool.box(Vector3(0,-0.74,-0.17),Vector3(0.06,0.46,0.083),STEEL)
-	tool.piston(Vector3(0,-0.97,-0.17),0.105,0.065,GOLD,Vector3(0,0,PI/2))
-	_worn.append(tool.mount(rivals[1].arms[0],"Cle",Batch.coating()))
+	tool.piston(Vector3(0,0,-0.106),0.017,0.35,STEEL,Vector3(PI/2,0,0))
+	tool.piston(Vector3(0,0,-0.29),0.057,0.038,GOLD,Vector3(0,0,PI/2))
+	var wrench := tool.mount(rivals[1].arms[0],"Cle",Batch.coating())
+	wrench.position = Pilot.Grip.socket(-1.0)
+	wrench.rotation.x = 0.56
+	_worn.append(wrench)
 	var hub := Batch.new()
 	hub.piston(Vector3.ZERO,0.382,0.23,INK,Vector3(0,0,PI/2))
 	hub.piston(Vector3.ZERO,0.282,0.255,STEEL,Vector3(0,0,PI/2))
@@ -139,19 +142,20 @@ func _tools() -> void:
 	_wheel.position = rivals[1].position+Vector3(-1.16,1.31,0.35)
 	# Iris reads the display while the scan cursor moves across a sector plot.
 	var panel := Batch.new()
-	panel.box(Vector3.ZERO,Vector3(0.7,0.075,0.45),INK)
+	panel.box(Vector3.ZERO,Vector3(0.552,0.034,0.325),INK)
 	for j in 9:
-		panel.box(Vector3(0.063*j-0.246,0.044,0.114*sin(j)),Vector3(0.048,0.018,0.047),Color("ff76dc"))
+		panel.box(Vector3(0.057*j-0.228,0.024,0.114*sin(j)),Vector3(0.048,0.018,0.047),Color("ff76dc"))
 	var tablet := panel.mount(rivals[2].arms[1],"Telemetrie",Batch.coating(true))
 	_worn.append(tablet)
-	tablet.position = Vector3(-0.19,-0.61,-0.194)
-	tablet.rotation.x = -0.72
+	tablet.position = Pilot.Grip.socket(1.0)-Vector3(0.261,0,0)
+	tablet.rotation.x = 0.56-PI*0.5
 	var beam := Batch.new()
 	beam.box(Vector3.ZERO,Vector3(0.03,0.025,0.38),Color("72faff"))
 	_scanner = beam.mount(tablet,"Releve",Batch.coating(true))
-	_scanner.position.y = 0.064
+	_scanner.position.y = 0.043
 	var cuffs := Batch.new()
-	cuffs.piston(Vector3(0,-0.51,-0.13),0.111,0.093,Color("ff687b"),Vector3(0.55,0,0))
+	var wrist := Vector3(0,-0.33,0)+Vector3.DOWN.rotated(Vector3.RIGHT,0.56)*0.209
+	cuffs.piston(wrist,0.054,0.027,Color("be4859"),Vector3(0.56,0,0))
 	_worn.append(cuffs.mount(rivals[3].arms[0],"Gant",Batch.coating(true)))
 
 
@@ -236,6 +240,9 @@ func _gesture(index: int, t: float) -> void:
 				right.rotation.x = 1.25-0.36*wave
 				actor.body.rotation.y = 0.48*wave
 				actor.head.rotation.y = -0.32*wave
+	# Each prop stays on the same anatomical rail while the shoulder pivots.
+	actor.set_grip(0,0.91 if index==1 else (0.32+0.16*wave if not raised else 0.84),-0.48 if index==2 and role==FINISH else 0.0)
+	actor.set_grip(1,0.88 if index==2 or raised else 0.29+0.14*beat)
 	_lean(actor,pitch)
 
 
@@ -256,6 +263,9 @@ func _consignment(i: int, item: Dictionary) -> void:
 	casing.box(Vector3(0,0.029,0),Vector3(0.84,0.36,0.59),STEEL)
 	for s: float in [-1,1]:
 		casing.box(Vector3(0.31*s,0,0),Vector3(0.08,0.51,0.615),paint)
+		casing.piston(Vector3(0.215*s,0,0.352),0.016,0.164,INK)
+		for y: float in [-0.082,0.082]:
+			casing.box(Vector3(0.215*s,y,0.323),Vector3(0.037,0.026,0.074),STEEL)
 	match item.slot:
 		"core":
 			casing.piston(Vector3(0,0,0.30),0.146,0.08,paint,Vector3(PI/2,0,0))
@@ -295,8 +305,10 @@ func _transport(i: int, t: float, player: Vector2) -> void:
 	var unload := smoothstep(CARRY+0.35,DROP,t)
 	(box.get_node("Reference") as Label3D).position.y = lerpf(1.13,0.56,unload)
 	if back<=0.0:
-		for arm in porter.arms:
-			arm.rotation.x = (0.98+0.39*unload)*(1.0-straighten)
+		for hand in 2:
+			porter.arms[hand].rotation = Vector3((0.71+0.39*unload)*(1.0-straighten),0,0.048 if hand==1 else -0.048)
+			porter.elbows[hand].rotation.x = 0.81
+			porter.set_grip(hand,lerpf(0.94,0.13,smoothstep(0.76,1.0,unload)))
 		if unload>0.0: _lean(porter,-0.27*unload*(1.0-straighten))
 		porter.head.rotation.x = -0.32*(1.0-straighten)
 	elif porter.body.rotation.x!=0.0:
@@ -306,8 +318,8 @@ func _transport(i: int, t: float, player: Vector2) -> void:
 		box.position = dest
 		box.rotation.y = 0
 	else:
-		var hands := porter.position+Vector3.UP*1.22+Vector3.FORWARD.rotated(Vector3.UP,porter.rotation.y)*0.58
-		hands.y += porter.body.position.y
+		var middle := (porter.grip_position(0)+porter.grip_position(1))*0.5
+		var hands := porter.transform*(middle+Vector3.FORWARD*0.352)
 		box.position = hands.lerp(dest,unload)
 		box.position.y += 0.22*sin(unload*PI)
 		box.rotation.y = porter.rotation.y
@@ -319,7 +331,9 @@ func advance(delta: float, player: Vector2) -> void:
 	for i in range(1,4):
 		_gesture(i,_clock+i*0.61)
 	_wheel.rotation.x = 0.16*sin(_clock*3.23) if roles[1] in [PREP, OBSERVE, FINISH] else 0.0
-	_scanner.position.x = 0.275*sin(_clock*1.74)
+	_scanner.position.x = 0.212*sin(_clock*1.74)
+	if roles[2] in [PREP,FINISH]:
+		rivals[2].touch_panel(_scanner.global_position,smoothstep(-0.45,0.43,cos(_clock*2.15)))
 	if couriers.is_empty(): return
 	if awaiting:
 		if absf(player.x-_shop.x)>6.3 or player.y<_shop.y-1.40: return

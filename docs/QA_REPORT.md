@@ -1,4 +1,110 @@
-# Rapport QA — MECHA OVERDRIVE 2.27.0
+# Rapport QA — MECHA OVERDRIVE 2.31.0
+
+## Corps étrangers · 29 décembre 2026
+
+[Registre et captures](guide-circuit-zero.html#pilotes231) · [Au sol](SOL_231.md) · [En suspension](PELAGIQUES_231.md) · [Commandes en cabine](CABINES_231.md) · [Manifeste](../godot3d/build.json)
+
+Le [workflow](../.github/workflows/quality.yml) compte 130 scénarios Godot. Les quatre nouveaux scénarios sont passés sous Godot 4.7.2 en mode sans affichage. Les essais de lecture et d’écriture du profil emploient des dossiers isolés.
+
+| Scénario | Contrôles effectués |
+|---|---|
+| [Licences et dossiers](../godot/tests/xeno_roster_test.gd) | Dix-huit licences distinctes et conservées après conversion JSON, douze essais sans écriture, navigation clavier et manette simulée, changement de modèle à distance, affectation, vingt archives et portraits des rivaux. |
+| [Pilotes terrestres](../godot/tests/xeno_ground_test.gd) | Six modèles articulés et leurs doublures compactes, limites de géométrie, analyse des appuis sur sol plan à trois allures. |
+| [Pilotes en suspension](../godot/tests/xeno_pelagic_test.gd) | Corps et doublures, échantillonnage de 96 poses par pilote, limites de déformation, nombre de surfaces et de triangles. |
+| [Cabines](../godot/tests/xeno_cockpit_test.gd) | Douze paires de commandes, sept cabines, trois machines télécommandées et 108 poses. Contrôle du dossier, de la traverse et du volume de verrière. Maximum relevé de 2 480 triangles pour l’intérieur échantillonné. |
+
+Le [test de licence](../godot/tests/licence_test.gd) vérifie séparément l’abandon d’un essai, le refus d’un indice hors limites et le rétablissement du profil lors d’une écriture échouée. Le contrôle statique conserve la liste des huit dossiers historiques et vérifie les douze textes d’espèces ainsi que l’identité des deux planches entre le guide et le moteur.
+
+### Vérifications Web
+
+- `npm run qa` et `npm run progress` ont abouti. La grille de progression historique ne mesure pas ce lot.
+- `npm run test:portal` couvre neuf formats de bureau et dix tactiles simulés. `npm run test:browser` vérifie la course légère, l’arrivée, le chrono et le Grand Prix.
+- Chromium WebGL 2 sous SwiftShader. Captures des douze pilotes au stand, choix d’un pilote, essai des pinces, vue des capteurs et test de cohésion. Les captures ont précédé l’intégration des dossiers au Codex. L’export final a fait l’objet d’un second passage.
+- Guide autonome à 390 et 1 280 pixels. Sélection des douze fiches, navigation au clavier, comparaison des anciennes images et des vues de stand, vérification des images et des ancres. `node tools/portable-guide.mjs` produit le même fichier que la copie contrôlée.
+
+Les commandes tactiles sont émulées. Le rendu logiciel ne permet pas de déduire une fréquence sur un vrai téléphone ou une console. Les maillages restent procéduraux. Le quartz et la cloche ont un aspect brillant opaque. Les modèles compacts des passants et des cabines simplifient l’articulation. Les appuis au sol supposent une surface plane. Les espèces en suspension restent soumises aux limites des trajets à pied.
+
+Paquet de 60 139 860 octets en 21 fragments. Empreinte des sources `ff97724e6b38a969b0e8a4c2a6107ede5dfb10d26eb7e31739e99fba8b387401`. Fichier autonome du jeu de 95 435 118 octets.
+
+# Historique · MECHA OVERDRIVE 2.30.0
+
+## Sous la verrière · 29 décembre 2026
+
+[Visite du stand](VERRIERE_230.md) · [Préparation et résultats](PREPARATION_230.md) · [Guide comparatif](guide-circuit-zero.html#compare230) · [Manifeste](../godot3d/build.json)
+
+Le [workflow](../.github/workflows/quality.yml) compte 126 scénarios Godot, dont les cinq ajouts suivants. Les cinq ont passé les vérifications locales dans Godot 4.7.2 en mode sans affichage.
+
+| Test | Ce que couvre le contrôle |
+|---|---|
+| [Licence](../godot/tests/licence_test.gd) | Six images distinctes, sélection temporaire, validation gratuite limitée au pilote, simulation d’échec puis seconde tentative. |
+| [Banc de contrôle](../godot/tests/preflight_test.gd) | Trois essais, six indicatifs, commandes T et X, retour au repos, profil inchangé, son coupé, vue fixe et sortie. |
+| [Gestes](../godot/tests/grasp_test.gd) | Opposition du pouce, flexion des doigts, pointage et contact avec les poignées, appuis sur sol plan. |
+| [Visages](../godot/tests/facial_performance_test.gd) | Géométrie de proximité, articulation, regard, continuité du matériau et retour à un maillage léger. |
+| [Écrans du stand](../godot/tests/pit_display_test.gd) | Instruments, pièces, podium et chronométrage, grands caractères, contraste, emprise des commandes et fermeture des scènes. |
+
+Le diagnostic de fréquence isole l’inspection animée. Le test [Fluidité](../godot/tests/quality_report_test.gd) vérifie six séries, les quantiles et le nombre d’images au-dessus de 33,34 ms après rotation du tampon. Le test [Grand Tour](../godot/tests/weekend_test.gd) laisse le serveur audio libérer la dernière grille. Une limite externe de 210 s empêche une fermeture bloquée de consommer tout le temps du workflow.
+
+### Vérifications Web
+
+- Les commandes `npm run qa` et `npm run progress` ont abouti. Le tableau de couverture historique de la bible s’arrête à la 2.24. Il ne chiffre pas le photoréalisme.
+- `npm run test:portal` a validé 9 configurations de bureau et 10 tactiles. Le pointeur immobile ne reprend plus la sélection au clavier lors du retour au portail.
+- `npm run test:browser` a exercé la course légère, un objet, la pause, la reprise, l’arrivée, le chrono et le Grand Prix.
+- Chromium WebGL 2 sous SwiftShader, scène de jeu à 960 × 540. Ouverture des six portraits, rotation des vues, commandes des gants, de la radio et du moteur, retour au menu et ouverture hors ligne. Contrôle du fichier autonome à 844 × 475 avec interaction tactile simulée, licence de Taal, cabine, radio et retour. Aucun message d’erreur dans ces parcours.
+- Guide à 390 et 1 280 px de large. Vérification des images, du changement de vue au clavier, des comparaisons avant/après, des liens internes et de la largeur du document.
+
+Le rendu logiciel et les tailles simulées ne mesurent pas la cadence sur téléphone ou console. La disponibilité des voix françaises, la latence des périphériques physiques et les performances sur GPU mobile restent à contrôler sur matériel.
+
+Paquet de 56 905 928 octets en 19 fragments. Empreinte des sources `7ad58c104080c8ff5f19749db8157b95aed4a1da75b18d7b48d03d4663c9bd8c`. Fichier autonome de 91 125 123 octets.
+
+# Historique · MECHA OVERDRIVE 2.29.0
+
+## Avant la grille · 29 décembre 2026
+
+[Visite du stand](AVANT_GRILLE_229.md) · [Guide illustré](guide-circuit-zero.html#stand229) · [Manifeste](../godot3d/build.json)
+
+Les quatre nouveaux scénarios rejoignent les 117 suites du [workflow](../.github/workflows/quality.yml). Ils sont exécutables séparément dans Godot 4.7.2. Les données de chaque suite sont isolées localement. Un premier passage du parcours de championnat a révélé que le libellé de reprise était uniquement dessiné. La commande porte désormais son texte natif et la reprise jusqu’au retour du podium passe le contrôle.
+
+| Contrôle | Points à vérifier |
+|---|---|
+| [Stand](../godot/tests/stand_test.gd) | Noms accessibles, profil, focus, reprise, enregistrement, quatre tracés, dix châssis, portrait, rotation, pincement, zone morte du stick, retour et destruction de la cabine sans écriture sur le profil. |
+| [Anatomie](../godot/tests/anatomy_test.gd) | Proportions, nœuds, gants, bottes, pièces proches et lointaines, implantation et mouvement des personnages. |
+| [Portraits](../godot/tests/faces_test.gd) | Six identités, maillages de proximité et de cockpit, animation, réglages de confort. |
+| [Visière](../godot/tests/visor_test.gd) | Commandes, contraste, directions à suivre, arrivée et retrait du guidage, données de course. |
+| [Portail](../tests/portal_browser.py) | Neuf configurations bureau et dix tactiles. Emprise des cibles, manette simulée, navigation au clavier et rechargement hors connexion. |
+| [Édition légère](../tests/browser_smoke.py) | Huit concurrents, accélération après le compte à rebours, objet, pause, résultat, chrono et Grand Prix. Attente du départ simulé au lieu d’un délai mural fixe. |
+
+Les commandes `npm run qa`, `npm run progress`, `npm run test:portal` et `npm run test:browser` ont été contrôlées. Les deux dernières requièrent Playwright et Chromium. Le guide autonome a été ouvert à 390 et 1 280 pixels avec ses huit vues du stand, ses quatre vues des quais et ses quatre profils. Les images du guide proviennent de scènes WebGL de contrôle et d’une exécution du jeu pendant le développement de la 2.29.
+
+Les 121 suites ont un résultat local positif, en cumulant le passage général et les relances ciblées. Après réimport du modèle optimisé, les contrôles du week-end, du hangar et des navires ont été relancés. Le [contrôle de géométrie des navires](../godot/tests/dock_ship_test.gd) conserve la limite de 18 000 triangles et vérifie aussi la présence du corps et les proportions de la tête. Les quatre navires, techniciens compris, affichent de 12 620 à 14 372 triangles et huit maillages chacun.
+
+Le lancement du fichier autonome ouvre le stand, les quais et la carte. La copie Web a été installée puis rechargée avec le réseau désactivé. Les empreintes du moteur et du paquet embarqués dans le fichier autonome correspondent au manifeste Web.
+
+Paquet Godot de 53 877 676 octets en 18 fragments. Empreinte des sources `9cd0505ca9e6657a744eae85833e22a10f8042dfd80a28ed9ea5953114e9b3d6`. Fichier autonome de 87 102 321 octets. Vérifications graphiques avec Chromium, WebGL 2 et SwiftShader. Les contrôles clavier, tactiles et manette sont simulés. Les mesures de cadence, de chauffe sur mobile et de latence d’une manette physique restent à effectuer.
+
+# Historique · MECHA OVERDRIVE 2.28.0
+
+## Au ras de la piste · 29 décembre 2026
+
+[Visite et commandes](PISTE_228.md) · [Quais](QUAIS_228.md) · [Marchands](VITRINES_228.md) · [Volets](REFROIDISSEMENT_228.md)
+
+Le [workflow](../.github/workflows/quality.yml) compte 117 suites Godot 4.7.2. Les cinq nouvelles suites complètent les 112 de la 2.27. Les scénarios locaux isolent les sauvegardes de chaque suite.
+
+| Contrôle | Vérifications |
+|---|---|
+| [Vue à pied](../godot/tests/walk_camera_test.gd) | Trois vues sur les quais et en ville, quatre côtés d’un mur, rayon parallèle, clic, glissement et relâchement à douze pixels. |
+| [Viaduc et postes TV](../godot/tests/viaduct_test.gd) | 48 tronçons, 1 344 dalles, bords et balises, fermeture du tour, orientation, coordonnées de texture et 576 cadrages sur trois voies. |
+| [Film de rue](../godot/tests/street_replay_test.gd) | Clavier, boutons, disposition en grand texte, changement de pilote, retour après une coupe, cadrage et focale, restauration de la vue et mouvements réduits. |
+| [Commerces](../godot/tests/shopfront_test.gd) et [lumière](../godot/tests/radiance_test.gd) | 64 devantures, deux surfaces par adresse, horloges, enseignes, emprises et lumière sur les huit adresses de Néréide. |
+| [Ponts roulants](../godot/tests/dock_industry_test.gd) | 32 installations, position du crochet, supports, passage sous la charge, pause et reprise. |
+| [Radiateurs](../godot/tests/cooling_vanes_test.gd) | Dix familles, deux niveaux de détail, températures par côté, freinage, boost, pause, cockpit et réglages de confort. |
+
+Le [manifeste](../godot3d/build.json) décrit 53 653 640 octets répartis en 18 fragments. L’empreinte des sources vaut `1589d9a7c950f6ad158d419cedaca1c29b47ac0ea66e4c6e8763f3cb95a790a4`. Le jeu HTML autonome compte 88 303 573 octets.
+
+Le guide est contrôlé à 390 et 1 280 pixels avec ses quatre profils, ses deux sections dépliables de visite et ses liens internes. Les essais graphiques emploient Chromium et WebGL 2 avec SwiftShader. Ils ne mesurent ni la fréquence d’affichage sur téléphone ni le rendu Vulkan sur carte graphique dédiée.
+
+Une capture isolée de la 2.27 présentait des bandes colorées sur la vue haute pendant la pose des barrières. Les vues figées de contrôle n’ont pas permis d’en déterminer la cause. Les nouveaux raccords du viaduc et l’initialisation des instances inactives sont vérifiables séparément. Le départ en mouvement reste un point de surveillance sur appareil réel.
+
+# Historique · MECHA OVERDRIVE 2.27.0
 
 ## Après la pluie · 29 décembre 2026
 

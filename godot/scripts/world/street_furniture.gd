@@ -35,6 +35,11 @@ func _batch(parent: Node3D, label: String, count: int) -> MultiMesh:
 	boxes.mesh = BoxMesh.new()
 	boxes.instance_count = count
 	boxes.visible_instance_count = 0
+	# WebGL uploads the whole instance buffer when a bank first appears.
+	# Give even the unused impact slots a finite pose and an explicit colour.
+	for i in count:
+		boxes.set_instance_transform(i,OFF)
+		boxes.set_instance_color(i,Color.BLACK)
 	var display := MultiMeshInstance3D.new()
 	display.name = label
 	display.multimesh = boxes

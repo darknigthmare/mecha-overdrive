@@ -13,7 +13,9 @@ const CHOICES := {
 	"livery": ["Unie", "Flèches", "Damier", "Griffes", "Orbite", "Hexagones", "Fulgurance", "Zénith"],
 	"vfx": ["Plasma", "Solaire", "Ionique", "Émeraude", "Néon", "Foudre"],
 	"sfx": ["Vectoriel", "Boxer", "Turbine", "Résonateur", "Pulsar", "Arc"],
-	"pilot": ["Terre · Sol", "Terre · Lou", "Veyri · Taal", "Korr · Rhun", "Orris · Ina", "Sélène · Yû"],
+	"pilot": ["Terre · Sol", "Terre · Lou", "Veyri · Taal", "Korr · Rhun", "Orris · Ina", "Sélène · Yû",
+		"Neris · Oko", "Dorsan · Vaï", "Savax · Ssil", "Orvek · Khelt", "Mycèle · Nao", "Lithra · Tor",
+		"Aélis · Eïra", "Ophyre · Ulm", "Sériel · Voa", "Kélide · Oss", "Nébril · Miiri", "Vélume · Lyss"],
 	"suit": ["Sprint", "Orbital", "Raid", "Amiral"],
 	"crew": ["Nexus · Mixte", "Terre", "Veyri", "Korr", "Orris", "Sélène"],
 	"workwear": ["Piste", "Pressurisée", "Soudure", "Diagnostic"],
@@ -45,11 +47,26 @@ static func for_chassis(profile: Dictionary, chassis_id: String) -> Dictionary:
 	return sanitize((styles as Dictionary).get(chassis_id) if styles is Dictionary else null)
 
 
+const SEATS := {"nyx":14,"tao":7,"sable":8,"brakk":11}
+
 static func rival(racer_id: String) -> Dictionary:
 	# Separate seed from track, driving AI, and loot. Stable across all heats.
 	var stream := RandomNumberGenerator.new()
 	stream.seed = racer_id.hash()
 	var style := {}
 	for key: String in CHOICES:
-		style[key] = stream.randi_range(0, choice_count(key) - 1)
+		# Keep the original PRNG sequence for saved liveries and crew.
+		style[key] = stream.randi_range(0,5 if key=="pilot" else choice_count(key)-1)
+	if SEATS.has(racer_id):
+		style.pilot = SEATS[racer_id]
+	elif racer_id not in ["rook","iris","vex","player","k17","echo"]:
+		style.pilot = posmod(("seat/"+racer_id).hash(),choice_count("pilot"))
+	return style
+
+
+# A loan or a historic paint scheme changes the machine, not its operator.
+static func with_driver(livery: Dictionary, driver: Dictionary) -> Dictionary:
+	var style := livery.duplicate()
+	style.pilot = driver.pilot
+	style.suit = driver.suit
 	return style

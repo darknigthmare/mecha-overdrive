@@ -36,6 +36,14 @@ func _run() -> void:
 			_check(piece.mesh.get_surface_count() == 1, "one surface per batch")
 			triangles += (piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 		_check(triangles <= 18000, "ship geometry budget")
+		# A missing crew member also costs fewer triangles. Guard both the
+		# visible body and the compact face with the ordinary neck scale.
+		var head := ship.get_node("Engineer/Helmet/Headset") as MeshInstance3D
+		var suit := ship.get_node("Engineer/PressureSuit") as MeshInstance3D
+		_check(head.mesh.get_faces().size()/3 in range(1500,2201),"compact worker portrait")
+		_check(head.scale.is_equal_approx(Vector3(1.08,1.04,1.04)),"worker keeps adult proportions")
+		_check(suit.mesh.get_faces().size()/3 in range(3000,4501),"workwear remains complete")
+		_check((ship._arm as MeshInstance3D).mesh.get_faces().size()/3 in range(600,1001),"glove and moving sleeve")
 		var before := ship._arm.rotation
 		ship._process(0.39)
 		_check(before != ship._arm.rotation and ship._hoist.position.z != 0.58, "service in progress")

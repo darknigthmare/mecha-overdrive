@@ -2,7 +2,46 @@
 
 **Bible du jeu · Nexus Grand League · Saison 03, La Couronne libre**
 
-Édition Godot 3D · référence de travail **2.27.0 · Après la pluie** · [Atlas](atlas-rivages.html) · [Guide](guide-circuit-zero.html) · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+Édition Godot 3D · référence de travail **2.31.0 · Corps étrangers** · [Atlas](atlas-rivages.html) · [Guide](guide-circuit-zero.html) · [Circuits évolutifs](PISTES_222.md) · [Villes](VILLES_222.md) · [Épaves](CASSE_222.md) · [Arrêts aux stands](STANDS_222.md) · [Vaisseau](VAISSEAU_222.md) · [Championnat](GRAND_TOUR_222.md) · [Quartiers](QUARTIERS_221.md) · [32 tracés](TRACES_221.md) · [Écurie](ECURIE_221.md) · [Essais, rivalités et débrief](PADDOCK_221.md) · [Paddocks](ESCALES_220.md) · [Visiter le Hangar 08](HANGAR_08.md) · [Commerces](COMMERCES_219.md) · [Circuits](TRACES_219.md) · [Les Convois libres](CONVOIS_LIBRES.md) · [Étude des jeux de modules et suites proposées](INSPIRATIONS_COURSE.md) · [Revue 2.17](audits/2.17.0.md) · [Revue 2.16](audits/2.16.0.md) · [Revue 2.15](audits/2.15.0.md) · [Revue 2.14](audits/2.14.0.md) · [Suivi par objectif](PROGRESSION.md) · [Revue 2.13](audits/2.13.0.md) · [Revue 2.12](audits/2.12.0.md) · [Revue 2.11](audits/2.11.0.md) · [Revue 2.10](audits/2.10.0.md) · [Revue 2.9](audits/2.9.0.md) · [Revue 2.8](audits/2.8.0.md) · [Historique 2.7 et Canvas](GAME_DESIGN_DOCUMENT.md)
+
+## 2.31.0 · Corps étrangers
+
+**Douze espèces non humanoïdes rejoignent les six bipèdes.** Oko marche sur huit pattes, Nao est une colonie de champignons et Miiri un banc qui pilote autour d’un relais commun. Les douze dossiers illustrés dans **Codex → Univers** décrivent comment ces espèces se déplacent et communiquent.
+
+- Ouvrez **Pilotes → Au sol** ou **En suspension**. Utilisez les onglets, les flèches gauche et droite depuis la liste, les touches de page ou **LB et RB**.
+- Validez une licence. **Morphologie** montre le corps entier. **T** ou **X** lance un essai en deux temps. Dans **Capteurs**, cette commande déclenche la radio.
+- **Affecter** enregistre le pilote sur le châssis actif, sans frais. Le choix reste visuel. Les performances dépendent de la machine.
+- Explorez un port à pied. Quatre voyageurs non humanoïdes circulent sur le quai et quatre autres en ville. Les porteurs et les techniciens qui travaillent avec des outils gardent leur équipement.
+
+[Les douze fiches et les captures](guide-circuit-zero.html#pilotes231) · [Au sol](SOL_231.md) · [En suspension](PELAGIQUES_231.md) · [Dans la cabine](CABINES_231.md)
+
+### Identités de Ligue et morphologies
+
+Le profil conserve le nom choisi par le joueur et les numéros permanents des licences. Les six identités initiales occupent les positions 01 à 06, puis viennent les pilotes au sol de 07 à 12 et les pilotes en suspension de 13 à 18. Le catalogue des engagements de course reste séparé. Il contient le joueur et neuf adversaires nommés. Deux concurrents de la même espèce peuvent donc apparaître sur la grille.
+
+Parmi les sept adversaires du week-end, Nyx représente les Sériels, Tao les Dorsans, Sable les Savax et Brakk les Lithras. Ils gardent leurs noms, leurs équipes et leurs styles de conduite. Les portraits de la Ligue illustrent la morphologie partagée. Les archives 09 à 20 décrivent un titulaire de licence par espèce.
+
+À pied, chaque corps suit les mêmes chemins praticables. Les corps en suspension flottent au-dessus du sol sans ouvrir de voie aérienne. Les silhouettes compactes des passants et des cabines conservent leurs volumes principaux. L’articulation détaillée est réservée à l’inspection, au pilote à pied, à l’atelier et aux présentations de proximité.
+
+### Sous la verrière · 2.30
+
+Dans **Pilotes**, choisissez une des six licences bipèdes pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
+
+**I** ou **Y** ouvre la cabine. Choisissez la combinaison, le portrait ou la machine. **T** ou **X** lance le contrôle correspondant. Les mains se referment, la radio appelle le stand ou le moteur passe du ralenti à la pleine charge avant de refroidir. La vue animée a sa propre mesure dans **Options → Fluidité**.
+
+[Visite guidée](VERRIERE_230.md) · [Visages et parole](VISAGES_230.md) · [Gants et interactions](GANTS_230.md) · [Guide illustré](guide-circuit-zero.html#stand229)
+
+Depuis le stand, **I** ou **Y** ouvre **Inspection 3D**. Passez de la combinaison au portrait et à la machine équipée. Utilisez **J** et **L**, les gâchettes hautes ou un glissement pour pivoter. À la manette, **A** valide et **B** revient en arrière.
+
+Dans **Jouer**, parcourez les quatre formats pour afficher le plan et le relief d’un tour. Dans **Hangar à pied**, choisissez une adresse sur le plan. Les repères de la visière suivent alors le chemin au sol.
+
+[Commandes et inspection](AVANT_GRILLE_229.md) · [Visages](VISAGES_229.md) · [Silhouettes](SILHOUETTES_229.md) · [Visière](VISEUR_229.md)
+
+Dans le hangar, appuyez deux fois sur **V** pour passer à hauteur du pilote. Faites glisser la vue ou utilisez **J** et **L** pour suivre une caisse de votre rampe au support suspendu. En ville, regardez les bornes de l’arcade et revenez au marché après la tombée de la nuit.
+
+Une fois la course terminée, choisissez **Revoir la course** et activez **T** ou **TV**. Huit postes par circuit filment le duel. Passez au rival avec **P** et remontez au contact. La caméra reprend le même angle au même instant.
+
+[Commandes et circuit](PISTE_228.md) · [Ponts roulants](QUAIS_228.md) · [Vitrines](VITRINES_228.md) · [Volets de refroidissement](REFROIDISSEMENT_228.md)
 
 Reprenez une course de rue depuis les résultats et suivez le rival qui vous a dépassé. La barre de lecture permet de remonter au contact et de le revoir au quart de la vitesse. Les huit quartiers ont chacun un repère mécanique et une météo qui suit le curseur. À Néréide, la pluie forme des anneaux dans les flaques en Ultra.
 

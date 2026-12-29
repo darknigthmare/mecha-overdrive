@@ -36,6 +36,7 @@ func _run() -> void:
 		var info := quality.report(activity)
 		var trace: PackedFloat32Array = info.trace
 		check(info.frames==240 and info.median_ms==10.0 and info.p95_ms==50.0,"Quantiles")
+		check(info.over_33==24,"Count slow frames after rollover")
 		check(trace[0]==10 and trace[215]==10 and trace[216]==50 and trace[-1]==50,"Chronology")
 		check(is_equal_approx(info.fps,1000.0/14.0) and info.low==1 and info.high==1,"Actual rate")
 	quality.configure({"settings":{"render_quality":"auto"}})
@@ -54,7 +55,7 @@ func _run() -> void:
 			var line := child as Label
 			var width := line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
 			check(width<=line.size.x+1,"Text clipped "+line.text)
-	check(strips==5,"Five series")
+	check(strips==6 and "inspection" in quality.CONTEXTS,"Six independent series")
 	(menu._surface.get_node("ResetFrames") as Button).pressed.emit()
 	check(quality._levels==previous and quality.report("walk").is_empty() and not menu._surface.has_node("ResetFrames"),"Reset leaves tier preferences")
 	app.free()

@@ -3,6 +3,41 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.31.0] — 2026-12-29 · Corps étrangers
+
+- Douze espèces jouables s’ajoutent aux six licences initiales. Le hangar permet de les examiner en entier et d’observer leurs organes sensoriels.
+- Les contrôles du banc, les réactions à la radio et les contacts en cabine suivent l’anatomie du pilote. La conduite et les temps de référence restent communs à tous les pilotes.
+- Les pilotes peuvent se déplacer sur les quais et en ville, embarquer, monter sur le podium et conserver leur équipement à bord des machines empruntées.
+- Quatre concurrents du week-end et huit voyageurs par port utilisent les nouvelles silhouettes. Les archives du Codex passent de huit à vingt dossiers.
+- Deux planches originales et quatorze captures du moteur complètent le guide. Les commandes de sélection prennent en charge le clavier, la manette et le tactile.
+- Quatre tests Godot supplémentaires couvrent les licences et le Codex, les deux familles de modèles et les cabines.
+
+## [2.30.0] — 2026-12-29 · Sous la verrière
+
+- Six licences illustrées, essayage sur le châssis actif, affectation gratuite et restauration du profil en cas d’échec.
+- Verrière, sol, lumière réfléchie et mise au point en cabine. Le casque d’accueil reprend la peinture enregistrée. Le grain des carénages détaillés suit les dimensions de chaque pièce.
+- Portraits 3D de proximité, articulation de la bouche, regard et clignements. Appel radio sous-titré, voix française facultative du système.
+- Gants à doigts indépendants, poignets mobiles, contacts sur les outils et les poignées, pointage et appuis de marche.
+- Trois essais interrompables, atelier, comptoirs et résultats retravaillés. Mesures séparées pour la cabine et compteur des images au-delà de 33,34 ms.
+- Cinq scénarios supplémentaires dans le contrôle qualité Godot.
+
+## [2.29.0] — 2026-12-29 · Avant la grille
+
+- Identité commune au portail, au chargement, au prologue de trois tableaux et au menu Godot. Reprise de championnat, crédits, port et équipement lus dans le profil.
+- Cabine 3D à la demande avec rotation, zoom, éclairage, vue de la combinaison, portrait et cadrage des dix machines.
+- Aperçu du tracé et du relief dans les quatre formats de course. Sélection des châssis et circuits au clavier, à la manette et au toucher.
+- Six visages en volume avec regard, pilosité ou ornements et deux niveaux de détail. Nouvelles proportions, combinaisons et poses de l’équipage.
+- Guidage de la visière sur les quais et en ville. Compas, accès aux commerces, compteur et annonce des recharges en course urbaine.
+
+## [2.28.0] — 2026-12-29 · Au ras de la piste
+
+- Vue à l’épaule dans les quais et la ville avec pivot, marche relative et rapprochement devant les murs.
+- Quatre ponts roulants par port avec treuils, palans et supports de charge.
+- Huit types de vitrines dans chacun des huit quartiers, pictogrammes, bornes et éclairage lié aux commerces.
+- Deux groupes de volets articulés pour les dix familles de châssis, avec deux niveaux de détail.
+- Viaducs à bords communs, joints en courbe, balises et éclairage des dalles dans le hangar.
+- Rediffusion TV avec huit postes par circuit urbain et restauration de l’angle précédent.
+
 ## [2.27.0] — 2026-12-29 · Après la pluie
 
 - Relecture en ville à quatre pilotes avec commandes tactiles, chronologie, temps forts et trois angles de vue.

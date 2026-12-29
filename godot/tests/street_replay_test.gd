@@ -28,6 +28,60 @@ func _key(code: Key) -> void:
 	key.keycode = code
 	town._input(key)
 
+func _trackside_views() -> void:
+	var shown := town._course
+	var camera := town.camera
+	var r := shown.route
+	var at := r.elapsed
+	var previous := camera.transform
+	var normal_fov := camera.fov
+	var button := town._overlay.get_node_or_null("FilmTV") as Button
+	_key(KEY_T)
+	if town._quiet:
+		_check(not button and not shown.television and camera.transform==previous and camera.fov==normal_fov,"TV désactivée en mouvements réduits")
+		_layout()
+		return
+	_check(button!=null and shown.television and shown.director.positions.size()==8,"T active les huit postes")
+	if not button or shown.director.positions.size()!=8: return
+	_check(not button.get_global_rect().intersects(town._scrub.get_global_rect()),"TV hors du curseur")
+	_check(not button.accessibility_name.is_empty(),"Nom accessible de la commande TV")
+	for pilot in 4:
+		var station := shown.director.station
+		var frame := camera.transform
+		var lens := camera.fov
+		var racer := r.field[pilot]
+		var target := r.point(racer.distance,3.15*racer.lane)+Vector3.UP*1.56
+		_check(shown.focus==pilot and frame.origin==shown.director.positions[station],"Poste de prise de vue du pilote %d"%pilot)
+		_check((-frame.basis.z).dot(frame.origin.direction_to(target))>0.98 and lens>=34.0 and lens<=87.0,"Pilote dans le champ")
+		_check(button.text.ends_with("%02d"%(station+1)) and not shown._locator.visible,"Repère du poste TV")
+		_layout()
+		# Cross a real cut, then return to the same subframe without playing.
+		for step in range(1,11):
+			town._jump(at+step*0.5)
+			if shown.director.station!=station: break
+		_check(shown.director.station!=station and camera.position!=frame.origin,"Changement de poste")
+		town._jump(at)
+		_check(shown.director.station==station and camera.transform==frame and camera.fov==lens,"Cadrage et focale identiques en retour arrière")
+		_key(KEY_P)
+	_check(shown.focus==0 and r.elapsed==at and town._paused,"Changement de pilote sur image fixe")
+	_key(KEY_V)
+	_check(not shown.television and camera.transform==previous and camera.fov==normal_fov,"V restaure le suivi")
+	_check(button.text=="T   /   TV" and button.modulate==Color.WHITE,"Commande TV réinitialisée")
+	_layout()
+	for i in 2:
+		_press("FilmAngle")
+		var pose := camera.transform
+		var fov := camera.fov
+		_press("FilmTV")
+		_check(shown.television and camera.transform!=pose,"Activation TV par bouton")
+		_layout()
+		if i==0: _press("FilmTV")
+		else: _key(KEY_V)
+		_check(not shown.television and camera.transform==pose and camera.fov==fov,"Retour au plan ou au drone")
+		_layout()
+	_press("FilmAngle")
+	_check(camera.transform==previous and camera.fov==normal_fov,"Cycle des vues préservé")
+
 func _exercise() -> void:
 	preload("res://scripts/input/pilot_bindings.gd").install({})
 	save = root.get_node("SaveSystem") as SaveSystemService
@@ -126,6 +180,7 @@ func _exercise() -> void:
 			_layout()
 			_press("FilmAngle")
 			_check(not shown._aerial and not shown._wide and town.camera.position.is_equal_approx(before),"Retour au suivi")
+		_trackside_views()
 		town._jump(0.0)
 		_press("FilmNext")
 		_check(is_equal_approx(r.elapsed,tape.moments[0].x),"Temps fort suivant")

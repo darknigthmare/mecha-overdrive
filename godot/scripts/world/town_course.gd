@@ -1,6 +1,7 @@
 extends Node3D
 ## Temporary infrastructure in the *existing* neighbourhood. No second town
 ## scene is loaded and the visitor's walking position remains intact.
+const Viaduct := preload("res://scripts/visual/viaduct.gd")
 const Race := preload("res://scripts/race/town_race.gd")
 const Tape := preload("res://scripts/race/street_tape.gd")
 const Square := preload("res://scripts/world/town_square.gd")
@@ -30,6 +31,8 @@ var _heading := Vector3.ZERO
 var _quiet := false
 var _out := 0.0
 var _previous := -5.0
+var television := false
+var director := preload("res://scripts/visual/trackside_cameras.gd").new()
 var _wide := false
 var _aerial := false
 var _scars: Node3D
@@ -110,32 +113,7 @@ func _section(section: int) -> void:
 	var road := Batch.new()
 	var led := Batch.new()
 	var part := route.length/6.0
-	var width := Race.HALF_WIDTH
-	for i in 28:
-		var m := (section+float(i)/28.0)*part
-		var d := part/28.0
-		var p := route.point(m)
-		var q := route.point(m+d)
-		var v := q-p
-		var yaw := atan2(-v.z,v.x)
-		var rot := Vector3(0,yaw,asin(v.normalized().y))
-		var center := (q+p)*0.5
-		var side := route.right(m+d*0.5)
-		var bank := (Basis.from_euler(rot)*Vector3.UP)
-		road.box(center-bank*0.155,Vector3(d*1.53,0.31,2*width+0.38),Color("354157"),rot)
-		for s: int in [-1,1]:
-			var edge := center+side*s*width
-			var danger := absf(route.bend(m))>0.5
-			road.box(edge+bank*0.43,Vector3(d*1.47,0.87,0.32),INK,rot)
-			var color := (CHARGE if i%4<2 else STRIPE) if danger else Color(square.port.color)
-			led.box(edge+bank*0.89,Vector3(d*1.34,0.095,0.36),color,rot)
-			if route.exposed(m,s)>0.42 and i%2==0:
-				led.box(edge-side*s*0.92+bank*0.13,Vector3(0.27,0.045,1.43),Color("ff6a50"),rot)
-			if i%4==0:
-				led.box(edge+bank*0.27-side*s*0.19,Vector3(d*0.94,0.18,0.07),STRIPE,rot)
-		if i%3==0: led.box(center+bank*0.13,Vector3(d,0.032,0.1),STRIPE,rot)
-		if i%7==0 and center.y>3:
-			road.piston(center-Vector3.UP*center.y*0.5,0.39,center.y,INK)
+	Viaduct.rail_section(road,led,route,section,square.port.color)
 	if section==0:
 		for i in 16:
 			for j in 2:
@@ -162,7 +140,7 @@ func _gallery() -> void:
 			var p := Vector3(x,3.8,0.8+side*5.91)
 			shop.box(p,Vector3(0.35,7.6,0.47),INK)
 			shop.box(p-Vector3(0,0.31,side*0.22),Vector3(0.15,5.6,0.12),Color(square.port.color))
-			shop.box(p+Vector3(0,3.55,-side*0.94),Vector3(0.7,0.38,2.1),CHARGE)
+			canopy.box(p+Vector3(0,3.55,-side*0.94),Vector3(0.7,0.38,2.1),CHARGE)
 		canopy.box(Vector3(x,7.67,0.8),Vector3(3.15,0.44,12.41),INK)
 		canopy.box(Vector3(x,7.41,0.8),Vector3(0.29,0.14,10.64),CYAN)
 		for j in 3:
@@ -264,9 +242,13 @@ func _view(camera: Camera3D,dt: float) -> void:
 	view.y = 0
 	if _heading==Vector3.ZERO: _heading = view.normalized()
 	_heading = _heading.slerp(view.normalized(),1-exp(-dt*9)).normalized()
+	var broadcast := television and replaying and not arrived and not _quiet
 	var wide := arrived or _wide or route.elapsed< -2.0 or _out>0.0
-	_locator.visible = (wide or _aerial) and not arrived and route.elapsed>= -2.0 and _out<0.69
-	if wide:
+	_locator.visible = (wide or _aerial) and not broadcast and not arrived and route.elapsed>= -2.0 and _out<0.69
+	if broadcast:
+		director.frame(camera,route,player.distance,player.lane*3.15)
+		bridge.visible = false
+	elif wide:
 		camera.position = Vector3(0,48,31)
 		camera.fov = 69.0
 		camera.look_at(Vector3(0,0,12))
@@ -335,6 +317,9 @@ func seek(camera: Camera3D,seconds: float,dt := 0.0,rate := 1.0) -> void:
 
 func switch_view() -> void:
 	if _quiet: return
+	if television:
+		television = false
+		return
 	if replaying and _wide:
 		_wide = false
 		_aerial = true

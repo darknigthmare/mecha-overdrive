@@ -6,10 +6,12 @@
   <meta name="theme-color" content="#070a12">
   <meta name="description" content="MECHA OVERDRIVE — Circuit Zero, Grand Tour intergalactique de méchas en Godot 3D avec édition web légère.">
   <meta property="og:image" content="media/rivages/rivages.webp">
-  <meta property="og:description" content="En mécha, explorez six territoires reliés, composez vos propres spéciales ou visez la Couronne du Grand Tour. Édition Godot 3D 2.27.0.">
+  <meta property="og:description" content="En mécha, explorez six territoires reliés, composez vos propres spéciales ou visez la Couronne du Grand Tour. Édition Godot 3D 2.31.0.">
   <title>MECHA OVERDRIVE — Circuit Zero</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="media/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="media/stand/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="media/stand/avant-grille.webp" as="image">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -28,36 +30,61 @@
 
     <main id="screens" class="screens">
       <section id="screen-portal" class="screen active" data-screen="portal" aria-labelledby="rivages-title">
-        <nav class="season-nav" aria-label="Ressources de la Ligue">
-          <span class="league-emblem"><i aria-hidden="true"></i> Nexus <b>Grand League</b></span>
-          <a href="docs/guide-circuit-zero.html"><span>Guide</span> de pilotage</a>
-          <a href="docs/progression.html">Progression</a>
-        </nav>
-        <div class="season-start">
-          <div class="season-id"><i></i> Circuit Zero <b>/</b> Saison 03</div>
-          <h1 id="rivages-title"><span>Mecha</span> Overdrive</h1>
-          <p>Rivages</p>
-          <div class="season-actions">
-            <a class="godot-launch-card" href="godot3d/mecha-overdrive.html"><strong>Jouer en 3D</strong><span>↗</span></a>
-            <a class="atlas-launch" id="atlasLaunch" href="docs/atlas-rivages.html"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/></svg> Atlas des Terres libres</span><b>›</b></a>
+        <div class="stand-glint" aria-hidden="true"></div>
+        <header class="season-rail">
+          <span class="league-emblem">Nexus <span>/ &nbsp; Grand League</span></span>
+          <span class="season-id">Saison 03 &nbsp; Rivages</span>
+          <span class="season-game">Circuit Zero</span>
+        </header>
+        <div class="season-stage">
+          <div class="season-start">
+            <h1 id="rivages-title"><img src="media/stand/overdrive.svg" width="1252" height="336" alt="Mecha Overdrive"></h1>
+            <nav class="season-actions" aria-label="Accueil de la Ligue">
+              <a class="godot-launch-card current" href="godot3d/mecha-overdrive.html" data-info="Championnat, courses urbaines et Terres libres.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 2l16 10L5 22Z"/></svg>
+                <span>Jouer en 3D</span>
+              </a>
+              <button type="button" class="lite-launch" data-action="light" data-info="Arcade 2D • Course rapide, Grand Prix et chrono.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22 6 3h16l-2 12H4"/><path fill="currentColor" stroke="none" d="M6 3h4L9 7H5zM13 3h4v4h-5zM9 7h4l-1 4H8zM17 7h4l-1 4h-4zM5 11h4l-1 4H4zM12 11h4l-1 4h-4z"/></svg>
+                <span>Édition légère</span>
+              </button>
+              <a class="atlas-launch" id="atlasLaunch" href="docs/atlas-rivages.html" data-info="Choisissez un départ dans les six territoires.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 13c-10 15 26-8 19-8h-4"/><circle cx="10" cy="9" r="1"/></svg>
+                <span>Atlas des Terres libres</span>
+              </a>
+              <a href="docs/guide-circuit-zero.html" data-info="Commandes, techniques de course et réglages.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6 2 4v15l10 2 10-2V4L12 6v15"/></svg>
+                <span>Guide de pilotage</span>
+              </a>
+              <a href="docs/progression.html" data-info="Bilan de la saison et objectifs de développement.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 9-5 4-5-4zM6 6H2l1 5 4 2m11-7h4l-1 5-4 2m-5 3v5m-6 0h12"/></svg>
+                <span>Progression</span>
+              </a>
+            </nav>
+            <p id="portalBrief">Championnat, courses urbaines et Terres libres.</p>
           </div>
-        </div>
-        <div class="season-strip">
           <div class="season-feature" role="group" aria-label="Six départs à découvrir">
-            <button type="button" class="zone-switch" id="zonePrev" aria-label="Territoire précédent">‹</button>
-            <a class="zone-fly" id="zoneFly" href="godot3d/mecha-overdrive.html#atlas=race.or_delta.OBO">
+            <button type="button" class="zone-switch" id="zonePrev" aria-label="Territoire précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4-8 8 8 8"/></svg></button>
+            <a class="zone-fly" id="zoneFly" href="godot3d/mecha-overdrive.html#atlas=race.or_delta.OBO" data-info="Départ direct • Rejoignez cette épreuve en 3D.">
               <svg id="zoneLine" viewBox="-985 -985 1970 1970" fill="none" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="62"/><circle r="127"/></svg>
               <span class="zone-detail" aria-live="polite">
                 <small id="zoneId">01 / 06 &nbsp; Orée</small>
                 <strong id="zoneTitle">Le Chant des essaims</strong>
                 <span id="zoneMeta">Delta &nbsp; / &nbsp; 4,80 km</span>
-              </span><b aria-hidden="true">↗</b>
+              </span>
             </a>
-            <button type="button" class="zone-switch" id="zoneNext" aria-label="Territoire suivant">›</button>
+            <button type="button" class="zone-switch" id="zoneNext" aria-label="Territoire suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8"/></svg></button>
           </div>
-          <button type="button" class="lite-launch" data-action="light"><span>Édition légère</span> <b>›</b></button>
-          <span class="season-build">V. 2.27.0</span>
         </div>
+        <footer class="season-foot">
+          <span class="nav-help" aria-hidden="true">
+            <svg viewBox="0 0 42 20"><path d="m3 13 7-7 7 7m8-6 7 7 7-7"/></svg> Choisir
+            <svg viewBox="0 0 42 20"><path d="m12 3-7 7 7 7m18-14 7 7-7 7"/></svg> Territoire
+            <kbd>Entrée</kbd> Valider
+          </span>
+          <span class="touch-help">Départ direct &nbsp; / &nbsp; Terres libres</span>
+          <span class="season-build">V. 2.31.0</span>
+        </footer>
       </section>
 
       <section id="screen-main" class="screen" data-screen="main">

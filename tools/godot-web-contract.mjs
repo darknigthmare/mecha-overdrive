@@ -29,6 +29,7 @@ function collect(path) {
   const information = statSync(path);
   if (information.isFile()) {
     if (path.endsWith('.import') && dirname(path) !== join(GODOT_ROOT, 'assets', 'textures', 'openai')
+        && path !== join(GODOT_ROOT, 'assets', 'stand', 'atelier.webp.import')
         && path !== join(GODOT_ROOT, 'assets', 'textures', 'livery_ink.svg.import')) return [];
     if (EXCLUDED_FILE_SUFFIXES.some((suffix) => path.endsWith(suffix))) return [];
     return [path];

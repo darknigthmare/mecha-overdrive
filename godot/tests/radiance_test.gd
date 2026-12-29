@@ -69,6 +69,18 @@ func _run() -> void:
 	check(city.env.sky==day,"Day reflection restored")
 	town.square.lighting(true)
 	check(city.night and city.env.sky!=null and city.pavement.get_shader_parameter("rain")>0.8,"Wet Néréide streets at night")
+	check(city.lamps.size()==2,"Fixed street light budget")
+	for room in town.square.houses:
+		var row := 0 if room.position.z<0.0 else 1
+		var point := room.position+Vector3(0,0,2.1)
+		city.illuminate(0.0,point,0.0)
+		var lamp := city.lamps[row]
+		var fixed := lamp.position
+		var hue: Color = room.get_meta(&"sign_color")
+		check(fixed.is_equal_approx(room.position+Vector3(0,2.85,1.28)) and lamp.light_energy>2.0,"Lamp fixed to canopy")
+		check(lamp.light_color.is_equal_approx(hue.lerp(Color.WHITE,0.19)),"Shop hue on client")
+		city.illuminate(0.08,point+Vector3.RIGHT*2.7,0.0)
+		check(lamp.position==fixed,"Lamp stays anchored when pilot moves")
 	town._launch_street()
 	check(app._visual_activity()=="","No timing on starting grid")
 	town._course.route.elapsed = 1.0

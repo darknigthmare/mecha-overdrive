@@ -19,7 +19,6 @@ const RADIAL_SEGMENTS := 20
 const SPHERE_RINGS := 10
 const TORUS_RINGS := 24
 const TORUS_SEGMENTS := 10
-static var _vents: Dictionary = {}
 
 
 static func build(chassis: Dictionary, paint: Color, is_player: bool = false, customization: Dictionary = {}) -> RacerVisual:
@@ -63,6 +62,9 @@ static func build(chassis: Dictionary, paint: Color, is_player: bool = false, cu
 	_fit_burners(root, chassis_id, is_player)
 	var detail_holder := _detail_holder(root, chassis_id, is_player)
 	_architecture_details(detail_holder, chassis_id, primary, detail_surface, dark, joint, cockpit, glow, detail_tier)
+	var vent := _detail_box(detail_holder, Vector3.ONE, Vector3.ZERO, dark, Vector3.ZERO, "HeatVent")
+	if vent:
+		root.cooling.install(vent, chassis_id, paint, is_player)
 	root.set_meta("procedural_detail_parts", detail_holder.get_child_count())
 
 
@@ -246,7 +248,7 @@ static func _architecture_details(
 		"octopod":
 			_radial_architecture_detail(root, 8, 2.34, detail_surface, dark, joint, cockpit, glow, detail_tier, PI / 8.0)
 		"hover":
-			_hover_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
+			_hover_detail(root, detail_surface, dark, joint, cockpit, glow)
 		"tracked":
 			_tracked_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
 		"monowheel":
@@ -256,10 +258,10 @@ static func _architecture_details(
 		"centurion":
 			_centurion_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
 		_:
-			_biped_detail(root, detail_surface, dark, joint, cockpit, glow, detail_tier)
+			_biped_detail(root, detail_surface, dark, joint, cockpit, glow)
 
 
-static func _biped_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
+static func _biped_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material) -> void:
 	_detail_box(root, Vector3(1.72, 0.22, 1.72), Vector3(0, 2.66, -0.48), panel, Vector3(-0.09, 0, 0), "ChestPlate")
 	_detail_box(root, Vector3(1.18, 0.16, 1.34), Vector3(0, 2.83, -0.76), dark, Vector3(-0.16, 0, 0), "ChestInset")
 	for side: float in [-1.0, 1.0]:
@@ -269,7 +271,6 @@ static func _biped_detail(root: Node3D, panel: Material, dark: Material, joint: 
 		_detail_box(root, Vector3(0.28, 0.42, 0.86), Vector3(side * 1.16, 2.18, -0.85), dark, Vector3(0.12, 0, side * 0.08), "TorsoLatch")
 	for plate_index in range(3):
 		_detail_box(root, Vector3(0.92 - plate_index * 0.12, 0.13, 0.34), Vector3(0, 2.48 + plate_index * 0.27, 1.78), panel, Vector3(0.18, 0, 0), "SpineArmor")
-	_detail_vent_bank(root, Vector3(0, 2.35, 1.94), Vector3(0.36, 0, 0), Vector3(0.22, 0.12, 0.52), 5 if detail_tier > 1 else 3, dark)
 	_detail_sensor_cluster(root, Vector3(0, 3.25, -1.32), cockpit, glow, 0.78)
 
 
@@ -284,7 +285,6 @@ static func _quadruped_detail(root: Node3D, panel: Material, dark: Material, joi
 		var z := (float(plate_index) - (2.0 if detail_tier > 1 else 1.0)) * 0.72
 		_detail_box(root, Vector3(1.36, 0.14, 0.52), Vector3(0, 2.3, z), panel, Vector3(0.05, 0, 0), "SpinalPlate")
 	_detail_piston(root, Vector3(-1.32, 1.48, -0.82), Vector3(1.32, 1.48, -0.82), 0.08, dark, joint)
-	_detail_vent_bank(root, Vector3(0, 1.92, 2.26), Vector3(0.42, 0, 0), Vector3(0.24, 0.12, 0.48), 5 if detail_tier > 1 else 3, dark)
 	_detail_sensor_cluster(root, Vector3(0, 2.44, -2.28), cockpit, glow, 0.68)
 
 
@@ -321,10 +321,9 @@ static func _radial_architecture_detail(
 		if detail_tier > 1 and (count < 8 or index % 2 == 0):
 			_detail_sphere(root, 0.09, direction * (radius + 0.28) + Vector3.UP * 2.58, glow, Vector3(1.0, 0.68, 1.0), "%sStatusNode" % architecture_prefix)
 	_detail_sensor_cluster(root, Vector3(0, 3.0 + count * 0.035, -1.08 - count * 0.035), cockpit, glow, 0.58 + count * 0.025)
-	_detail_vent_bank(root, Vector3(0, 2.24, 1.3 + count * 0.05), Vector3(0.3, 0, 0), Vector3(0.16, 0.11, 0.44), 5 if detail_tier > 1 else 3, dark)
 
 
-static func _hover_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
+static func _hover_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material) -> void:
 	_detail_box(root, Vector3(2.26, 0.18, 1.62), Vector3(0, 1.88, -1.68), panel, Vector3(-0.16, 0, 0), "HoverNoseArmor")
 	_detail_box(root, Vector3(1.54, 0.13, 1.08), Vector3(0, 2.03, -2.18), dark, Vector3(-0.26, 0, 0), "HoverNoseInset")
 	for side: float in [-1.0, 1.0]:
@@ -332,7 +331,6 @@ static func _hover_detail(root: Node3D, panel: Material, dark: Material, joint: 
 		_detail_box(root, Vector3(0.18, 0.38, 2.3), Vector3(side * 2.58, 1.18, 0.42), dark, Vector3(0, 0, side * 0.18), "HoverEdgeVane")
 		_detail_cylinder(root, 0.28, 0.62, Vector3(side * 1.64, 1.38, 2.44), joint, Vector3(PI / 2.0, 0, 0), "VectorGimbal")
 		_detail_torus(root, 0.24, 0.36, Vector3(side * 1.64, 1.38, 2.76), glow, Vector3(PI / 2.0, 0, 0), "VectorNozzle")
-	_detail_vent_bank(root, Vector3(0, 2.26, 0.82), Vector3(0.42, 0, 0), Vector3(0.24, 0.11, 0.82), 5 if detail_tier > 1 else 3, dark)
 	_detail_sensor_cluster(root, Vector3(0, 2.42, -2.46), cockpit, glow, 0.62)
 
 
@@ -346,7 +344,6 @@ static func _tracked_detail(root: Node3D, panel: Material, dark: Material, joint
 		if detail_tier > 1:
 			_detail_box(root, Vector3(0.16, 0.44, 0.82), Vector3(side * 1.42, 1.94, 0.74), dark, Vector3(0.04, 0, side * 0.16), "AetherTrimVane")
 	_detail_sensor_cluster(root, Vector3(0, 2.46, -1.42), cockpit, glow, 0.48)
-	_detail_vent_bank(root, Vector3(0, 1.98, 1.76), Vector3(0.26, 0, 0), Vector3(0.14, 0.10, 0.46), 5 if detail_tier > 1 else 3, dark)
 
 
 static func _monowheel_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
@@ -361,7 +358,6 @@ static func _monowheel_detail(root: Node3D, panel: Material, dark: Material, joi
 			var offset := Vector3(0, cos(angle), sin(angle)) * 0.46
 			_detail_box(root, Vector3(0.24, 0.12, 0.29), spindle + offset, panel, Vector3(angle, 0, 0), "HubArmor")
 	_detail_sensor_cluster(root, Vector3(0, 2.92, -1.06), cockpit, glow, 0.55)
-	_detail_vent_bank(root, Vector3(0, 1.66, 1.34), Vector3(0.3, 0, 0), Vector3(0.16, 0.12, 0.4), 3, dark)
 
 
 static func _orb_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
@@ -376,7 +372,6 @@ static func _orb_detail(root: Node3D, panel: Material, dark: Material, joint: Ma
 		_detail_cylinder(root, 0.42, 0.42, Vector3(side * 1.86, 1.8, 0), joint, Vector3(0, 0, PI / 2.0), "OrbAxisHub")
 		_detail_torus(root, 0.38, 0.52, Vector3(side * 1.98, 1.8, 0), dark, Vector3(0, 0, PI / 2.0), "OrbAxisCollar")
 	_detail_sensor_cluster(root, Vector3(0, 2.54, -1.45), cockpit, glow, 0.5)
-	_detail_vent_bank(root, Vector3(0, 2.6, 0.76), Vector3(0.28, 0, 0), Vector3(0.14, 0.1, 0.36), 3, dark)
 
 
 static func _centurion_detail(root: Node3D, panel: Material, dark: Material, joint: Material, cockpit: Material, glow: Material, detail_tier: int) -> void:
@@ -391,7 +386,6 @@ static func _centurion_detail(root: Node3D, panel: Material, dark: Material, joi
 			_detail_sphere(root, 0.09, Vector3(side * 1.72, 1.62, -1.74), glow, Vector3(1.0, 0.62, 1.0), "SkimmerRangeNode")
 	_detail_sensor_cluster(root, Vector3(0, 2.02, -2.42), cockpit, glow, 0.64)
 	_detail_piston(root, Vector3(-0.74, 1.48, 2.34), Vector3(0.74, 1.48, 2.78), 0.07, dark, joint)
-	_detail_vent_bank(root, Vector3(0, 1.70, 2.62), Vector3(0.32, 0, 0), Vector3(0.18, 0.10, 0.44), 5 if detail_tier > 1 else 3, dark)
 
 
 static func _shell(root: RacerVisual, label: String, profile: String, size: Vector3, position: Vector3, material: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -518,32 +512,6 @@ static func _detail_sensor_cluster(root: Node3D, position: Vector3, cockpit: Mat
 	_detail_box(root, Vector3(width, 0.28, 0.36), position, cockpit, Vector3(-0.08, 0, 0), "SensorBrow")
 	for side: float in [-1.0, 1.0]:
 		_detail_sphere(root, 0.1, position + Vector3(side * width * 0.28, -0.02, -0.2), glow, Vector3(1.25, 0.72, 0.58), "SensorLens")
-
-
-static func _detail_vent_bank(
-	root: Node3D,
-	center: Vector3,
-	spacing_axis: Vector3,
-	slat_size: Vector3,
-	count: int,
-	material: Material
-) -> void:
-	if not _detail_slot_available(root):
-		return
-	# Static heat fins share one draw, preserving room for the exhaust pass.
-	var bank := _detail_box(root, Vector3.ONE, center, material, Vector3.ZERO, "HeatVent")
-	var hero := int(root.get_meta("detail_tier", 1)) == 2
-	var key := str(spacing_axis, slat_size, count, hero)
-	if not _vents.has(key):
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var midpoint := float(count - 1) * 0.5
-		var rotation := Basis(Vector3.RIGHT, -0.12)
-		for index in range(count):
-			var pose := Transform3D(rotation, spacing_axis * (float(index) - midpoint))
-			surface.append_from(AeroMesh.build("plate", hero), 0, pose.scaled_local(slat_size))
-		_vents[key] = surface.commit()
-	bank.mesh = _vents[key]
 
 
 static func _detail_piston(root: Node3D, start: Vector3, finish: Vector3, radius: float, sleeve: Material, rod: Material) -> void:

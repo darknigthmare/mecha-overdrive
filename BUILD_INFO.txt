@@ -1,4 +1,33 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.31.0 · Corps étrangers · Godot 4.7.2 · 29 décembre 2026
+Source ff97724e6b38a969b0e8a4c2a6107ede5dfb10d26eb7e31739e99fba8b387401
+Godot WebGL 2 monothread · 60 139 860 octets en 21 parties
+18 licences illustrées · 12 morphologies non humanoïdes · 20 dossiers Univers
+130 scénarios Godot inscrits · docs/QA_REPORT.md · docs/CABINES_231.md
+
+Historique de Sous la verrière
+Version 2.30.0 · Sous la verrière · Godot 4.7.2 · 29 décembre 2026
+Source 7ad58c104080c8ff5f19749db8157b95aed4a1da75b18d7b48d03d4663c9bd8c
+Godot WebGL 2 monothread · 56 905 928 octets en 19 parties
+6 licences illustrées · 3 essais en cabine · 6 activités mesurées
+126 scénarios Godot inscrits · docs/QA_REPORT.md · docs/VERRIERE_230.md
+
+Historique d’Avant la grille
+Version 2.29.0 · Avant la grille · Godot 4.7.2 · 29 décembre 2026
+Source 9cd0505ca9e6657a744eae85833e22a10f8042dfd80a28ed9ea5953114e9b3d6
+Godot WebGL 2 monothread · 53 877 676 octets en 18 parties
+10 châssis inspectables · 6 visages · 4 tenues · 4 formats de course avec aperçu
+121 suites Godot · docs/QA_REPORT.md · docs/AVANT_GRILLE_229.md
+
+Historique d’Au ras de la piste
+Version 2.28.0 · Au ras de la piste · Godot 4.7.2 · 29 décembre 2026
+Source 1589d9a7c950f6ad158d419cedaca1c29b47ac0ea66e4c6e8763f3cb95a790a4
+Godot WebGL 2 monothread · 53 653 640 octets en 18 parties
+64 postes TV · 64 devantures · 32 installations de manutention · 10 familles de radiateurs
+8 circuits urbains · 6 tronçons par circuit · 28 dalles par tronçon
+117 suites Godot · docs/QA_REPORT.md · docs/PISTE_228.md
+
+Historique d’Après la pluie
 Version 2.27.0 · Après la pluie · Godot 4.7.2 · 29 décembre 2026
 Source 9871baad281163fbcf8ebfde5f2d215e0411f6361cb0b8e51f9c7816063e7bbb
 Godot WebGL 2 monothread · 53 612 972 octets en 18 parties

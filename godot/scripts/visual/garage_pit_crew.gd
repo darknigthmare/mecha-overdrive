@@ -25,6 +25,8 @@ var reduced_motion := false
 var _phase := 0.0
 var _inspection_arm: Node3D
 var _engineer_arm: Node3D
+var _pointer: ShaderMaterial
+var _trigger: ShaderMaterial
 var _robot_arm: Node3D
 var _drone: Node3D
 var _scan_disc: MeshInstance3D
@@ -59,6 +61,8 @@ func _process(delta: float) -> void:
 	_phase += delta
 	var reach := smoothstep(-0.2, 0.7, sin(_phase * 1.35))
 	_apply_pivot_wave(_inspection_arm, reach * 0.36, Vector3.RIGHT)
+	Wardrobe.Grip.close_hand(_pointer,0.31+reach*0.41,-0.68*reach)
+	Wardrobe.Grip.close_hand(_trigger,0.91,-0.28+0.29*smoothstep(-0.25,0.56,sin(_phase*2.8+0.8)))
 	for i in _heads.size():
 		_heads[i].rotation = Vector3(-0.11 - reach * 0.25, sin(_phase + i) * 0.32, 0)
 	_apply_pivot_wave(_engineer_arm, sin(_phase * 2.8 + 0.8) * 0.26, Vector3.RIGHT)
@@ -194,42 +198,43 @@ func _build_humanoid(
 	_face_stage(actor)
 
 
-	_part(actor, "ChestGuard", _box(Vector3(0.22, 0.21, 0.13)), suit_material, Vector3(0, 1.35, -0.217))
+	_part(actor, "ChestGuard", _box(Vector3(0.062, 0.038, 0.012)), suit_material, Vector3(-0.051, 1.35, -0.153))
 	var head := Node3D.new()
 	head.name = "Helmet"
 	head.position = Vector3(0, 1.78, 0)
 	actor.add_child(head)
 	_heads.append(head)
 
-	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -0.321, -0.06)
-	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", 0.321, 0.06)
+	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -Wardrobe.SHOULDER.x, -0.06)
+	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", Wardrobe.SHOULDER.x, 0.06)
+	var grip := Wardrobe.Grip.socket(1.0,0.12,0.88)
 	if is_inspector:
 		_inspection_arm = left_arm
-		_part(right_arm, "DiagnosticTablet", _box(Vector3(0.34, 0.08, 0.46)), _tool_material, Vector3(-0.08, -0.61, -0.47), Vector3(0.68, 0.0, 0.0))
-		_part(right_arm, "TabletScreen", _box(Vector3(0.25, 0.025, 0.32)), _cyan_glow, Vector3(-0.08, -0.55, -0.47), Vector3(0.68, 0.0, 0.0))
+		var point := grip+Vector3(-0.16,0,0)
+		_part(right_arm,"DiagnosticTablet",_box(Vector3(0.344,0.035,0.212)),_tool_material,point,Vector3(-0.57,0,0))
+		_part(right_arm,"TabletScreen",_box(Vector3(0.298,0.009,0.174)),_cyan_glow,point+Vector3(0,0.019,-0.012),Vector3(-0.57,0,0))
 	else:
 		_engineer_arm = right_arm
-		_part(right_arm, "VectorWrench", _cylinder(0.055, 0.56), _tool_material, Vector3(0.0, -0.53, -0.59), Vector3(PI * 0.5, 0.0, 0.0))
-		_part(right_arm, "WrenchEmitter", _sphere(0.08), _yellow_glow, Vector3(0, -0.53, -0.89))
+		var axis := Vector3.BACK.rotated(Vector3.RIGHT,1.0)
+		_part(right_arm,"VectorWrench",_cylinder(0.019,0.338),_tool_material,grip-axis*0.092,Vector3(1.0-PI/2,0,0))
+		_part(right_arm,"WrenchEmitter",_sphere(0.049),_yellow_glow,grip-axis*0.265)
 	return actor
 
 
 func _arm(actor: Node3D, arm_name: String, x_position: float, rest_z: float) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = arm_name
-	pivot.position = Vector3(x_position, 1.51, 0.0)
+	pivot.position = Vector3(x_position, Wardrobe.SHOULDER.y, 0.0)
 	pivot.rotation = Vector3(0.43 if arm_name == "ToolArm" else 0.10, 0.0, rest_z)
 	pivot.set_meta(&"rest_rotation", pivot.rotation)
 	actor.add_child(pivot)
 	var arm := Batch.new()
-	arm.piston(Vector3(0, -0.19, 0), 0.093, 0.35, STEEL, Vector3.ZERO, 1.16)
-	arm.dome(Vector3(0, -0.048, 0), Vector3(0.143, 0.136, 0.136), Color("93a8b7"))
-	arm.piston(Vector3(0, -0.185, 0), 0.112, 0.043, ORANGE)
-	arm.piston(Vector3(0, -0.36, 0), 0.094, 0.204, NAVY, Vector3(0, 0, PI / 2))
-	arm.piston(Vector3(0, -0.447, -0.17), 0.097, 0.36, STEEL, Vector3(1.05, 0, 0), 1.11)
-	arm.piston(Vector3(0, -0.49, -0.259), 0.106, 0.063, NAVY, Vector3(1.05, 0, 0))
-	arm.dome(Vector3(0, -0.54, -0.34), Vector3(0.091, 0.091, 0.121), NAVY)
-	arm.mount(pivot, "ArticulatedSleeve", _chassis_mat)
+	Wardrobe.sleeve(arm,signf(x_position),STEEL,ORANGE,0.12,0.88)
+	var sleeve := arm.mount(pivot, "ArticulatedSleeve", _chassis_mat)
+	var pressure := 0.89 if arm_name=="ToolArm" or arm_name=="TabletArm" else 0.24
+	var glove := Wardrobe.Grip.sleeve(sleeve,signf(x_position),0.12,0.88,pressure)
+	if arm_name=="InspectionArm": _pointer = glove
+	if arm_name=="ToolArm": _trigger = glove
 	return pivot
 
 
@@ -305,6 +310,8 @@ func _build_diagnostic_drone() -> Node3D:
 
 
 func _restore_rest_pose() -> void:
+	if _pointer: Wardrobe.Grip.close_hand(_pointer,0.29)
+	if _trigger: Wardrobe.Grip.close_hand(_trigger,0.91,-0.20)
 	for head: Node3D in _heads:
 		head.rotation = Vector3(-0.09, 0, 0)
 	if is_instance_valid(_drone):

@@ -28,8 +28,9 @@ const Shop := preload("res://scripts/ui/dock_shop.gd")
 const Styles := preload("res://scripts/data/workshop_style.gd")
 const Lines := preload("res://scripts/world/track_lines.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
-const CYAN := Color("78ecff")
-const GOLD := Color("ffdb54")
+const Visor := preload("res://scripts/ui/visor_hud.gd")
+const CYAN := Visor.ICE
+const GOLD := Visor.AMBER
 const INK := Color("071525ef")
 const RAD := 0.34
 const START := Vector2(-11, 3.8)
@@ -64,10 +65,12 @@ var _target := -1
 var _near := -1
 var _tick := 0.0
 var _high := false
+var _shoulder := preload("res://scripts/visual/walk_camera.gd").new()
 var _parked: RacerVisual
 var _park_config: Dictionary
 var _quiet := false
 var _hud := Control.new()
+var _visor := Visor.new()
 var _overlay := Control.new()
 var _shop := Shop.new()
 var _zone: Label
@@ -112,7 +115,7 @@ func _ready() -> void:
 	for i in 16:
 		var a := i*TAU/16.0
 		circle.box(Vector3(sin(a)*0.51,0.052,cos(a)*0.51),Vector3(0.17,0.016,0.055),GOLD,Vector3(0,a,0))
-	circle.mount(pilot,"PiloteActif",Batch.coating(true))
+	circle.mount(pilot,"PiloteActif",Batch.coating(true)).hide()
 	var mark := Batch.new()
 	for i in 4:
 		var a := i*PI/2.0
@@ -239,7 +242,7 @@ func _go(p: Vector2, dest := -1) -> void:
 	var end := _cell(p)
 	_path = _grid.get_point_path(start, end)
 	_waypoint = 0
-	_target = dest
+	_target = dest if not _path.is_empty() else -1
 	_marker.position = Vector3(end.x*0.5,deck.floor_at(Vector2(end)*0.5),end.y*0.5)
 	if _overlay.visible: _close()
 
@@ -279,9 +282,9 @@ func _process(delta: float) -> void:
 		var axis := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		var keys := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W)))
 		if keys != Vector2.ZERO: axis = keys
-		_drive(axis,dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
+		_drive(_shoulder.motion(axis,dt),dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
 		_refresh()
-	deck.advance(dt,at)
+	deck.advance(dt,at,_hud.visible)
 	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
 	if _hud.visible and at.distance_to(Deck.PAD)<9.0:
 		if is_instance_valid(wash) and not wash.finished:
@@ -316,7 +319,8 @@ func _refresh() -> void:
 	camera.position = aim+offset
 	camera.look_at(aim)
 	camera.fov = 55.0
-	deck.frame_district(camera,at,_high)
+	if _shoulder.active: _shoulder.frame(camera,pilot.position,Deck.BOUNDS,deck.obstacles)
+	deck.frame_district(camera,at,_high,_shoulder.active)
 	_near = -1
 	var closest := 2.45
 	for i in deck.locations.size():
@@ -328,7 +332,7 @@ func _refresh() -> void:
 	var region := "QUAIS DE COURSE" if at.y<9.0 else "RUE DES ATELIERS"
 	var service := at.distance_to(Deck.PAD)<9.0 and not Array(Dictionary(_save.profile.debrief).get("events",[])).is_empty()
 	_extra.visible = inside==0 or service
-	_extra.text = "G   /   Débrief mécanique" if service else "G   /   Mon écurie"
+	_extra.text = "Débrief mécanique" if service else "Mon écurie"
 	if at.x>47: region = String(deck.port.site).to_upper()
 	if inside >= 0:
 		region = ("CABINE" if at.y < -15 else "SOUTE") + "   /   " + Deck.OWNERS[inside]
@@ -340,9 +344,12 @@ func _refresh() -> void:
 		var tip := String(loc.label)
 		if loc.kind == "cab": tip = "Console de bord"
 		elif loc.kind == "ramp" and loc.index != 0: tip = "Parler à "+tip.capitalize()
-		_prompt.text = "E    /    "+tip
+		_prompt.text = tip
+		_prompt.accessibility_name = tip
+	var contact: Vector2 = deck.locations[_near].pos if _prompt.visible else at
+	_visor.guide(camera,pilot.position,_path,_waypoint,_prompt,contact,deck.floor_at,_extra.visible)
 	if _target>=0:
-		_bar.text = "Vers %s     •     %d m     /     Direction pour reprendre la main" % [deck.locations[_target].label,ceili(at.distance_to(deck.locations[_target].pos))]
+		_bar.text = "%s    /    %d m    •    Marchez pour interrompre le guidage" % [deck.locations[_target].label,ceili(at.distance_to(deck.locations[_target].pos))]
 	elif _save_warning:
 		_bar.text = _save_warning
 	elif not road_film.is_empty() and is_instance_valid(_parked) and at.distance_to(Deck.PAD)<9.0:
@@ -350,20 +357,25 @@ func _refresh() -> void:
 	elif is_instance_valid(repair) and at.distance_to(Deck.PAD)<9.0:
 		_bar.text = repair.status()
 	elif not Dictionary(_save.profile.dock_repair).is_empty() and _near<0:
-		_bar.text = "Réparations en attente    /    M   ›   Voir mon mécha au sol"
+		_bar.text = "Réparations en attente    /    Plan   ›   Voir mon mécha au sol"
 	elif deck.delivery_hint() != "" and (_near==10 or _near<0):
 		_bar.text = deck.delivery_hint()
 	elif _prompt.visible:
-		_bar.text = "Appuyez sur E ou touchez le bouton pour interagir     /     M pour choisir une autre destination"
+		_bar.text = "Touchez la commande ambre ou validez pour interagir"
+	elif _shoulder.active:
+		_bar.text = "Glissez ou utilisez J et L pour regarder autour de vous    •    Changez de vue pour sortir"
 	elif inside >= 0:
 		_bar.text = "Avancez vers le cercle lumineux pour consulter la console de bord."
 	else:
-		_bar.text = "Flèches ou ZQSD pour marcher     /     Maj pour courir     /     Touchez le sol pour avancer"
+		_bar.text = "Touchez le sol ou utilisez les flèches    •    Maj pour courir"
 
 func _gui_input(event: InputEvent) -> void:
 	if not _hud.visible: return
+	if _shoulder.handle(event):
+		accept_event()
+		return
 	var mouse := event as InputEventMouseButton
-	if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+	if mouse and mouse.pressed!=_shoulder.active and mouse.button_index==MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = mouse.position
 		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
 		for i in 3:
@@ -394,12 +406,14 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("race_camera"):
 		_elevate()
 		get_viewport().set_input_as_handled()
-	elif (key != null and key.pressed and not key.echo and key.keycode == KEY_M) or event.is_action_pressed("ui_select"):
+	elif (key != null and key.pressed and not key.echo and key.keycode == KEY_M) or event.is_action_pressed("ui_select") or event.is_action_pressed("race_map"):
 		_map()
 		get_viewport().set_input_as_handled()
 
 func _elevate() -> void:
-	_high = not _high
+	_high = _shoulder.cycle(_high)
+	(pilot.get_node("PiloteActif") as MeshInstance3D).visible = _high
+	(_hud.get_node("View") as Button).text = "Proche" if _shoulder.active else ("Haut" if _high else "Vue")
 	_refresh()
 
 func _put(node: Control, rect: Rect2, parent: Control) -> void:
@@ -435,19 +449,18 @@ func _btn(id: String, words: String, rect: Rect2, parent: Control, action: Calla
 	if parent == _hud: btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(action)
 	_put(btn,rect,parent)
+	_visor.skin(btn,_save.profile.settings,parent==_hud,accent)
 	return btn
 
 func _build_hud() -> void:
-	_panel(Rect2(36,32,685,113),_hud)
-	_panel(Rect2(36,32,6,113),_hud,CYAN)
-	_zone = _label("",Rect2(64,39,650,55),_hud,31,CYAN)
-	_sub = _label("",Rect2(64,91,640,43),_hud,25)
+	_visor.mount(_hud,_save.profile.settings,deck.port.color)
+	_zone = _label("",Rect2(135,37,561,54),_hud,27,Visor.WHITE)
+	_sub = _label("",Rect2(135,85,550,43),_hud,24,CYAN)
 	_extra = _btn("Context","",Rect2(741,34,431,86),_hud,_context,CYAN)
-	_btn("View","V   /   Vue",Rect2(1192,34,182,86),_hud,_elevate)
-	_btn("Map","M   /   Plan",Rect2(1390,34,238,86),_hud,_map,GOLD)
-	_btn("Exit","‹   Retour",Rect2(1644,34,240,86),_hud,back_requested.emit)
+	_btn("View","Vue",Rect2(1178,34,208,92),_hud,_elevate)
+	_btn("Map","Plan",Rect2(1394,34,233,92),_hud,_map,GOLD)
+	_btn("Exit","‹   Retour",Rect2(1644,34,240,92),_hud,back_requested.emit)
 	_prompt = _btn("Use","",Rect2(658,829,604,94),_hud,_interact,GOLD)
-	_panel(Rect2(36,968,1848,78),_hud)
 	_bar = _label("",Rect2(62,968,1790,78),_hud,26)
 	_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -470,8 +483,7 @@ func _show_sheet() -> void:
 	_hud.hide()
 	_overlay.show()
 	_panel(Rect2(0,0,1920,1080),_overlay,Color("030b1770"))
-	_panel(Rect2(256,126,1408,828),_overlay)
-	_panel(Rect2(256,126,1408,5),_overlay,CYAN)
+	Visor.sheet(_overlay,Rect2(256,126,1408,848),_visor.contrast)
 	_btn("Close","‹   Retour",Rect2(1400,161,210,77),_overlay,_close)
 
 func _map() -> void:
