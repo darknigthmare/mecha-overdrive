@@ -16,6 +16,13 @@ func check(ok:bool,case_name:String)->void:
 	errors+=1
 	push_error(case_name)
 
+func _finger(grid:Walk,index:int,button:int,down:bool)->void:
+	var touch:=InputEventScreenTouch.new()
+	touch.position=grid._arrows[button].get_global_rect().get_center()
+	touch.index=index
+	touch.pressed=down
+	grid._input(touch)
+
 func _run()->void:
 	var save:=root.get_node("SaveSystem") as SaveSystemService
 	save.profile=save._default_profile()
@@ -49,7 +56,17 @@ func _run()->void:
 		for i in 65:grid.advance(.1,Vector2.ZERO)
 		check(grid.phase==Walk.Phase.READY and not grid.pilot.visible,"Board "+c.id)
 		grid.act()
-		for i in 15:grid.advance(.1,Vector2.UP)
+		_finger(grid,0,3,true)
+		_finger(grid,1,1,true)
+		check(grid._controls()==Vector2(1,-1),"Gaz et direction simultanés")
+		_finger(grid,1,1,false)
+		check(grid._controls()==Vector2.UP,"Les gaz restent actifs")
+		for i in 15:grid.advance(.1,grid._controls())
+		_finger(grid,1,2,true)
+		check(grid._controls()==Vector2.DOWN,"Frein prioritaire")
+		_finger(grid,0,3,false)
+		_finger(grid,1,2,false)
+		check(grid._controls()==Vector2.ZERO,"Toutes les commandes relâchées")
 		check(grid.garage.vehicle.position.z<-.1,"Manual throttle")
 		grid.act()
 		for i in 140:grid.advance(.1,Vector2.ZERO)

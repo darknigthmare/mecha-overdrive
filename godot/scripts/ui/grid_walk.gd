@@ -26,8 +26,7 @@ var _speed:=0.0
 var _time:=0.0
 var _autopilot:=false
 var _ended:=false
-var _stop:=false
-var _steer:=0.0
+var _fingers: Dictionary = {}
 var _spin:=0.0
 var _title: Label
 var _hint: Label
@@ -71,10 +70,10 @@ func _ready()->void:
 	_hint=_label("",Rect2(86,894,1060,125),28,Color.WHITE)
 	_action=_button("Action","",Rect2(1178,906,642,101),act)
 	_action.grab_focus()
-	for i in 3:
-		var b:=_button("Drive%d"%i,["◀","▶","Frein"][i],Rect2(56+i*196,735,172,120),func()->void:pass)
-		b.button_down.connect(_touch.bind(i,true))
-		b.button_up.connect(_touch.bind(i,false))
+	var words := ["‹   Gauche","Droite   ›","Frein","Gaz"]
+	for i in 4:
+		var b:=_button("Drive%d"%i,words[i],Rect2([56,328,1316,1588][i],735,254,120),func()->void:pass)
+		b.focus_mode=FOCUS_NONE
 		_arrows.append(b)
 	_refresh()
 	_camera()
@@ -129,12 +128,47 @@ func _pilot(suited:bool)->void:
 	pilot.position=at
 	pilot.rotation.y=-PI*.61
 
-func _touch(i:int,down:bool)->void:
-	if i==2:_stop=down
-	else:_steer=signf(i-.5) if down else 0.0
+func _pedals(event:InputEvent)->void:
+	var touch:=event as InputEventScreenTouch
+	var drag:=event as InputEventScreenDrag
+	if not touch and not drag:return
+	var finger:=touch.index if touch else drag.index
+	var at:=touch.position if touch else drag.position
+	var active:=_fingers.has(finger)
+	if drag and not active:return
+	if not touch or (touch.pressed and not touch.canceled):
+		for i in _arrows.size():
+			if _arrows[i].get_global_rect().has_point(at):
+				_fingers[finger]=i
+				get_viewport().set_input_as_handled()
+				return
+	if active:
+		_fingers.erase(finger)
+		get_viewport().set_input_as_handled()
+
+func _controls()->Vector2:
+	var axis:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	if Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A):axis.x=-1
+	if Input.is_key_pressed(KEY_D):axis.x=1
+	if Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W):axis.y=-1
+	if Input.is_key_pressed(KEY_S):axis.y=1
+	if phase in [Phase.DRIVE,Phase.INBOUND]:
+		for i in _arrows.size():
+			var b:=_arrows[i]
+			var held:=b.button_pressed or i in _fingers.values()
+			b.modulate=GOLD if held else Color.WHITE
+			if held:
+				match i:
+					0: axis.x=-1
+					1: axis.x=1
+					2: axis.y=1
+					3:
+						if axis.y<=0:axis.y=-1
+	return axis
 
 func _input(event:InputEvent)->void:
 	if is_queued_for_deletion() or _ended:return
+	if phase in [Phase.DRIVE,Phase.INBOUND]:_pedals(event)
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_finish(false)
@@ -224,6 +258,7 @@ func _tour_status()->void:
 
 func _phase(next:Phase)->void:
 	phase=next
+	_fingers.clear()
 	_time=0
 	_autopilot=false
 	_refresh()
@@ -288,14 +323,7 @@ func _finish(skip:bool)->void:
 func _process(delta:float)->void:
 	if _ended:return
 	var dt:=minf(.15,delta)
-	var axis:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-	if Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A):axis.x=-1
-	if Input.is_key_pressed(KEY_D):axis.x=1
-	if Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W):axis.y=-1
-	if Input.is_key_pressed(KEY_S):axis.y=1
-	if _steer!=0:axis.x=_steer
-	if _stop:axis.y=1
-	advance(dt,axis)
+	advance(dt,_controls())
 
 func advance(dt:float,axis:Vector2)->void:
 	_time+=dt
