@@ -52,6 +52,9 @@ const WHITE := Color("#f6fbff")
 const GOLD := Color("#ffda40")
 const ICE := Color("#83eeff")
 var return_focus := ""
+const FrameBudget := preload("res://scripts/visual/render_quality.gd")
+const FrameStrip := preload("res://scripts/ui/frame_strip.gd")
+var frame_report: FrameBudget
 var _page := "home"
 var _mode := "quick"
 var _craft := "biped"
@@ -211,6 +214,7 @@ func _back() -> void:
 		"replace": _show("brief")
 		"inspect": _show("brief","Regulations")
 		"options": _show("home", "Options")
+		"fluidity": _show("options","FrameReport")
 		"offline": _show("home","Offline")
 		"controls": _show("options", "Controls")
 		"career": _show("home", "Career")
@@ -292,6 +296,7 @@ func _show(page: String, preferred: String = "") -> void:
 		"sponsors": _sponsors()
 		"sign": _signature()
 		"options": _options()
+		"fluidity": _fluidity()
 		"offline": _offline()
 		"controls": _controls()
 	if preferred != "" and _surface.find_child(preferred, true, false):
@@ -2321,7 +2326,8 @@ func _offline() -> void:
 	_initial="Back" if download.disabled else "Download"
 
 func _options() -> void:
-	_label(" OPTIONS", Rect2(360, 43, 970, 96), 49, WHITE, true)
+	_label(" OPTIONS", Rect2(360, 43, 435, 96), 49, WHITE, true)
+	_action("FrameReport","FLUIDITÉ   ›",Rect2(820,52,450,86),_show.bind("fluidity"),false,false,29)
 	_label("QUALITÉ 3D", Rect2(80, 175, 320, 115), 38, ICE, true)
 	var modes := {"auto": "Auto", "eco": "Éco", "balanced": "Équilibré", "ultra": "Ultra"}
 	var descriptions := {
@@ -2521,3 +2527,60 @@ func _assign(code: int) -> void:
 		_hint(feedback)
 	else:
 		_hint("Modification prête. Enregistrez pour l’appliquer en course.")
+
+func _fluidity() -> void:
+	_label(" FLUIDITÉ",Rect2(360,43,930,96),49,WHITE,true)
+	_label("Session en cours   /   Jusqu’à 240 images par activité",Rect2(86,155,1720,62),31,WHITE)
+	var titles := ["ACTIVITÉ","QUALITÉ 3D","IMAGES","IMAGES/S","MÉDIANE","P95","DURÉE DES IMAGES"]
+	var x := [110,412,721,900,1100,1312,1509,1816]
+	for j in titles.size():
+		_label(titles[j],Rect2(x[j],222,x[j+1]-x[j]-8,48),21,ICE)
+	var names := ["Atelier","À pied","Ville en course","Ligue","Atlas"]
+	var tiers := ["Éco","Équilibré","Ultra"]
+	var worst := 0.0
+	var slow := -1
+	var lower := -1
+	var count := 0
+	for i in FrameBudget.CONTEXTS.size():
+		var y := 282+99*i
+		var row := ColorRect.new()
+		row.color = Color("0d2032") if i%2==0 else Color("11293d")
+		_put(row,Rect2(80,y,1755,91))
+		_label(names[i],Rect2(110,y,295,91),28,WHITE)
+		var report := frame_report.report(FrameBudget.CONTEXTS[i]) if frame_report else {}
+		if report.is_empty():
+			_label("En attente d’une partie",Rect2(412,y,810,91),25,Color("abc3d2"))
+			continue
+		var p95 := float(report.p95_ms)
+		var enough := int(report.frames)>=60
+		var tint := WHITE if not enough else GOLD if p95>33.34 else ICE
+		if enough and p95>worst:
+			worst = p95
+			slow = i
+			lower = int(report.high)
+		count += int(report.frames)
+		var setting: String = tiers[report.low]
+		if report.low!=report.high: setting += " – "+String(tiers[report.high])
+		var text := [setting,str(report.frames),"%.1f"%report.fps,"%.1f ms"%report.median_ms,"%.1f ms"%p95]
+		for j in text.size():
+			_label(String(text[j]).replace(".",","),Rect2(x[j+1],y,x[j+2]-x[j+1]-8,91),23 if j==0 else 26,tint if j==4 else WHITE)
+		var strip := FrameStrip.new()
+		strip.samples = report.trace
+		strip.ink = tint
+		_put(strip,Rect2(1509,y+13,292,65))
+	_label("95 % des images durent au plus le temps P95. Les lignes marquent 16,7 et 33,3 ms.",Rect2(86,794,1750,64),27,ICE)
+	var note := "Joue au moins 60 images dans une activité pour obtenir un conseil."
+	if slow>=0:
+		if worst<=16.7: note = "95 % des images tiennent en 16,7 ms dans chaque activité évaluée."
+		elif worst<=33.34: note = "95 % des images tiennent en 33,3 ms dans chaque activité évaluée."
+		elif lower==0: note = "%s   /   Déjà en Éco. Ferme les autres applications et refais un essai."%names[slow]
+		else: note = "%s   /   Essaie le réglage Éco puis compare sur le même trajet."%names[slow]
+	_label(note,Rect2(86,877,1270,85),26,WHITE)
+	if count>0:
+		_action("ResetFrames","EFFACER LES MESURES",Rect2(1360,878,475,88),_reset_report,false,false,24)
+	_label("Les mesures sont locales. Un changement de qualité démarre une nouvelle série.",Rect2(86,970,1750,66),23,Color("b8cedc"))
+	_initial = "Back"
+
+func _reset_report() -> void:
+	frame_report.clear_report()
+	_show("fluidity")

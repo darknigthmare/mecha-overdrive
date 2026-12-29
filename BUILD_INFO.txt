@@ -1,4 +1,12 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.27.0 · Après la pluie · Godot 4.7.2 · 29 décembre 2026
+Source 9871baad281163fbcf8ebfde5f2d215e0411f6361cb0b8e51f9c7816063e7bbb
+Godot WebGL 2 monothread · 53 612 972 octets en 18 parties
+8 relectures urbaines · 4 pilotes par quartier · 3 vues · 8 repères
+10 châssis au lavage · dépôts des 8 pilotes en archive · 5 historiques de fluidité
+112 suites Godot · docs/QA_REPORT.md · docs/APRES_LA_PLUIE_227.md
+
+Historique d’Éclat des circuits
 Version 2.26.0 · Éclat des circuits · Godot 4.7.2 · 29 décembre 2026
 Source 6ee1c3a8a0646b70b274daf1dfbd6f1cbe42f952eb2bd339ea980e1b06f2b39e
 Godot WebGL 2 monothread · 53 556 536 octets en 18 parties

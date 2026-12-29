@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal sampled(race: RefCounted)
+signal incident(seconds: float, pilot: int, wall: bool)
 signal wall_contact(distance: float, side: int, time: float, seed_value: int)
 
 ## All four pilots use the same fixed-step chassis model. The two hairpins
@@ -161,6 +163,7 @@ func _impact(i: int,push: float,wall := false) -> void:
 	var r := field[i]
 	r.speed *= 0.68
 	r.lane_velocity = push
+	incident.emit(elapsed,i,wall)
 	if wall:
 		wall_contact.emit(r.distance,int(signf(r.lane)),elapsed,roundi(elapsed/STEP)*4+i)
 	if i==0:
@@ -208,6 +211,7 @@ func _step(input: Dictionary) -> void:
 			_impact(j,-0.66*side)
 	order.sort_custom(_ahead)
 	if field[0].finished: finish = elapsed
+	sampled.emit(self)
 
 func _ahead(i: int,j: int) -> bool:
 	var a := field[i]

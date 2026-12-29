@@ -15,6 +15,7 @@ const Variants := preload("res://scripts/data/track_variants.gd")
 const Run := preload("res://scripts/race/paddock_run.gd")
 const Activity := preload("res://scripts/ui/dock_activity.gd")
 const TeamUI := preload("res://scripts/ui/dock_team_panel.gd")
+const Wash := preload("res://scripts/world/service_bay.gd")
 const Repair := preload("res://scripts/world/dock_repair.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const Landmarks := preload("res://scripts/world/dock_landmarks.gd")
@@ -47,6 +48,7 @@ var _activity: Activity
 var _variant := 0
 var _mixed := false
 var _extra: Button
+var wash: Wash
 var repair: Repair
 var road_film: Dictionary = {}
 var _chart: Recon
@@ -154,7 +156,12 @@ func _show_mecha() -> void:
 	if edition!="" and craft==_save.profile.selected_chassis: kit.style=Salvage.series(edition)
 	if _park_config == kit: return
 	_park_config = kit.duplicate(true)
-	if is_instance_valid(_parked): _parked.free()
+	if is_instance_valid(_parked):
+		if is_instance_valid(wash) and not wash.clean and craft == _parked.get_meta("chassis_id",""):
+			road_film[craft] = _parked.impact_rig.residue.snapshot()
+		_parked.free()
+		repair = null
+		wash = null
 	var paint := Color(String(Dictionary(_save.profile.paints).get(craft,chassis.paint)))
 	if edition!="" and craft==_save.profile.selected_chassis: paint=Color(Salvage.SITES[edition][2])
 	_parked = Factory.build(chassis,paint,false,kit)
@@ -188,6 +195,10 @@ func _show_mecha() -> void:
 		_parked.add_child(repair)
 		repair.setup(_parked,report,_quiet)
 		repair.completed.connect(_repaired.bind(report))
+	if not road_film.is_empty():
+		wash = Wash.new()
+		_parked.add_child(wash)
+		wash.setup(_parked,_quiet,true)
 
 
 func _setup_routes() -> void:
@@ -272,11 +283,12 @@ func _process(delta: float) -> void:
 		_refresh()
 	deck.advance(dt,at)
 	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
-	if not road_film.is_empty() and _hud.visible and is_instance_valid(_parked) and at.distance_to(Deck.PAD)<9.0:
-		if _parked.impact_rig.residue.rinse(dt, _quiet):
-			road_film = {}
-	if _hud.visible and is_instance_valid(repair) and not repair.done and at.distance_to(Deck.PAD)<9.0:
-		repair.advance(dt)
+	if _hud.visible and at.distance_to(Deck.PAD)<9.0:
+		if is_instance_valid(wash) and not wash.finished:
+			wash.advance(dt)
+			if wash.clean and not road_film.is_empty(): road_film = {}
+		if is_instance_valid(repair) and not repair.done:
+			repair.advance(dt)
 
 func _refresh() -> void:
 	pilot.position = Vector3(at.x,deck.floor_at(at)+0.06,at.y)

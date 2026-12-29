@@ -1,4 +1,11 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.26.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.27.0
+
+APRÈS LA PLUIE
+Hangar à pied → M → Ville → E → Circuit. Terminez trois tours et choisissez Revoir la course.
+Espace lance ou met en pause, P change de pilote, V de caméra et R de vitesse.
+La visite garde le film jusqu’au prochain départ ou à la sortie du quartier.
+Nexus TV conserve les traces d’armure des nouveaux films de Ligue et de l’Atlas.
+Options → Fluidité donne les mesures par activité. Voir docs/APRES_LA_PLUIE_227.md.
 
 ÉCLAT DES CIRCUITS
 Options → Qualité 3D → Auto pour jouer ou Ultra pour essayer tous les effets disponibles.

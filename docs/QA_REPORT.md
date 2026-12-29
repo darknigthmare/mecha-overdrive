@@ -1,4 +1,26 @@
-# Rapport QA — MECHA OVERDRIVE 2.26.0
+# Rapport QA — MECHA OVERDRIVE 2.27.0
+
+## Après la pluie · 29 décembre 2026
+
+[Visite et profils](APRES_LA_PLUIE_227.md) · [Relecture](REPLAY_URBAIN_227.md) · [Films](FILMS_227.md) · [Atelier](ATELIER_227.md)
+
+Le [workflow](../.github/workflows/quality.yml) compte 112 suites Godot 4.7.2. Les cinq nouvelles suites complètent les 107 de la 2.26. Les scénarios locaux isolent les sauvegardes de chaque suite.
+
+| Contrôle | Vérifications |
+|---|---|
+| [Films de rue](../godot/tests/street_replay_test.gd) | Huit quartiers, 32 positions de pilotes, 32 glissières, lecture à la souris ou au doigt, pauses, grand texte, mouvements réduits et sauvegarde inchangée. Limite de 150 s. |
+| [Archives](../godot/tests/film_residue_test.gd) | Huit coques, sauts temporels, ancienne archive, canaux manquants, archive mal formée et durée limite de 30 minutes. |
+| [Entretien](../godot/tests/service_bay_test.gd) | Dix châssis, gestes des techniciens, jets et torches, pause, reprise, lavage du quai et retour de course. |
+| [Quartiers](../godot/tests/street_weather_test.gd) | Huit installations, masques des magasins, quatre livrées, direction, éclairage, état au retour à pied, niveaux de détail et recul dans le temps. |
+| [Fluidité](../godot/tests/quality_report_test.gd) | Chronologie circulaire de 240 mesures, médiane, P95, fréquence moyenne, réglage Auto, réinitialisation et texte agrandi. Intervalles synthétiques limités au test. |
+
+Le [manifeste](../godot3d/build.json) décrit 53 612 972 octets répartis en 18 fragments. L’empreinte des sources vaut `9871baad281163fbcf8ebfde5f2d215e0411f6361cb0b8e51f9c7816063e7bbb`. Le jeu HTML autonome compte 88 257 126 octets.
+
+Le guide autonome est contrôlé à 390 et 1 280 pixels. Les quatre réglages mettent à jour le conseil et les liens internes rejoignent leur section. Le rendu WebGL 2 est vérifié sous Chromium avec SwiftShader. Les contrôles visuels utilisent une scène isolée pour atteindre un instant donné du film et du lavage. La validation de la distribution emploie le HTML autonome et le paquet servi localement.
+
+La fluidité sur téléphone et le rendu Forward+ sous Vulkan restent à évaluer sur matériel réel.
+
+# Historique · MECHA OVERDRIVE 2.26.0
 
 ## Éclat des circuits · 29 décembre 2026
 

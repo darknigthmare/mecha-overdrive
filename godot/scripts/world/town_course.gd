@@ -2,6 +2,7 @@ extends Node3D
 ## Temporary infrastructure in the *existing* neighbourhood. No second town
 ## scene is loaded and the visitor's walking position remains intact.
 const Race := preload("res://scripts/race/town_race.gd")
+const Tape := preload("res://scripts/race/street_tape.gd")
 const Square := preload("res://scripts/world/town_square.gd")
 const Style := preload("res://scripts/data/workshop_style.gd")
 const Batch := Square.Batch
@@ -10,6 +11,10 @@ const STRIPE := Color("ebe5cc")
 const CHARGE := Color("ffcb51")
 const CYAN := Color("5de6ff")
 
+var tape: Tape
+var replaying := false
+var focus := 0
+var _replay_marks: Array[MeshInstance3D] = []
 var route: Race
 var square: Square
 var machines: Array[RacerVisual] = []
@@ -26,6 +31,7 @@ var _quiet := false
 var _out := 0.0
 var _previous := -5.0
 var _wide := false
+var _aerial := false
 var _scars: Node3D
 var _mark_count := 0
 var _locator: MeshInstance3D
@@ -56,11 +62,20 @@ static func survey(r: Race,parent: Node3D) -> Node3D:
 		b.box(Vector3(0,0.095,19.5+i*0.6),Vector3(0.48,0.024,0.6),STRIPE if i%2==0 else INK)
 	return b.mount(parent,"RepèresUrbains",Batch.coating(true))
 
-func build(town: Square,r: Race,profile: Dictionary,marks: Node3D,quiet: bool) -> void:
+func build(town: Square,r: Race,profile: Dictionary,marks: Node3D,quiet: bool,film: Tape = null) -> void:
 	square = town
 	route = r
-	route.start(profile)
-	_scars = marks
+	replaying = film!=null
+	tape = film if replaying else Tape.new()
+	route.start(tape.kit if replaying else profile)
+	if replaying:
+		if tape.night!=square.radiance.night: square.lighting(tape.night)
+		_scars = Node3D.new()
+		add_child(_scars)
+	else:
+		_scars = marks
+		tape.night = square.radiance.night
+		tape.record(route,profile)
 	_quiet = quiet
 	_wide = quiet
 	_stall = square._merchant.position
@@ -85,7 +100,11 @@ func build(town: Square,r: Race,profile: Dictionary,marks: Node3D,quiet: bool) -
 	motors.music_gain = 0.0
 	add_child(motors)
 	motors.set_motion(0,false,0)
-	_marshal(0.0)
+	_marshal(1.0 if replaying else 0.0)
+	if replaying:
+		for i in route.field.size(): _assemble(tape.kit)
+		for mark in tape.traces:
+			_replay_marks.append(_line(mark.y,mark.z))
 
 func _section(section: int) -> void:
 	var road := Batch.new()
@@ -206,45 +225,57 @@ func _assemble(profile: Dictionary) -> void:
 	rig.set_camera_mode("tps")
 	rig.set_accessibility(_quiet)
 	rig.adaptive_pose = true
-	rig.set_process(not _quiet)
+	rig.set_process(not _quiet and not replaying)
 	rig.visible = false
+	if replaying: rig.impact_rig.residue.load_track(tape.coats[i])
 	machines.append(rig)
 
 func _trace() -> void:
 	if _mark_count>=16: return
 	var player := route.field[0]
-	var d := player.distance
+	tape.traces.append(Vector3(route.elapsed,player.distance,player.lane))
+	_line(player.distance,player.lane)
+
+func _line(d: float,lane: float) -> MeshInstance3D:
 	# Ground marks survive removal of the temporary decks. Scuffs on the
 	# elevated turns stay attached to the structure during the race.
 	var floor_hit := route.point(d).y<0.24
-	var at := route.point(d,3.15*player.lane)
+	var at := route.point(d,3.15*lane)
 	var dir := route.forward(d)
 	var right := route.right(d)
 	var line := Batch.new()
 	for side: int in [-1,1]:
 		line.box(at+right*0.83*side+Vector3.UP*0.16,Vector3(2.69,0.035,0.31),INK,Vector3(0,atan2(-dir.z,dir.x),asin(dir.y)))
-	line.mount(self,"Freinage%d"%_mark_count,Batch.coating(true))
-	if floor_hit:
+	var mesh := line.mount(self,"Freinage%d"%_mark_count,Batch.coating(true))
+	if floor_hit and not replaying:
 		var scar := Batch.new()
 		at.y = 0.078
 		for i in 6:
 			scar.box(at+right*(0.39*sin(i*7.0))+dir*(i-2.5)*0.48,Vector3(0.66,0.017,0.26+0.24*sin(i)),Color("282c39"),Vector3(0,i*0.34,0))
 		scar.mount(_scars,"Impact",Batch.coating(true))
 	_mark_count += 1
+	return mesh
 
 func _view(camera: Camera3D,dt: float) -> void:
-	var player := route.field[0]
+	var player := route.field[focus]
+	var arrived := focus!=0 and player.finished and route.elapsed-player.finish_time>1.0
 	var p := route.point(player.distance,3.15*player.lane)
 	var view := route.forward(player.distance+2)
 	view.y = 0
 	if _heading==Vector3.ZERO: _heading = view.normalized()
 	_heading = _heading.slerp(view.normalized(),1-exp(-dt*9)).normalized()
-	var wide := _wide or route.elapsed< -2.0 or _out>0.0
-	_locator.visible = wide and route.elapsed>= -2.0 and _out<0.69
+	var wide := arrived or _wide or route.elapsed< -2.0 or _out>0.0
+	_locator.visible = (wide or _aerial) and not arrived and route.elapsed>= -2.0 and _out<0.69
 	if wide:
 		camera.position = Vector3(0,48,31)
 		camera.fov = 69.0
 		camera.look_at(Vector3(0,0,12))
+		bridge.visible = false
+	elif _aerial:
+		# North stays up, even as the focused pilot rounds a hairpin.
+		camera.position = p+Vector3(0,19,7)
+		camera.fov = 52.0
+		camera.look_at(p+view*1.6)
 		bridge.visible = false
 	else:
 		var high := maxf(p.y,route.point(player.distance-10).y)
@@ -268,19 +299,52 @@ func _view(camera: Camera3D,dt: float) -> void:
 		actor.look_at(actor.position+route.forward(d))
 		actor.footing.street(route.point,d,3.15*rider.lane)
 		actor.set_support(rider.support.pose,0.0)
-		if route.elapsed >= 0.0 and not rider.finished:
+		if replaying:
+			actor.impact_rig.residue.seek(route.elapsed)
+		elif route.elapsed >= 0.0 and not rider.finished:
 			var front := route.exposed(d, rider.lane)
 			actor.impact_rig.residue.advance(dt, route.hazard, front, front if route.hazard == "rain" else 0.0,
-				rider.speed / rider.top_speed, rider.heat, front if route.hazard == "sand" else 0.0)
+				rider.speed / rider.top_speed, rider.heat, front if route.hazard == "sand" else 0.0,0.0,0.0,false,route.elapsed)
 		actor.position += actor.transform.basis.y.normalized()*rider.support.pose.w
 		if _quiet: actor.settle_feet()
-		if i==0: _locator.transform = Transform3D(actor.transform.basis.orthonormalized(),actor.position)
-		actor.set_motion(rider.speed/rider.top_speed,rider.heat,rider.boosting,rider.lane_velocity*0.3)
+		if i==focus: _locator.transform = Transform3D(actor.transform.basis.orthonormalized(),actor.position)
+		actor.set_motion(rider.speed/rider.top_speed,rider.lane_velocity/1.65,rider.boosting,0.0,rider.brake_input)
+		actor.set_module_inputs(rider._throttle_memory,rider.heat,rider.drift_active)
+		if replaying and not _quiet:
+			if dt>0.0: actor._process(dt)
+			else: actor.settle_feet()
+	square.road_weather(route.elapsed,machines,focus)
+
+# No physics, input, rewards or AI are stepped during playback.
+func seek(camera: Camera3D,seconds: float,dt := 0.0,rate := 1.0) -> void:
+	var previous := route.elapsed
+	tape.restore(route,seconds)
+	if dt==0: _heading = Vector3.ZERO
+	for i in _replay_marks.size():
+		_replay_marks[i].visible = tape.traces[i].x<=route.elapsed+0.00001
+	furniture.seek(tape.hits,route.elapsed+0.00001)
+	var driver := route.field[focus]
+	motors.set_motion(driver.speed/driver.top_speed,driver.boosting,0.0,sqrt(rate))
+	if dt>0.0:
+		for j in range(tape.moments.size()-1,-1,-1):
+			var event := tape.moments[j]
+			if event.x<=previous+0.00001: break
+			if event.x<=route.elapsed+0.00001 and int(event.z)==focus:
+				motors.play_event(["impact","impact","pickup","finish"][int(event.y)])
+	_view(camera,dt)
 
 func switch_view() -> void:
-	if not _quiet: _wide = not _wide
+	if _quiet: return
+	if replaying and _wide:
+		_wide = false
+		_aerial = true
+	elif _aerial:
+		_aerial = false
+	else:
+		_wide = not _wide
 
 func advance(dt: float,input: Dictionary,profile: Dictionary,camera: Camera3D) -> bool:
+	if replaying: return false
 	if machines.size()<route.field.size(): _assemble(profile)
 	var before := route.contacts
 	var charges := route.charge_count

@@ -3,6 +3,8 @@ signal closed
 signal salvage_requested
 
 const Course := preload("res://scripts/world/town_course.gd")
+const Tape := Course.Tape
+const RATES := [1.0,0.5,0.25]
 const Telemetry := preload("res://scripts/ui/town_telemetry.gd")
 const CONTROLS := ["race_left","race_right","race_drift","race_brake","race_boost"]
 const Square := preload("res://scripts/world/town_square.gd")
@@ -18,6 +20,13 @@ const STATUS := Color("b8cce1")
 const RAD := 0.39
 
 var _course: Course
+var _film: Tape
+var _rate := 0
+var _scrub: HSlider
+var _scrubbing := -1
+var _play_button: Button
+var _readout: Label
+var _moment: Label
 var _telemetry: Telemetry
 var _held := {}
 var _touches := {}
@@ -244,7 +253,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _course:
-		_street_event(event)
+		if _course.replaying: _film_event(event)
+		else: _street_event(event)
 		return
 	var key := event as InputEventKey
 	if event.is_action_pressed("ui_cancel"):
@@ -610,10 +620,15 @@ func _street_menu(summary := "") -> void:
 		var title := String(["Galerie","Départ","Virage 1","Virage 2"][i])
 		_btn(_overlay,"Scout%d"%i,title,Rect2(735+227*i,759,215,97),_go.bind(line.stops[i]),TEAL)
 	var info := "Repérage à pied    /    Rejoignez une recharge jaune ou le pied d’un virage sur les toits."
-	_label(_overlay,_notice if _notice!="" else info,Rect2(279,865,1360,80),24,GOLD if _notice!="" else STATUS)
+	var area := Rect2(279,865,1360,80)
+	if _film:
+		_btn(_overlay,"StreetReplay","Revoir la course",Rect2(277,869,442,97),_open_film,GOLD)
+		area = Rect2(742,862,900,110)
+	_label(_overlay,_notice if _notice!="" else info,area,24,GOLD if _notice!="" else STATUS)
 
 func _launch_street() -> void:
 	_clear()
+	_film = null
 	_notice = ""
 	_message = ""
 	_paused = false
@@ -679,6 +694,10 @@ func _street_event(event: InputEvent) -> void:
 
 func _run_street(dt: float) -> void:
 	if _paused: return
+	if _course.replaying:
+		var step := dt*float(RATES[_rate])
+		_show_frame(_course.route.elapsed+step,step)
+		return
 	var brake := _strength("race_brake")
 	var input := {"steer":_strength("race_right")-_strength("race_left"),"brake":brake,
 		"throttle":1.0-brake,"boost":_strength("race_boost")>0.5,"drift":_strength("race_drift")>0.5}
@@ -704,6 +723,10 @@ func _pause_street() -> void:
 	_btn(_overlay,"QuitStreet","Rouvrir les rues",Rect2(973,548,413,111),_end_street)
 
 func _end_street() -> void:
+	if not _course: return
+	if _course.replaying:
+		_reopen_street(_film.result)
+		return
 	var r := _course.route
 	var summary := "Course interrompue. Le quartier est rouvert."
 	if r.finish>=0:
@@ -712,11 +735,164 @@ func _end_street() -> void:
 		_write("street",ms,place)
 		summary = "Arrivée P%d    /    %.3f s\nRecharges   %d sur 6    •    Contacts   %d" % [place,ms*0.001,r.charge_count,r.contacts]
 	elif r.elapsed>=Course.Race.LAP_LIMIT: summary = "Temps écoulé. Le quartier est rouvert."
+	if r.finish>=0 and _course.tape.duration>0.0:
+		_film = _course.tape
+		_film.result = summary
+		_film.hits = _course.furniture.hits.duplicate()
+		for actor in _course.machines:
+			_film.coats.append(actor.impact_rig.residue.finish_track(r.finish))
+	_reopen_street(summary)
+
+func _reopen_street(summary: String) -> void:
+	if _course.replaying and square.radiance.night!=_life.night: square.lighting(_life.night)
 	_course.reopen()
 	_course = null
+	_held.clear()
+	_touches.clear()
+	_scrubbing = -1
+	_scars.show()
 	_paused = false
 	_street_beacons.show()
 	pilot.show()
 	square.advance(0,at,true)
 	_refresh()
 	_street_menu(summary)
+
+func _open_film() -> void:
+	if not _film or _course: return
+	_clear()
+	_paused = false
+	_rate = 0
+	_street_beacons.hide()
+	_scars.hide()
+	pilot.hide()
+	_course = Course.new()
+	square.add_child(_course)
+	_course.build(square,Course.Race.new(square.port.index),_save.profile,_scars,_quiet,_film)
+	_box(_overlay,Rect2(40,28,1014,124))
+	_readout = _label(_overlay,"",Rect2(67,35,975,56),28,TEAL)
+	_moment = _label(_overlay,"",Rect2(67,88,977,54),24,GOLD)
+	_btn(_overlay,"FilmFollow","Pilote suivant",Rect2(1072,30,286,114),_follow_next)
+	if not _quiet: _btn(_overlay,"FilmAngle","Vue   /   Suivi",Rect2(1370,30,262,114),_film_view)
+	_btn(_overlay,"FilmBack","Résultats",Rect2(1644,30,236,114),_end_street,GOLD)
+	_box(_overlay,Rect2(40,831,1840,212))
+	_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
+	_scrub = HSlider.new()
+	_scrub.name = "FilmPosition"
+	_scrub.accessibility_name = "Position de la rediffusion"
+	_scrub.max_value = _film.duration
+	_scrub.step = 0.0
+	_scrub.scrollable = false
+	_scrub.value_changed.connect(_jump)
+	_scrub.draw.connect(_draw_events)
+	for state: String in ["slider","grabber_area","grabber_area_highlight"]:
+		var rail := StyleBoxFlat.new()
+		rail.bg_color = TEAL if state!="slider" else Color("374c63")
+		rail.content_margin_bottom = 6
+		rail.content_margin_top = 6
+		_scrub.add_theme_stylebox_override(state,rail)
+	_put(_overlay,_scrub,Rect2(307,836,1536,80))
+	_play_button = _btn(_overlay,"FilmPlay","Pause",Rect2(66,921,262,101),_play_film,GOLD)
+	_play_button.grab_focus()
+	_btn(_overlay,"FilmRate","Vitesse ×1",Rect2(340,921,241,101),_rate_film,TEAL)
+	_btn(_overlay,"FilmRewind","−5 s",Rect2(593,921,195,101),_skip.bind(-5.0))
+	_btn(_overlay,"FilmForward","+5 s",Rect2(800,921,195,101),_skip.bind(5.0))
+	_btn(_overlay,"FilmPrevious","Temps fort précédent",Rect2(1007,921,422,101),_highlight.bind(-1))
+	_btn(_overlay,"FilmNext","Temps fort suivant",Rect2(1441,921,413,101),_highlight.bind(1))
+	_show_frame(0.0)
+
+func _draw_events() -> void:
+	for event in _film.moments:
+		var x := lerpf(8,_scrub.size.x-8,event.x/_film.duration)
+		var color: Color = [Color("ff9069"),Color("ff9069"),GOLD,Color.WHITE][int(event.y)]
+		_scrub.draw_line(Vector2(x,14),Vector2(x,29),color,4.0)
+
+func _show_frame(time: float,step := 0.0) -> void:
+	_course.seek(camera,time,step,RATES[_rate])
+	var r := _course.route
+	var i := _course.focus
+	var rider := r.field[i]
+	if r.elapsed>=_film.duration: _paused = true
+	_update_play()
+	_scrub.set_value_no_signal(r.elapsed)
+	_readout.text = "P%d    %s    /    Tour %d sur 3    •    %d km/h    •    Boost %d %%" % [
+		r.order.find(i)+1,rider.display_name,rider.lap,roundi(rider.speed*3.6),roundi(rider.boost_energy*100)]
+	var cue := r.name
+	if i==0: cue = "Contacts  %d      •      Recharges  %d / 6" % [r.contacts,r.charge_count]
+	for j in range(_film.moments.size()-1,-1,-1):
+		var event := _film.moments[j]
+		if event.x>r.elapsed+0.00001: continue
+		if event.x<r.elapsed-1.5: break
+		cue = "%s   /   %s" % [Tape.LABELS[int(event.y)],r.field[int(event.z)].display_name]
+		if int(event.z)==i: break
+	_moment.text = "%06.2f s   /   %06.2f s       •       %s" % [r.elapsed,_film.duration,cue]
+
+func _jump(seconds: float) -> void:
+	_paused = true
+	_show_frame(seconds)
+
+func _skip(seconds: float) -> void:
+	_jump(_course.route.elapsed+seconds)
+
+func _update_play() -> void:
+	if _course.motors.suspended!=_paused: _course.motors.suspend(_paused)
+	_play_button.text = "Revoir" if _course.route.elapsed>=_film.duration else ("Lecture" if _paused else "Pause")
+
+func _play_film() -> void:
+	_paused = not _paused
+	if _course.route.elapsed>=_film.duration: _show_frame(0.0)
+	else: _update_play()
+
+func _rate_film() -> void:
+	_rate = (_rate+1)%RATES.size()
+	(_overlay.get_node("FilmRate") as Button).text = ["Vitesse ×1","Vitesse ×0,5","Vitesse ×0,25"][_rate]
+
+func _highlight(direction: int) -> void:
+	var events := _film.moments
+	var target := 0 if direction>0 else events.size()-1
+	for k in events.size():
+		var j := k if direction>0 else events.size()-1-k
+		if (events[j].x-_course.route.elapsed)*direction>0.001:
+			target = j
+			break
+	_course.focus = int(events[target].z)
+	_jump(_film.duration if absf(events[target].x-_film.duration)<0.00001 else events[target].x)
+
+func _follow_next() -> void:
+	_course.focus = (_course.focus+1)%_course.machines.size()
+	_show_frame(_course.route.elapsed)
+
+func _film_view() -> void:
+	if _quiet: return
+	_course.switch_view()
+	var title := "Plan" if _course._wide else ("Drone" if _course._aerial else "Suivi")
+	(_overlay.get_node("FilmAngle") as Button).text = "Vue   /   "+title
+	_show_frame(_course.route.elapsed)
+
+func _film_event(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var touch := event as InputEventScreenTouch
+	var drag := event as InputEventScreenDrag
+	if event.is_action_pressed("ui_cancel"): _end_street()
+	elif event.is_action_pressed("race_pause"): _play_film()
+	elif event.is_action_pressed("race_camera"): _film_view()
+	elif touch or drag:
+		var pos := touch.position if touch else drag.position
+		var finger := touch.index if touch else drag.index
+		var area := _scrub.get_global_rect()
+		if touch and touch.pressed and area.has_point(pos) and _scrubbing<0: _scrubbing = finger
+		if finger!=_scrubbing: return
+		if touch and not touch.pressed: _scrubbing = -1
+		else: _jump(_film.duration*inverse_lerp(area.position.x,area.end.x,pos.x))
+	elif key and key.pressed and not key.echo:
+		match key.keycode:
+			KEY_SPACE: _play_film()
+			KEY_LEFT: _skip(-5)
+			KEY_RIGHT: _skip(5)
+			KEY_P: _follow_next()
+			KEY_R: _rate_film()
+			KEY_PAGEUP: _highlight(-1)
+			KEY_PAGEDOWN: _highlight(1)
+			_: return
+	else: return
+	get_viewport().set_input_as_handled()

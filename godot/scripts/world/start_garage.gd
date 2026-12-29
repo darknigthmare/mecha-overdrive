@@ -2,7 +2,8 @@ extends Node3D
 ## Shared race-day box, used for the driver's departure, return and rival inspections.
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Factory := preload("res://scripts/mecha/mecha_factory.gd")
-const Worker := preload("res://scripts/world/dock_pilot.gd")
+const Worker := preload("res://scripts/world/service_tech.gd")
+const Wash := preload("res://scripts/world/service_bay.gd")
 const Repair := preload("res://scripts/world/dock_repair.gd")
 const Style := preload("res://scripts/data/workshop_style.gd")
 const Salvage := preload("res://scripts/data/salvage.gd")
@@ -16,6 +17,10 @@ var lift:Node3D
 var gear: Array[Node3D]=[]
 var crew: Array[Worker]=[]
 var gate := Node3D.new()
+var wash: Wash
+var _rival := false
+var _returned := false
+var _service_clock := 0.0
 var repair: Repair
 var quiet := false
 var clock := 0.0
@@ -152,6 +157,9 @@ func mount_machine(profile:Dictionary,id:String,driver:String="",paint:=AQUA,dam
 	bay=Node3D.new()
 	add_child(bay)
 	crew.clear()
+	wash=null
+	_rival=driver!=""
+	_returned=false
 	repair=null
 	var spec:=GameDatabase.get_chassis(id)
 	var kit:Dictionary=Dictionary(spec.default_loadout).duplicate(true)
@@ -225,13 +233,48 @@ func technician(x:float,z:float,i:int,tint:Color)->void:
 	npc.fit(i%6,i%4,tint,quiet)
 	npc.position=Vector3(x,.32 if absf(x)<4 else .02,z)
 	npc.rotation.y=signf(x)*PI*.5
+	if _rival: npc.equip(vehicle,true)
 	crew.append(npc)
+
+func receive(film:bool)->void:
+	_returned=true
+	_service_clock=0.0
+	for worker in crew:
+		worker.equip(vehicle,false)
+	if film:
+		wash=Wash.new()
+		vehicle.add_child(wash)
+		wash.setup(vehicle,quiet,false)
 
 func advance(dt:float)->void:
 	clock+=dt
 	lighting.illuminate(dt,vehicle.position if is_instance_valid(vehicle) else Vector3.ZERO,0.0)
+	if wash and not wash.finished: wash.advance(dt)
 	if repair:repair.advance(dt)
-	for j in crew.size():crew[j].pose(Vector2.ZERO,0,clock+j,true)
+	_service_clock+=dt
+	for j in crew.size():
+		var worker:=crew[j]
+		if _rival:
+			worker.inspect(clock+1.6*j)
+		elif _returned:
+			# Staff stay outside the lift and away from the welding crew.
+			var side:=signf(worker.position.x)
+			var approach:=1.0 if quiet else smoothstep(0,1.9,_service_clock)
+			var last:=worker.position
+			worker.position=Vector3(side*lerpf(5.25,4.52,approach),0,lerpf(-.38,1.97,approach))
+			var step:=worker.position-last
+			if approach<1.0:
+				worker.pose(Vector2(step.x,step.z),step.length(),_service_clock)
+				var turn:=smoothstep(1.29,1.9,_service_clock)
+				var facing:=atan2(worker.position.x,worker.position.z)
+				worker.rotation.y=lerp_angle(worker.rotation.y,facing,turn)
+			else:
+				worker.look_at(Vector3.ZERO)
+				var level:=repair.progress if repair else 1.0
+				if wash and not wash.clean: level=wash.progress
+				worker.monitor(_service_clock+j,level,vehicle.global_position)
+		else:
+			worker.pose(Vector2.ZERO,0,clock+j,true)
 
 # Structural ribs stop above the orbiting box camera. The open service lane and
 # the walking route keep the same clearances as the base layout.

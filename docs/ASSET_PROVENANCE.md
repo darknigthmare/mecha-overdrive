@@ -1,5 +1,9 @@
 # Provenance des assets
 
+## Après la pluie · 2.27.0
+
+Les [installations du virage ouest](../godot/scripts/visual/port_landmark.gd), les façades et le [portique de lavage](../godot/scripts/world/service_bay.gd) utilisent des géométries procédurales du projet. Les gouttes, les sillages et les projections sont calculés dans des shaders dédiés. Cette révision n’ajoute aucune ressource externe.
+
 ## Éclat des circuits · 2.26.0
 
 Le [kit des équipages](../godot/assets/paddock/crew.glb) est généré par [le script Blender du projet](../tools/blender/paddock.py). Les dix modules partagent leurs régions de couleur et leurs articulations avec les personnages du quai. Les [cartes de relief](../godot/scripts/visual/armor_atlas.gd) et les [petits reliefs du terrain](../godot/scripts/visual/sector_stream.gd) sont procéduraux. Le plateau et les rues réutilisent les textures du manifeste ci-dessous.

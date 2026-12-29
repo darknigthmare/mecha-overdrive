@@ -1,5 +1,7 @@
 # Armures et traces de course · 2.26
 
+Depuis la [version 2.27](FILMS_227.md), une piste facultative conserve aussi les traces dans les nouvelles archives. Les indications sur les films ci-dessous décrivent la version 2.26.
+
 ## Ce que le pilote voit
 
 Les dix familles utilisent les mêmes détails de tôlerie sur les carénages peints. Sous une lumière rasante, les joints, les vis, les fentes de ventilation et les stries réagissent au déplacement de la caméra. Le relief reste aligné quand on change de peinture, quand une plaque se plie et pendant la soudure. Les réglages Série, Aluminium, Titane, Chrome, Satin et Iridium conservent leurs valeurs de métal et de rugosité propres. Le vernis est atténué sous les numéros et les sponsors.

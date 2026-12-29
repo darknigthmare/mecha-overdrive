@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.27.0] — 2026-12-29 · Après la pluie
+
+- Relecture en ville à quatre pilotes avec commandes tactiles, chronologie, temps forts et trois angles de vue.
+- Archives Nexus TV avec piste de finition facultative pour les huit pilotes et lecture des anciens films.
+- Rampe de lavage, évacuation de l’eau, mécaniciens et outillage des concurrents.
+- Huit climats de rue, sillages, reflets des livrées et anneaux de pluie en Ultra.
+- Huit repères industriels avec mécanismes synchronisés et façades d’habitation différenciées.
+- Options → Fluidité pour les durées d’image de cinq activités. Historique local limité à 240 images par activité.
+
 ## [2.26.0] — 2026-12-29 · Éclat des circuits
 
 - Rendu par pixel sur le Web. Éclairage et reflets du décor du box, des quartiers, du quai et du vaisseau.

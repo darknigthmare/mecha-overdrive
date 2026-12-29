@@ -107,7 +107,7 @@ func _apply() -> void:
 		if done:
 			_panel.material_override = _original
 	for tech in _crew:
-		tech.service(progress)
+		tech.service(progress, _craft.impact_rig.residue.exposure.w > 0.0)
 
 
 ## The central shell has no lateral damage channel. Give only this instance
@@ -183,6 +183,7 @@ class Mechanic extends Worker:
 	var torch: MeshInstance3D
 	var beam: MeshInstance3D
 	var contact: MeshInstance3D
+	var sparks: MultiMeshInstance3D
 	var panel: MeshInstance3D
 	var aim := Vector3.ZERO
 
@@ -203,13 +204,16 @@ class Mechanic extends Worker:
 		pool.dome(Vector3.ZERO, Vector3.ONE * 0.086, Color("fff3bf"))
 		contact = pool.mount(self, "Soudure", light)
 
-	func service(fraction: float) -> void:
+	func service(fraction: float, rinsing: bool) -> void:
 		var t := DURATION * fraction
-		var working := fraction >= 0.08 and fraction <= 0.92
+		# Keep the repair clock running but isolate the arc during the rinse.
+		var working := not rinsing and fraction >= 0.08 and fraction <= 0.92
 		pose(Vector2.ZERO, 0.0, t, true)
 		contact.visible = working
 		beam.visible = working
+		if sparks and not working: sparks.hide()
 		var reach := float(working) if reduced else smoothstep(0.0, 0.08, minf(fraction, 1.0 - fraction))
+		if rinsing: reach *= .32
 		var sweep := 0.0 if reduced else sin(3.2 * t)
 		contact.position = to_local(panel.to_global(aim)) + Vector3(0.16 * sweep, 0.0, 0.0)
 		var pitch := clampf(atan2(contact.position.y - head.position.y, -contact.position.z), -0.5, 0.6)
@@ -220,3 +224,37 @@ class Mechanic extends Worker:
 		if working:
 			torch.look_at(contact.global_position)
 			beam.scale.z = torch.global_position.distance_to(contact.global_position)
+			var tier := int(get_viewport().get_meta(&"weather_quality",1))
+			if not reduced and tier > 0:
+				_weld(t,tier)
+			elif sparks:
+				sparks.hide()
+
+
+	func _weld(t: float, tier: int) -> void:
+		# Each contact emits at most a dozen hot fragments in one draw.
+		if not sparks:
+			sparks = MultiMeshInstance3D.new()
+			sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			contact.add_child(sparks)
+			var pieces := MultiMesh.new()
+			pieces.transform_format = MultiMesh.TRANSFORM_3D
+			pieces.use_colors = true
+			var dash := BoxMesh.new()
+			dash.size = Vector3(.012,.012,.075)
+			dash.material = Batch.coating(true)
+			pieces.mesh = dash
+			pieces.instance_count = 12
+			sparks.multimesh = pieces
+		sparks.show()
+		var pieces := sparks.multimesh
+		pieces.visible_instance_count = 6 if tier == 1 else 12
+		for i in pieces.visible_instance_count:
+			var u := fposmod(t*2.35+.618*i,1.0)
+			var age := u*.425
+			var speed := Vector3(1.42*sin(i*3.97),.9+.73*cos(i*4.86),.32+.51*absf(sin(i*1.72)))
+			var p := speed*age + Vector3.DOWN*4.9*age*age
+			var velocity := speed + Vector3.DOWN*9.8*age
+			var axes := Basis.looking_at(velocity).scaled(Vector3.ONE*(1.0-.83*u))
+			pieces.set_instance_transform(i,Transform3D(axes,p))
+			pieces.set_instance_color(i,Color("ffe898").lerp(Color("f67225"),u))
