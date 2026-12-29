@@ -33,38 +33,40 @@ static func palette(cloth: Color, tint: Color) -> Array[Color]:
 
 # A technician holds a tool with a fixed grip. Both parts pivot together
 # at the shoulder in the same draw as the hand tool.
-static func sleeve(batch: Batch, side: float, cloth: Color, tint: Color, pitch: float, bend: float) -> void:
+static func sleeve(batch: Batch, side: float, cloth: Color, tint: Color, pitch: float, bend: float, deck := false) -> void:
+	var cut := "Deck" if deck else ""
 	var dyes := palette(cloth,tint)
-	Kit.sew(batch,"Sleeve",dyes,Vector3.ZERO,side,pitch)
+	Kit.sew(batch,cut+"Sleeve",dyes,Vector3.ZERO,side,pitch)
 	var elbow := Vector3.DOWN.rotated(Vector3.RIGHT,pitch)*0.33
-	Kit.sew(batch,"Gauntlet",dyes,elbow,side,pitch+bend)
+	Kit.sew(batch,cut+"Gauntlet",dyes,elbow,side,pitch+bend)
 
 
-static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pilot: bool) -> void:
+static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pilot: bool, deck := false) -> void:
 	var head := actor.get_node("Helmet") as Node3D
 	for piece: Node in [actor.get_node_or_null("PressureSuit"), head.get_node_or_null("Headset")]:
 		if piece != null:
 			piece.free()
 	var tint := Color(TRIM[outfit]).lerp(accent, 0.55)
 	var cloth := Color(COATS[outfit])
-	Portrait.install(head, species, false, tint, 0.0 if is_pilot else (1.42 if actor.name == &"NexusInspector" else 2.61))
+	Portrait.install(head, species, false, tint, 0.0 if is_pilot else (1.42 if actor.name == &"NexusInspector" else 2.61),deck)
 	actor.set_meta("species", species)
 	actor.set_meta("outfit", outfit)
 	var shell := Batch.new()
+	var cut := "Deck" if deck else ""
 	var dyes := palette(cloth,tint)
-	Kit.sew(shell,"Torso",dyes)
-	Kit.sew(shell,"Pack",dyes)
+	Kit.sew(shell,cut+"Torso",dyes)
+	Kit.sew(shell,cut+"Pack",dyes)
 	for side: float in [-1, 1]:
 		var hip := Vector3(side*HIP.x,HIP.y,side*0.041)
 		var knee := Vector3(side*HIP.x,0.54,side*0.082)
-		Kit.sew(shell,"Thigh",dyes,hip,side,-0.093*side)
-		Kit.sew(shell,"Calf",dyes,knee,side)
-		Kit.sew(shell,"Boot",dyes,knee-Vector3.UP*0.415,side)
+		Kit.sew(shell,cut+"Thigh",dyes,hip,side,-0.093*side)
+		Kit.sew(shell,cut+"Calf",dyes,knee,side)
+		Kit.sew(shell,cut+"Boot",dyes,knee-Vector3.UP*0.415,side)
 		if is_pilot:
 			var socket := Vector3(side*SHOULDER.x,SHOULDER.y,0)
 			var pitch := -side*0.08
-			Kit.sew(shell,"Sleeve",dyes,socket,side,pitch)
-			Kit.sew(shell,"Gauntlet",dyes,socket+Vector3.DOWN.rotated(Vector3.RIGHT,pitch)*0.33,side,pitch+0.29)
+			Kit.sew(shell,cut+"Sleeve",dyes,socket,side,pitch)
+			Kit.sew(shell,cut+"Gauntlet",dyes,socket+Vector3.DOWN.rotated(Vector3.RIGHT,pitch)*0.33,side,pitch+0.29)
 		# Livery, respirators, pocket tools and officer's braid.
 		match outfit:
 			0:

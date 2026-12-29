@@ -42,3 +42,16 @@ Le contraste renforcé assombrit les surfaces derrière les textes. Les grands c
 Les pilotes restent stylisés. La marche et le visage sont animés par le moteur. La pose des doigts est sculptée. La géométrie lointaine est volontairement allégée. Les vérifications WebGL sur logiciel ne donnent aucune mesure fiable du coût sur téléphone ou carte graphique de jeu.
 
 [Silhouettes](SILHOUETTES_229.md) · [Visages](VISAGES_229.md) · [Visière](VISEUR_229.md) · [Tour du hangar](PISTE_228.md) · [Guide illustré](guide-circuit-zero.html#stand229)
+
+## Priorités de finition après cette version
+
+| Chantier | Vérification à viser |
+|---|---|
+| Pilote et cockpit | Retrouver la combinaison et les marquages jusque sur le casque de l’accueil. Vérifier les mains sur les commandes à chaque extrême du braquage, puis le passage à pied. |
+| Animation des équipages | Adapter la prise des doigts à la poignée de chaque outil. Vérifier les contacts des semelles sur les rampes et l’absence de glissement pendant le transfert d’une caisse. |
+| Visages | Diriger les yeux vers l’interlocuteur, synchroniser les lèvres avec la parole et tester les profils, la lumière rasante et les six morphologies. |
+| Continuité des commandes | Reprendre le langage visuel du stand dans les fiches de contrats, les boutiques et les résultats. Vérifier qu’une manette seule suffit pour acheter une pièce, la monter et repartir. |
+| Performance et son | Mesurer temps d’image et mémoire après trois manches sur PC, Android et iOS, puis contrôler la lisibilité des alertes de surchauffe au casque et sur haut-parleur. |
+| Prise en main | Suivre les essais de cinq nouveaux joueurs sur un profil vierge. Observer ce qu’ils comprennent de la reprise, du plan des quais et des critères de qualification sans intervention. |
+
+Le [suivi du projet](PROGRESSION.md) distingue les contrôles de contenu des essais sur appareils et avec des joueurs. Une vérification automatisée ne remplace pas ces essais.

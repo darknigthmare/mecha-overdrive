@@ -15,9 +15,13 @@ Les quatre nouveaux scénarios rejoignent les 117 suites du [workflow](../.githu
 | [Portail](../tests/portal_browser.py) | Neuf configurations bureau et dix tactiles. Emprise des cibles, manette simulée, navigation au clavier et rechargement hors connexion. |
 | [Édition légère](../tests/browser_smoke.py) | Huit concurrents, accélération après le compte à rebours, objet, pause, résultat, chrono et Grand Prix. Attente du départ simulé au lieu d’un délai mural fixe. |
 
-Les commandes `npm run qa`, `npm run progress`, `npm run test:portal` et `npm run test:browser` ont été contrôlées. Les deux dernières requièrent Playwright et Chromium. Le guide autonome a été ouvert à 390 et 1 280 pixels avec ses cinq vues du stand, ses quatre vues des quais et ses quatre profils. Les images du guide proviennent de scènes WebGL de contrôle et d’une exécution du jeu pendant le développement de la 2.29.
+Les commandes `npm run qa`, `npm run progress`, `npm run test:portal` et `npm run test:browser` ont été contrôlées. Les deux dernières requièrent Playwright et Chromium. Le guide autonome a été ouvert à 390 et 1 280 pixels avec ses huit vues du stand, ses quatre vues des quais et ses quatre profils. Les images du guide proviennent de scènes WebGL de contrôle et d’une exécution du jeu pendant le développement de la 2.29.
 
-Paquet Godot de 53 757 916 octets en 18 fragments. Empreinte des sources `d58cf981708d9766c8c39e002d0aa0532419b06667b75dd8d9eee98a6f2d5adb`. Fichier autonome de 86 944 869 octets. Vérifications graphiques avec Chromium, WebGL 2 et SwiftShader. Les contrôles clavier, tactiles et manette sont simulés. Les mesures de cadence, de chauffe sur mobile et de latence d’une manette physique restent à effectuer.
+Les 121 suites ont un résultat local positif, en cumulant le passage général et les relances ciblées. Après réimport du modèle optimisé, les contrôles du week-end, du hangar et des navires ont été relancés. Le [contrôle de géométrie des navires](../godot/tests/dock_ship_test.gd) conserve la limite de 18 000 triangles et vérifie aussi la présence du corps et les proportions de la tête. Les quatre navires, techniciens compris, affichent de 12 620 à 14 372 triangles et huit maillages chacun.
+
+Le lancement du fichier autonome ouvre le stand, les quais et la carte. La copie Web a été installée puis rechargée avec le réseau désactivé. Les empreintes du moteur et du paquet embarqués dans le fichier autonome correspondent au manifeste Web.
+
+Paquet Godot de 53 877 676 octets en 18 fragments. Empreinte des sources `9cd0505ca9e6657a744eae85833e22a10f8042dfd80a28ed9ea5953114e9b3d6`. Fichier autonome de 87 102 321 octets. Vérifications graphiques avec Chromium, WebGL 2 et SwiftShader. Les contrôles clavier, tactiles et manette sont simulés. Les mesures de cadence, de chauffe sur mobile et de latence d’une manette physique restent à effectuer.
 
 # Historique · MECHA OVERDRIVE 2.28.0
 

@@ -30,12 +30,12 @@ static var _balls := {}
 var _small := false
 
 
-static func install(holder: Node3D, species: int, visor: bool, trim: Color, offset: float) -> MeshInstance3D:
+static func install(holder: Node3D, species: int, visor: bool, trim: Color, offset: float, compact := false) -> MeshInstance3D:
 	var choice := clampi(species, 0, SKIN.size() - 1)
-	var key := choice + (10 if visor else 0)
+	var key := choice + (10 if visor or compact else 0)
 	if not _faces.has(key):
 		var face := new()
-		face._small = visor
+		face._small = visor or compact
 		face._model(choice)
 		_faces[key] = face._tool.commit()
 	var mesh := MeshInstance3D.new()

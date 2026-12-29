@@ -6,7 +6,7 @@ Dans le hangar, observer le pilote de face puis de profil, d’abord à l’arr�
 
 Le modèle original de `tools/blender/paddock.py` est construit en mètres, par sections successives. Les pivots des épaules sont espacés de 44,2 cm et les hanches de 20,4 cm. Le cou est engagé dans la tête séparée. Les bottes ont une semelle, un talon et un bout renforcé. Chaque gant comprend quatre doigts repliés et un pouce. La prise est sculptée et le poignet suit l’avant-bras. Les doigts ne sont pas animés individuellement.
 
-Les neuf maillages de `crew.glb` ont chacun une seule surface. Les coordonnées UV identifient la matière et le groupe d’animation. Le rendu de proximité ajoute le grain du tissu et les bandes des quatre tenues en coordonnées locales. Le podium et les postes de travail réemploient les pièces de la combinaison avec leurs propres couleurs et poses.
+Les seize maillages de `crew.glb` ont chacun une seule surface. Les coordonnées UV identifient la matière et le groupe d’animation. Le rendu de proximité ajoute le grain du tissu et les bandes des quatre tenues en coordonnées locales. Le podium et les postes de travail réemploient les pièces de la combinaison avec leurs propres couleurs et poses.
 
 | Élément | Triangles dans le GLB |
 | --- | ---: |
@@ -14,8 +14,11 @@ Les neuf maillages de `crew.glb` ont chacun une seule surface. Les coordonnées 
 | Deux bras et gants | 3 392 |
 | Deux jambes et bottes | 3 336 |
 | Corps complet avant ajout de la tête | 11 404 |
+| Corps intermédiaire des mécaniciens de bord avant ajout de la tête | 4 890 |
 | Caisse facultative | 480 |
 | Silhouette distante entière, tête comprise | 488 |
+
+Les ingénieurs qui travaillent à bord des quatre vaisseaux portent les sept pièces intermédiaires produites par Blender. Leur tête utilise le maillage compact avec les proportions du personnage à pied. Leurs manches et leurs outils restent animés. Le vaisseau et le technicien réunis demandent huit maillages et entre 12 620 et 14 372 triangles selon le quai, sous le plafond de 18 000.
 
 En ville, les deux niveaux de détail se relaient entre 18 et 29 mètres par tramage complémentaire. Les gradins utilisent la silhouette distante pour 190 personnes réparties en deux groupes d’instances. Les mouvements de foule sont calculés dans le shader. Ces chiffres décrivent la géométrie et ne mesurent pas la fréquence d’affichage.
 

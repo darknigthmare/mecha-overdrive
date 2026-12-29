@@ -67,6 +67,18 @@ def module(name):
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
+    # The engineer shares a triangle budget with the entire docking bay.
+    # Preserve the shape and palette islands, collapse smaller surface details
+    # once at authoring time. No run-time mesh simplification or readback.
+    if name not in ("Citizen", "Case"):
+        reduced = bpy.data.objects.new("Deck" + name, mesh.copy())
+        bpy.context.collection.objects.link(reduced)
+        bpy.context.view_layer.objects.active = reduced
+        modifier = reduced.modifiers.new(name="Bay LOD", type='DECIMATE')
+        modifier.ratio = .43
+        modifier.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        print(reduced.name, len(reduced.data.polygons))
     verts.clear()
     faces.clear()
     tags.clear()
