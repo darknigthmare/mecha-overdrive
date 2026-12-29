@@ -1,4 +1,25 @@
-# Rapport QA — MECHA OVERDRIVE 2.28.0
+# Rapport QA — MECHA OVERDRIVE 2.29.0
+
+## Avant la grille · 29 décembre 2026
+
+[Visite du stand](AVANT_GRILLE_229.md) · [Guide illustré](guide-circuit-zero.html#stand229) · [Manifeste](../godot3d/build.json)
+
+Les quatre nouveaux scénarios rejoignent les 117 suites du [workflow](../.github/workflows/quality.yml). Ils sont exécutables séparément dans Godot 4.7.2. Les données de chaque suite sont isolées localement. Un premier passage du parcours de championnat a révélé que le libellé de reprise était uniquement dessiné. La commande porte désormais son texte natif et la reprise jusqu’au retour du podium passe le contrôle.
+
+| Contrôle | Points à vérifier |
+|---|---|
+| [Stand](../godot/tests/stand_test.gd) | Noms accessibles, profil, focus, reprise, enregistrement, quatre tracés, dix châssis, portrait, rotation, pincement, zone morte du stick, retour et destruction de la cabine sans écriture sur le profil. |
+| [Anatomie](../godot/tests/anatomy_test.gd) | Proportions, nœuds, gants, bottes, pièces proches et lointaines, implantation et mouvement des personnages. |
+| [Portraits](../godot/tests/faces_test.gd) | Six identités, maillages de proximité et de cockpit, animation, réglages de confort. |
+| [Visière](../godot/tests/visor_test.gd) | Commandes, contraste, directions à suivre, arrivée et retrait du guidage, données de course. |
+| [Portail](../tests/portal_browser.py) | Neuf configurations bureau et dix tactiles. Emprise des cibles, manette simulée, navigation au clavier et rechargement hors connexion. |
+| [Édition légère](../tests/browser_smoke.py) | Huit concurrents, accélération après le compte à rebours, objet, pause, résultat, chrono et Grand Prix. Attente du départ simulé au lieu d’un délai mural fixe. |
+
+Les commandes `npm run qa`, `npm run progress`, `npm run test:portal` et `npm run test:browser` ont été contrôlées. Les deux dernières requièrent Playwright et Chromium. Le guide autonome a été ouvert à 390 et 1 280 pixels avec ses cinq vues du stand, ses quatre vues des quais et ses quatre profils. Les images du guide proviennent de scènes WebGL de contrôle et d’une exécution du jeu pendant le développement de la 2.29.
+
+Paquet Godot de 53 757 916 octets en 18 fragments. Empreinte des sources `d58cf981708d9766c8c39e002d0aa0532419b06667b75dd8d9eee98a6f2d5adb`. Fichier autonome de 86 944 869 octets. Vérifications graphiques avec Chromium, WebGL 2 et SwiftShader. Les contrôles clavier, tactiles et manette sont simulés. Les mesures de cadence, de chauffe sur mobile et de latence d’une manette physique restent à effectuer.
+
+# Historique · MECHA OVERDRIVE 2.28.0
 
 ## Au ras de la piste · 29 décembre 2026
 

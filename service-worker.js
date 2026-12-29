@@ -1,9 +1,10 @@
-const CACHE = 'mecha-overdrive-cz-v2.28.0';
+const CACHE = 'mecha-overdrive-cz-v2.29.0';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest', './media/icon.svg',
   './media/openai/mecha-overdrive-hero.png', './js/core.js', './js/data.js', './js/storage.js',
   './js/audio.js', './js/input.js', './js/track.js', './js/renderer.js', './js/game.js',
   './js/ui.js', './js/main.js',
+  './media/stand/avant-grille.webp', './media/stand/overdrive.svg', './media/stand/BarlowCondensed-Bold.ttf',
 ];
 
 // The pilot resources stay light. Installing the 3D game is still optional

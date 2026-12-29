@@ -262,13 +262,11 @@ func _workshop(index: int, paint: Color, reduced: bool) -> void:
 	worker.add_child(_head)
 	for side: float in [-1, 1]:
 		var arm := Batch.new()
-		arm.piston(Vector3(0, -0.15, -0.06), 0.113, 0.37, paint, Vector3(0.4, 0, 0))
-		arm.piston(Vector3(0, -0.32, -0.29), 0.094, 0.36, STEEL, AXIS)
-		arm.dome(Vector3(0, -0.32, -0.48), Vector3.ONE * 0.116, KEEL)
+		Wardrobe.sleeve(arm,side,STEEL,paint,0.41,1.10)
 		if side > 0:
-			arm.piston(Vector3(0, -0.28, -0.55), 0.053, 0.29, AMBER, AXIS)
+			arm.piston(Vector3(0, -0.32, -0.52), 0.053, 0.29, AMBER, AXIS)
 		var pivot := arm.mount(worker, "ArticulatedSleeve", Batch.coating())
-		pivot.position = Vector3(0.33 * side, 1.5, 0)
+		pivot.position = Vector3(Wardrobe.SHOULDER.x * side, Wardrobe.SHOULDER.y, 0)
 		if side > 0:
 			_arm = pivot
 	Wardrobe.dress(worker, index + 1, index, paint, false)

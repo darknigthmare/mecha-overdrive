@@ -111,9 +111,7 @@ func _station(id: String, spec: Dictionary, point: Vector3, tint: Color) -> void
 	_tools.append(spec.tool)
 	for s: int in [-1,1]:
 		var arm := Batch.new()
-		arm.piston(Vector3(0,-0.16,-0.053),0.12,0.38,STEEL,Vector3(0.32,0,0))
-		arm.piston(Vector3(0,-0.32,-0.29),0.10,0.39,tint,Vector3(PI/2,0,0))
-		arm.dome(Vector3(0,-0.32,-0.48),Vector3.ONE*0.12,DARK)
+		Wardrobe.sleeve(arm,s,STEEL,tint,0.41,1.10)
 		if s==1:
 			match spec.tool:
 				"wrench":
@@ -126,7 +124,7 @@ func _station(id: String, spec: Dictionary, point: Vector3, tint: Color) -> void
 					arm.piston(Vector3(0,-0.33,-0.54),0.15,0.10,PALE,Vector3(1.23,0,0))
 					arm.box(Vector3(0,-0.25,-0.47),Vector3(0.045,0.12,0.025),DARK,Vector3(0,0,-0.43))
 		var limb := arm.mount(actor,"Manche",Batch.coating())
-		limb.position = Vector3(s*0.32,1.49,0)
+		limb.position = Vector3(s*Wardrobe.SHOULDER.x,Wardrobe.SHOULDER.y,0)
 		_arms.append(limb)
 
 

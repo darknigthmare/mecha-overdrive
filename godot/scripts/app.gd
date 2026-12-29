@@ -74,6 +74,7 @@ func _visual_activity() -> String:
 		if city._course: return "urban" if city._course.route.elapsed >= 0 and city._course._out==0 else ""
 		if city._overlay.visible: return ""
 		return "walk"
+	if _active_screen is MainMenuScreen and (_active_screen as MainMenuScreen)._viewer!=null: return "garage"
 	if _active_screen is GridWalk or _active_screen is GarageScreen: return "garage"
 	if _active_screen is DockWalk and (_active_screen as DockWalk)._hud.visible: return "walk"
 	if _active_screen is Ship and (_active_screen as Ship)._page == "": return "walk"

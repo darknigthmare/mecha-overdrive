@@ -1,4 +1,10 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.28.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.29.0
+
+AVANT LA GRILLE
+I ou Y ouvre la cabine avec le pilote et le mécha de votre sauvegarde.
+J et L, LB et RB ou un glissement font tourner le modèle. La molette règle le zoom.
+Jouer montre le tracé et le relief des circuits. Hangar à pied ouvre les quais.
+Le jeu 3D se pilote en paysage. Voir docs/AVANT_GRILLE_229.md.
 
 AU RAS DE LA PISTE
 À pied, V deux fois rapproche la caméra. J et L ou un glissement orientent le regard.

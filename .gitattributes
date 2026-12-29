@@ -1,2 +1,5 @@
 # Preserve generated Godot Web artifacts byte-for-byte for build.json.
 godot3d/* -text whitespace=cr-at-eol
+
+# PCK fragments can start in a compressed stream with no NUL in the first 8 KiB.
+godot3d/*.pck* binary

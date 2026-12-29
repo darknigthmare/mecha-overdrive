@@ -194,15 +194,15 @@ func _build_humanoid(
 	_face_stage(actor)
 
 
-	_part(actor, "ChestGuard", _box(Vector3(0.22, 0.21, 0.13)), suit_material, Vector3(0, 1.35, -0.217))
+	_part(actor, "ChestGuard", _box(Vector3(0.062, 0.038, 0.012)), suit_material, Vector3(-0.051, 1.35, -0.153))
 	var head := Node3D.new()
 	head.name = "Helmet"
 	head.position = Vector3(0, 1.78, 0)
 	actor.add_child(head)
 	_heads.append(head)
 
-	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -0.321, -0.06)
-	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", 0.321, 0.06)
+	var left_arm := _arm(actor, "InspectionArm" if is_inspector else "SupportArm", -Wardrobe.SHOULDER.x, -0.06)
+	var right_arm := _arm(actor, "TabletArm" if is_inspector else "ToolArm", Wardrobe.SHOULDER.x, 0.06)
 	if is_inspector:
 		_inspection_arm = left_arm
 		_part(right_arm, "DiagnosticTablet", _box(Vector3(0.34, 0.08, 0.46)), _tool_material, Vector3(-0.08, -0.61, -0.47), Vector3(0.68, 0.0, 0.0))
@@ -217,18 +217,12 @@ func _build_humanoid(
 func _arm(actor: Node3D, arm_name: String, x_position: float, rest_z: float) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = arm_name
-	pivot.position = Vector3(x_position, 1.51, 0.0)
+	pivot.position = Vector3(x_position, Wardrobe.SHOULDER.y, 0.0)
 	pivot.rotation = Vector3(0.43 if arm_name == "ToolArm" else 0.10, 0.0, rest_z)
 	pivot.set_meta(&"rest_rotation", pivot.rotation)
 	actor.add_child(pivot)
 	var arm := Batch.new()
-	arm.piston(Vector3(0, -0.19, 0), 0.093, 0.35, STEEL, Vector3.ZERO, 1.16)
-	arm.dome(Vector3(0, -0.048, 0), Vector3(0.143, 0.136, 0.136), Color("93a8b7"))
-	arm.piston(Vector3(0, -0.185, 0), 0.112, 0.043, ORANGE)
-	arm.piston(Vector3(0, -0.36, 0), 0.094, 0.204, NAVY, Vector3(0, 0, PI / 2))
-	arm.piston(Vector3(0, -0.447, -0.17), 0.097, 0.36, STEEL, Vector3(1.05, 0, 0), 1.11)
-	arm.piston(Vector3(0, -0.49, -0.259), 0.106, 0.063, NAVY, Vector3(1.05, 0, 0))
-	arm.dome(Vector3(0, -0.54, -0.34), Vector3(0.091, 0.091, 0.121), NAVY)
+	Wardrobe.sleeve(arm,signf(x_position),STEEL,ORANGE,0.12,0.88)
 	arm.mount(pivot, "ArticulatedSleeve", _chassis_mat)
 	return pivot
 

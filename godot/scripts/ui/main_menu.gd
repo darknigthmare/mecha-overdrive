@@ -39,7 +39,15 @@ var _world_from := "home"
 var return_course := {}
 const Art = preload("res://scripts/ui/league_art.gd")
 const UI = preload("res://scripts/ui/ui_theme.gd")
-const RIVAGES := preload("res://assets/textures/openai/rivages.png")
+const Entry := preload("res://scripts/ui/stand_entry.gd")
+const Console := preload("res://scripts/ui/stand_console.gd")
+const Showroom := preload("res://scripts/ui/stand_showroom.gd")
+const Workshop := preload("res://scripts/data/workshop_style.gd")
+var _panel: Console
+var _viewer: Showroom
+var _relay := preload("res://scripts/ui/stand_sound.gd").new()
+var _rebuilding := false
+var _pad_armed: Button
 const COVER = preload("res://assets/textures/openai/paddock.png")
 const MODES := {
 	"quick": ["Course rapide", "Choisissez parmi 32 tracés et affrontez sept rivaux.", "foundry"],
@@ -47,10 +55,10 @@ const MODES := {
 	"time_trial": ["Contre-la-montre", "Battez votre fantôme sur 32 tracés, en solo et sans armes.", "glacier"],
 	"elimination": ["Élimination", "Le dernier est éliminé après 42 secondes, puis toutes les 32 secondes.", "caldera"],
 }
-const INK := Color("#07101b")
+const INK := Color("#060e15")
 const WHITE := Color("#f6fbff")
-const GOLD := Color("#ffda40")
-const ICE := Color("#83eeff")
+const GOLD := Color("#ffac46")
+const ICE := Color("#9ee8ef")
 var return_focus := ""
 const FrameBudget := preload("res://scripts/visual/render_quality.gd")
 const FrameStrip := preload("res://scripts/ui/frame_strip.gd")
@@ -104,11 +112,9 @@ var _bold_font := FontVariation.new()
 func _ready() -> void:
 	_save = get_node_or_null("/root/SaveSystem") as SaveSystemService
 	_session = get_node_or_null("/root/GameSession") as GameSessionService
-	_display_font.base_font = ThemeDB.fallback_font
-	_display_font.variation_transform = Transform2D(Vector2(1, 0.18), Vector2.DOWN, Vector2.ZERO)
-	_display_font.variation_embolden = 1.15
-	_bold_font.base_font = ThemeDB.fallback_font
-	_bold_font.variation_embolden = 0.65
+	_display_font.base_font = Entry.SPEED
+	_bold_font.base_font = Entry.TYPE
+	add_child(_relay)
 	if return_course.get("track_id","") in Atlas.ROUTES:
 		_track = return_course.track_id
 		_zone = Atlas.ROUTES[_track][0]
@@ -165,7 +171,26 @@ func restore_focus() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var pad := event as InputEventJoypadButton
-	if is_visible_in_tree() and (event.is_action_pressed(&"ui_cancel") or (pad!=null and pad.pressed and pad.button_index==JOY_BUTTON_B)):
+	if not is_visible_in_tree(): return
+	if pad and pad.button_index==JOY_BUTTON_A and not pad.is_action(&"ui_accept"):
+		# A platform with keyboard-only ui_accept still validates on release.
+		# Never forward the release to a newly built page.
+		var target := get_viewport().gui_get_focus_owner() as Button
+		if not target or not is_ancestor_of(target) or target.disabled:
+			_pad_armed=null
+			return
+		get_viewport().set_input_as_handled()
+		if pad.pressed:
+			_pad_armed=target
+		elif _pad_armed==target:
+			_pad_armed=null
+			target.pressed.emit()
+		return
+	if _viewer and pad and pad.pressed and pad.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+		get_viewport().set_input_as_handled()
+		_viewer.turn(-PI*0.25 if pad.button_index==JOY_BUTTON_LEFT_SHOULDER else PI*0.25)
+		return
+	if (event.is_action_pressed(&"ui_cancel") or (pad!=null and pad.pressed and pad.button_index==JOY_BUTTON_B)):
 		get_viewport().set_input_as_handled()
 		_back()
 
@@ -189,6 +214,7 @@ func _back() -> void:
 		"contracts": _show(_contract_from, "Contracts")
 		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
+		"showroom": _show("home","InspectRig")
 		"categories":
 			if _raid!="": _show("raids")
 			elif not _special.is_empty(): _show("plan","SpecialSolo" if _mode=="time_trial" else "SpecialPack")
@@ -227,6 +253,10 @@ func _back() -> void:
 
 # Every step owns its controls. An old page cannot retain focus or intercept a tap.
 func _show(page: String, preferred: String = "") -> void:
+	_rebuilding=true
+	_pad_armed=null
+	_panel=null
+	_viewer=null
 	if _surface:
 		remove_child(_surface)
 		_surface.queue_free()
@@ -247,24 +277,30 @@ func _show(page: String, preferred: String = "") -> void:
 	_note = null
 	_settings = _profile().get("settings", {})
 	theme = UI.create_theme(_settings)
+	_relay.configure(_settings)
 	_surface = Control.new()
 	add_child(_surface)
 	_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var art := RIVAGES if page=="home" else OUTLANDS if page in ["worlds","raids","memories","species"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
-	_image(art, Rect2(0, 0, 1920, 1080)).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var contrast := bool(_settings.get("high_contrast", false))
-	var shade := Gradient.new()
-	shade.colors = PackedColorArray([Color(INK, 0.98 if contrast else 0.62 if page=="home" else 0.92), Color(INK, 0.02 if page == "home" else 0.94 if contrast else 0.8)])
-	shade.offsets = PackedFloat32Array([0.16, 0.6])
-	var shadow := GradientTexture2D.new()
-	shadow.width = 256
-	shadow.height = 2
-	shadow.gradient = shade
-	_image(shadow, Rect2(0, 0, 1920, 1080))
-	if page != "home":
+	if page not in ["home","showroom"]:
+		var art := OUTLANDS if page in ["worlds","raids","memories","species"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
+		var backing := _image(art, Rect2(0, 0, 1920, 1080))
+		backing.name="Scenery"
+		backing.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var contrast := bool(_settings.get("high_contrast",false))
+		var shade := Gradient.new()
+		shade.colors = PackedColorArray([Color(INK, 0.99 if contrast else 0.94), Color(INK, 0.95 if contrast else 0.49 if page=="modes" else 0.81)])
+		shade.offsets = PackedFloat32Array([0.12,0.96])
+		var shadow := GradientTexture2D.new()
+		shadow.width = 256
+		shadow.height = 2
+		shadow.gradient = shade
+		_image(shadow,Rect2(0,0,1920,1080))
+		var hairline := ColorRect.new()
+		hairline.color=Color(ICE,0.31)
+		_put(hairline, Rect2(80,149,1760,2))
 		var back := "‹   "+departure.to_upper() if page=="worlds" and departure!="" else "‹   RETOUR"
 		_action("Back", back, Rect2(80, 56, 240, 80), _back,false,false,27 if departure!="" else 31)
-		_label("MECHA  /  OVERDRIVE", Rect2(1370, 53, 460, 84), 28, ICE, true, HORIZONTAL_ALIGNMENT_RIGHT)
+		_image(Console.MARK,Rect2(1582,56,253,68))
 	match page:
 		"worlds": _worlds()
 		"memories": _memories()
@@ -281,6 +317,7 @@ func _show(page: String, preferred: String = "") -> void:
 		"contracts": _contracts()
 		"contract": _contract_brief()
 		"home": _home()
+		"showroom": _showroom()
 		"modes": _modes()
 		"categories", "convoy_craft": _categories()
 		"tracks": _tracks()
@@ -302,6 +339,7 @@ func _show(page: String, preferred: String = "") -> void:
 	if preferred != "" and _surface.find_child(preferred, true, false):
 		_initial = preferred
 	restore_focus()
+	_rebuilding=false
 	if UI.motion_duration(_settings) > 0.0:
 		_surface.modulate.a = 0.65
 		_surface.create_tween().tween_property(_surface, "modulate:a", 1.0, 0.14)
@@ -352,22 +390,26 @@ func _action(id: String, title: String, rect: Rect2, handler: Callable, primary:
 	button.clip_text = true
 	button.add_theme_font_override("font", _bold_font)
 	button.add_theme_font_size_override("font_size", _font_size(pixels))
-	var dark := Color("#0b1928") if _settings.get("high_contrast", false) else Color("#0b1928ee")
-	var normal := _style(GOLD if primary else dark, Color("#374757"), 0 if primary else 2)
+	var dark := Color("#06111c") if _settings.get("high_contrast", false) else Color("#12212bb8")
+	var normal := _style(GOLD if primary else dark, Color("#7190998c"), 0 if primary else 1)
 	if not card and not primary:
-		normal.border_width_left = 6
-		normal.border_color = Color("#47758e")
-	var over := _style(WHITE if primary else Color("#214361"), ICE, 4)
+		normal.border_width_left = 3
+		normal.border_color = Color("#7db9bd96")
+	var over := _style(WHITE if primary else Color("#24404b"), ICE, 2)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", over)
 	button.add_theme_stylebox_override("pressed", _style(ICE if primary else Color("#155470"), WHITE, 4))
-	var focus := _style(Color.TRANSPARENT, WHITE if primary else GOLD, 5)
-	focus.set_expand_margin_all(4)
+	var focus := _style(Color.TRANSPARENT, WHITE if primary else GOLD, 2)
+	focus.border_width_left=7
+	focus.set_expand_margin_all(2)
 	button.add_theme_stylebox_override("focus", focus)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, INK if primary else WHITE)
 	_put(button, rect)
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.focus_entered.connect(_keytone)
+	button.pressed.connect(_keytone.bind(true))
 	button.pressed.connect(handler)
 	return button
 
@@ -381,44 +423,115 @@ func _title(words: String, step: String) -> void:
 			pixels -= 2
 		title.add_theme_font_size_override("font_size",pixels)
 
+func _command(id: String,word: String,pict: String,at: Rect2,cb: Callable,detail: String,number := 0,compact := false,caption := "") -> Entry:
+	var button := Entry.new()
+	button.equip(id,word,pict,number,_settings,compact,caption)
+	_put(button,at)
+	button.mouse_filter = MOUSE_FILTER_STOP
+	button.accessibility_description = detail
+	button.focus_entered.connect(_keytone)
+	button.pressed.connect(_keytone.bind(true))
+	if _panel: button.focus_entered.connect(_panel.message.bind(detail))
+	button.pressed.connect(cb)
+	return button
+
+func _keytone(accept := false) -> void:
+	if not _rebuilding: _relay.tick(accept)
+
+func _stand_page(display: bool) -> void:
+	if display:
+		_viewer = Showroom.new()
+		_viewer.name = "Cabine"
+		_put(_viewer,Rect2(0,0,1920,1080))
+		_viewer.open(_profile())
+		_scrim(Rect2(0,0,1080,1080),_surface)
+		var lower := ColorRect.new()
+		lower.color=Color("050c12d9")
+		_put(lower,Rect2(0,961,1920,119))
+	_panel=Console.new()
+	_panel.name = "Console08"
+	_put(_panel,Rect2(0,0,1920,1080))
+	_panel.display(_profile(),_settings,display)
+
 func _home() -> void:
 	_from_season = false
 	_from_masteries = false
+	_stand_page(false)
 	var active := _active()
-	var pilot := String(_profile().get("pilot_name", "PILOTE 01"))
-	_label("S A I S O N    0 3      /      R I V A G E S", Rect2(104, 63, 850, 50), 24, ICE)
-	_label(" MECHA", Rect2(90, 110, 860, 147), 115, WHITE, true)
-	_label(" OVERDRIVE", Rect2(72, 222, 965, 152), 115, GOLD, true)
-	_label("%s     /     %s CR" % [pilot, _profile().get("credits", 0)], Rect2(102, 392, 800, 54), 28)
-	_initial = "Play"
-	var y := 500
+	_initial = "Play" if active.is_empty() else "GrandPrixButton"
+	var entries: Array[Control] = []
+	var y := 366.0
+	var h := 101.0 if active.is_empty() else 86.0
 	if not active.is_empty():
-		_initial = "GrandPrixButton"
-		var resume := _action(_initial, "REPRENDRE    /    MANCHE %d/%d" % [int(active.round_index) + 1, Array(active.tracks).size()], Rect2(104, 471, 652, 89), _resume_saved, true)
-		resume.owner = self
-		resume.unique_name_in_owner = true
-		resume.tooltip_text = String(active.get("name", "Championnat")) + " • grille et points sauvegardés"
-		y = 576
-	_action("Play", "JOUER     ›", Rect2(104, y, 652, 92), _show.bind("modes"), active.is_empty())
-	_action("WalkButton", "HANGAR À PIED", Rect2(104, y + 108, 318, 88), screen_requested.emit.bind(&"dock"), false, false, 27)
-	_action("GarageButton", "ATELIER", Rect2(438, y + 108, 318, 88), screen_requested.emit.bind(&"garage"))
-	_action("Career", "CARRIÈRE", Rect2(104, y + 212, 318, 88), _show.bind("career"))
-	_action("CodexButton", "CODEX", Rect2(438, y + 212, 318, 88), screen_requested.emit.bind(&"codex"))
-	var web := OS.has_feature("web")
-	_action("Options", "OPTIONS", Rect2(104, y + 316, 318, 88), _show.bind("options"))
-	if web:
-		_action("Offline", "HORS LIGNE", Rect2(438, y + 316, 318, 88), _show.bind("offline"),false,false,27)
+		var lap := "MANCHE %d / %d"%[int(active.round_index)+1,Array(active.tracks).size()]
+		var resume := _command(_initial,"REPRENDRE","resume",Rect2(108,y,583,h-3),_resume_saved,String(active.get("name","Championnat"))+"   /   "+lap,1,false,lap)
+		resume.owner=self
+		resume.unique_name_in_owner=true
+		entries.append(resume)
+		y+=h
+	entries.append(_command("Play","JOUER","race",Rect2(108,y,583,h-3),_show.bind("modes"),"Course rapide, championnat, chrono ou élimination.",entries.size()+1))
+	entries.append(_command("WalkButton","HANGAR À PIED","bay",Rect2(108,y+h,583,h-3),screen_requested.emit.bind(&"dock"),"Rejoindre les équipes sur les quais de "+_panel.port.capitalize()+".",entries.size()+1))
+	entries.append(_command("GarageButton","ATELIER","shop",Rect2(108,y+h*2,583,h-3),screen_requested.emit.bind(&"garage"),"Préparer le "+GameDatabase.get_chassis(_profile().get("selected_chassis","biped")).name+" et choisir sa livrée.",entries.size()+1))
+	entries.append(_command("Frontier","TERRES LIBRES","world",Rect2(108,y+h*3,583,h-3),_enter_worlds,"Six territoires à explorer et 36 départs de course.",entries.size()+1))
+	entries.append(_command("Career","CARRIÈRE","cup",Rect2(108,y+h*4,583,h-3),_show.bind("career"),"Suivre les résultats de la saison et les accords avec les sponsors.",entries.size()+1))
+	var rail: Array[Control] = []
+	rail.append(_command("Options","OPTIONS","settings",Rect2(92,975,208,78),_show.bind("options"),"Réglages de pilotage, affichage, son et accessibilité.",0,true))
+	rail.append(_command("CodexButton","CODEX","book",Rect2(323,975,190,78),screen_requested.emit.bind(&"codex"),"Consulter les dossiers de la Ligue.",0,true))
+	if OS.has_feature("web"):
+		rail.append(_command("Offline","HORS LIGNE","local",Rect2(539,975,238,78),_show.bind("offline"),"Consulter la copie locale du jeu.",0,true))
 	else:
-		_action("Quit", "QUITTER", Rect2(438, y + 316, 318, 88), _show.bind("quit"))
-	_explore_card()
+		rail.append(_command("Quit","QUITTER","quit",Rect2(539,975,238,78),_show.bind("quit"),"Fermer le jeu.",0,true))
 	if has_recording:
-		_action("NexusTV", "NEXUS TV    /    DERNIÈRE COURSE     ›", Rect2(1124, 883, 700, 106), screen_requested.emit.bind(&"nexus"), false, false, 29)
+		rail.append(_command("NexusTV","NEXUS TV","resume",Rect2(799,975,230,78),screen_requested.emit.bind(&"nexus"),"Revoir la dernière course enregistrée.",0,true))
+	rail.append(_command("InspectRig","INSPECTION  3D","inspect",Rect2(1486,975,338,78),_show.bind("showroom"),"Observer le pilote, sa combinaison et son mécha.   /   I",0,true))
+	_link_rows(entries,rail)
 
+func _link_rows(items: Array[Control],rail: Array[Control]) -> void:
+	UI.connect_focus_chain(items)
+	UI.connect_focus_chain(rail,true)
+	items[-1].focus_neighbor_bottom = items[-1].get_path_to(rail.front())
+	items[0].focus_neighbor_top = items[0].get_path_to(rail.back())
+	for button in items:
+		button.focus_neighbor_right = button.get_path_to(rail.back())
+		button.focus_neighbor_left = button.get_path_to(rail.front())
+	for button in rail:
+		button.focus_neighbor_top = button.get_path_to(items.back())
+		button.focus_neighbor_bottom = button.get_path_to(items.front())
+	var all := items+rail
+	for i in all.size():
+		var button := all[i]
+		button.focus_next = button.get_path_to(all[(i+1)%all.size()])
+		button.focus_previous = button.get_path_to(all[(i-1+all.size())%all.size()])
+
+func _showroom() -> void:
+	_initial="SuitView"
+	_stand_page(true)
+	_label(" HANGAR 08",Rect2(86,168,751,104),86,WHITE,true)
+	_label("INSPECTION     /     "+_panel.port,Rect2(105,265,685,54),30,ICE)
+	var id := String(_profile().get("selected_chassis","biped"))
+	var kit := Workshop.for_chassis(_profile(),id)
+	var controls: Array[Control] = []
+	for i in 3:
+		var words := String(["COMBINAISON","PORTRAIT","MÉCHA"][i])
+		var detail := String([Workshop.CHOICES.suit[kit.suit],Workshop.CHOICES.pilot[kit.pilot],_panel.rig][i]).to_upper()
+		var key := String(["SuitView","FaceView","ChassisView"][i])
+		var b := _command(key,words,"inspect",Rect2(106,371+127*i,575,116),_viewer.select.bind(i),words+"   /   "+detail,i+1,false,detail)
+		b.focus_entered.connect(_viewer.select.bind(i))
+		controls.append(b)
+	var rail: Array[Control] = []
+	rail.append(_command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’accueil",0,true))
+	rail.append(_command("GarageButton","ATELIER","shop",Rect2(345,978,225,75),screen_requested.emit.bind(&"garage"),"Modifier l’équipement",0,true))
+	rail.append(_command("Left","TOURNER  G.","inspect",Rect2(1220,978,277,75),_viewer.turn.bind(-PI*0.25),"Faire pivoter vers la gauche",0,true))
+	rail.append(_command("Right","TOURNER  D.","inspect",Rect2(1522,978,305,75),_viewer.turn.bind(PI*0.25),"Faire pivoter vers la droite",0,true))
+	_link_rows(controls,rail)
+	_label("Rotation    /    Glisser, J et L ou LB et RB",Rect2(106,805,645,59),30,WHITE)
+	_label("Zoom    /    Molette, pincement ou stick droit",Rect2(106,855,635,55),27,ICE)
 
 func recording_unavailable() -> void:
 	var button := _surface.find_child("NexusTV", false, false) as Button
 	if button:
-		button.text = "NEXUS TV    /    ARCHIVE ILLISIBLE"
+		button.text = "FILM ILLISIBLE"
+		button.accessibility_name = "Nexus TV, archive illisible"
 		button.disabled = true
 		restore_focus()
 
@@ -434,6 +547,29 @@ func _card(id: String, title: String, picture: Texture2D, rect: Rect2, action: C
 	while pixels>22 and _bold_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>heading.size.x-4:
 		pixels-=1
 	heading.add_theme_font_size_override("font_size",pixels)
+	if id.begins_with("Craft_") or id.begins_with("Track_"):
+		# Filmstrip selection: animate the art itself and mark focus twice
+		# (shape and luminance), including under colour vision deficiencies.
+		card.clip_contents=true
+		var craft:=id.begins_with("Craft_")
+		art.pivot_offset=art.size*0.5
+		art.modulate=Color("a7b6c1")
+		var normal:=_style(Color("071023") if craft else Color("0d1924"),Color("607887"),0)
+		normal.border_width_bottom=2
+		card.add_theme_stylebox_override("normal",normal)
+		var bar:=ColorRect.new()
+		bar.color=GOLD
+		_put(bar,Rect2(0,art_height+12,rect.size.x,rect.size.y-art_height-12),card)
+		bar.hide()
+		card.move_child(bar,heading.get_index())
+		heading.text=title.to_upper()
+		heading.add_theme_font_override("font",Entry.SPEED)
+		while pixels>18 and Entry.SPEED.get_string_size(heading.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>heading.size.x-6:
+			pixels-=1
+		heading.add_theme_font_size_override("font_size",pixels)
+		card.mouse_entered.connect(card.grab_focus)
+		card.focus_entered.connect(_frame_image.bind(art,heading,bar,true))
+		card.focus_exited.connect(_frame_image.bind(art,heading,bar,false))
 	if description != "":
 		var body := _label(description, Rect2(28, art_height + 84, rect.size.x - 56, 165), 26, ICE, false, HORIZONTAL_ALIGNMENT_LEFT, card)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -443,6 +579,20 @@ func _card(id: String, title: String, picture: Texture2D, rect: Rect2, action: C
 		card.focus_entered.connect(_hint.bind(detail))
 		card.mouse_entered.connect(_hint.bind(detail))
 		card.mouse_exited.connect(_focus_hint)
+
+func _frame_image(art: TextureRect,heading: Label,bar: ColorRect,selected: bool) -> void:
+	bar.visible=selected
+	heading.add_theme_color_override("font_color",INK if selected else WHITE)
+	art.modulate=Color.WHITE if selected else Color("a7b6c1")
+	var factor:=Vector2.ONE*(1.053 if selected else 1.0)
+	var running:=art.get_meta("scale_tween",null) as Tween if art.has_meta("scale_tween") else null
+	if running: running.kill()
+	if _settings.get("reduced_motion",false):
+		art.scale=factor
+	else:
+		var tween:=art.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(art,"scale",factor,0.17)
+		art.set_meta("scale_tween",tween)
 
 func _focus_hint() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
@@ -457,17 +607,42 @@ func _modes() -> void:
 	_title("ÉPREUVE", "01    /    FORMAT DE COURSE")
 	_initial = "Mode_" + _mode
 	var index := 0
+	var circuit := preload("res://scripts/ui/stand_route.gd").new()
+	circuit.name="RaceLine"
+	_put(circuit,Rect2(860,189,966,690))
+	var description:=_label("",Rect2(94,765,675,139),32,WHITE)
+	description.add_theme_font_override("font",Entry.TYPE)
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var commands: Array[Control]=[]
 	for key: String in MODES:
 		var entry: Array = MODES[key]
-		_card("Mode_" + key, entry[0], Art.picture(&"tracks", entry[2]), Rect2(80 + index * 446, 335, 420, 570), _choose_mode.bind(key), entry[1], 308, entry[1])
+		var icon := String(["race","cup","timer","eliminate"][index])
+		var b:=_command("Mode_"+key,String(entry[0]).to_upper(),icon,Rect2(99,312+index*109,617,104),_choose_mode.bind(key),entry[1],index+1)
+		b.focus_entered.connect(func()->void:
+			circuit.watch(entry[2],_settings)
+			description.text=entry[1]
+			(_surface.get_node("Scenery") as TextureRect).texture=Art.picture(&"tracks",entry[2])
+		)
+		commands.append(b)
 		index += 1
-	_contract_link(Rect2(80, 935, 568, 96))
-	var link := _action("Frontier","TERRES LIBRES    ›",Rect2(676,935,568,96),_enter_worlds,false,false,27)
-	_image(OUTLANDS,Rect2(10,8,105,80),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var initial: Array = MODES.get(_mode,MODES.quick)
+	circuit.watch(initial[2],_settings)
+	description.text=initial[1]
+	(_surface.get_node("Scenery") as TextureRect).texture=Art.picture(&"tracks",initial[2])
+	var rule := ColorRect.new()
+	rule.color=Color(ICE,0.28)
+	_put(rule,Rect2(80,923,1760,2))
 	var state := Convoy.read(_profile().get("convoy"))
-	var label := "CONVOIS LIBRES   /   %d sur 4" % (state.step + 1)
-	var convoy_link := _action("Convoy", label, Rect2(1272, 935, 568, 96), open_convoy, false, false, 23)
-	_image(Art.picture(&"pilots", Convoy.offers(state)[0].pilot), Rect2(12, 8, 80, 80), convoy_link)
+	var rail: Array[Control]=[]
+	rail.append(_command("Contracts","CONTRATS  K-17     /     %d SUR 3"%int(_profile().get("k17_completed",0)),"book",Rect2(80,948,513,92),_open_contracts,"Contrats de K-17",0,true))
+	rail.append(_command("Frontier","TERRES LIBRES","world",Rect2(732,948,402,92),_enter_worlds,"Explorer les six territoires",0,true))
+	rail.append(_command("Convoy","CONVOIS LIBRES     /     %d SUR 4"%(state.step+1),"bay",Rect2(1300,948,540,92),open_convoy,"Ouvrir les convois libres",0,true))
+	_link_rows(commands,rail)
+	var back := _surface.get_node("Back") as Button
+	back.focus_neighbor_bottom=back.get_path_to(commands[0])
+	commands[0].focus_neighbor_top=commands[0].get_path_to(back)
+	for button in commands:
+		button.focus_neighbor_left=button.get_path_to(back)
 
 func _contract_link(rect: Rect2) -> void:
 	var label := "CONTRATS K-17   /   %d sur 3" % int(_profile().get("k17_completed", 0))
@@ -547,17 +722,6 @@ func _enter_worlds() -> void:
 	_mixed = false
 	_craft = String(_profile().get("selected_chassis","biped"))
 	_show("worlds")
-
-
-func _explore_card() -> void:
-	var link := _action("Frontier","",Rect2(1124,648,700,208),_enter_worlds,false,true)
-	link.accessibility_name = "Terres libres"
-	link.accessibility_description = "Six territoires à explorer, vingt-quatre sprints, six ruées et six courses à embranchements"
-	_image(OUTLANDS,Rect2(6,6,688,196),link).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_scrim(Rect2(6,6,688,196),link)
-	_label("6 TERRITOIRES   /   36 ÉPREUVES",Rect2(35,25,614,41),22,ICE,false,HORIZONTAL_ALIGNMENT_LEFT,link)
-	_label(" TERRES LIBRES",Rect2(23,65,620,74),49,WHITE,true,HORIZONTAL_ALIGNMENT_LEFT,link)
-	_label("Explorer     ›",Rect2(37,141,612,43),26,GOLD,false,HORIZONTAL_ALIGNMENT_LEFT,link).add_theme_font_override("font",_bold_font)
 
 
 func _scrim(area: Rect2, parent: Control, down := false) -> void:
@@ -2483,6 +2647,14 @@ func _commit_controls() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and _page in ["home","showroom"] and event.is_pressed() and not event.is_echo():
+		var key_event := event as InputEventKey
+		var joy_event := event as InputEventJoypadButton
+		if (key_event and key_event.keycode==KEY_I) or (joy_event and joy_event.button_index==JOY_BUTTON_Y):
+			get_viewport().set_input_as_handled()
+			if _page=="home": _show("showroom")
+			else: _back()
+			return
 	if _listening.is_empty() or _page!="controls" or not is_visible_in_tree():
 		return
 	if event is InputEventMouseMotion:

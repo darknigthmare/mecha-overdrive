@@ -18,6 +18,7 @@
       // The portal is static. Skip the historical arcade renderer until
       // the player opens it, especially on battery-powered devices.
       if (ui.currentScreen === 'portal') {
+        ui.pollPortal?.();
         requestAnimationFrame(frame);
         return;
       }

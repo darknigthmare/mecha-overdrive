@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Test navigateur de bout en bout pour MECHA OVERDRIVE.
 
-Dépendance facultative: pip install playwright, avec Chromium disponible.
+Dépendance facultative : pip install playwright, avec Chromium disponible.
 Le test injecte les fichiers locaux dans une page afin de rester autonome.
+BROWSER_CHANNEL ou BROWSER_EXECUTABLE_PATH permet de choisir Chromium.
+PREVIEW_DIR=media active la régénération volontaire des cinq aperçus.
 """
 from __future__ import annotations
 
@@ -10,7 +12,6 @@ import asyncio
 import os
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -32,10 +33,9 @@ async def main() -> None:
     errors: list[str] = []
     warnings: list[str] = []
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    html = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", html)
+    # about:blank ne fournit pas d'URL de base pour les préchargements du site.
+    html = re.sub(r'<link[^>]+rel="(?:preload|stylesheet|manifest|icon)"[^>]*>', "", html)
     html = re.sub(r'<script[^>]+src="[^"]+"[^>]*></script>', "", html)
-    html = re.sub(r'<link[^>]+rel="manifest"[^>]*>', "", html)
-    html = re.sub(r'<link[^>]+rel="icon"[^>]*>', "", html)
 
     async with async_playwright() as playwright:
         launch_options = {
@@ -43,7 +43,9 @@ async def main() -> None:
             "args": ["--no-sandbox", "--disable-gpu", "--mute-audio"],
         }
         system_chromium = Path("/usr/bin/chromium")
-        if os.getenv("BROWSER_CHANNEL"):
+        if os.getenv("BROWSER_EXECUTABLE_PATH"):
+            launch_options["executable_path"] = os.environ["BROWSER_EXECUTABLE_PATH"]
+        elif os.getenv("BROWSER_CHANNEL"):
             launch_options["channel"] = os.environ["BROWSER_CHANNEL"]
         elif system_chromium.exists():
             launch_options["executable_path"] = str(system_chromium)
@@ -52,7 +54,7 @@ async def main() -> None:
             viewport={"width": 1440, "height": 900},
             device_scale_factor=1,
         )
-        page.set_default_timeout(8_000)
+        page.set_default_timeout(30_000)
         page.on("pageerror", lambda error: errors.append(f"PAGEERROR: {error}"))
 
         def on_console(message) -> None:
@@ -62,6 +64,13 @@ async def main() -> None:
                 warnings.append(f"CONSOLE WARNING: {message.text}")
 
         page.on("console", on_console)
+
+        async def preview(name: str, delay: int = 0) -> None:
+            folder = os.getenv("PREVIEW_DIR")
+            if folder:
+                if delay:
+                    await page.wait_for_timeout(delay)
+                await page.screenshot(path=Path(folder) / f"preview-{name}.png")
 
         try:
             await page.set_content(html, wait_until="domcontentloaded")
@@ -82,8 +91,7 @@ async def main() -> None:
             check(boot["tracks"] == 4, "Le jeu doit contenir quatre circuits.")
             check(boot["items"] == 8, "Le jeu doit contenir huit objets.")
             print("BOOT", json.dumps(boot, ensure_ascii=False))
-            await page.wait_for_timeout(300)
-            await page.screenshot(path=str(ROOT / "media" / "preview-menu.png"))
+            await preview("menu", 300)
 
             await page.click('[data-action="garage"]')
             await page.wait_for_timeout(250)
@@ -97,8 +105,7 @@ async def main() -> None:
                   "Le garage est incomplet.")
             print("GARAGE", json.dumps(garage, ensure_ascii=False))
             await page.click(".chassis-card:nth-child(8)")
-            await page.wait_for_timeout(180)
-            await page.screenshot(path=str(ROOT / "media" / "preview-garage.png"))
+            await preview("garage", 180)
             await page.locator('.screen.active [data-action="back-main"]').click()
 
             await page.click('[data-action="quick-race"]')
@@ -111,10 +118,15 @@ async def main() -> None:
             await page.click(".track-card:nth-child(2)")
             await page.select_option("#difficultySelect", "pilot")
             await page.select_option("#lapsSelect", "1")
-            await page.screenshot(path=str(ROOT / "media" / "preview-mode.png"))
+            await preview("mode")
             await page.click("#launchRaceButton")
             await page.keyboard.down("ArrowUp")
-            await page.wait_for_timeout(3_850)
+            # Le temps simulé avance par pas bornés, y compris si Chromium
+            # est lent. Attendre le départ et les premiers pas de conduite.
+            await page.wait_for_function(
+                "() => MO.app.game.state === 'racing' && MO.app.game.raceTime >= 0.15",
+                timeout=60_000,
+            )
 
             racing = await page.evaluate(
                 "({screen:MO.app.ui.currentScreen,state:MO.app.game.state,"
@@ -130,7 +142,7 @@ async def main() -> None:
 
             await page.evaluate("MO.app.game.player.item='overdrive'")
             await page.keyboard.press("Space")
-            await page.wait_for_timeout(120)
+            await page.wait_for_function("() => MO.app.game.player.stats.itemsUsed > 0")
             item = await page.evaluate(
                 "({item:MO.app.game.player.item,overdrive:MO.app.game.player.overdriveTimer,"
                 "used:MO.app.game.player.stats.itemsUsed})"
@@ -140,19 +152,19 @@ async def main() -> None:
             print("ITEM", json.dumps(item, ensure_ascii=False))
 
             await page.keyboard.press("Escape")
-            await page.wait_for_timeout(120)
+            await page.wait_for_function("() => MO.app.game.paused")
             pause = await page.evaluate(
                 "({paused:MO.app.game.paused,overlay:!document.querySelector('#pauseOverlay').classList.contains('hidden')})"
             )
             check(pause["paused"] and pause["overlay"], "La pause ne s'affiche pas.")
             await page.click("#resumeButton")
-            await page.wait_for_timeout(120)
+            await page.wait_for_function("() => !MO.app.game.paused")
             resume = await page.evaluate(
                 "({paused:MO.app.game.paused,overlay:!document.querySelector('#pauseOverlay').classList.contains('hidden')})"
             )
             check(not resume["paused"] and not resume["overlay"], "La reprise ne fonctionne pas.")
             print("PAUSE_RESUME", json.dumps({"pause": pause, "resume": resume}, ensure_ascii=False))
-            await page.screenshot(path=str(ROOT / "media" / "preview-race.png"))
+            await preview("race")
 
             # Place le joueur au-delà de l'arrivée, puis laisse la boucle normale conclure la course.
             await page.evaluate(
@@ -165,9 +177,8 @@ async def main() -> None:
                   g.player.x = 0;
                 }"""
             )
-            await page.wait_for_timeout(320)
+            await page.wait_for_function("() => MO.app.game.state === 'finished'")
             await page.keyboard.up("ArrowUp")
-            await page.wait_for_timeout(200)
             result = await page.evaluate(
                 "({active:MO.app.game.active,state:MO.app.game.state,"
                 "screen:MO.app.ui.currentScreen,hasResult:!!MO.app.game.lastResult,"
@@ -178,8 +189,7 @@ async def main() -> None:
             check(isinstance(result["reward"], (int, float)) and result["reward"] >= 0,
                   "La récompense de course est invalide.")
             print("RESULT", json.dumps(result, ensure_ascii=False))
-            await page.wait_for_timeout(2_650)
-            await page.screenshot(path=str(ROOT / "media" / "preview-results.png"))
+            await preview("results", 2_650)
 
             await page.locator('.screen.active [data-action="back-main"]').click()
             await page.click('[data-action="time-trial"]')

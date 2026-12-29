@@ -1,5 +1,11 @@
 # Provenance des assets
 
+## Avant la grille · 2.29.0
+
+L’[illustration du pilote H08](../godot/assets/stand/avant-grille.png) a été générée avec OpenAI pour le projet. Le [portail](../media/stand/avant-grille.webp) reprend cette illustration en WebP. Le [logotype](../godot/assets/stand/overdrive.svg), les pictogrammes vectoriels, la lumière et le bruit du relais ont été créés pour le jeu. Les vues JPG dans media/stand sont des captures WebGL du moteur, sans retouche. La typographie Barlow Condensed est fournie en Bold et Bold Italic, © 2017 The Barlow Project Authors, [SIL Open Font License 1.1](../godot/assets/stand/OFL.txt).
+
+La [combinaison](../tools/blender/paddock.py) et les [têtes](../godot/scripts/visual/pilot_portrait.gd) sont des géométries originales du projet. Les personnages sont animés dans le moteur.
+
 ## Au ras de la piste · 2.28.0
 
 Les [ponts roulants](../godot/scripts/world/dock_hoist.gd), les [vitrines](../godot/scripts/visual/shopfront.gd), les [volets](../godot/scripts/mecha/cooling_vanes.gd) et le [viaduc](../godot/scripts/visual/viaduct.gd) sont construits dans Godot par les scripts du jeu. Les écrans, les pictogrammes et les mécanismes emploient des formes originales. Les matériaux reprennent les textures déjà documentées pour le hangar et les pistes. Aucun nouveau modèle ou enregistrement extérieur.

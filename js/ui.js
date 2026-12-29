@@ -186,11 +186,79 @@
       };
       $('zoneNext').addEventListener('click', () => preview(1));
       $('zonePrev').addEventListener('click', () => preview(-1));
-      $('screen-portal').addEventListener('keydown', (event) => {
-        if (['ArrowLeft','ArrowRight'].includes(event.code)) {
+      // The shoulder readout is the sixth selectable destination. Left and
+      // right always turn its dial, including on a TV remote with no pointer.
+      const portal = $('screen-portal');
+      const entries = Array.from(portal.querySelectorAll('[data-info]'));
+      const keycap = portal.querySelector('kbd');
+      const usePad = active => {
+        portal.classList.toggle('using-pad', active);
+        keycap.textContent = active ? 'A' : 'Entrée';
+      };
+      portal.addEventListener('pointerdown', () => usePad(false));
+      let selected = entries[0];
+      const select = entry => {
+        if (entry === selected) return;
+        selected.classList.remove('current');
+        selected = entry;
+        selected.classList.add('current');
+        $('portalBrief').textContent = entry.dataset.info;
+      };
+      for (const entry of entries) {
+        entry.addEventListener('focus', () => select(entry));
+        entry.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'mouse') { usePad(false); select(entry); }
+        });
+      }
+      const navigate = key => {
+        if (key === 'ArrowLeft' || key === 'ArrowRight') {
+          preview(key === 'ArrowLeft' ? -1 : 1);
+        } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+          const index = entries.indexOf(selected) + (key === 'ArrowUp' ? -1 : 1);
+          const next = entries[(index + entries.length) % entries.length];
+          select(next);
+          next.focus({preventScroll:true});
+        } else if (key === 'Enter' || key === ' ') {
+          selected.click();
+        } else return false;
+        return true;
+      };
+      document.addEventListener('keydown', event => {
+        if (this.currentScreen !== 'portal' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        // Tab users can still activate the two individual dial buttons.
+        if (event.target.closest?.('.zone-switch') && ['Enter',' '].includes(event.key)) return;
+        usePad(false);
+        if (navigate(event.key)) {
           event.preventDefault();
-          preview(event.code === 'ArrowLeft' ? -1 : 1);
+          event.stopPropagation();
         }
+      });
+      // Digital and analogue controls share one edge per tilt. No extra
+      // rendering loop or continuous navigator polling on devices without pads.
+      let held = '';
+      window.addEventListener('gamepadconnected', () => {
+        this.pollPortal = () => {
+          const pad = MO.Input.pollGamepad();
+          if (!pad) {
+            held = '';
+            this.pollPortal = null;
+            usePad(false);
+            return;
+          }
+          const pressed = MO.Input.gamepadPressed;
+          const [x,y] = pad.axes;
+          const direction = Math.abs(x) > Math.abs(y)
+            ? (Math.abs(x)>0.6 ? (x<0 ? 'ArrowLeft' : 'ArrowRight') : '')
+            : (Math.abs(y)>0.6 ? (y<0 ? 'ArrowUp' : 'ArrowDown') : '');
+          if (pressed.size || (direction && direction !== held)) usePad(true);
+          if (pressed.has(0)) navigate('Enter');
+          else if (pressed.has(12)) navigate('ArrowUp');
+          else if (pressed.has(13)) navigate('ArrowDown');
+          else if (pressed.has(14)) navigate('ArrowLeft');
+          else if (pressed.has(15)) navigate('ArrowRight');
+          else if (direction && direction !== held) navigate(direction);
+          held = direction;
+        };
       });
       preview(0);
     }

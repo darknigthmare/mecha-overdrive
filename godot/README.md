@@ -1,6 +1,14 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.28.0 · Au ras de la piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.29.0 · Avant la grille** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.29.0 · Avant la grille
+
+Depuis le stand, **I** ou **Y** ouvre **Inspection 3D**. Passez de la combinaison au portrait et à la machine équipée. Utilisez **J** et **L**, les gâchettes hautes ou un glissement pour pivoter. À la manette, **A** valide et **B** revient en arrière.
+
+Dans **Jouer**, parcourez les quatre formats pour afficher le plan et le relief d’un tour. Dans **Hangar à pied**, choisissez une adresse sur le plan. Les repères de la visière suivent alors le chemin au sol.
+
+[Commandes et inspection](../docs/AVANT_GRILLE_229.md) · [Visages](../docs/VISAGES_229.md) · [Silhouettes](../docs/SILHOUETTES_229.md) · [Visière](../docs/VISEUR_229.md)
 
 ## 2.28.0 · Au ras de la piste
 

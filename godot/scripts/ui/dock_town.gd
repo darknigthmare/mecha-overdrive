@@ -14,8 +14,9 @@ const Style := preload("res://scripts/data/workshop_style.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const DARK := Color("071727f5")
-const TEAL := Color("8debff")
-const GOLD := Color("ffda66")
+const Visor := preload("res://scripts/ui/visor_hud.gd")
+const TEAL := Visor.ICE
+const GOLD := Visor.AMBER
 const STATUS := Color("b8cce1")
 const RAD := 0.39
 
@@ -44,9 +45,11 @@ var _step := 0
 var _target := -1
 var _near := -1
 var _hud := Control.new()
+var _visor := Visor.new()
 var _overlay := Control.new()
 var _status: Label
 var _banner: Label
+var _balance: Label
 var _prompt: Button
 var _flag: Node3D
 var _time := 0.0
@@ -101,14 +104,14 @@ func _ready() -> void:
 		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
 	_overlay.hide()
-	_box(_hud,Rect2(34,30,812,101))
-	_banner = _label(_hud,"",Rect2(62,33,766,94),29,TEAL)
+	_visor.mount(_hud,_save.profile.settings,square.port.color)
+	_banner = _label(_hud,"",Rect2(135,37,560,54),27,Visor.WHITE)
+	_balance = _label(_hud,"",Rect2(135,85,550,43),24,TEAL)
 	_btn(_hud,"Street","Circuit",Rect2(863,31,218,85),_street_menu,GOLD)
-	_btn(_hud,"View","V  /  Vue",Rect2(1100,31,217,85),_elevate)
-	_btn(_hud,"Map","M  /  Plan",Rect2(1332,31,240,85),_map,GOLD)
+	_btn(_hud,"View","Vue",Rect2(1100,31,217,85),_elevate)
+	_btn(_hud,"Map","Plan",Rect2(1332,31,240,85),_map,GOLD)
 	_btn(_hud,"Hangar","Retour au hangar",Rect2(1588,31,296,85),closed.emit)
 	_prompt = _btn(_hud,"Use","",Rect2(630,813,660,98),_enter,GOLD)
-	_box(_hud,Rect2(36,958,1848,90))
 	_status = _label(_hud,"",Rect2(67,960,1780,82),25,Color.WHITE)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_refresh()
@@ -162,7 +165,7 @@ func _go(point: Vector2,index := -1) -> void:
 	_hide()
 	_path = _grid.get_point_path(_cell(at),_cell(point))
 	_step = 0
-	_target = index
+	_target = index if not _path.is_empty() else -1
 
 func _walk(axis: Vector2,dt: float,run: bool) -> void:
 	var before := at
@@ -232,20 +235,25 @@ func _refresh() -> void:
 				_near = 11
 				goal = i
 				break
-	_banner.text = "%s    /    %s\n%s    •    %d CR" % [String(square.port.name).to_upper(),String(_region[0]).to_upper(),"Nuit" if _life.night else "Jour",_save.profile.credits]
+	_banner.text = "%s   /   %s" % [String(square.port.name).to_upper(),String(_region[0]).to_upper()]
+	_balance.text = "%s    •    %d CR" % ["Nuit" if _life.night else "Jour",_save.profile.credits]
 	_prompt.visible = _near>=0 and _path.is_empty()
+	var contact := at
 	if _prompt.visible:
-		_prompt.text = "E    /    "+("Circuit urbain" if _near==11 else String(Life.PLACES[_near]))
+		_prompt.text = "Circuit urbain" if _near==11 else String(Life.PLACES[_near])
+		_prompt.accessibility_name = _prompt.text
+		contact = _street_markers[goal] if _near==11 else square.positions[_near]
+	_visor.guide(camera,pilot.position,_path,_step,_prompt,contact)
 	if _target>=0: _status.text = "Vers %s    /    %d m    •    Direction pour reprendre la main" % [Life.PLACES[_target],ceili(at.distance_to(square.positions[_target]))]
 	elif _near==11 and _prompt.visible:
 		var notes := Course.Race.SCHEDULE[int(square.port.index)] as Array
 		if goal<2:
-			_status.text = "Recharge %s    /    %s en course    •    E pour ouvrir la grille" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
+			_status.text = "Recharge %s    /    %s en course    •    Ouvrez la grille pour courir" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
 		else:
 			_status.text = "Virage %d    /    %s    •    Restez à la corde, loin des stries orange." % [goal-1,notes[5]]
-	elif _shoulder.active: _status.text = "Glissez pour regarder autour de vous    •    J / L pour tourner    •    V pour sortir"
-	elif _prompt.visible: _status.text = "Touchez la commande ou appuyez sur E pour entrer.   /   M pour choisir une halte"
-	else: _status.text = "M   /   Choisir une adresse    •    Touchez le sol ou utilisez les flèches    •    Maj pour courir"
+	elif _prompt.visible: _status.text = "Touchez la commande ambre ou validez pour interagir"
+	elif _shoulder.active: _status.text = "Glissez ou utilisez J et L pour regarder autour de vous    •    Changez de vue pour sortir"
+	else: _status.text = "Touchez le sol ou utilisez les flèches    •    Maj pour courir"
 
 func _gui_input(event: InputEvent) -> void:
 	if _overlay.visible: return
@@ -282,13 +290,13 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("race_camera"):
 		_elevate()
 		get_viewport().set_input_as_handled()
-	elif (key and key.pressed and not key.echo and key.keycode==KEY_M) or event.is_action_pressed("ui_select"):
+	elif (key and key.pressed and not key.echo and key.keycode==KEY_M) or event.is_action_pressed("ui_select") or event.is_action_pressed("race_map"):
 		_map()
 		get_viewport().set_input_as_handled()
 
 func _elevate() -> void:
 	_high = _shoulder.cycle(_high)
-	(_hud.get_node("View") as Button).text = "V  /  Proche" if _shoulder.active else ("V  /  Haut" if _high else "V  /  Vue")
+	(_hud.get_node("View") as Button).text = "Proche" if _shoulder.active else ("Haut" if _high else "Vue")
 	square.advance(0.0,at,true)
 	_refresh()
 
@@ -325,6 +333,7 @@ func _btn(parent: Control,id: String,words: String,r: Rect2,action: Callable,tin
 	if parent==_hud: btn.focus_mode = Control.FOCUS_NONE
 	if action.is_valid(): btn.pressed.connect(action)
 	_put(parent,btn,r)
+	_visor.skin(btn,_save.profile.settings,parent==_hud or id in CONTROLS or id in ["StreetView","PauseStreet"],tint)
 	return btn
 
 func _clear() -> void:
@@ -351,8 +360,7 @@ func _sheet(title: String) -> void:
 	_overlay.show()
 	_hud.hide()
 	_box(_overlay,Rect2(0,0,1920,1080),Color("04091692"))
-	_box(_overlay,Rect2(216,92,1488,896))
-	_box(_overlay,Rect2(216,92,1488,6),square.port.color)
+	Visor.sheet(_overlay,Rect2(216,92,1488,896),_visor.contrast)
 	_label(_overlay,title,Rect2(277,136,1084,76),39,TEAL)
 	_btn(_overlay,"Close","‹   Retour",Rect2(1390,132,258,84),_hide)
 	_box(_overlay,Rect2(276,251,1370,2),Color("3d586f"))
@@ -656,6 +664,8 @@ func _drive_panel() -> void:
 	_held.clear()
 	_touches.clear()
 	_telemetry = Telemetry.new()
+	_telemetry.camera = camera
+	_telemetry.high = _visor.contrast
 	_put(_overlay,_telemetry,Rect2(0,0,1920,1080))
 	_telemetry.setup(square,_course.route,true,_large)
 	_btn(_overlay,"PauseStreet","Pause",Rect2(1674,29,203,113),_pause_street).focus_mode = FOCUS_NONE
@@ -727,7 +737,7 @@ func _pause_street() -> void:
 		_drive_panel()
 		return
 	_clear()
-	_box(_overlay,Rect2(470,350,980,369))
+	Visor.sheet(_overlay,Rect2(470,350,980,369),_visor.contrast)
 	_label(_overlay,"CIRCUIT URBAIN    /    PAUSE",Rect2(530,393,860,85),34,TEAL)
 	_btn(_overlay,"Resume","Reprendre",Rect2(530,548,410,111),_pause_street,GOLD).grab_focus()
 	_btn(_overlay,"QuitStreet","Rouvrir les rues",Rect2(973,548,413,111),_end_street)
@@ -779,13 +789,13 @@ func _open_film() -> void:
 	_course = Course.new()
 	square.add_child(_course)
 	_course.build(square,Course.Race.new(square.port.index),_save.profile,_scars,_quiet,_film)
-	_box(_overlay,Rect2(40,28,1014,124))
+	Visor.sheet(_overlay,Rect2(40,28,1014,124),_visor.contrast)
 	_readout = _label(_overlay,"",Rect2(67,35,975,56),28,TEAL)
 	_moment = _label(_overlay,"",Rect2(67,88,977,54),24,GOLD)
 	_btn(_overlay,"FilmFollow","Pilote suivant",Rect2(1072,30,286,114),_follow_next)
 	if not _quiet: _btn(_overlay,"FilmAngle","Vue   /   Suivi",Rect2(1370,30,262,114),_film_view)
 	_btn(_overlay,"FilmBack","Résultats",Rect2(1644,30,236,114),_end_street,GOLD)
-	_box(_overlay,Rect2(40,831,1840,212))
+	Visor.sheet(_overlay,Rect2(40,831,1840,212),_visor.contrast)
 	if _quiet:
 		_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
 	else:

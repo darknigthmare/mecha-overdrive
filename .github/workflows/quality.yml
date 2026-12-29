@@ -277,5 +277,13 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/walk_camera_test.gd
       - name: Road continuity and trackside cameras
         run: .godot-bin/godot --headless --path godot --script res://tests/viaduct_test.gd
+      - name: Race desk and live 3D inspection
+        run: .godot-bin/godot --headless --path godot --script res://tests/stand_test.gd
+      - name: Close and distant crew anatomy
+        run: .godot-bin/godot --headless --path godot --script res://tests/anatomy_test.gd
+      - name: Six pilot faces and cockpit geometry
+        run: .godot-bin/godot --headless --path godot --script res://tests/faces_test.gd
+      - name: Visor and projected navigation
+        run: .godot-bin/godot --headless --path godot --script res://tests/visor_test.gd
       - name: Predictive streaming and coast mirror
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_stream_test.gd

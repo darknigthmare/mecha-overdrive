@@ -4,13 +4,21 @@
 
 [**Jouer en 3D**](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive) · [**Préparer un départ**](https://mecha-overdrive.vercel.app/docs/atlas-rivages) · [**Guide de pilotage**](https://mecha-overdrive.vercel.app/docs/guide-circuit-zero) · [**Édition légère**](https://mecha-overdrive.vercel.app/#arcade)
 
-![Un Pod sur Orée, illustration de l’édition Rivages](media/rivages/rivages.webp)
+![Accueil de MECHA OVERDRIVE dans le moteur Web](media/stand/accueil.jpg)
 
-Le visuel de présentation est une création originale générée avec OpenAI pour ce projet. Sa provenance est documentée dans [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md).
+La capture montre le menu en jeu sur une illustration originale générée avec OpenAI pour ce projet. Sa provenance est documentée dans [`docs/ASSET_PROVENANCE.md`](docs/ASSET_PROVENANCE.md).
 
 ## Saison 03 · La Couronne libre
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
+
+### 2.29.0 · Avant la grille
+
+Depuis le stand, **I** ou **Y** ouvre **Inspection 3D**. Passez de la combinaison au portrait et à la machine équipée. Utilisez **J** et **L**, les gâchettes hautes ou un glissement pour pivoter. À la manette, **A** valide et **B** revient en arrière.
+
+Dans **Jouer**, parcourez les quatre formats pour afficher le plan et le relief d’un tour. Dans **Hangar à pied**, choisissez une adresse sur le plan. Les repères de la visière suivent alors le chemin au sol.
+
+[Commandes et inspection](docs/AVANT_GRILLE_229.md) · [Visages](docs/VISAGES_229.md) · [Silhouettes](docs/SILHOUETTES_229.md) · [Visière](docs/VISEUR_229.md)
 
 ### 2.28.0 · Au ras de la piste
 

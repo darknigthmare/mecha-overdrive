@@ -6,9 +6,10 @@ uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_enable;
 void fragment() {
 	vec3 panel = texture(weave, UV * vec2(1.0, 0.62)).rgb;
 	float grain = dot(panel, vec3(0.24, 0.66, 0.10));
-	vec3 dye = COLOR.rgb * (0.65 + 0.35 * COLOR.rgb);
-	ALBEDO = dye * (0.49 + grain * 0.51);
+	vec3 dye = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb,vec3(2.2));
+	float rim = 1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
+	ALBEDO = dye * (0.68 + grain * 0.32) + vec3(0.06,0.08,0.09)*rim*rim;
 	METALLIC = 0.15 + grain * 0.28;
 	ROUGHNESS = 0.79 - 0.35 * grain;
-	EMISSION = dye * 0.16;
+	EMISSION = dye * 0.08;
 }

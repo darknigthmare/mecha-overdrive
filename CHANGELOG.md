@@ -3,6 +3,14 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.29.0] — 2026-12-29 · Avant la grille
+
+- Identité commune au portail, au chargement, au prologue de trois tableaux et au menu Godot. Reprise de championnat, crédits, port et équipement lus dans le profil.
+- Cabine 3D à la demande avec rotation, zoom, éclairage, vue de la combinaison, portrait et cadrage des dix machines.
+- Aperçu du tracé et du relief dans les quatre formats de course. Sélection des châssis et circuits au clavier, à la manette et au toucher.
+- Six visages en volume avec regard, pilosité ou ornements et deux niveaux de détail. Nouvelles proportions, combinaisons et poses de l’équipage.
+- Guidage de la visière sur les quais et en ville. Compas, accès aux commerces, compteur et annonce des recharges en course urbaine.
+
 ## [2.28.0] — 2026-12-29 · Au ras de la piste
 
 - Vue à l’épaule dans les quais et la ville avec pivot, marche relative et rapprochement devant les murs.
