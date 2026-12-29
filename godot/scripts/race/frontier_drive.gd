@@ -41,6 +41,10 @@ var _reverse_speed := 0.0
 var _boost_run := false
 var _hit_delay := 0.0
 var _pad_skipped := 0
+var _grade_from := Vector2.INF
+var _grade_yaw := 0.0
+var _grade_deck := -2
+var _relief := Vector3.ZERO
 
 # Induction launch. In a territory the magnetic field follows the ground.
 # The resulting clearance is a parabola above that local datum. Peak < 6.3 m.
@@ -71,6 +75,21 @@ func _init(chart: Course, free: bool, grid: int) -> void:
 	motion = yaw
 
 
+## One wheelbase per sample. Do not mistake a reset or entering a bridge
+## for a crest, and refresh after steering even if pivoting on the spot.
+func relief() -> Vector3:
+	var gap := p.distance_squared_to(_grade_from)
+	if _grade_deck != deck or gap > 9.0 or absf(angle_difference(_grade_yaw, yaw)) > 0.12:
+		var axes := course.raised(p, yaw, deck).basis
+		var rise := -axes.z.y
+		var change := rise - _relief.x if _grade_deck == deck and gap < 25.0 else 0.0
+		_relief = Vector3(rise, axes.x.y, change)
+		_grade_from = p
+		_grade_yaw = yaw
+		_grade_deck = deck
+	return _relief
+
+
 func surface_factor(seconds := 0.0) -> float:
 	current = 0.0
 	if deck>=0:
@@ -97,26 +116,30 @@ func advance(racer: RacerState, dt: float, steer: float, grip: float, multiplier
 	var speed: float = racer.speed
 	var ratio := clampf(speed / racer.top_speed,0,1.2)
 	var airborne_drive: bool = racer.drive_id in ["hover_skids","twin_antigrav","ducted_fans"]
-	var steer_grip := lerpf(grip,maxf(0.90,grip),0.64 if airborne_drive else 0.18)
+	var steer_grip := lerpf(grip,maxf(0.90,grip),0.64 if airborne_drive else 0.18) * racer.support.traction
 	# Pivot even at rest. The mass and servos affect both initial turn-in
 	# and how far the velocity vector continues to slide after release.
 	var authority := lerpf(2.42,1.64,minf(1,ratio))
 	authority *= clampf(0.7 + 0.3 * racer.handling,0.84,1.18) * lerpf(1.0, racer.high_speed_steer,0.36 * ratio)
 	authority *= lerpf(1.0,steer_grip,0.50 * ratio)
+	# Tight low-speed reversals after a hand-off use differential thrust.
+	# Full lock diverts idle drive power to yaw until the pilot accelerates.
+	var pivot := smoothstep(0.76,1.0,absf(steer)) * (1.0-smoothstep(19.0,31.0,speed))
+	authority *= 1.0 + 0.34 * pivot * (1.0 - throttle)
 	if racer.drift_active:
 		authority *= 1.45 * lerpf(1.0, racer.drift_grip,0.44)
 	if lift>0.0:
 		authority *= lerpf(1.0,0.78 if airborne_drive else 0.65,smoothstep(0,2.4,lift))
 	var response := clampf(racer.steer_response * 1.95 / sqrt(racer.mass),6.5,23)
-	turn = lerpf(turn,steer * authority,1.0-exp(-response*dt))
+	turn = lerpf(turn,steer * authority,1.0-exp(-response*dt*racer.support.response))
 	yaw = wrapf(yaw + turn * dt,-PI,PI)
-	var adhesion := lerpf(22.0,8.0,minf(1,ratio)) * steer_grip / sqrt(racer.mass)
+	var adhesion := lerpf(22.0,8.0,minf(1,ratio)) * steer_grip / (sqrt(racer.mass)*racer.support.slide)
 	if racer.drift_active:
 		adhesion *= 0.50
 	motion = wrapf(lerp_angle(motion,yaw,1.0-exp(-maxf(2.6,adhesion)*dt)),-PI,PI)
 	var drag: float = rough * racer.offroad_drag_factor() / maxf(0.65,racer.offroad_efficiency)
 	var resistance: float = [0.175,0.1125,0.05,0.16,0.139,0.081][course.climate_index]
-	drag *= 1.0 - smoothstep(0.0,1.3,lift)
+	drag *= (1.0 - smoothstep(0.0,1.3,lift)) * racer.support.soft_drag
 	var velocity := speed * multiplier * clampf(1.0-drag*resistance,0.74,1.0)
 	velocity *= 1.0-current*(0.17 if airborne_drive else 0.32)
 	if speed < 0.1 and racer.brake_input > 0.55 and throttle < 0.05:
@@ -304,7 +327,7 @@ func _charge(racer: RacerState, spring: int) -> void:
 	jumps += 1
 	takeoff = p
 	clean = true
-	vertical = clampf(10.0+ground_speed*0.085-0.8*(racer.mass-1.0),11.7,17.2)
+	vertical = clampf(10.0+ground_speed*0.085-0.8*(racer.mass-1.0)+racer.support.launch(racer),11.7,17.2)
 
 
 func _fly(dt: float, racer: RacerState) -> void:

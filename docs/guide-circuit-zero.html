@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../media/icon.svg">
-<title>Rivages et Grand Tour • MECHA OVERDRIVE 2.24.0</title>
+<title>Ligue vivante • MECHA OVERDRIVE 2.25.0</title>
 <style>
 :root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffdb46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
 *{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#d0dce8;background:var(--bg);font:16px/1.6 system-ui,sans-serif}
@@ -12,7 +12,7 @@ nav a,.label,.brand{font-weight:770;text-decoration:none;text-transform:uppercas
 nav a:hover,nav a.active{color:var(--yellow)}header{isolation:isolate;position:relative;background:#091320}
 header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,14,25,.98) 0%,rgba(6,14,25,.90) 32%,rgba(6,14,25,.03) 82%),linear-gradient(0deg,#08101c,transparent 35%),url(../media/openai/mecha-overdrive-hero.png) center 52%/cover}
 main,.box,footer{width:min(90vw,1160px);margin:auto}.box{padding:clamp(44px,6.1vw,90px) 0 52px}
-h1,h2,h3,p{margin:0 0 1em}h1,.chapter{font-size:clamp(46px,6.9vw,100px);font-weight:990;font-style:italic;line-height:.98;text-transform:uppercase;color:white;letter-spacing:-.05em;margin:19px 0 24px}
+h1,h2,h3,p{margin:0 0 1em}h1,.chapter{font-size:clamp(36px,6.1vw,94px);font-weight:990;font-style:italic;line-height:.98;text-transform:uppercase;color:white;letter-spacing:-.05em;margin:19px 0 24px}
 h1 span,.gold{color:var(--yellow)}.label{color:var(--cyan);display:block}.lede{max-width:500px;font-size:18px;color:#e3edf8;text-wrap:pretty}
 h2{font-size:clamp(23px,2.7vw,34px);line-height:1.15;letter-spacing:-.035em;color:white;margin-top:1.8em}
 h3{font-size:21px;line-height:1.18;color:var(--cyan);margin-top:1.5em}
@@ -34,25 +34,354 @@ footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-s
 @media(max-width:720px){.brand{display:none}nav a{font-size:11px}nav{gap:17px}.lede{max-width:410px;font-size:16px}.box{padding-bottom:30px}header:before{opacity:.68}body{font-size:15px}.screens{grid-template-columns:1fr}article{margin-top:54px}table{font-size:14px}td,th{padding:10px}.total p{max-width:100%}}
 @media(max-width:560px){.route{grid-template-columns:1fr}.card{padding:14px}.goal{padding:6px 0 10px}.item{padding-top:9px}select{font-size:16px}}
 @media print{body{background:white;color:#101722;font-size:11pt}nav,header:before{display:none}body *{color:#101722!important;background:white!important}article{margin-top:20px}.table{overflow:visible}table{min-width:auto;font-size:9pt}th,td{padding:6px}tr,.card,figure,h2{break-inside:avoid}h2{break-after:avoid}.route{grid-template-columns:1fr 1fr}.box{padding:16px 0}}
-.jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}</style></head>
+.jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}.pilot-links{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}.pilot-links a{border:1px solid #406076;text-decoration:none;padding:7px 13px;border-radius:4px;background:#102234;color:#a6e8fa;font-weight:650;font-size:15px}.pilot-links a:hover{color:var(--yellow);border-color:var(--yellow)}.pilot-links a:first-child{color:var(--yellow)}
+article .label+h2{margin-top:10px}#ligue{margin-top:36px}h1{text-wrap:balance}article p,li{overflow-wrap:anywhere}
+header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:11px}header .label span{border-bottom:1px solid #76e5ea80;padding-bottom:3px}</style></head>
 <body id="haut">
-<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas ↗</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
-<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.24.0</span>
-<h1>Rivages<br><span>Guide pilote</span></h1>
-<p class="lede">Restaure ta première machine à Meridian. Installe ton équipe, signe un chrono et prends la grille pour huit week-ends de course.</p>
-<span class="label">8 escales &nbsp; · &nbsp; 32 tracés &nbsp; · &nbsp; 96 secteurs</span></div></header>
+<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#ligue">Ligue vivante</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
+<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.25.0</span>
+<h1>Ligue vivante<br><span>Guide pilote</span></h1>
+<p class="lede">Explorez les rues de Meridian à pied, puis affrontez trois rivaux sur les toits. Retrouvez les écuries dans le paddock et décrochez votre place sur la grille du Grand Tour.</p>
+<span class="label"><span>8 circuits urbains</span><span>32 tracés de Ligue</span><span>6 territoires</span></span></div></header>
 <main>
-<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.24.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
+<article id="ligue"><span class="label">Saison 03 · Six nouveautés</span>
+<h2 id="lv-ligue-de-la-ville-à-la-grille">De la ville à la grille</h2>
+<div class="pilot-links"><a href="#urbain">Repérer les 8 circuits</a><a href="#appuis">Comparer les 10 familles</a><a href="#seances">Lire les drapeaux</a><a href="#tour">Démarrer le Grand Tour</a></div>
+<p>Dans <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong> ou touchez <strong>Plan</strong>. Pour une première visite, faites un tour de quartier à Meridian. Revenez au plan, puis choisissez <strong>Championnat</strong> et ouvrez <strong>Écuries</strong>. Retrouvez ces machines en piste après avoir installé votre équipe.</p>
+<h3 id="lv-ligue-1-reconnaître-les-rues-avant-de-courir">1. Reconnaître les rues avant de courir</h3>
+<p>Choisissez <strong>Ville</strong>, entrez avec <strong>E</strong> puis touchez <strong>Circuit</strong>. <strong>Galerie</strong> guide le pilote jusqu'à la recharge. Les deux virages et la ligne complètent les quatre points de reconnaissance. Au départ, trois adversaires rejoignent le pilote sur les rues, la galerie et les deux viaducs. La circulation reprend après l'arrivée.</p>
+<p>Les huit boucles urbaines sont des sprints de trois tours. La poussée longitudinale est automatique. Choisissez la ligne, le freinage, le dérapage et le boost. Le record de chaque ville est indépendant des 32 circuits de Ligue et des 36 épreuves de terrain.</p>
+<p><a href="#urbain">Plan des rues et commandes</a></p>
+<h3 id="lv-ligue-2-essayer-deux-châssis-sur-la-même-trajectoire">2. Essayer deux châssis sur la même trajectoire</h3>
+<p>Sur la Fonderie Néon, prenez un <strong>Bipède lourd</strong> sur jambes. Au-dessus de 43 % de sa vitesse nominale, enclenchez le boost pour franchir un débris. Laissez retomber la machine, relâchez puis réarmez le saut. Reprenez le même virage en <strong>Monoroue</strong>. L'inclinaison aide à tenir la corde, mais il faut anticiper l'inversion d'appui. Sur un tracé accidenté, comparez les amortissements des pattes et des chenilles.</p>
+<p>Le temps gagné à la corde dépend du rayon. Le transfert de charge peut aussi déporter le mécha vers la sortie. Les films enregistrent la hauteur du saut par pas de 2,5 cm. Ils ne mémorisent pas séparément chaque petite oscillation de suspension.</p>
+<p><a href="#appuis">Les dix familles et les montages</a></p>
+<h3 id="lv-ligue-3-suivre-sept-boxes-sur-plusieurs-saisons">3. Suivre sept boxes sur plusieurs saisons</h3>
+<p>Le bouton <strong>Écuries</strong> du Grand Tour ouvre les garages adverses. Les flèches changent de box. <strong>Tourner la vue</strong> inspecte la machine sous quatre angles. Le panneau présente le pilote, le constructeur, le partenaire, les fonds disponibles, le personnel et les quatre dernières décisions. Les mécaniciens examinent les machines abîmées. Une animation illustre les essais de propulsion des prototypes.</p>
+<p>Une place dans une écurie conserve sa machine, son budget et ses mécaniciens lorsque le pilote change. Le pilote conserve ses points. Les constructeurs Free Relay, Meridian Apex, Argon Vector et Umbra Lab se partagent sept engagements. Chaque engagement tient ses propres comptes.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Événement</th>
+<th>Conséquence pour la manche suivante</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Arrivée classée</td>
+<td>Recette de 260 CR, plus 62 CR par place gagnée depuis la huitième et 140 CR de prime de podium.</td>
+</tr>
+<tr class="even">
+<td>Dépenses</td>
+<td>174 CR de déplacement, 28 par renfort et 7 par point de blindage perdu. Un abandon entraîne au moins 85 points de dégâts facturés.</td>
+</tr>
+<tr class="odd">
+<td>Au moins 56 % de dommages</td>
+<td>Machine de réserve. Le titulaire revient après une manche avec moins de dégâts.</td>
+</tr>
+<tr class="even">
+<td>Caisse vide</td>
+<td>Une licence indépendante maintient le pilote sur la grille avec une machine moins performante. Un nouveau partenaire refinance ensuite son retour.</td>
+</tr>
+<tr class="odd">
+<td>Deux mauvais résultats consécutifs</td>
+<td>Changement de sponsor et apport de 290 CR. Les trois premiers changent également de partenaire en fin de saison.</td>
+</tr>
+<tr class="even">
+<td>Investissement</td>
+<td>Un renfort coûte 420 CR. Un essai privé coûte 520 CR et une nouvelle machine 860 CR. L'équipe doit conserver une réserve de trésorerie.</td>
+</tr>
+<tr class="odd">
+<td>Fin de quatrième et huitième manche</td>
+<td>Échange entre deux engagements de constructeurs différents selon les points des pilotes. Le transfert apparaît dans les deux garages.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les motoristes améliorent la vitesse, les spécialistes du châssis renforcent le blindage et la télémétrie améliore la maniabilité. Les essais coûtent temporairement de la stabilité. Un prototype validé bénéficie aussi à la prochaine qualification. Si la sauvegarde échoue, l’équipe retrouve son budget et son classement d’avant la course.</p>
+<h3 id="lv-ligue-4-régler-la-radio">4. Régler la radio</h3>
+<p><strong>Options → Radio équipe</strong> active les messages de Noor. <strong>Voix TV + radio</strong> demande une voix française de l'appareil. Les sous-titres restent lisibles sans voix installée. Les réglages de volume général et d'effets s'appliquent à la synthèse vocale.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Spécialiste de service</th>
+<th>Informations supplémentaires</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Inès Kall</td>
+<td>Alerte de chauffe anticipée selon sa progression et pourcentage de température.</td>
+</tr>
+<tr class="even">
+<td>Lenn Dor</td>
+<td>Blindage restant et recommandation de révision ou de protection.</td>
+</tr>
+<tr class="odd">
+<td>Siva Mir</td>
+<td>Écart en mètres au rival le plus proche et prise d'aspiration. La précision s'affine avec sa mission.</td>
+</tr>
+<tr class="even">
+<td>Orin Tal</td>
+<td>Propulseur gauche ou droit et taux d'usure.</td>
+</tr>
+<tr class="odd">
+<td>Zay Cort</td>
+<td>Repérage à 220 m au lieu de 145 m, côté à viser et distance du secteur évolutif.</td>
+</tr>
+<tr class="even">
+<td>Anya Li</td>
+<td>Choix du service suivant l'état des moteurs, de la coque et la distance des stands.</td>
+</tr>
+</tbody>
+</table></div>
+<p>La radio fonctionne en course de Ligue. Les contrats, les sorties privées, les séances chronométrées, les convois et les Terres libres gardent leurs propres communications. Le dernier tour ne déclenche plus de demande d'arrêt. Un choc important peut interrompre une information de classement. La pause arrête le défilement des sous-titres.</p>
+<h3 id="lv-ligue-5-préparer-une-qualification-dans-le-trafic">5. Préparer une qualification dans le trafic</h3>
+<p>Une fois le paddock installé, choisissez <strong>Tribune</strong> pour observer les sept départs ou <strong>Prendre la piste</strong> pour rouler avec les rivaux. À la sortie des stands, faites un tour de chauffe. Le premier passage sur la ligne lance le chrono. Le suivant le termine. Les deux intermédiaires comparent les passages mesurés. Le jaune limite la vitesse et neutralise le boost dans le secteur. Le rouge suspend le peloton et les chronomètres pendant le dégagement.</p>
+<p>Après le contrôle, une autre tentative permet de conserver les meilleurs tours. Changer le montage homologué impose un nouveau contrôle. Une grille déjà obtenue en 2.24 reste utilisable.</p>
+<p><a href="#seances">Chronométrage, drapeaux et reprise</a></p>
+<h3 id="lv-ligue-6-rejoindre-la-grille-depuis-les-vestiaires">6. Rejoindre la grille depuis les vestiaires</h3>
+<p>Au stade <strong>Course</strong>, le bouton <strong>Départ</strong> lance directement la manche. <strong>Vestiaires et grille</strong> ouvre une séquence jouable séparée, sans incidence sur le chrono.</p>
+<ol type="1">
+<li>Enfilez la combinaison choisie à l'atelier. Rejoignez à pied la plateforme jaune avec les flèches ou ZQSD. Le bouton de guidage et la touche <strong>E</strong> offrent le même trajet.</li>
+<li>La nacelle monte au niveau du cockpit. Le pilote s'installe et la verrière se ferme. Démarrez les moteurs pour dégager les mécaniciens, rétracter les vérins et ouvrir la porte.</li>
+<li>Accélérez et dirigez-vous vers le cadre jaune de votre place de qualification. Le frein permet de ralentir. <strong>Pilotage assisté</strong> effectue le trajet. Une direction reprend la main.</li>
+<li>Confirmez le départ depuis votre position. Le circuit et ses sept adversaires prennent alors le relais.</li>
+<li>Depuis les résultats, revenez au box avec le blindage et l'usure des moteurs de l'arrivée. L'équipe peut terminer les réparations. Rejoignez ensuite le podium et la presse.</li>
+</ol>
+<p><strong>Passer</strong> rejoint la course directement. <strong>Échap</strong> avant la grille revient au championnat sans abandon. La voie de formation est une scène distincte du tracé chronométré. On peut en sortir sans imposer cette séquence aux manches suivantes.</p>
+<p><a href="#tour">Guide du Grand Tour</a></p>
+<a href="#haut">Haut du guide ↑</a></article>
+<article id="urbain"><span class="label">Carnet de route · 01</span>
+<h2 id="lv-urbain-les-circuits-urbains">Les circuits urbains</h2>
+<p><strong>Dans le hangar à pied, ouvrez le plan, choisissez Ville et franchissez le portique avec E.</strong> Dans le quartier, touchez <strong>Circuit</strong> ou choisissez <strong>Circuit urbain</strong> sur le plan. Les tribunes proposent aussi <strong>Piloter en ville</strong>. Le sprint à pronostics reste disponible sur son anneau.</p>
+<h3 id="lv-urbain-un-premier-départ-à-meridian">Un premier départ à Meridian</h3>
+<ol type="1">
+<li>Dans la fiche de la course, choisissez <strong>Galerie</strong>. Le pilote rejoint les chevrons jaunes en passant entre les commerces. Au sol, le premier point correspond à une recharge à droite dans le sens de la course. Une direction interrompt la marche guidée.</li>
+<li>Appuyez sur <strong>E</strong> sur le repère et choisissez <strong>Virage 1</strong>. Le cercle turquoise se trouve au pied du premier toit. Les points lumineux au-dessus montrent la courbe du futur viaduc. Les deux autres haltes indiquent le second virage et la recharge proche de la ligne.</li>
+<li>Choisissez <strong>Prendre le départ</strong>. Les passants dégagent les deux avenues et le marchand déplace son chariot. Les six sections du circuit, la galerie couverte et les gradins sud se mettent en place dans le quartier. Votre mécha rejoint Rook Calder, Iris Quell et Mara Vex pour trois tours.</li>
+<li>Suivez la corde sur le premier toit. Les stries orange à l’extérieur indiquent la zone exposée. À la descente, déportez-vous à droite pour récupérer la première recharge, puis à gauche au retour devant le hangar. Chaque passage sur une série de chevrons rend jusqu’à 23 points de boost et retire jusqu’à 18 points de chaleur. Vous avez six occasions par course.</li>
+<li>Le passage du joueur à l’arrivée fixe sa place et son temps. Les rues rouvrent en quelques secondes. Fermez la fiche avec <strong>Retour</strong> pour retrouver votre pilote là où vous aviez laissé la visite. Regardez la ligne et le sol près des points de contact. Les marques sur les viaducs repartent avec eux, celles sur la chaussée restent jusqu’à la prochaine grille ou au départ du quartier.</li>
+</ol>
+<h3 id="lv-urbain-carnet-de-reconnaissance">Carnet de reconnaissance</h3>
+<p>Les distances arrondies incluent le dénivelé. Gauche et droite désignent les côtés du pilote dans le sens de la marche. Les quartiers alternent le sens du départ. Le recul des bâtiments détermine la position des rampes. Chaque épingle a sa propre largeur.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Escale</th>
+<th>Circuit</th>
+<th style="text-align: right;">Tour</th>
+<th>Galerie</th>
+<th>Ligne</th>
+<th>Risque à l’extérieur</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meridian</td>
+<td>La coulée des forges</td>
+<td style="text-align: right;">180 m</td>
+<td>Droite</td>
+<td>Gauche</td>
+<td>Vapeur des fours</td>
+</tr>
+<tr class="even">
+<td>Vermillon</td>
+<td>La passe des voiles</td>
+<td style="text-align: right;">190 m</td>
+<td>Gauche</td>
+<td>Droite</td>
+<td>Sable</td>
+</tr>
+<tr class="odd">
+<td>Khepri</td>
+<td>Le vitrage bleu</td>
+<td style="text-align: right;">173 m</td>
+<td>Droite</td>
+<td>Droite</td>
+<td>Givre</td>
+</tr>
+<tr class="even">
+<td>Morrigan</td>
+<td>Les tours jumelles</td>
+<td style="text-align: right;">198 m</td>
+<td>Gauche</td>
+<td>Gauche</td>
+<td>Pesanteur variable</td>
+</tr>
+<tr class="odd">
+<td>Elysia</td>
+<td>La passerelle des lianes</td>
+<td style="text-align: right;">182 m</td>
+<td>Gauche</td>
+<td>Droite</td>
+<td>Pollen chaud</td>
+</tr>
+<tr class="even">
+<td>Stratos</td>
+<td>La ligne des paratonnerres</td>
+<td style="text-align: right;">189 m</td>
+<td>Droite</td>
+<td>Gauche</td>
+<td>Rafales latérales</td>
+</tr>
+<tr class="odd">
+<td>Néréide</td>
+<td>La levée des écluses</td>
+<td style="text-align: right;">181 m</td>
+<td>Gauche</td>
+<td>Gauche</td>
+<td>Pluie</td>
+</tr>
+<tr class="even">
+<td>Caldeira IX</td>
+<td>Les hauts d’obsidienne</td>
+<td style="text-align: right;">192 m</td>
+<td>Droite</td>
+<td>Droite</td>
+<td>Évents volcaniques</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="lv-urbain-commandes-et-résultats">Commandes et résultats</h3>
+<p>L’accélération est automatique. Le mécha suit le tracé et vous contrôlez la position latérale, le frein, le dérapage et le boost. Utilisez les commandes de course configurées ou les cinq boutons tactiles. Deux doigts peuvent tenir une direction et le boost simultanément. Si le mécha s’immobilise en frottant une barrière, maintenez la direction vers le centre de la voie. La poussée reprend dès que vous dégagez le flanc. <strong>Vue</strong> alterne poursuite et plan large. Le réglage de réduction des mouvements conserve la vue large. La bague turquoise et le point blanc identifient le joueur. <strong>Pause</strong> permet de reprendre ou de rouvrir les rues.</p>
+<p>Les quatre pilotes utilisent la simulation des châssis à 60 pas par seconde. Le réglage de transmission urbain réduit les écarts de pointe et d’accélération. Les plus grands modèles sont adaptés au gabarit de cette piste étroite. Le joueur conserve ses modules, sa locomotion, ses améliorations, sa livrée et sa couleur. Les adversaires choisissent leur ligne en fonction du trafic, du virage et de la prochaine recharge.</p>
+<p>Chaque escale conserve séparément la meilleure place et le meilleur chrono. Vous pouvez améliorer l’un sans perdre l’autre. Une sortie avant l’arrivée ou le délai de 150 secondes laisse les records intacts. L’épreuve locale ne verse aucun crédit et laisse le Grand Tour, les paris et les records de Ligue inchangés.</p>
+<a href="#haut">Haut du guide ↑</a></article>
+<article id="appuis"><span class="label">Carnet de route · 02</span>
+<h2 id="lv-appuis-appuis-et-trajectoires-des-dix-familles">Appuis et trajectoires des dix familles</h2>
+<h3 id="lv-appuis-premier-essai-à-la-fonderie">Premier essai à la Fonderie</h3>
+<p>Choisissez <strong>Course rapide → Fonderie Néon → Bipède lourd</strong>, avec les jambes d’origine. Accélérez jusqu’à dépasser 43 % de la vitesse nominale. À l’approche d’un débris, enclenchez le boost environ un quart de seconde avant le contact. À 180 km/h, visez une douzaine de mètres. Le bipède replie ses jambes, passe au-dessus de la pièce et amortit la réception. Le même bouton fonctionne au clavier, à la manette et sur écran tactile.</p>
+<p>Le saut exige au moins 8 % d’énergie et consomme 4,5 points en plus de la poussée. Relâchez le boost avant le prochain appel. Le mécanisme se réarme après 1,25 seconde. Un brouillage bloque l’impulsion. L’envol dure environ 0,49 seconde pour une hauteur maximale de 73 cm. Quand les pieds dépassent 34 cm, ils évitent les mines et les débris détachés. Le braquage est réduit en l’air. Une passerelle brisée, un autre mécha et un portail restent des obstacles.</p>
+<h3 id="lv-appuis-choisir-une-ligne">Choisir une ligne</h3>
+<p>En Ligue, prendre la corde réduit le chemin parcouru pour un même angle et augmente la force qui déporte la machine vers l’extérieur. L’écart de longueur est plafonné à 7 % dans les épingles. Mieux vaut parfois élargir l’entrée et accélérer à la sortie. Les adversaires choisissent leur ligne en fonction du châssis avant de tenir compte des dangers, des bifurcations et des autres pilotes.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Machine</th>
+<th>À essayer en piste</th>
+<th>Effet attendu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bipède lourd</td>
+<td>Déclencher le boost sur jambes à l’approche d’une pièce détachée</td>
+<td>Saut court, repli des pieds puis compression à la réception.</td>
+</tr>
+<tr class="even">
+<td>Tripode</td>
+<td>Stabiliser la direction pendant quatre dixièmes de seconde</td>
+<td>Le troisième appui limite la dérive. Un braquage franc ou le dérapage libère l’ancrage.</td>
+</tr>
+<tr class="odd">
+<td>Quadrupède</td>
+<td>Freiner avant un virage en dévers puis relancer à la corde</td>
+<td>Les pattes avant prennent de la charge, la machine glisse moins et récupère plus vite à la réception.</td>
+</tr>
+<tr class="even">
+<td>Hexapode</td>
+<td>Négocier le virage sur terre meuble</td>
+<td>L’alternance des deux groupes de trois pattes améliore la réponse et réduit la résistance du terrain.</td>
+</tr>
+<tr class="odd">
+<td>Octopode</td>
+<td>Garder le cap parmi les débris, anticiper le prochain changement de file</td>
+<td>Les appuis répartissent le choc. Le cadre lourd change plus lentement de direction.</td>
+</tr>
+<tr class="even">
+<td>Aéroglisseur</td>
+<td>Laisser filer une dérive, puis freiner</td>
+<td>Le coussin conserve l’angle de glisse à haute vitesse. Le frein réaligne la poussée.</td>
+</tr>
+<tr class="odd">
+<td>Pod vectoriel</td>
+<td>Lever les gaz avant l’épingle et réaccélérer une fois en ligne</td>
+<td>La tension des nacelles diminue quand on coupe les gaz, ce qui facilite la mise en virage.</td>
+</tr>
+<tr class="even">
+<td>Monoroue</td>
+<td>Tenir une inclinaison puis enchaîner un virage opposé</td>
+<td>L’angle pris réduit les pertes à la corde. Le transfert d’un côté à l’autre prend du temps.</td>
+</tr>
+<tr class="odd">
+<td>Rouleur</td>
+<td>Lâcher la direction après un appui puis recommencer en freinant</td>
+<td>La sphère conserve son élan transversal, que le frein raccourcit.</td>
+</tr>
+<tr class="even">
+<td>Land Speeder</td>
+<td>Comparer un virage plat rapide avec une crête</td>
+<td>La caisse s’abaisse à grande vitesse. L’effet de sol s’atténue lorsque la pente bascule.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Les chenilles segmentées</strong> se montent sur chacune des dix familles. Elles atténuent les chocs contre les débris, mordent dans le sol meuble et dissipent davantage d’énergie en virage. Une conversion sur un bipède remplace les jambes et leur saut. Le Pod vectoriel conserve ses deux nacelles de série.</p>
+<h3 id="lv-appuis-six-territoires-ouverts">Six territoires ouverts</h3>
+<p>Sur Kharis, Nacre, Vesper, Silex, Orée et Ione, le modèle lit la surface réellement empruntée, y compris les voies hautes. La pente influe sur la reprise et la décélération. L’adhérence et l’inertie gouvernent l’écart entre le cap visé et le sens du déplacement. Pour faire demi-tour après une livraison, levez les gaz et braquez à fond. Le pivot est renforcé à moins de 19 m/s et revient progressivement au réglage de course à 31 m/s. À l’arrêt, le véhicule ne recule pas seul.</p>
+<p>Les envols en terrain libre utilisent les rampes magnétiques. Les jambes des bipèdes et des quadrupèdes renforcent l’impulsion, les patins en sustentation l’augmentent sous boost. L’énergie, les records et le comptage des anneaux suivent les règles des Terres libres. L’impact de la réception se dissipe sur environ un quart de seconde.</p>
+<a href="#haut">Haut du guide ↑</a></article>
+<article id="seances"><span class="label">Carnet de route · 03</span>
+<h2 id="lv-seances-essais-et-qualifications-du-grand-tour">Essais et qualifications du Grand Tour</h2>
+<p>Ouvrez <strong>Hangar à pied → Plan → Championnat</strong>. À Meridian, choisissez le sponsor de la manche et installez votre équipe au paddock. Vous pouvez rejoindre la tribune, prendre la piste ou passer directement au contrôle technique.</p>
+<h3 id="lv-seances-première-sortie">Première sortie</h3>
+<ol type="1">
+<li>Choisissez <strong>Tribune</strong>. Les sept pilotes quittent le box les uns après les autres. La commande de changement de vue permet de suivre un autre pilote. À la fin de la séance, <strong>Classement → Chronos</strong> affiche leurs meilleurs tours et les écarts. Vous pouvez aussi sortir par la pause. Une séance interrompue laisse les temps précédents intacts.</li>
+<li>Choisissez <strong>Prendre la piste</strong>. Le mécha sort automatiquement du box par la voie intérieure des stands. La commande de direction et l’accélérateur prennent le relais à la sortie. Repérez la bifurcation de la Fonderie et économisez du boost pour la ligne droite.</li>
+<li><strong>Le premier passage sur la ligne lance votre chronomètre.</strong> Le temps entre la sortie du box et cette ligne reste hors classement. Cherchez une aspiration utile sans vous retrouver bloqué juste avant le prochain virage.</li>
+<li>Aux deux intermédiaires, l’écran affiche votre écart avec le pilote ayant effectué le meilleur passage au même endroit dans cette sortie. Un signe moins indique que vous êtes en avance. Si personne n’est encore passé, vous lisez votre temps cumulé depuis la ligne.</li>
+<li>Le deuxième passage sur la ligne arrête votre chrono. Si d’autres pilotes roulent encore, la vue bascule en tribune. Votre temps reste figé pendant que vous suivez la fin de leur tentative.</li>
+<li>Entre deux sorties, ouvrez <strong>Garage</strong>. Modifiez la locomotion ou les modules, puis relancez les essais. Les tours libres restent distincts des qualifications.</li>
+</ol>
+<h3 id="lv-seances-décisions-de-la-direction-de-course">Décisions de la direction de course</h3>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Signal</th>
+<th>En piste</th>
+<th>Conduite conseillée</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Vert</td>
+<td>Circulation libre, chronomètre individuel</td>
+<td>Préparer la sortie du prochain virage.</td>
+</tr>
+<tr class="even">
+<td>Jaune</td>
+<td>Après un contact appuyé, le secteur reste signalé quatre secondes. De 115 m avant le choc à 35 m après, le boost est coupé et un ralentissement s’applique au-dessus de 108 km/h.</td>
+<td>Freiner avant le secteur et conserver de la place pour les autres pilotes.</td>
+</tr>
+<tr class="odd">
+<td>Rouge</td>
+<td>Un choc violent ou la destruction d’un mécha interrompt le peloton et les chronomètres pendant trois secondes.</td>
+<td>Repérer la trajectoire à reprendre. Le signal de dégagement annonce la reprise.</td>
+</tr>
+</tbody>
+</table></div>
+<p>La direction de course applique les mêmes consignes aux sept adversaires. La séance reste sans objets offensifs. Les pilotes prennent en compte le trafic, les dangers et leur propre machine, y compris les changements d’écurie. L’assistance de rattrapage des courses classiques est désactivée.</p>
+<h3 id="lv-seances-construire-la-grille">Construire la grille</h3>
+<ul>
+<li><strong>Contrôle technique</strong> vérifie le montage. La peinture peut changer. Le remplacement d’un élément sous scellé impose de repasser par les essais puis de faire contrôler la nouvelle configuration.</li>
+<li><strong>Lancer la qualification</strong> ouvre une nouvelle séance avec les mêmes pilotes. Chaque mécha est libéré à 0,72 seconde du précédent. Son temps dépend exclusivement de ses deux franchissements de la ligne.</li>
+<li><strong>Nouvelle tentative</strong> permet de se qualifier à nouveau avec le montage scellé. Le meilleur tour de chaque pilote est conservé. Un tour plus lent ou un abandon ne remplace jamais un temps valide. Pour renoncer à la nouvelle tentative, choisissez <strong>Conserver la grille</strong>.</li>
+<li><strong>Classement → Chronos</strong> trie les huit pilotes et indique l’écart au meilleur tour. Un tiret indique un tour manquant ou abandonné. Un pilote sans chrono part après les pilotes chronométrés.</li>
+<li><strong>Grille</strong> confirme la position de départ. Le classement du championnat reste indépendant. Les essais et qualifications ne versent aucune prime et ne remplacent ni les records de course ni le dernier film officiel.</li>
+</ul>
+<p>La durée de conduite est limitée à cinq minutes par sortie. Après votre arrivée, les pilotes encore en piste disposent d’au plus 45 secondes dans cette limite. Si votre mécha est détruit ou si vous manquez la ligne avant la clôture, reprenez la séance. Un abandon en tribune ne compte aucun tour pour votre pilote.</p>
+<p>Les sauvegardes antérieures à la version 2.25 conservent la grille déjà obtenue. La présentation indique que seul votre chrono était enregistré. Une nouvelle qualification remplace cette ancienne grille. Les temps de séance sont remis à zéro au changement de planète.</p>
+<a href="#haut">Haut du guide ↑</a></article>
+<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.25.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
 <h3 id="le-premier-week-end-à-meridian">Le premier week-end à Meridian</h3>
 <ol type="1">
 <li><strong>Arrivez en orbite.</strong> Choisissez un sponsor pour cette manche. Sillage verse 180 CR à l’arrivée. Fulgur demande un podium pour 420 CR. Bastion verse 310 CR si vous terminez avec au moins 75 % de blindage. Un abandon ne rapporte aucune prime.</li>
 <li><strong>Installez le box.</strong> Vérifiez les noms des mécaniciens et les durées des services. Vous pouvez sortir du championnat pour recruter un spécialiste, modifier votre mécha ou visiter la ville. Rouvrez ensuite la même manche.</li>
-<li><strong>Essayez la piste.</strong> Chaque sortie libre dure un tour. Relancez une séance autant de fois que vous le souhaitez. Votre meilleur temps reste visible pendant les essais. L’étape est facultative.</li>
+<li><strong>Essayez la piste.</strong> En tribune, suivez les sept pilotes en changeant de vue. Au volant, sortez des stands, faites un tour de chauffe et réalisez un tour lancé. Vous pouvez relancer ou passer cette étape.</li>
 <li><strong>Passez le contrôle.</strong> L’inspecteur vérifie la famille de locomotion, les modules possédés, leur compatibilité et le budget de puissance. Le sceau identifie le châssis, sa série restaurée éventuelle, les trois modules, la locomotion et les quatre améliorations. Un changement de montage impose un nouveau contrôle et annule l’ancien chrono. Changer de peinture reste possible.</li>
-<li><strong>Qualifiez-vous.</strong> Bouclez un tour au départ de la grille. Votre temps réel est comparé aux sept chronos de référence calculés pour le tracé. Les pilotes adverses ne roulent pas en même temps que vous pendant cette séance. Une sortie inachevée peut être reprise.</li>
+<li><strong>Qualifiez-vous.</strong> Les sept rivaux roulent avec vous. Chaque chrono commence au premier passage sur la ligne. Comparez vos deux intermédiaires, puis votre temps à l’arrivée. Une nouvelle tentative conserve le meilleur tour de chaque pilote. <a href="#seances">Consulter les drapeaux et la grille</a>.</li>
 <li><strong>Découvrez le plateau.</strong> Les flèches permettent de parcourir les huit présentations dans l’ordre des chronos. Consultez le profil, le châssis et le temps de chacun. Vous pouvez rejoindre directement la grille.</li>
-<li><strong>Prenez le départ.</strong> Les sept autres pilotes courent en temps réel. Les avaries, les évolutions du circuit, les objets et les stands sont actifs. Pressez <strong>P</strong> ou le bouton <strong>Stands</strong> pour choisir le service. <strong>Échap</strong> met la partie en pause.</li>
-<li><strong>Rejoignez le podium.</strong> Après le classement ou la relecture, choisissez <strong>Podium et presse</strong>. La cérémonie affiche les pilotes classés, votre gain de places, les points, le bonus du sponsor et le temps perdu aux stands. Le résultat est enregistré avant l’entretien.</li>
+<li><strong>Prenez le départ.</strong> Choisissez <strong>Départ</strong> ou prenez le temps de rejoindre votre place avec <strong>Vestiaires et grille</strong>. Les sept autres pilotes courent en temps réel. Les avaries, les évolutions du circuit, les objets et les stands sont actifs. Pressez <strong>P</strong> ou le bouton <strong>Stands</strong> pour choisir le service. <strong>Échap</strong> met la partie en pause.</li>
+<li><strong>Rejoignez le podium.</strong> Après le classement ou la relecture, vous pouvez repasser par le box avant de rejoindre le podium et la presse. La cérémonie affiche les pilotes classés, votre gain de places, les points, le bonus du sponsor et le temps perdu aux stands. Le résultat est enregistré avant l’entretien.</li>
 <li><strong>Donnez votre réaction.</strong> Vous pouvez remercier l’équipe, saluer vos rivaux ou annoncer votre prochaine victoire. La réponse est conservée. Le départ vers la prochaine planète vous ramène à la sélection du sponsor.</li>
 </ol>
 <h3 id="calendrier-et-choix-de-trajectoire">Calendrier et choix de trajectoire</h3>

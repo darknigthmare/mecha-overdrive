@@ -46,6 +46,7 @@ func record(time: float, entries: Array[Dictionary], final := false) -> void:
 		elif entry.eliminated:
 			continue
 		var pose := {"drive_wear": entry.drive_wear, "drive_heat": entry.drive_heat}
+		pose.support = entry.get("support", Vector4.ZERO)
 		for key: String in ["racer_id", "vehicle_width", "vehicle_length"]:
 			pose[key] = entry[key]
 		for key: StringName in CONTINUOUS:
@@ -134,6 +135,10 @@ func _pack(frame: Dictionary) -> void:
 			for i in FLAGS.size():
 				if pose[FLAGS[i]]:
 					flags |= 2 << i
+			# Bits 0–4 are presence and switches. A jump takes 0–30 more
+			# levels, keeping the old stride and the archive limit of 1,000.
+			if stride == STRIDE:
+				flags |= clampi(roundi(float(pose.support.w)*40.0), 0, 30) << 5
 			samples[offset + 15] = flags
 			if stride == WORLD_STRIDE:
 				# Damage is disabled in this class. Use the dormant wear
@@ -166,6 +171,7 @@ func _unpack(index: int) -> Dictionary:
 			pose.drive_heat = Vector2(samples[offset + 13], samples[offset + 14])
 			for i in FLAGS.size():
 				pose[FLAGS[i]] = (flags & (2 << i)) != 0
+			pose.support = Vector4(0,0,0,clampi(flags >> 5,0,30) * 0.025 if stride == STRIDE else 0.0)
 			if stride == WORLD_STRIDE:
 				pose.lift = samples[offset+11]
 				pose.vertical = samples[offset+12]
@@ -230,5 +236,6 @@ func at(time: float) -> Dictionary:
 			pose.vertical = lerpf(a.vertical,b.vertical,weight)
 		pose.drive_wear = Vector2(a.drive_wear).lerp(b.drive_wear, weight)
 		pose.drive_heat = Vector2(a.drive_heat).lerp(b.drive_heat, weight)
+		pose.support = Vector4(a.support).lerp(b.support, weight)
 		result[id] = pose
 	return result

@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Independent eight-round meeting. Only the main race sends a classification
 ## to the shared profile. The last press conference is part of the save.
+const Teams := preload("res://scripts/data/league_teams.gd")
 const Variants := preload("res://scripts/data/track_variants.gd")
 const Heritage := preload("res://scripts/data/salvage.gd")
 const VENUES := ["foundry","dunes","glacier","orbital","canopy","tempest","abyss","caldera"]
@@ -19,6 +20,19 @@ static func _num(v: Variant,hi: int) -> int:
 	if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(v)): return 0
 	return clampi(int(v),0,hi)
 
+# A completed session has seven measured times. Zero is an explicit retirement.
+static func _laps(raw: Variant) -> Dictionary:
+	if not raw is Dictionary: return {}
+	var src: Dictionary=raw
+	if src.size()!=FIELD.size(): return {}
+	var valid := {}
+	for id: String in FIELD:
+		var value: Variant=src.get(id)
+		if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(value)): return {}
+		if value<0 or value>300000 or value!=int(value): return {}
+		valid[id]=int(value)
+	return valid
+
 static func read(raw: Variant) -> Dictionary:
 	var src: Dictionary=raw if raw is Dictionary else {}
 	var out:={"stage":"arrival","year":maxi(1,_num(src.get("year"),9999)),"round":_num(src.get("round"),7),
@@ -26,9 +40,12 @@ static func read(raw: Variant) -> Dictionary:
 		"standings":{},"best":_num(src.get("best"),300000),"laps":_num(src.get("laps"),999),
 		"qual":_num(src.get("qual"),300000),"seal":"","last":{},"titles":_num(src.get("titles"),9999),
 		"respect":_num(src.get("respect"),99),"promise":src.get("promise")==true}
+	out.practice_times=_laps(src.get("practice_times"))
+	out.qual_times=_laps(src.get("qual_times"))
 	if src.get("sponsor") in DEALS: out.sponsor=src.sponsor
 	if src.get("stage") in STEPS: out.stage=src.stage
 	if src.get("seal") is String: out.seal=String(src.seal).left(260)
+	out.teams=Teams.read(src.get("teams"),FIELD,RIDES)
 	var tables: Dictionary=src.standings if src.get("standings") is Dictionary else {}
 	for id: String in FIELD: out.standings[id]=_num(tables.get(id),200)
 	var last: Dictionary=src.last if src.get("last") is Dictionary else {}
@@ -45,6 +62,13 @@ static func read(raw: Variant) -> Dictionary:
 	if out.stage in ["press","travel","final"]:
 		if Dictionary(out.last).get("track","")!=VENUES[out.round]: out.stage="arrival"
 		elif out.stage!="press": out.stage="final" if out.round==7 else "travel"
+	out.legacy=[]
+	if out.stage in ["qualify","parade","race","press","travel","final"] and out.qual>0 and Dictionary(out.qual_times).is_empty():
+		if not src.has("qual_times") or (src.get("legacy") is Array and Array(src.legacy).size()==8):
+			out.legacy=_legacy_grid(out)
+		elif out.stage in ["qualify","parade","race"]:
+			out.stage="qualify"
+			out.qual=0
 	if out.stage in ["parade","race"] and out.qual<=0: out.stage="inspect"
 	return out
 
@@ -75,20 +99,33 @@ static func inspection(profile: Dictionary) -> Dictionary:
 		power+=int(part.get("power_draw",0))
 	return {"ok":approved and power<=limit,"power":power,"limit":limit,"name":craft.name}
 
-static func table(w: Dictionary,by_points := false) -> Array[Dictionary]:
-	var list: Array[Dictionary]=[]
+# 2.24 stored only a standing-start time. Recover its original order, without
+# exposing old benchmarks as measured laps or carrying them into new sessions.
+static func _legacy_grid(w: Dictionary) -> Array:
 	var spec:=track(w)
 	var length:=float(String(spec.tags[2]).trim_suffix(" M"))
+	var keys:={"player":int(w.qual)}
 	for j in FIELD.size():
-		var id: String=FIELD[j]
-		# Reference laps vary by layout, entrant and venue, not wall-clock RNG.
 		var speed:=float([41.3,46.6,48.2,43.2,44.1,45.8,40.5][j])
 		var target:=1.52+length/speed+0.23*float(spec.difficulty)+0.085*((j*13+int(w.round)*7)%19)
-		list.append({"id":id,"points":int(w.standings[id]),"ms":roundi(target*1000.0)})
-	list.append({"id":"player","points":int(w.points),"ms":int(w.qual) if w.qual>0 else 999999})
+		keys[FIELD[j]]=roundi(target*1000)
+	var order:=FIELD.duplicate()
+	order.append("player")
+	order.sort_custom(func(a: String,b: String)->bool: return keys[a]<keys[b])
+	return order
+
+static func table(w: Dictionary,by_points := false,practice := false) -> Array[Dictionary]:
+	var list: Array[Dictionary]=[]
+	var times: Dictionary=w.practice_times if practice else w.qual_times
+	for id: String in FIELD:
+		list.append({"id":id,"points":int(w.standings[id]),"ms":int(times.get(id,0))})
+	list.append({"id":"player","points":int(w.points),"ms":int(w.best if practice else w.qual)})
 	list.sort_custom(func(a: Dictionary,b: Dictionary)->bool:
 		if by_points and a.points!=b.points: return a.points>b.points
-		return a.ms<b.ms)
+		var archived: Array=w.legacy
+		if not practice and not archived.is_empty(): return archived.find(a.id)<archived.find(b.id)
+		if a.ms==b.ms: return FIELD.find(a.id)<FIELD.find(b.id)
+		return a.ms>0 and (b.ms==0 or a.ms<b.ms))
 	return list
 
 static func rank(w: Dictionary,by_points := false) -> int:
@@ -115,8 +152,16 @@ static func transact(profile: Dictionary,action: String,choice := 0) -> bool:
 		"reset":
 			if w.stage not in ["qualify","parade","race","inspect"]: return false
 			w.qual=0
+			w.qual_times={}
+			w.legacy=[]
 			w.seal=""
 			w.stage="practice"
+		"retry_qual":
+			if w.stage!="parade" or w.seal!=seal(profile): return false
+			w.stage="qualify"
+		"keep_qual":
+			if w.stage!="qualify" or w.qual<=0 or w.seal!=seal(profile): return false
+			w.stage="parade"
 		"parade":
 			if w.stage!="parade" or w.seal!=seal(profile): return false
 			w.stage="race"
@@ -137,9 +182,12 @@ static func transact(profile: Dictionary,action: String,choice := 0) -> bool:
 			w.seal=""
 			w.best=0
 			w.laps=0
+			w.practice_times={}
+			w.qual_times={}
+			w.legacy=[]
 		"again":
 			if w.stage!="final": return false
-			w=read({"year":w.year+1,"titles":w.titles,"fame":w.fame,"respect":w.respect,"last":w.last})
+			w=read({"teams":w.teams,"year":w.year+1,"titles":w.titles,"fame":w.fame,"respect":w.respect,"last":w.last})
 			here=VENUES[0]
 		_: return false
 	if profile.port_id!=here:
@@ -151,15 +199,28 @@ static func transact(profile: Dictionary,action: String,choice := 0) -> bool:
 static func timed(profile: Dictionary,stage: Dictionary,result: Dictionary) -> bool:
 	var w:=read(profile.weekend)
 	if w.stage!=stage.kind or stage.track!=VENUES[w.round] or stage.variant!=FORMATS[w.round]: return false
-	if not result.get("done") or result.elapsed<=0 or result.elapsed>=300: return false
+	if result.get("done")!=true: return false
+	var observed: bool=stage.get("observe",false)==true and stage.kind=="practice"
+	if typeof(result.get("elapsed")) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(result.elapsed)): return false
+	if result.elapsed>300 or (result.elapsed<=0 and not observed): return false
+	var times:=_laps(result.get("rivals"))
+	if times.is_empty(): return false
 	var ms:=maxi(1,roundi(float(result.elapsed)*1000.0))
+	var previous: Dictionary
 	if stage.kind=="practice":
-		w.laps+=1
-		w.best=ms if w.best==0 else mini(w.best,ms)
-	elif stage.kind=="qualify" and seal(profile)==w.seal:
-		w.qual=ms
+		if not observed:
+			w.laps=mini(999,w.laps+1)
+			w.best=ms if w.best==0 else mini(w.best,ms)
+		previous=w.practice_times
+	elif stage.kind=="qualify" and seal(profile)==w.seal and not stage.get("observe",false):
+		w.qual=ms if w.qual==0 or not Array(w.legacy).is_empty() else mini(w.qual,ms)
+		w.legacy=[]
+		previous=w.qual_times
 		w.stage="parade"
 	else: return false
+	for id: String in FIELD:
+		var old:=int(previous.get(id,0))
+		if old==0 or (times[id]>0 and times[id]<old): previous[id]=times[id]
 	profile.weekend=w
 	return true
 
@@ -169,6 +230,10 @@ static func race_config(w: Dictionary,profile: Dictionary) -> Dictionary:
 		"laps":4 if FORMATS[w.round]==2 else 3,"grid_policy":"mixed","drive_damage":true,"performance_class_id":"unlimited",
 		"category_chassis_id":profile.selected_chassis,"seed":1910+int(w.round),"racer_count":8}
 
+static func ride(w: Dictionary,id: String) -> String:
+	var seat:=Teams.find(w,id)
+	return Teams.vehicle(w.teams[seat],seat) if seat>=0 else ""
+
 static func assign(w: Dictionary,roster: Array) -> void:
 	var order:=table(w)
 	for j in roster.size():
@@ -176,8 +241,10 @@ static func assign(w: Dictionary,roster: Array) -> void:
 		if j>0:
 			var id: String=FIELD[j-1]
 			var rival:=GameDatabase.get_pilot(id)
-			var craft:=GameDatabase.get_chassis(RIDES[j-1])
-			entry.merge({"id":id,"racer_id":id,"pilot_id":id,"name":rival.name,"paint":rival.paint,
+			var craft:=GameDatabase.get_chassis(ride(w,id))
+			var seat:=Teams.find(w,id)
+			entry.factory_tune=Teams.kit(w.teams[seat])
+			entry.merge({"id":id,"racer_id":id,"pilot_id":id,"name":rival.name,"paint":GameDatabase.get_pilot(FIELD[seat]).paint,
 				"chassis_id":craft.id,"division_id":craft.division_id,"loadout":craft.default_loadout,
 				"locomotion_id":LocomotionCatalog.get_default_configuration_id(craft.id)},true)
 		entry.grid_slot=order.find_custom(func(row: Dictionary)->bool: return row.id==entry.racer_id)
@@ -212,6 +279,7 @@ static func score(profile: Dictionary,r: Dictionary) -> bool:
 	w.fame=clampi(int(w.fame)+int(award/4)+(7 if w.promise and r.position==1 and r.finished else (-2 if w.promise else 0)),0,999)
 	w.last={"track":r.track_id,"place":r.position if r.finished else 0,"qual":rank(w),"podium":podium,"award":award,
 		"sponsor":r.sponsor_bonus,"interview":"","stops":r.pit_stops,"time":roundi(r.pit_seconds*1000.0)}
+	Teams.advance(w,r.classification,FIELD)
 	w.stage="press"
 	profile.weekend=w
 	return true

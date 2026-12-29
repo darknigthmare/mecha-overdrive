@@ -9,11 +9,13 @@ extends RefCounted
 const TrackSafetyType := preload("res://scripts/world/track_safety.gd")
 const TrackHazardSystemType := preload("res://scripts/world/track_hazard_system.gd")
 const DriveCondition := preload("res://scripts/race/drive_condition.gd")
+const GroundResponse := preload("res://scripts/race/ground_response.gd")
 const ConvoyDrive := preload("res://scripts/race/convoy_drive.gd")
 
 const FrontierDrive := preload("res://scripts/race/frontier_drive.gd")
 
 var frontier: FrontierDrive
+var support := GroundResponse.new()
 
 const BASE_TOP_SPEED := 56.0
 const BASE_ACCELERATION := 25.0
@@ -109,6 +111,7 @@ var _plate_thrust := 0.0
 
 func configure(spec: Dictionary) -> RacerState:
 	drive = DriveCondition.new()
+	support = GroundResponse.new()
 	drive_enabled = bool(spec.get("drive_damage", false))
 	_rail_cooldown = 0.0
 	_contact_cooldown = 0.0
@@ -246,6 +249,8 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 
 	if finished or dnf or eliminated:
 		speed = move_toward(speed, 0.0, acceleration * 0.45 * dt)
+		if support.pose.w > 0.0:
+			support.advance(self, dt, context, 0, 0, false)
 		return snapshot()
 
 	var race_active := bool(context.get("race_active", true))
@@ -270,7 +275,14 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 			speed *= 0.88
 	_throttle_memory = move_toward(_throttle_memory, throttle, dt * throttle_response)
 	throttle = _throttle_memory
+	var boost_button := bool(controls.get("boost", false))
+	var boost_requested := boost_button and race_active and boost_energy > 0.015 and heat < 0.96
+	if context.get("boost_isolated", false):
+		boost_requested = false
+	support.advance(self, dt, context, steer, throttle, boost_requested, boost_button)
 	var hazard_drag := _hazard_drag(hazard_value) * hazard_intensity
+	if String(hazard_value) == "debris":
+		hazard_drag *= support.debris
 	if chassis_id == "centurion" and String(hazard_value) in ["debris", "gravity"]:
 		grip = maxf(grip, 0.98)
 	# Every authored circuit hazard changes the deterministic vehicle model.
@@ -296,7 +308,12 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 			_impact_velocity += sin(distance * 0.09 + seed) * dt * 0.32 * hazard_intensity
 	if context.has("road_hit"):
 		var hit: Vector2 = context.road_hit
-		apply_hit(hit.x,hit.y)
+		# A broken bridge still slows a jumping pilot. Only loose debris
+		# can be cleared, structural shock at the gap remains unchanged.
+		if String(hazard_value) == "debris" and context.get("loose_debris",false):
+			hit *= support.debris
+		if not hit.is_zero_approx():
+			apply_hit(hit.x, hit.y)
 	if _emp_time > 0.0:
 		grip *= 0.55
 		throttle *= 0.72
@@ -307,12 +324,9 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 			speed = minf(top_speed * 1.06, speed + acceleration * 0.16)
 		_was_drifting = drifting
 
-	var steering_power := handling * grip * (1.25 * drift_grip if drifting else 0.92)
+	var steering_power := handling * grip * support.traction * (1.25 * drift_grip if drifting else 0.92)
 	var current_speed_ratio := speed / maxf(1.0, top_speed)
 	var pair := Vector2.ONE
-	var boost_requested := bool(controls.get("boost", false)) and race_active and boost_energy > 0.015 and heat < 0.96
-	if context.get("boost_isolated", false):
-		boost_requested = false
 	if drive_enabled and race_active:
 		_rail_cooldown = maxf(0.0, _rail_cooldown - dt)
 		_contact_cooldown = maxf(0.0, _contact_cooldown - dt)
@@ -322,21 +336,28 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	steering_power *= lerpf(1.0, high_speed_steer, clampf(current_speed_ratio, 0.0, 1.0))
 	if chassis_id == "hexapod" and current_speed_ratio < 0.45:
 		steering_power *= 1.30
+	var arc_ratio := 1.0
 	if not frontier:
+		# The bend is the signed angle over 18 m scaled by 2.2. The
+		# inside arc is shorter but requires more lateral acceleration.
+		# Cap the approximation in hairpins and at the edge of the road.
+		var offset := clampf(lane, -offroad_lane, offroad_lane) * track_width * TrackSafetyType.LANE_SCALE
+		arc_ratio += clampf(curvature * offset / (18.0 * 2.2), -0.07, 0.07)
 		var desired_lane_velocity := steer * steering_power * (1.2 + speed / maxf(1.0, top_speed))
 		if context.has("road_current"):
-			desired_lane_velocity += float(context.road_current) * 0.26
+			desired_lane_velocity += float(context.road_current) * 0.26 * support.slide
 		# The stronger side yaws the craft toward the weaker drive. The pilot
 		# can always countersteer, including on a low-grip circuit.
 		desired_lane_velocity += (pair.x - pair.y) * minf(steering_power * 0.40, 0.38) * minf(current_speed_ratio, 1.0) * (1.0 if boost_requested else throttle)
 		# Left turns are positive around UP, positive lanes point right. Above
 		# walking speed the vehicle runs wide unless the pilot steers into the bend.
 		# Scale with lateral load, keeping enough steering authority on wet roads.
-		var lateral_load := curvature * current_speed_ratio * current_speed_ratio
-		var push := lateral_load * 0.91 / maxf(grip * handling, 0.70)
+		var lateral_load := curvature * current_speed_ratio * current_speed_ratio / arc_ratio
+		var push := lateral_load * 0.91 * support.slide / maxf(grip * handling, 0.70)
 		var steering_limit := steering_power * (1.2 + current_speed_ratio) * 0.64 * minf(1.0, current_speed_ratio * current_speed_ratio)
 		desired_lane_velocity += clampf(push, -steering_limit, steering_limit) * (0.50 if drifting else 1.0)
-		lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt)
+		desired_lane_velocity += support.bank_pull
+		lane_velocity = move_toward(lane_velocity, desired_lane_velocity, (steer_response * 0.65 if drifting else steer_response) * dt * support.response)
 		lane_velocity += _impact_velocity * dt
 		_impact_velocity = move_toward(_impact_velocity, 0.0, 5.0 * dt)
 		var was_at_rail := absf(lane) >= lane_limit - 0.001
@@ -364,13 +385,13 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	drive_force *= 1.22 if chassis_id == "quadruped" and _recovery_time > 0.0 else 1.0
 	var brake_force := acceleration * (1.5 + 0.25 / mass) * brake * brake_factor
 	var aerodynamic_drag := (0.012 + 0.010 * hazard_drag) * speed * speed / maxf(1.0, top_speed)
-	var rolling_drag := 1.2 + offroad_amount * (13.0 / offroad_efficiency) * offroad_drag_factor()
+	var rolling_drag := 1.2 + offroad_amount * (13.0 / offroad_efficiency) * offroad_drag_factor() * support.soft_drag
 	# Friction rises progressively near the barrier. A slow chassis can
 	# always drive back out. The same rule applies to players and rivals.
 	rolling_drag += smoothstep(0.0, 1.0, offroad_amount) * speed * 0.51
 	var corner_drag := absf(curvature) * speed * (0.055 if drifting else 0.085) / maxf(0.65, handling)
 	var previous_speed := speed
-	speed += (drive_force - brake_force - aerodynamic_drag - rolling_drag - corner_drag) * dt
+	speed += (drive_force + support.slope_force - brake_force - aerodynamic_drag - rolling_drag - corner_drag * support.corner_loss) * dt
 
 	if boost_requested:
 		boosting = true
@@ -408,7 +429,7 @@ func step(delta: float, controls: Dictionary, context: Dictionary) -> Dictionary
 	if frontier:
 		frontier.advance(self, dt, steer, grip, speed_multiplier, throttle)
 	else:
-		distance += speed * speed_multiplier * dt
+		distance += speed * speed_multiplier * dt / arc_ratio
 		if context.has("shutter") and distance >= float(context.shutter_at):
 			(context.shutter as Callable).call(self, context)
 	if context.has("charge_distance") and distance >= float(context.charge_distance) and float(context.charge_distance) > _last_charge:
@@ -449,6 +470,10 @@ func ai_controls(context: Dictionary) -> Dictionary:
 	var entry_weight := clampf((absf(planned_curvature) - absf(curvature)) * 2.2 + 0.45, 0.16, 0.86)
 	var target_lane := planned_curvature * entry_weight * (0.64 + ai_precision * 0.20)
 	target_lane -= curvature * (1.0 - entry_weight) * 0.46
+	if chassis_id in ["hover", "orb", "tracked"]:
+		target_lane += (planned_curvature - curvature) * 0.12
+	elif chassis_id in ["quadruped", "hexapod", "monowheel"]:
+		target_lane -= curvature * 0.09
 	if context.has("line_target"):
 		target_lane = float(context.line_target)
 	var wave_amplitude := maxf(0.018, (0.17 - skill * 0.10) * float(personality.get("line_noise", 1.0)))
@@ -721,10 +746,14 @@ func apply_boost_pad() -> bool:
 
 
 func apply_ground_mine(damage: float = 18.0, lateral_impulse: float = 0.48) -> bool:
-	if drive_id in ["hover_skids", "twin_antigrav"] or finished or dnf or eliminated:
+	if _clears_mines() or finished or dnf or eliminated:
 		return false
 	apply_hit(damage, lateral_impulse)
 	return true
+
+
+func _clears_mines() -> bool:
+	return drive_id in ["hover_skids", "twin_antigrav"] or support.pose.w > 0.34
 
 
 func service_drive() -> bool:
@@ -779,6 +808,7 @@ func chassis_ability_snapshot() -> Dictionary:
 	var ability := {"id": chassis_ability_id(), "active": false}
 	match chassis_id:
 		"biped":
+			ability.active = support.pose.w > 0.0
 			ability.merge({"control_loss_factor": BIPED_CONTROL_FACTOR, "control_disruption": absf(_impact_velocity), "heavy_gait": true, "throttle_response": throttle_response}, true)
 		"tripod":
 			ability.merge({"control_loss_factor": TRIPOD_CONTROL_FACTOR, "control_disruption": absf(_impact_velocity)}, true)
@@ -802,7 +832,7 @@ func chassis_ability_snapshot() -> Dictionary:
 
 
 func locomotion_ability_snapshot() -> Dictionary:
-	var mine_immune := drive_id in ["hover_skids", "twin_antigrav"]
+	var mine_immune := _clears_mines()
 	return {
 		"id": "drive_%s" % drive_id,
 		"drive_id": drive_id,
@@ -869,6 +899,7 @@ func reset_to_checkpoint(checkpoint_distance: float, checkpoint_lane: float = 0.
 		checkpoint_distance = frontier.reset(self)
 		checkpoint_lane = 0
 		speed = 0.0
+	support = GroundResponse.new()
 	distance = clampf(checkpoint_distance, 0.0, track_length * total_laps)
 	lane = clampf(checkpoint_lane, -0.7, 0.7)
 	lane_velocity = 0.0
@@ -922,6 +953,7 @@ func snapshot() -> Dictionary:
 		"locomotion_id": locomotion_id,
 		"drive_id": drive_id,
 		"mount_id": mount_id,
+		"support": support.pose,
 		"division_id": _division_id,
 		"pilot_id": pilot_id,
 		"ai_trait": ai_trait,

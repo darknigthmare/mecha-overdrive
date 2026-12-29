@@ -30,6 +30,8 @@ static func day(raw: Variant) -> Dictionary:
 	var data := {
 		"job":_integer(source.get("job"),-1,2,-1),
 		"reaction":_integer(source.get("reaction"),1,4000,0),
+		"street_ms":_integer(source.get("street_ms"),1,150000,0),
+		"street_place":_integer(source.get("street_place"),1,4,0),
 		"slalom":_integer(source.get("slalom"),0,10,0),
 		"season":_integer(source.get("season"),0,999999,0),
 		"answer":_integer(source.get("answer"),0,2,0),
@@ -58,7 +60,7 @@ static func achieved(city: Dictionary) -> bool:
 	return false
 
 ## Return a copy so a failed profile write never equips an unpaid souvenir.
-static func change(current: Dictionary, id: String, cash: int, action: String, value := 0) -> Dictionary:
+static func change(current: Dictionary, id: String, cash: int, action: String, value := 0, place := 0) -> Dictionary:
 	if not CITIES.has(id): return {}
 	var data := read(current)
 	var city := day(Dictionary(data.visits).get(id))
@@ -85,6 +87,13 @@ static func change(current: Dictionary, id: String, cash: int, action: String, v
 		"gates":
 			if value<0 or value>10: return {}
 			city.slalom = maxi(city.slalom,value)
+		"street":
+			# One atomic score for both personal bests, independent of the
+			# exhibition bets, Grand Tour and league economy.
+			var millis := value
+			if millis<1 or millis>150000 or place<1 or place>4: return {}
+			city.street_ms = millis if city.street_ms==0 else mini(millis,city.street_ms)
+			city.street_place = place if city.street_place==0 else mini(place,city.street_place)
 		"finish":
 			city.season = mini(999999, int(city.season)+1)
 			if value==1: city.sprint = true

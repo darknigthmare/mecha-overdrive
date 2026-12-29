@@ -1,6 +1,6 @@
 # MECHA OVERDRIVE — Circuit Zero
 
-**Sur Orée, coupez par les racines ou montez vers les gondoles. Sur Ione, profitez d’une accalmie pour traverser les salines. Rivages propose six territoires ouverts, 36 courses de terrain et 32 tracés de Ligue.**
+**Repérez les recharges à pied dans les rues de Meridian, puis défiez trois rivaux sur les toits. La Ligue vivante ajoute huit circuits urbains aux 32 tracés de Ligue et aux 36 courses des six territoires ouverts.**
 
 [**Jouer en 3D**](https://mecha-overdrive.vercel.app/godot3d/mecha-overdrive) · [**Préparer un départ**](https://mecha-overdrive.vercel.app/docs/atlas-rivages) · [**Guide de pilotage**](https://mecha-overdrive.vercel.app/docs/guide-circuit-zero) · [**Édition légère**](https://mecha-overdrive.vercel.app/#arcade)
 
@@ -11,6 +11,14 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 ## Saison 03 · La Couronne libre
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
+
+### 2.25.0 · Ligue vivante
+
+Les huit villes accueillent chacune une épreuve de trois tours dans les rues que le pilote peut visiter à pied. La ligne choisie et la surface modifient les appuis des dix familles. Les sept rivaux du Grand Tour roulent pendant les essais et les qualifications. Les arrêts, transferts et dépenses suivent le classement de chaque manche.
+
+Pour essayer la première boucle, ouvrez **Hangar à pied → Plan → Ville** et entrez avec **E**. Choisissez **Circuit → Galerie** pour reconnaître les chevrons, puis **Prendre le départ**. Pour voir les machines des rivaux, revenez au plan et choisissez **Championnat → Écuries**. Après les qualifications, **Vestiaires et grille** ouvre le départ à pied et la voie de formation. **Départ** lance directement la manche.
+
+[Visite et radio](docs/LIGUE_225.md) · [Courses urbaines](docs/RUES_225.md) · [Appuis](docs/MORPHOLOGIES_225.md) · [Séances en piste](docs/SEANCES_225.md)
 
 ### 2.24.0 · Rivages
 

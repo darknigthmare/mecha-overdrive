@@ -3,6 +3,7 @@ extends Control
 signal closed
 signal garage
 signal launch(config: Dictionary)
+signal stables
 const Team := preload("res://scripts/data/dock_team.gd")
 const Pit := preload("res://scripts/race/pit_lane.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
@@ -30,6 +31,7 @@ var _serial := ""
 var _confirm := ""
 var _order := 0
 var _ranking := false
+var _timing := false
 var _clock := 0.0
 var _orbit: Orbit
 var _spin: Node3D
@@ -265,7 +267,12 @@ func _act(action: String,choice:=0) -> void:
 			"pass": notice="Montage scellé jusqu’à la course. Toute modification impose un nouveau contrôle."
 	_render()
 
+func _toggle_clocks() -> void:
+	_timing=not _timing
+	_render()
+
 func _toggle() -> void:
+	_timing=false
 	_ranking=not _ranking
 	notice=""
 	_flight=false
@@ -281,7 +288,7 @@ func _podium(ids: Array) -> void:
 		var id: String=ids[i]
 		var x:=0.0 if i==0 else (-2.21 if i==1 else 2.21)
 		var height:=1.0-0.31*i
-		var tint:=Color(String(GameDatabase.get_pilot(id).paint)) if id!="player" else CYAN
+		var tint:=Color(String(GameDatabase.get_pilot(Weekend.FIELD[Weekend.Teams.find(_save.profile.weekend,id)]).paint)) if id!="player" else CYAN
 		stand.box(Vector3(x,height*0.5,0),Vector3(2.12,height,1.76),Color("2b485e"))
 		stand.box(Vector3(x,height,0),Vector3(2.12,0.12,1.8),GOLD if i==0 else tint)
 		for j in i+1: stand.box(Vector3(x+0.22*(j-i*0.5),height*0.5,0.895),Vector3(0.13,0.23,0.035),tint)
@@ -294,18 +301,24 @@ func _podium(ids: Array) -> void:
 		_people.append(person)
 	stand.mount(_stage,"Podium",Batch.coating(true))
 
-func _session() -> void:
+func _lap(ms: int) -> String:
+	return "%.3f s"%(ms*0.001) if ms>0 else "—"
+
+func _session(mode := "") -> void:
 	var w: Dictionary=_save.profile.weekend
 	var cfg: Dictionary={}
 	if w.stage=="race":
 		var request:=Weekend.race_config(w,_save.profile)
 		if not request.is_empty(): cfg=(get_node("/root/GameSession") as GameSessionService).configure(request)
 	elif w.stage in ["practice","qualify"]:
-		cfg=Run.configure(_save.profile,{"kind":w.stage,"track":Weekend.VENUES[w.round],"variant":Weekend.FORMATS[w.round]})
+		cfg=Run.configure(_save.profile,{"kind":w.stage,"observe":mode=="stand","track":Weekend.VENUES[w.round],"variant":Weekend.FORMATS[w.round]})
 	if cfg.is_empty():
 		notice="Montage incompatible. Ouvre le garage et vérifie tes modules."
 		_render()
 		return
+	if mode=="immersive":
+		cfg=cfg.duplicate(true)
+		cfg.immersive=true
 	launch.emit(cfg)
 
 func _meeting() -> void:
@@ -337,7 +350,7 @@ func _meeting() -> void:
 		var who:=String(order[_order].id)
 		_podium([who])
 		sub="%02d    /    %s"%[_order+1,Weekend.label(who)]
-		caption="Temps de qualification   •   %.3f s"%(float(order[_order].ms)*0.001)
+		caption="Temps de qualification   •   "+(_lap(order[_order].ms) if order[_order].ms else "Sans chrono")
 	else:
 		var edition:=Salvage.selected(p)
 		_machine(p.selected_chassis,edition,5)
@@ -347,8 +360,15 @@ func _meeting() -> void:
 	_label(sub,100,696,753,81,35)
 	_label(caption,100,766,760,58,24,DIM)
 	_label("Réputation %d     •     Respect %d     •     Titres %d"%[w.fame,w.respect,w.titles],100,828,760,65,25,GOLD)
+	var practice: bool=Dictionary(w.qual_times).is_empty() and Array(w.legacy).is_empty()
+	if _ranking and (not Dictionary(w.practice_times).is_empty() or not practice):
+		_btn("Clocks","Général" if _timing else "Chronos",Rect2(1305,212,214,74),_toggle_clocks,GOLD)
+	else:
+		_btn("Stables","Écuries",Rect2(1305,212,214,74),stables.emit,GOLD)
 	_btn("Table","Reprendre" if _ranking else "Classement",Rect2(1541,212,267,74),_toggle,CYAN)
-	_label("Général" if _ranking else title,939,205,600,82,36,CYAN)
+	var heading: String="Général" if _ranking else title
+	if _timing: heading="Essais libres" if practice else "Qualifications"
+	_label(heading,939,205,355,82,32,CYAN)
 	if w.stage in ["camp","practice","inspect"]:
 		for j in 2:
 			var crew: Array=p.team.active
@@ -360,13 +380,22 @@ func _meeting() -> void:
 			hand.rotation.y=-PI*0.5 if j==0 else PI*0.5
 			_hands.append(hand)
 	if _ranking:
-		var ranking:=Weekend.table(w,true)
+		var ranking:=Weekend.table(w,not _timing,_timing and practice)
 		for i in ranking.size():
 			var row: Dictionary=ranking[i]
 			_box(Rect2(942,308+i*72,860,66),PANEL)
-			_label("%02d     %s"%[i+1,Weekend.label(row.id)],964,308+i*72,551,66,28,GOLD if row.id=="player" else Color.WHITE)
-			_label("%d pts"%row.points,1590,308+i*72,207,66,27,CYAN)
-		notice="Barème de 25, 18, 15, 12, 10, 8, 6 et 4 points. Abandon ou élimination sans point. Départage au dernier chrono de qualification."
+			_label("%02d     %s"%[i+1,Weekend.label(row.id)],964,308+i*72,408,66,28,GOLD if row.id=="player" else Color.WHITE)
+			var ms:=int(w.best if row.id=="player" else Dictionary(w.practice_times).get(row.id,0)) if practice else int(row.ms)
+			_label(_lap(ms),1378,308+i*72,206,66,26,GOLD)
+			var right: String="%d pts"%row.points
+			if _timing:
+				right="—"
+				if ms>0 and ranking[0].ms>0: right="1er" if i==0 else "+%.3f s"%((ms-int(ranking[0].ms))*0.001)
+			_label(right,1605,308+i*72,192,66,27,CYAN)
+		notice=("Meilleurs essais libres" if practice else "Meilleures qualifications")+" en jaune, tiret sans chrono. Barème de 25, 18, 15, 12, 10, 8, 6 et 4 points. Départage au chrono de qualification."
+		if _timing:
+			notice="Écart au meilleur temps de la séance en bleu. Le tiret indique un tour manquant ou abandonné."
+			if not Array(w.legacy).is_empty(): notice="Ordre de départ conservé depuis la précédente version. Seul ton tour avait été enregistré."
 		return
 	if w.stage in ["qualify","parade","race"] and Weekend.seal(p)!=w.seal:
 		_label("Le montage a changé. Reprends les essais et repasse le contrôle avant de te qualifier.",941,320,853,269,32)
@@ -387,9 +416,10 @@ func _meeting() -> void:
 			_label("%s\nRefroidir %.2f s    /    Propulsion %.2f s    /    Intégrale %.2f s"%["Équipe locale" if staff.is_empty() else " et ".join(staff),pit.duration(1),pit.duration(2),pit.duration(3)],940,575,860,148,25,CYAN)
 			_btn("Camp","Installer l’équipe au paddock",Rect2(940,752,864,112),_act.bind("camp"),GREEN)
 		"practice":
-			_label("Tour libre en solo. Tu peux modifier le mécha au garage entre deux sorties. Les essais sont facultatifs.",940,324,862,152,29)
+			_label("Sors du box avec sept rivaux, chauffe le mécha et lance ton tour. En tribune, change de pilote avec la commande de vue.",940,324,862,152,29)
 			_label("Tours terminés   %d     /     Meilleur temps   %s"%[w.laps,"%.3f s"%(w.best*0.001) if w.best else "—"],940,488,862,95,28,GOLD)
-			_btn("Practice","Prendre la piste",Rect2(940,635,864,101),_session,CYAN)
+			_btn("Practice","Prendre la piste",Rect2(940,635,421,101),_session,CYAN)
+			_btn("Stand","Tribune",Rect2(1382,635,422,101),_session.bind("stand"),GOLD)
 			_btn("Inspect","Passer au contrôle technique",Rect2(940,758,864,101),_act.bind("inspect"),GREEN)
 		"inspect":
 			var check:=Weekend.inspection(p)
@@ -399,22 +429,31 @@ func _meeting() -> void:
 			_btn("Reset","Revenir aux essais",Rect2(940,742,398,111),_act.bind("reset"))
 			_btn("Pass","Sceller le montage",Rect2(1351,742,453,111),_act.bind("pass"),GREEN).disabled=not check.ok
 		"qualify":
-			_label("Un tour au départ de la grille. Les sept temps de référence sont simulés pour ce tracé.",940,324,864,158,30)
-			_label("Temps à battre    •    %s    /    %.3f s"%[Weekend.label(order[0].id),0.001*order[0].ms],940,493,863,108,28,GOLD)
+			_label("Départ échelonné avec sept concurrents. Le chrono commence au passage sur la ligne après la chauffe. Le meilleur tour lancé de chacun détermine la grille.",940,315,864,181,28)
+			var reference:=Weekend.table(w,false,true)[0] if not w.qual else order[0]
+			var title_time: String="Meilleur essai" if not w.qual else "Pole provisoire"
+			_label("%s   •   %s   /   %s"%[title_time,Weekend.label(reference.id),_lap(reference.ms)] if reference.ms else "Aucun temps enregistré. La piste est ouverte.",940,506,864,100,27,GOLD)
+			if w.qual>0:
+				_btn("KeepQual","Conserver la grille  •  P%d"%Weekend.rank(w),Rect2(940,614,864,100),_act.bind("keep_qual"),CYAN)
+			else:
+				_label("Jaune, boost coupé dans la zone. Rouge, chrono suspendu pendant le dégagement.",940,614,864,100,24,CYAN)
 			_btn("Reset","Revenir aux essais",Rect2(940,742,398,111),_act.bind("reset"))
 			_btn("Qualify","Lancer la qualification",Rect2(1351,742,453,111),_session,GREEN)
 		"parade":
 			var id:=String(order[_order].id)
 			var pilot:=GameDatabase.get_pilot(id) if id!="player" else {}
-			var machine:=GameDatabase.get_chassis(p.selected_chassis if id=="player" else Weekend.RIDES[Weekend.FIELD.find(id)])
-			_label("%s    /    %s"%[w.sponsor if id=="player" else pilot.team,machine.name],940,312,864,95,30,GOLD)
+			var team:=GameDatabase.get_pilot(Weekend.FIELD[Weekend.Teams.find(w,id)]) if id!="player" else {}
+			var machine:=GameDatabase.get_chassis(p.selected_chassis if id=="player" else Weekend.ride(w,id))
+			_label("%s    /    %s"%[w.sponsor if id=="player" else team.team,machine.name],940,312,864,95,30,GOLD)
 			_label("Ton chrono fixe ta position de départ. Le sponsor suit cette manche depuis les stands." if id=="player" else pilot.bio,940,418,864,175,27)
 			_btn("Earlier","‹   Précédent",Rect2(940,625,421,90),_show_pilot.bind(-1))
 			_btn("Later","Suivant   ›",Rect2(1382,625,421,90),_show_pilot.bind(1))
-			_btn("Parade","Rejoindre la grille   •   P%d"%Weekend.rank(w),Rect2(940,754,864,105),_act.bind("parade"),GREEN)
+			_btn("RetryQual","Nouvelle tentative",Rect2(940,754,421,105),_act.bind("retry_qual"),GOLD)
+			_btn("Parade","Grille   •   P%d"%Weekend.rank(w),Rect2(1382,754,422,105),_act.bind("parade"),GREEN)
 		"race":
 			_label("P%d sur 8     /     %d tours     /     %s"%[Weekend.rank(w),Weekend.race_config(w,p).laps,w.sponsor],940,314,862,109,33,GOLD)
 			_label("Touche P ou bouton des stands pour réserver le service au passage suivant. Les rivaux continuent de rouler pendant l’arrêt.",940,455,853,165,29)
+			_btn("Immersive","Vestiaires et grille",Rect2(940,631,864,91),_session.bind("immersive"),CYAN)
 			_btn("Reset","Annuler le chrono",Rect2(940,742,398,111),_act.bind("reset"))
 			_btn("Race","Départ",Rect2(1351,742,453,111),_session,GREEN)
 		"press":
@@ -430,4 +469,5 @@ func _meeting() -> void:
 			_label("Général    •    P%d sur 8    /    %d points"%[Weekend.rank(w,true),w.points],940,337,865,91,32,GOLD)
 			_label("En une    /    %s\n%s"%[last.interview,"Victoire annoncée. Le paddock attend la suite." if w.promise else ("L’équipe te félicite pour le titre !" if final and Weekend.rank(w,true)==1 else "Les équipes préparent le prochain départ.")],940,456,855,184,29)
 			_btn("Travel","Nouvelle saison" if final else "Décoller vers "+String(Ports.PORTS[Weekend.VENUES[w.round+1]].name),Rect2(940,742,864,111),_act.bind("again" if final else "travel"),GREEN)
+	if notice=="" and not Array(w.legacy).is_empty(): notice="Grille de la version précédente conservée. Une nouvelle qualification la remplace par des tours lancés."
 	if notice=="": notice="Grand Tour    •    %d points   /   %s    •    Progression sauvegardée après chaque étape."%[w.points,w.sponsor if w.sponsor!="" else "Sponsor libre"]

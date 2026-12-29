@@ -32,6 +32,17 @@
 
 ## Lecture rapide
 
+### 2.25.0 · Ligue vivante
+
+Le dernier audit global des 54 objectifs est celui de Rivages. Cette livraison ajoute quatre suites ciblées aux 98 existantes. Son suivi est distinct du pourcentage historique. Les essais logiciels ne suffisent pas à valider les objectifs de tests utilisateurs ou de matériel.
+
+| Fonction | Preuve |
+|---|---|
+| Rues, classement urbain et records | [Huit quartiers et quatre haltes par quartier](../godot/tests/town_circuit_test.gd) |
+| Appuis | [Comportement des catégories](../godot/tests/ground_response_test.gd) |
+| Chronométrage, tribunes et neutralisation | [Essais à huit](../godot/tests/track_session_test.gd) |
+| Gestion des boxes, radio et départ | [Vie des écuries](../godot/tests/league_life_test.gd) et [parcours de championnat](../godot/tests/weekend_test.gd) |
+
 ### 2.24.0 · Rivages
 
 **46 objectifs acquis sur 54, soit 85,2 %.** Les six objectifs partiels et les deux ouverts restent visibles. Le nombre de courses augmente sans changer la définition des objectifs. La version réunit campagne, hangar à pied, Grand Tour et Terres libres. Les [mesures de Rivages](audits/2.24.0.md) distinguent les trajets simulés, les rendus et les vérifications sur navigateur.

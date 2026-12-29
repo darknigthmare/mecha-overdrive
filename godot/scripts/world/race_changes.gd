@@ -176,6 +176,7 @@ func _strike(context: Dictionary, state: Dictionary, key: int, force: float, sho
 	previous[stamp] = true
 	_hit[state.racer_id] = previous
 	context.road_hit = Vector2(force,shove)
+	context.loose_debris = key>0
 
 
 func prepare(context: Dictionary, state: Dictionary, time: float) -> void:
@@ -255,6 +256,17 @@ func _affect(context: Dictionary, state: Dictionary, stage: float, time: float) 
 			context.speed_multiplier *= 1.0-0.14*severity
 	context.hazard_intensity = severity
 
+
+func forecast(state: Dictionary, time: float, specialist: bool) -> String:
+	var meters := fposmod(start-float(state.distance),_length)
+	if meters<=APPROACH or meters>(220.0 if specialist else 145.0): return ""
+	if float(state.distance)+meters>=_length*int(state.total_laps): return ""
+	var soon:=phase(time+meters/maxf(22,float(state.speed)))
+	var way:=side if _bonus(soon) else -side
+	var route:="à gauche" if way<0 else "à droite"
+	var site:=String(SITES[_world].name).to_lower().capitalize()
+	if specialist: return "%s dans %d m. Passe %s."%[site,ceili(meters),route]
+	return "%s en approche. Vise la voie %s."%[site,route]
 
 func notice(state: Dictionary, time: float) -> String:
 	var offset := fposmod(float(state.distance),_length)

@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "gameVersion": "2.24.0",
+  "gameVersion": "2.25.0",
   "godotVersion": "4.7.2",
   "preset": "Web",
   "threads": false,
-  "sourceSha256": "a03944452056a556717740cf93551332e0e37ecd50f7c48b08d95b08a7f93e0a",
+  "sourceSha256": "17dc809a2b0464a23071857a11bd8b2663e03a653a230b7609f32d4efb7c9135",
   "artifacts": {
     "mecha-overdrive.html": {
-      "bytes": 15474,
-      "sha256": "2898d89709e8ba0ac9385eaddcacc81714688fb0ba2b6cd047d8d0b59854d3dc"
+      "bytes": 15284,
+      "sha256": "0293fee3c29dbc4604a1e8c70e895f465e843af11ee4233c0ae2cc08bba33167"
     },
     "offline.js": {
       "bytes": 9459,
@@ -23,8 +23,8 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     },
     "mecha-overdrive.pck": {
-      "bytes": 53284988,
-      "sha256": "28e2ff127f955d429cd4fee5d1bae741fb43dad318bdc99574bbe62559a087f3"
+      "bytes": 53376344,
+      "sha256": "6dc4ba43d9f175b7202b762f03057d1f2b18f2b439b4ecd23f748cd857281433"
     },
     "mecha-overdrive.audio.worklet.js": {
       "bytes": 7298,
@@ -51,7 +51,7 @@
     {
       "file": "mecha-overdrive.pck",
       "bytes": 3000000,
-      "sha256": "1aa172cc5245008de56e1d5eb56d885a797caf3776e79ea1ea7e3c2ae0e075f2"
+      "sha256": "c1ee7591632aad04e4866910fa5c0c2c0d3a633bb4b3c85fe77bac740b98639f"
     },
     {
       "file": "mecha-overdrive.pck.1",
@@ -71,72 +71,72 @@
     {
       "file": "mecha-overdrive.pck.4",
       "bytes": 3000000,
-      "sha256": "81a0c7c5f6ad41b63c8823b82cf3d966fc5b7a93bc453fcac7038f93258fa169"
+      "sha256": "25adfc00ac68dde842a1ae963028146ee4e63fb812b40930d833a0c930403d37"
     },
     {
       "file": "mecha-overdrive.pck.5",
       "bytes": 3000000,
-      "sha256": "53f3a7cd8e54c72d3b8e4dcf3ae4c32257489acb158b558437240fd45673f586"
+      "sha256": "ce45c42e8136ba70bf9a19dd4ead70758d43ef68e8351b04f5b6efe4b0c6cb30"
     },
     {
       "file": "mecha-overdrive.pck.6",
       "bytes": 3000000,
-      "sha256": "e598ef395b12bc8f45c12e56390a9ed1c6bf8825dd1b4dba439487060272bcc0"
+      "sha256": "cea13ba8bcc202587a2ba4a912c88f2a3c0006961992a9acf73d8c4d972fff4b"
     },
     {
       "file": "mecha-overdrive.pck.7",
       "bytes": 3000000,
-      "sha256": "c7d967430a3997b99e9de0f29815a666dfaa72007a110fbea57456d57ff08682"
+      "sha256": "12e71fbca0da7cdf06230264b19b93d365c741aa94f4f4195d5e1c1b1d61c146"
     },
     {
       "file": "mecha-overdrive.pck.8",
       "bytes": 3000000,
-      "sha256": "b6b7d50747f0fdbf86742b4b5025489cb2e20a2522ba6ec6b3566d1fb6523122"
+      "sha256": "254f4ae17be1a9b14a51667895a5581ee4677fdecdce654e6da95a8bc98bff87"
     },
     {
       "file": "mecha-overdrive.pck.9",
       "bytes": 3000000,
-      "sha256": "f08d74731bc168af55babb54ec153a6432be0aba08569be3c296a9f5e73af5cb"
+      "sha256": "67ef67be64d0fec4d11ed6f5603d82946810a862286e0de4cf2cff6dbb823300"
     },
     {
       "file": "mecha-overdrive.pck.10",
       "bytes": 3000000,
-      "sha256": "44c1fc693cc8f1a51bb11d47117a1d0b1ab00530648c80cd97f31af7d046e150"
+      "sha256": "358e7e5bf7174c104547c450606ae862af67ebd39bfe953fd7923d9fbcf20e98"
     },
     {
       "file": "mecha-overdrive.pck.11",
       "bytes": 3000000,
-      "sha256": "5c21b4a612ad6a375ea8eeb778aa13aed689ee35601c2a160e2c406afac4cea2"
+      "sha256": "5da48cd75b73c5cf290fcb18435aa0eeaeb9e3234dac108d67c2953489f20e67"
     },
     {
       "file": "mecha-overdrive.pck.12",
       "bytes": 3000000,
-      "sha256": "bb21b99a6a57015e24e5dbdd6580461aba481b3cca37ccc80aca1de679943d62"
+      "sha256": "1b7c0c0cbd0940ae70d4fb6408ed4c2ebd11ed8606f13476cfab5936e43ed0ca"
     },
     {
       "file": "mecha-overdrive.pck.13",
       "bytes": 3000000,
-      "sha256": "1349b0cd932e18a82383c0387d7a412d372bfb79950bfc491d35ba4ca73ff719"
+      "sha256": "53146499540407971755d2416b0591a6c50de634a03c7dac721c65e714620bb1"
     },
     {
       "file": "mecha-overdrive.pck.14",
       "bytes": 3000000,
-      "sha256": "9b726c99bd2569b44c567fb01172f2732a2f0b08f304e47b25b8ae5ac37a7e4a"
+      "sha256": "872a1635fc8599752a4b0ca214d6140405e908412d0343a6f68b93d744383373"
     },
     {
       "file": "mecha-overdrive.pck.15",
       "bytes": 3000000,
-      "sha256": "8228654eec5720b6816b6888924c1faa5b3f55bdc4491ab501f9b5219db22c11"
+      "sha256": "58520456883232be4c866722a8ef8de730d9f7f216eaff13dac071d343690103"
     },
     {
       "file": "mecha-overdrive.pck.16",
       "bytes": 3000000,
-      "sha256": "5059cacfe02c36baaed1143a08cb1731f233cda7a037b9a313c9f393b8e85d85"
+      "sha256": "d1025a36d76bebe3ab176351fa2b4df221fabe80222be8aed383c352af3d9ee5"
     },
     {
       "file": "mecha-overdrive.pck.17",
-      "bytes": 2284988,
-      "sha256": "f47d1ec5722b6ff6df524bf3102a1a11109e82288e86ec1a0c956ef4b68ace5e"
+      "bytes": 2376344,
+      "sha256": "65295cdcc84230be01f3fb56a0bb55c51ce9a878c29079ed7db4e782e8a77742"
     }
   ]
 }

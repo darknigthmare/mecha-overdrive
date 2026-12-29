@@ -3,6 +3,16 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.25.0] — 2026-12-29 · Ligue vivante
+
+- Huit circuits en ville, 32 points de reconnaissance, trois rivaux, réouverture et records locaux.
+- Appuis de dix familles, trajectoires, franchissement et pivots. Compatibilité des relectures existantes.
+- Sept équipages persistants avec budget, recrutement, transferts, sponsors et réserves.
+- Radio contextuelle et assistance selon les spécialistes. La voix française est facultative.
+- Tour de chauffe, chronométrage individuel, intermédiaires, neutralisations, observation et nouvelles tentatives.
+- Départ jouable depuis les vestiaires et retour avec les dégâts. Le départ direct reste disponible.
+- Conservation des grilles déjà validées en 2.24.0, des profils et des résultats des autres compétitions.
+
 ## [2.24.0] — 2026-12-27 · Rivages
 
 - Orée et Ione portent les Terres libres à six régions reliées par neuf liaisons. Une enquête sur le convoi disparu associe six relais à six traversées.
