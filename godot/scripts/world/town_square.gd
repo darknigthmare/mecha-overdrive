@@ -3,6 +3,7 @@ extends Node3D
 ## open so pointing at the interior floor also works on a touch screen.
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
+const Crowd := preload("res://scripts/visual/paddock_crowd.gd")
 const Life := preload("res://scripts/data/town_life.gd")
 const Sprint := preload("res://scripts/world/town_sprint.gd")
 const BOUNDS := Rect2(-48,-24,96,60)
@@ -25,9 +26,13 @@ var obstacles: Array[Rect2] = []
 var houses: Array[Node3D] = []
 var citizens: Array[Pilot] = []
 var walkers: Array[Pilot] = []
+var supporters := Crowd.new(2*3*21)
+var _detail_bias := 0.0
 var arena := Sprint.new()
 var port: Dictionary
 var local: Array
+const SceneLight := preload("res://scripts/visual/scene_light.gd")
+var radiance := SceneLight.new()
 var _root := Batch.new()
 var _lit := Batch.new()
 var _sky := WorldEnvironment.new()
@@ -50,10 +55,14 @@ func build(source: Dictionary, quiet: bool, night: bool) -> void:
 	add_child(_sun)
 	_sun.rotation_degrees = Vector3(-48,37,0)
 	lighting(night)
+	radiance.install(self,_sky.environment,"town",port.id,quiet)
+	radiance.relight(night)
+	var paving := Batch.new()
 	for i in 12:
 		for j in 8:
 			var tone := Color(local[5]).lightened(0.055 if (i+j)%2==0 else 0.0)
-			_root.box(Vector3(i*8-44,-0.23,j*8-20),Vector3(7.98,0.44,7.98),tone)
+			paving.box(Vector3(i*8-44,-0.23,j*8-20),Vector3(7.98,0.44,7.98),tone)
+	SceneLight.architecture(paving.mount(self,"Pavage",Batch.coating())).material_override = radiance.pavement
 	for x: int in [-47,47,-6,6]:
 		_root.box(Vector3(x,0,6), Vector3(0.34,0.04,59),INK)
 		for j in 12:
@@ -82,12 +91,14 @@ func build(source: Dictionary, quiet: bool, night: bool) -> void:
 	_sign(self,"TRIBUNES",Vector3(0,0.07,-19.5),GOLD,0.014,true)
 	_sign(self,String(local[0]).to_upper(),Vector3(0,0.07,25),WHITE,0.011,true)
 	_grandstand()
-	_root.mount(self,"Ville",Batch.coating())
-	_lit.mount(self,"Balisage",Batch.coating(true))
+	var exterior := SceneLight.architecture(_root.mount(self,"Ville",Batch.coating()))
+	preload("res://scripts/visual/dock_paint.gd").finish(exterior,"room",port.color)
+	SceneLight.neon(_lit.mount(self,"Balisage",Batch.coating(true)))
 	_peddler()
 	for i in 6:
 		var walker := _person(self,Vector3(0,0,0),i+2,Color(port.color).lerp(TEAL,i*0.1),i%3==0)
 		walkers.append(walker)
+	_detail_bias = _target_bias()
 	add_child(arena)
 	arena.open(port)
 	advance(0,ENTRANCE,false)
@@ -95,12 +106,17 @@ func build(source: Dictionary, quiet: bool, night: bool) -> void:
 func lighting(night: bool) -> void:
 	_shutter.visible = not night
 	var env := _sky.environment
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
+	env.background_energy_multiplier = 0.26 if night else 0.90
+	env.fog_enabled = true
+	env.fog_light_color = Color("1a2552") if night else Color(local[6]).lerp(Color("acbdd1"),0.55)
+	env.fog_density = 0.0056 if night else 0.0048
+	env.fog_sky_affect = 0.16
 	env.background_color = Color("101939") if night else Color(local[6])
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("a6c2ff") if night else Color("def2ff")
 	env.ambient_light_energy = 0.74 if night else 1.02
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if radiance.env: radiance.relight(night)
 	_sun.light_energy = 0.96 if night else 1.55
 	_sun.light_color = Color("7298ff") if night else Color("ffe6cd")
 
@@ -193,8 +209,9 @@ func _house(site: int, center: Vector2) -> void:
 				else:
 					b.box(Vector3(side*4.34,1.68,-1.5),Vector3(1.81,1.11,0.12),tint)
 					led.box(Vector3(side*4.34,1.55,-1.43),Vector3(1.8,0.16,0.06),WHITE)
-	b.mount(room,"Mobilier",Batch.coating())
-	led.mount(room,"Enseigne",Batch.coating(true))
+	var interior := SceneLight.architecture(b.mount(room,"Mobilier",Batch.coating()))
+	preload("res://scripts/visual/dock_paint.gd").finish(interior,"room",port.color,true)
+	SceneLight.neon(led.mount(room,"Enseigne",Batch.coating(true)),1.28)
 
 func _roof(b: Batch, led: Batch, side: int) -> void:
 	var base := Vector3(side*3.93,4.0,-2.46)
@@ -232,6 +249,7 @@ func _roof(b: Batch, led: Batch, side: int) -> void:
 				led.piston(pos+Vector3.UP*pos.y,0.53,0.07,tint)
 
 func _skyline() -> void:
+	_lower_city()
 	for i in range(-7,8):
 		var h := float(12+posmod(i*7+int(port.index),17))
 		for sign_x: int in [-1,1]:
@@ -291,6 +309,8 @@ func _peddler() -> void:
 	_merchant.position.z = 23.2
 
 func _grandstand() -> void:
+	add_child(supporters)
+	var seat := 0
 	_root.box(Vector3(0,0.48,-25),Vector3(98,1.05,0.56),METAL)
 	_lit.box(Vector3(0,1.03,-25),Vector3(98,0.12,0.58),port.color)
 	for side: int in [-1,1]:
@@ -298,14 +318,26 @@ func _grandstand() -> void:
 		for row in 3:
 			_root.box(Vector3(side*27,0.32*row,-22+row*2.15),Vector3(40,0.71+0.60*row,2.13),INK)
 			for k in 21:
-				var p := Vector3(side*(8+k*1.84),0.62+0.62*row,-22+row*2.15)
+				var p := Vector3(side*(8+k*1.84),0.355+0.62*row,-22+row*2.15)
 				var tint: Color = [port.color,WHITE,TEAL,Color("ff7350")][posmod(row*17+k*13,4)]
-				_root.box(p,Vector3(0.54,0.64,0.42),tint)
-				_root.piston(p+Vector3.UP*0.49,0.22,0.34,tint)
-				_root.box(p+Vector3(side*0.38,0.49,0.0),Vector3(0.13,0.66,0.16),METAL,Vector3(0,0,side*0.3))
+				supporters.seat(seat,p,tint,side*0.24)
+				seat += 1
+
+func _target_bias() -> float:
+	var tier := clampi(int(get_viewport().get_meta(&"weather_quality",1)),0,2)
+	return (1-tier)*5.0
+
+func race_crowd(t: float, driver: Vector3, eye: Vector3, dt: float) -> void:
+	_detail_bias = move_toward(_detail_bias,_target_bias(),dt*10.0)
+	if not _quiet: supporters.cheer(t,driver)
+	for person in citizens:
+		person.set_distance(person.global_position.distance_to(eye)+_detail_bias)
+	for person in walkers:
+		person.set_distance(person.global_position.distance_to(eye)+_detail_bias)
 
 func advance(dt: float, at: Vector2,booked: bool) -> void:
 	_time += dt
+	radiance.illuminate(dt,Vector3(at.x,0,at.y),0.0)
 	if not _quiet and not booked and at.distance_to(Vector2(_merchant.position.x,23))>3.9: _travel += dt
 	_merchant.position.x = 34.0*sin(0.064*_travel+0.32)
 	positions[9] = Vector2(_merchant.position.x,24.85)
@@ -317,11 +349,13 @@ func advance(dt: float, at: Vector2,booked: bool) -> void:
 	# Assemble the three racing rigs across frames when the user reaches the stands.
 	if at.y< -6 and arena.racers.size()<3: arena.assemble()
 	arena.visible = at.y< -5
+	_detail_bias = move_toward(_detail_bias,_target_bias(),dt*10.0)
+	if not _quiet: supporters.cheer(_time,Vector3(0,0,-200))
 	for i in citizens.size():
 		var person := citizens[i]
 		var dist := person.global_position.distance_to(Vector3(at.x,0,at.y))
-		person.visible = dist<31.0
-		if person.visible: person.pose(Vector2.ZERO,0,_time+i,true)
+		person.set_distance(dist+_detail_bias)
+		person.pose(Vector2.ZERO,0,_time+i,true)
 	for j in walkers.size():
 		var person := walkers[j]
 		var t := j*0.96+(_time*0.065 if not _quiet else 0.0)
@@ -330,5 +364,52 @@ func advance(dt: float, at: Vector2,booked: bool) -> void:
 		var prev := person.position.x
 		var gap := 1.25*maxf(0,1-absf(at.x-x)/2.3)*maxf(0,1-absf(at.y-z)/1.21)
 		person.position = Vector3(x,0,z+gap*signf(z+0.01-at.y))
-		person.visible = at.distance_to(Vector2(x,z))<30.0
-		if person.visible: person.pose(Vector2(x-prev,0),absf(x-prev),_time)
+		person.set_distance(at.distance_to(Vector2(x,person.position.z))+_detail_bias)
+		person.pose(Vector2(x-prev,0),absf(x-prev),_time)
+
+# Connect the raised plaza, sprint arena and skyline. Keep this backdrop
+# below the sight line of both the spectator and chase cameras.
+func _lower_city() -> void:
+	var local_ink := INK.lerp(Color(local[5]),0.31)
+	var trim := METAL.lerp(Color(port.color),0.21)
+	var accent := Color(port.color)
+	_root.box(Vector3(0,-5.1,8),Vector3(97,9.7,66),local_ink)
+	_root.box(Vector3(0,-11.3,0),Vector3(440,3,440),local_ink.darkened(0.25))
+	for s: int in [-1,1]:
+		var z := 8+33*s
+		_root.box(Vector3(0,-0.39,z),Vector3(98,0.73,1.08),METAL)
+		_lit.box(Vector3(0,0.037,z),Vector3(98,0.057,0.14),accent)
+		for j in 17:
+			var x := (j-8)*6.0
+			_root.box(Vector3(x,-3.3,z+s*0.68),Vector3(0.87,7.56,1.1),trim)
+			_lit.box(Vector3(x,0.56,z+s*0.68),Vector3(0.9,0.14,1.12),GOLD if j%4==0 else WHITE)
+		# Double-track supply line and illuminated cable trays.
+		var rail := z+13*s
+		_root.box(Vector3(0,-3.3,rail),Vector3(156,1.2,7.2),trim)
+		for side: int in [-1,1]:
+			_lit.box(Vector3(0,-2.62,rail+side*2.85),Vector3(156,0.12,0.16),accent)
+			_root.piston(Vector3(0,-2.42,rail+side*1.65),0.25,156,INK,Vector3(0,0,PI*0.5))
+		for j in 17:
+			var x := (j-8)*8.55
+			_root.box(Vector3(x,-6.8,rail),Vector3(1.45,7.7,6.6),INK)
+			_root.box(Vector3(x,-2.64,rail),Vector3(0.24,0.3,4.87),local_ink)
+			var above := float(posmod(j*11+int(port.index)+s*3,9))
+			var factory := Vector3(x,0,rail+s*(19+posmod(j*7,4)*2))
+			_root.box(factory+Vector3.UP*(above*0.5-5),Vector3(8.24,above+10,14),local_ink)
+			_root.box(factory+Vector3.UP*(above+0.12),Vector3(8.51,0.31,14.4),trim)
+			_root.piston(factory+Vector3(-1,above+0.95,0),1.85,1.65,METAL)
+			_root.piston(factory+Vector3(-1,above+1.82,0),1.51,0.22,INK)
+			for k in 3:
+				_lit.box(factory+Vector3(0,above-1.6-k*2.57,-7.03*s),Vector3(6.7,0.32,0.12),accent if (j+k)%3 else WHITE)
+		for j in 11:
+			var x := (j-5)*12.8
+			var block := Vector3(x,-5.2,z+5.0*s)
+			_root.box(block,Vector3(12.37,7.2,6.16),local_ink)
+			_root.box(block+Vector3.UP*3.48,Vector3(12.6,0.5,6.46),trim)
+			for k in 3:
+				var duct := block+Vector3(-3.7+k*2.25,4.02,0)
+				_root.box(duct,Vector3(1.91,0.84,4.4),INK)
+				_lit.box(duct+Vector3(0,0.44,1.58*s),Vector3(1.44,0.058,0.18),accent)
+	# Support the full horizon row, including narrow chimneys and masts.
+	_root.box(Vector3(0,-5.08,-117),Vector3(163,10.36,23),local_ink)
+	_lit.box(Vector3(0,0.17,-106),Vector3(162,0.17,0.5),accent)

@@ -4,6 +4,7 @@ extends RefCounted
 ## Shared, Web-friendly textured materials. Every texture has a color fallback,
 ## so source scenes remain runnable while generated assets are being imported.
 
+const ArmorAtlas := preload("res://scripts/visual/armor_atlas.gd")
 const MECHA_ARMOR := "res://assets/textures/openai/mecha_armor.png"
 const MECHA_ARMOR_LIGHT := "res://assets/textures/openai/mecha_armor_light.png"
 const MECHA_ARMOR_HEAVY := "res://assets/textures/openai/mecha_armor_heavy.png"
@@ -65,13 +66,13 @@ static func mecha(color: Color, metallic: float = 0.82, roughness: float = 0.26,
 
 
 static func mecha_detail(color: Color, repeat: float = 3.4) -> StandardMaterial3D:
-	return textured(
+	return ArmorAtlas.apply(textured(
 		color,
 		0.34,
 		0.52,
 		_available_path(MECHA_DETAIL_PANELS, MECHA_ARMOR),
 		Vector3.ONE * minf(repeat, 1.4)
-	)
+	), 0.55)
 
 
 static func mecha_for(chassis: Dictionary, color: Color, layer: String = "primary") -> StandardMaterial3D:
@@ -88,6 +89,7 @@ static func mecha_for(chassis: Dictionary, color: Color, layer: String = "primar
 		_available_path(preferred_path, MECHA_ARMOR),
 		Vector3(1.2, 1.2, 1.0) if secondary else Vector3.ONE
 	)
+	ArmorAtlas.apply(finish, 0.67 if secondary else 0.86)
 	return _ambient_paint(finish, 0.12 if secondary else 0.18)
 
 
@@ -106,10 +108,7 @@ static func _ambient_paint(finish: StandardMaterial3D, energy: float) -> Standar
 ## The outer shell is enamel, with steel restricted to joints and hot metal.
 static func enamel(paint: Color) -> StandardMaterial3D:
 	var coat := textured(paint.darkened(0.20), 0.24, 0.56, _available_path(SHELL, MECHA_ARMOR_LIGHT))
-	# Satin titanium panels and recessed, darker ventilation slots.
-	if not OS.has_feature("web"):
-		coat.roughness_texture = coat.albedo_texture
-		coat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	ArmorAtlas.apply(coat, 0.76)
 	return _ambient_paint(coat, 0.17)
 
 

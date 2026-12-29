@@ -9,7 +9,7 @@ config/description="Intergalactic racing league with 500 mobility builds, 32 rac
 config/icon="res://assets/icon.svg"
 boot_splash/image="res://assets/textures/openai/outlands.png"
 boot_splash/bg_color=Color(0.027,0.055,0.098,1)
-config/version="2.25.0"
+config/version="2.26.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/app.tscn"
 
@@ -44,7 +44,7 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality.web=0
 limits/opengl/max_lights_per_object.web=2
 limits/opengl/max_lights_per_object.mobile=2
 limits/opengl/max_renderable_lights.web=8
-shading/overrides/force_vertex_shading.web=true
+shading/overrides/force_vertex_shading.web=false
 
 [audio]
 

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="../media/icon.svg">
-<title>Ligue vivante • MECHA OVERDRIVE 2.25.0</title>
+<title>Éclat des circuits • MECHA OVERDRIVE 2.26.0</title>
 <style>
 :root{color-scheme:dark;--cyan:#76e5ea;--yellow:#ffdb46;--line:#283c50;--ink:#f2f7fb;--bg:#08101c;--soft:#aabed2}
 *{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0;color:#d0dce8;background:var(--bg);font:16px/1.6 system-ui,sans-serif}
@@ -35,15 +35,46 @@ footer{padding:32px 0 50px;color:#8da5bc;border-top:1px solid var(--line);font-s
 @media(max-width:560px){.route{grid-template-columns:1fr}.card{padding:14px}.goal{padding:6px 0 10px}.item{padding-top:9px}select{font-size:16px}}
 @media print{body{background:white;color:#101722;font-size:11pt}nav,header:before{display:none}body *{color:#101722!important;background:white!important}article{margin-top:20px}.table{overflow:visible}table{min-width:auto;font-size:9pt}th,td{padding:6px}tr,.card,figure,h2{break-inside:avoid}h2{break-after:avoid}.route{grid-template-columns:1fr 1fr}.box{padding:16px 0}}
 .jump{line-height:2}.jump a{white-space:nowrap}article h3{margin-top:1.75em;color:#a6e8fa}nav{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}nav a{flex-shrink:0}.pilot-links{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}.pilot-links a{border:1px solid #406076;text-decoration:none;padding:7px 13px;border-radius:4px;background:#102234;color:#a6e8fa;font-weight:650;font-size:15px}.pilot-links a:hover{color:var(--yellow);border-color:var(--yellow)}.pilot-links a:first-child{color:var(--yellow)}
-article .label+h2{margin-top:10px}#ligue{margin-top:36px}h1{text-wrap:balance}article p,li{overflow-wrap:anywhere}
-header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:11px}header .label span{border-bottom:1px solid #76e5ea80;padding-bottom:3px}</style></head>
+article .label+h2{margin-top:10px}#eclat{margin-top:36px}h1{text-wrap:balance}article p,li{overflow-wrap:anywhere}
+header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size:11px}header .label span{border-bottom:1px solid #76e5ea80;padding-bottom:3px}.profiles{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.profiles button{padding:10px 18px;font:inherit;font-weight:720;border:1px solid #547085;background:#13253a;color:#ecfafa;border-radius:4px;cursor:pointer}.profiles button[aria-pressed=true]{color:#10202e;background:var(--cyan);border-color:var(--cyan)}#fit{display:block;border-left:3px solid var(--yellow);padding:14px 18px;margin:16px 0 25px;background:#102133;max-width:79ch}#fit b{color:var(--yellow)}.sights{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px;counter-reset:view}.sights li{padding:16px 0 5px 45px;border-top:1px solid #2b455a;counter-increment:view;position:relative}.sights li:before{content:counter(view,decimal-leading-zero);color:var(--yellow);font-weight:770;position:absolute;left:2px}.sights strong{display:block;color:white}.sights p{line-height:1.55;margin-top:3px}.sights a{font-weight:720}@media(max-width:750px){.sights{grid-template-columns:1fr}.profiles button{padding:10px 14px}}@media print{.profiles{display:none}#fit{display:none}}
+</style></head>
 <body id="haut">
-<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#ligue">Ligue vivante</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
-<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.25.0</span>
-<h1>Ligue vivante<br><span>Guide pilote</span></h1>
-<p class="lede">Explorez les rues de Meridian à pied, puis affrontez trois rivaux sur les toits. Retrouvez les écuries dans le paddock et décrochez votre place sur la grille du Grand Tour.</p>
+<nav><a class="brand" href="#haut">MECHA <b>/ OVERDRIVE</b></a><a href="atlas-rivages.html">Atlas</a><a href="#eclat">Image</a><a href="#ligue">Ligue</a><a href="#tour">Grand Tour</a><a href="#dock">Quais</a><a href="#race">Circuits</a><a href="#parts">Essais</a><a href="#planner">Convois</a><a href="#guide">Pilotage</a><a href="#inspirations">Conception</a><a href="#sources-de-conception">Sources</a></nav>
+<header><div class="box"><span class="label">Circuit Zero &nbsp; / &nbsp; Saison 03 &nbsp; / &nbsp; 2.26.0</span>
+<h1>Éclat des<br><span>circuits</span></h1>
+<p class="lede">Du box de Rook aux gués de Nacre, suivez les traces de la course sur votre machine. Retrouvez ici les réglages, les parcours et les stratégies du Grand Tour.</p>
 <span class="label"><span>8 circuits urbains</span><span>32 tracés de Ligue</span><span>6 territoires</span></span></div></header>
 <main>
+<article id="eclat"><span class="label">Guide pilote &nbsp; / &nbsp; 2.26</span>
+<h2>Choisir la qualité de l’image</h2>
+<p>Comparez les quatre modes dans le guide. Pour appliquer votre choix dans le jeu, ouvrez <strong>Options → Qualité 3D</strong>. Le chronomètre, le radar et les commandes gardent leur définition. Les ombres et la réduction des mouvements ont leurs propres réglages.</p>
+<div class="profiles" role="group" aria-label="Comparer les profils graphiques"><button aria-pressed="true" type="button">Auto</button><button aria-pressed="false" type="button">Éco</button><button aria-pressed="false" type="button">Équilibré</button><button aria-pressed="false" type="button">Ultra</button></div>
+<output id="fit" aria-live="polite"><b>Auto · 70 à 100 %</b><br>Conseillé pour découvrir le jeu. La qualité s’adapte séparément dans le garage, à pied, en ville, en Ligue et dans les Terres libres. Une pause ne fait pas baisser le niveau de détail.</output>
+<h3>Dix détails à retrouver sur le circuit</h3>
+<ol class="sights">
+<li><strong>La lumière du rideau</strong><p>Dans <a href="#ligue">Championnat → Écuries</a>, visitez un rival. Après les qualifications, rejoignez le plateau de départ. Surveillez la bande dorée au sol quand le rideau monte.</p></li>
+<li><strong>Le relief du blindage</strong><p>Dans le garage, rapprochez la caméra d’une grille de ventilation. Comparez les joints et les vis sur une pièce satinée, puis sur une pièce chromée.</p></li>
+<li><strong>Les appuis sur le pont</strong><p>Prenez un bipède à la Fonderie. Observez la flexion du genou en montée et le resserrement de l’ombre sous la semelle. <a href="#appuis">Comparer les dix familles</a>.</p></li>
+<li><strong>Les salines d’Ione</strong><p>Après un passage humide, du sel apparaît au séchage. Le lavage au retour dure 2,8 secondes. Les rayures et le prix de la réparation restent inchangés.</p></li>
+<li><strong>La réaction des tribunes</strong><p>En ville, retrouvez les mécaniciens, puis observez la tribune nord. La course urbaine ajoute une tribune sud. Les deux accueillent 190 spectateurs au total.</p></li>
+<li><strong>La sortie de la galerie</strong><p>Utilisez le boost avant les arches. En Ultra, l’air tremble derrière les tuyères. La réduction des mouvements coupe cette déformation et stabilise l’exposition.</p></li>
+<li><strong>Le reflet de Nacre</strong><p>Essayez les routes mouillées de Néréide, puis approchez-vous d’un gué de Nacre en Ultra. Le reflet des grands décors se fond dans celui du ciel à mesure que la caméra s’élève.</p></li>
+<li><strong>Le bord de la piste</strong><p>Après une touchette sur une avenue du <a href="#urbain">circuit urbain</a>, revenez à pied près de la glissière. Les plaques sont réparées mais les marques restent jusqu’à la prochaine grille ou votre départ.</p></li>
+<li><strong>Les changements de vue</strong><p>En mode Auto, passez de la marche à la vue large des Forges. Les figurants lointains se simplifient progressivement pendant que les commandes restent nettes.</p></li>
+<li><strong>Les deux branches du Delta</strong><p>Sur un tracé Delta, changez de branche à l’approche d’une bifurcation. Les petits reliefs des deux destinations sont préparés à l’avance. Le sol de conduite reste disponible aussi lors d’un demi-tour.</p></li>
+</ol>
+<p><strong>Pour vos films</strong> · La rediffusion immédiate retrouve les dépôts de la course. Une archive rouverte ne contient pas cette couche. Les chocs urbains se rejouent dans la simulation interne du quartier.</p>
+<a href="#haut">Haut du guide ↑</a></article>
+<script>
+(() => {
+ const buttons = [...document.querySelectorAll('.profiles button')], out = document.getElementById('fit')
+ const descriptions = [out.innerHTML,
+ '<b>Éco · 70 %</b><br>À privilégier si la conduite manque de fluidité. Le terrain et les grands repères restent visibles. Les halos, la distorsion des jets et la caméra de réflexion sont coupés.',
+ '<b>Équilibré · 85 %</b><br>Une définition fixe pour conserver les halos, la lumière des jets et le détail du sol sur un navigateur. Jusqu’à 16 secteurs récents restent en mémoire.',
+ '<b>Ultra · 100 %</b><br>Pour inspecter les matériaux et photographier le littoral. Les reflets locaux et la chaleur des jets sont actifs. Le miroir de Nacre se coupe à haute altitude ou si le rendu ralentit. Jusqu’à 24 secteurs restent en mémoire.']
+ buttons.forEach((b,i)=>b.addEventListener('click',()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));out.innerHTML=descriptions[i]}))
+})()
+</script>
 <article id="ligue"><span class="label">Saison 03 · Six nouveautés</span>
 <h2 id="lv-ligue-de-la-ville-à-la-grille">De la ville à la grille</h2>
 <div class="pilot-links"><a href="#urbain">Repérer les 8 circuits</a><a href="#appuis">Comparer les 10 familles</a><a href="#seances">Lire les drapeaux</a><a href="#tour">Démarrer le Grand Tour</a></div>
@@ -371,7 +402,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 <p>La durée de conduite est limitée à cinq minutes par sortie. Après votre arrivée, les pilotes encore en piste disposent d’au plus 45 secondes dans cette limite. Si votre mécha est détruit ou si vous manquez la ligne avant la clôture, reprenez la séance. Un abandon en tribune ne compte aucun tour pour votre pilote.</p>
 <p>Les sauvegardes antérieures à la version 2.25 conservent la grille déjà obtenue. La présentation indique que seul votre chrono était enregistré. Une nouvelle qualification remplace cette ancienne grille. Les temps de séance sont remis à zéro au changement de planète.</p>
 <a href="#haut">Haut du guide ↑</a></article>
-<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.25.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
+<article id="tour"><span class="label">Grand Tour &nbsp; / &nbsp; 2.26.0</span><h2>Choisir une destination</h2><p>Dans le menu principal, choisissez <b>Hangar à pied</b>. Ouvrez le plan avec <b>M</b> ou touchez <b>Plan</b>. La rangée du bas donne accès à la ville, au vaisseau, aux épaves et au championnat.</p><div class="jump"><a href="#terres">Terres libres</a> · <a href="#grand_tour">Le championnat</a> · <a href="#pistes">Les circuits évolutifs</a> · <a href="#stands">Les arrêts aux stands</a> · <a href="#villes">Les huit villes</a> · <a href="#casse">La restauration</a> · <a href="#vaisseau">Le vaisseau</a></div></article><article id="grand_tour"><span class="label">Grand Tour &nbsp; / &nbsp; 01</span><h2>Le championnat</h2><p>Depuis <strong>Hangar à pied</strong>, ouvrez le plan avec <strong>M</strong>, puis choisissez <strong>Championnat</strong>. Le cockpit de votre vaisseau donne accès au même championnat. Votre saison reprend à l’étape enregistrée. Les dix coupes par catégorie et le Grand Open restent accessibles séparément.</p>
 <h3 id="le-premier-week-end-à-meridian">Le premier week-end à Meridian</h3>
 <ol type="1">
 <li><strong>Arrivez en orbite.</strong> Choisissez un sponsor pour cette manche. Sillage verse 180 CR à l’arrivée. Fulgur demande un podium pour 420 CR. Bastion verse 310 CR si vous terminez avec au moins 75 % de blindage. Un abandon ne rapporte aucune prime.</li>
@@ -2758,7 +2789,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 </table></div>
 <p>Points de départ dans les essais du dépôt · grilles · collisions · profil · plans · fantômes · rediffusions.</p>
 <h2 id="sources-de-conception">Sources de conception</h2>
-<p>Consultation du <strong>27 décembre 2026</strong>. Le relevé couvre les fonctions publiquement décrites, avec les ajouts pertinents pour la course. Les nombres de variantes de tracés divergent selon le décompte des sens inversés. Le relevé retient les sept environnements confirmés au lancement et distingue toujours parcours, sens et épreuve.</p>
+<p>Consultation du <strong>29 décembre 2026</strong>. Le relevé couvre les fonctions publiquement décrites, avec les ajouts pertinents pour la course. Les nombres de variantes de tracés divergent selon le décompte des sens inversés. Le relevé retient les sept environnements confirmés au lancement et distingue toujours parcours, sens et épreuve.</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr class="header">
@@ -2837,7 +2868,7 @@ header .box>.label:last-child{display:flex;flex-wrap:wrap;gap:7px 18px;font-size
 </table></div>
 
 </article>
-<footer>MECHA OVERDRIVE · Circuit Zero &nbsp; / &nbsp; 27 décembre 2026 &nbsp; / &nbsp; <a href="#haut">Revenir en haut</a></footer>
+<footer>MECHA OVERDRIVE · Circuit Zero &nbsp; / &nbsp; 29 décembre 2026 &nbsp; / &nbsp; <a href="#haut">Revenir en haut</a></footer>
 </main>
 <script>
 const legs={"forge": {"title": "Dernière coulée", "track": "foundry", "pilot": "rook", "line": "Le métal est encore rouge. Fais passer nos outils avant que le pont ne se lève.", "objective": "finish", "goal": "Terminer la course", "laps": 2, "part": "fins", "bounty": 400, "who": "Fonderie Néon · Rook Calder"}, "red": {"title": "Courrier de braise", "track": "dunes", "pilot": "brakk", "line": "Les patins rougissent sur le sel. Il reste cinq places dans la navette.", "objective": "sprint", "goal": "Finir dans les 5 premiers", "laps": 1, "part": "ram", "bounty": 550, "who": "Faille Écarlate · Brakk Orlov"}, "spores": {"title": "Sous les frondes", "track": "canopy", "pilot": "tao", "line": "Les spores voyagent dans des ampoules de verre. Garde tes distances.", "objective": "clean", "goal": "Finir avec 2 chocs rivaux maximum", "laps": 2, "part": "coil", "bounty": 650, "who": "Canopée d’Azura · Tao Mercer"}, "signal": {"title": "Six feux sur la glace", "track": "glacier", "pilot": "k17", "line": "La balise suivante dort sous la glace. Réveille chaque relais avant la coupure.", "objective": "relay", "goal": "Franchir les 6 portes à temps", "laps": 2, "part": "guard", "bounty": 700, "who": "Arc Polaire · K-17 Sol"}, "rain": {"title": "La ligne de fuite", "track": "tempest", "pilot": "iris", "line": "Ma ligne passe sous les pylônes. Bats-moi et je te laisse mon collecteur.", "objective": "duel", "goal": "Finir devant Iris Quell", "laps": 2, "part": "wake", "bounty": 800, "who": "Couronne Tempête · Iris Quell"}, "seal": {"title": "Joint sous pression", "track": "abyss", "pilot": "nyx", "line": "J’ai besoin d’un relevé en charge. Tiens le contact ou ramène un podium intact.", "objective": "contact", "goal": "Finir avec au moins 1 choc rival ou un podium", "laps": 2, "part": "bleed", "bounty": 750, "who": "Tranchée Hadale · Nyx Amani"}, "echo": {"title": "La place du silence", "track": "orbital", "pilot": "echo", "line": "On entend leurs radios entre les épaves. Ouvre la voie aux trois remorqueurs.", "objective": "podium", "goal": "Monter sur le podium", "laps": 2, "part": "wake", "bounty": 950, "who": "Cimetière Orbital · Echo Vale"}, "charter": {"title": "La dixième caisse", "track": "caldera", "pilot": "vex", "line": "Ton atelier veut ses propres outils. Prouve que tes pièces tiennent trois tours.", "objective": "final", "goal": "Finir dans le top 4 devant Mara Vex", "laps": 3, "part": "", "bounty": 1400, "who": "Circuit Zero · Mara Vex"}},parts={"fins": {"name": "Ouïes de coulée", "detail": "Refroidissement +40 % hors boost"}, "ram": {"name": "Bélier thermique", "detail": "Poussée +15 % • chaleur du boost +20 %"}, "coil": {"name": "Bobine de mousse", "detail": "Coût du boost réduit de 25 %"}, "guard": {"name": "Flanc flottant", "detail": "Dégâts de collision réduits de 35 %"}, "bleed": {"name": "Purge rapide", "detail": "Réparation en 0,45 s au lieu de 0,90 s"}, "wake": {"name": "Collecteur de sillage", "detail": "Recharge en aspiration +60 %"}};

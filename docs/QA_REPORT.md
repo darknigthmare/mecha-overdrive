@@ -1,4 +1,25 @@
-# Rapport QA — MECHA OVERDRIVE 2.25.0
+# Rapport QA — MECHA OVERDRIVE 2.26.0
+
+## Éclat des circuits · 29 décembre 2026
+
+[Visite guidée](ECLAT_226.md) · [Armures](ARMURES_226.md) · [Pilotes](PILOTES_226.md) · [Glissières et appuis](APPUIS_226.md)
+
+Le [workflow](../.github/workflows/quality.yml) compte 107 suites Godot 4.7.2, dont cinq nouvelles. Les commandes de test utilisent un dossier de données isolé par suite. Les cas de sauvegarde défaillante provoquent volontairement des avertissements d’écriture. L’import sans cache a permis de corriger le chargement du modèle des équipages. Godot résout le GLB à la première utilisation après l’import des ressources.
+
+| Contrôle | Ce qui a été vérifié |
+|---|---|
+| [Matériaux](../godot/tests/armor_finish_test.gd) | Dix familles sur deux niveaux de détail, six finitions, tangentes, données des cartes, lavage et lecture immédiate. |
+| [Appuis et glissières](../godot/tests/footing_test.gd) | Genoux, semelles, voies superposées, sauts, patins, fragments et reconstitution déterministe des impacts. Comparaison des temps, classements et contacts avec et sans mobilier. |
+| [Équipages](../godot/tests/paddock_population_test.gd) | Prise des outils, marche, tenues, figurants et transitions de distance. 126 spectateurs sur la tribune nord et 64 au sud. |
+| [Éclairage](../godot/tests/radiance_test.gd) | Rideau et galerie, jet, exposition jour et nuit, plafonds de qualité, pause et mesures par activité. Temps d’image injectés pour vérifier les seuils. |
+| [Terres](../godot/tests/frontier_stream_test.gd) | Six territoires, 1 020 secteurs de détail construits pour le scénario, maximum 24 en cache. Files retardées, les deux branches, demi-tour, éviction et retour. Calcul du miroir et exclusion des vues sous-marines ou hautes. |
+| [Huit villes](../godot/tests/town_circuit_test.gd) | 24 tours simulés, 45 recharges et cinq victoires pour les commandes du test. Pas de modification des records du joueur. |
+| WebGL 2 | Chromium et SwiftShader. Démarrage du HTML autonome, navigation du hangar au circuit urbain. Essais de développement distincts du box avec le rideau levé et le boost, puis de la caméra côtière à Nacre. Le contrôle de Nacre a déclenché deux captures et préparé 19 secteurs en douze pas. |
+| Guide | Ouverture autonome à 390 et 1 280 pixels. Dix rubriques de visite, quatre sélecteurs de qualité, huit parcours urbains et dix familles. Images et ancres internes résolues. |
+
+Le [manifeste](../godot3d/build.json) décrit 53 556 536 octets en 18 fragments. L’empreinte des sources vaut `6ee1c3a8a0646b70b274daf1dfbd6f1cbe42f952eb2bd339ea980e1b06f2b39e`. La copie autonome compte 88 189 170 octets. L’import d’une extraction Git vierge produit la même empreinte. Les commandes `npm run qa` et `npm run progress` vérifient les contrats et le suivi historique.
+
+**À mesurer sur matériel réel.** Les tests logiciels vérifient le fonctionnement. Ils ne mesurent pas la fluidité d’un téléphone ou du rendu Forward+ sous Vulkan. Pour comparer les machines, effectuer trois tours identiques à Néréide, un tour du garage et un demi-tour sur Nacre. Relever les temps d’image médian et au 95e centile par activité, ainsi que l’état du miroir. Comparer à 16,7 ms et 33,3 ms pour des objectifs respectifs de 60 et 30 images/s.
 
 ## Ligue vivante · 29 décembre 2026
 

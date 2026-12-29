@@ -33,25 +33,54 @@ var dent := Vector2.ZERO
 var _hero := false
 var _bound := false
 var graphics := preload("res://scripts/mecha/livery_graphics.gd").new()
+var residue := preload("res://scripts/mecha/armor_residue.gd").new()
 var _prints := {}
 
 
 ## Equal stencils on the same coat can share a material across both sides.
 ## Impact shaders are copied on first contact, preserving the original print.
 func print_panel(part: MeshInstance3D, livery: int) -> void:
-	if livery == 0 and not graphics.active:
-		return
 	var coat := part.material_override as StandardMaterial3D
 	var area := graphics.mount(part)
 	var wrap := part.mesh is PrimitiveMesh
-	var key := [coat, area, wrap]
+	# Record rest height once. Suspension, bank and hinge motion then carry
+	# the same marks with the panel instead of resampling a world plane.
+	var level := clampi(roundi(part.position.y), 1, 3)
+	var key := [coat, area, wrap, level]
 	if not _prints.has(key):
 		var print_material := _finish(coat)
+		print_material.set_shader_parameter("level", level * 0.25)
 		print_material.set_shader_parameter("livery", livery)
 		print_material.set_shader_parameter("wrap", wrap)
 		graphics.apply(print_material, area)
+		residue.bind(print_material)
 		_prints[key] = print_material
 	part.material_override = _prints[key]
+
+
+func close_up(enabled: bool) -> void:
+	for panel: ShaderMaterial in _prints.values():
+		panel.set_shader_parameter("detailed", enabled)
+
+
+func fit_supports(holder: Node3D, dark: Material) -> void:
+	_hero = bool(holder.get_meta("hero"))
+	close_up(_hero)
+	# Small, unlettered parts share a single finish per source.
+	var supports := {}
+	for part: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
+		var coat := part.material_override as StandardMaterial3D
+		var role := String(part.get_meta("segment_role", ""))
+		if not coat or (coat != dark and role != "lower" and not part.is_in_group("mecha_locomotion_contact")):
+			continue
+		if role == "upper" or part.get_parent().is_in_group("mecha_vector_nozzle"):
+			continue
+		if not supports.has(coat):
+			var plate := _finish(coat)
+			plate.set_shader_parameter("level", 0.23 if role == "lower" else 0.09)
+			residue.bind(plate)
+			supports[coat] = plate
+		part.material_override = supports[coat]
 
 
 func _finish(coat: StandardMaterial3D) -> ShaderMaterial:
@@ -61,6 +90,9 @@ func _finish(coat: StandardMaterial3D) -> ShaderMaterial:
 	material.set_shader_parameter("paint", coat.albedo_color)
 	material.set_shader_parameter("metal", coat.metallic)
 	material.set_shader_parameter("polish", coat.roughness)
+	material.set_shader_parameter("engraving", MaterialLibrary.ArmorAtlas.normal)
+	material.set_shader_parameter("orm", MaterialLibrary.ArmorAtlas.orm)
+	material.set_shader_parameter("emboss", coat.normal_scale if coat.normal_enabled else 0.55)
 	return material
 
 
@@ -124,7 +156,9 @@ func _skin(piece: Plate, side: FlankState, sign_x: float) -> ShaderMaterial:
 	var material := (coat.duplicate() as ShaderMaterial) if coat is ShaderMaterial else _finish(coat)
 	material.set_shader_parameter("flank", sign_x)
 	material.set_shader_parameter("feed", String(piece.part.name).begins_with("Feed_"))
-	material.set_shader_parameter("detailed", _hero)
+	if coat is StandardMaterial3D:
+		material.set_shader_parameter("detailed", _hero)
+	residue.bind(material)
 	side.skins[coat] = material
 	return material
 

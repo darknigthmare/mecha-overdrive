@@ -32,6 +32,12 @@
 
 ## Lecture rapide
 
+### 2.26.0 · Éclat des circuits
+
+[Les dix nouveautés](ECLAT_226.md) · [Armures et lavage](ARMURES_226.md) · [Appuis et glissières](APPUIS_226.md) · [Pilotes et tribunes](PILOTES_226.md)
+
+Cinq suites supplémentaires couvrent les matériaux, les poses, les équipages, les lumières et le chargement à proximité. Les dix améliorations de cette version sont suivies séparément du dernier audit des 54 objectifs de Rivages. Les performances GPU doivent encore être mesurées sur appareils physiques.
+
 ### 2.25.0 · Ligue vivante
 
 Le dernier audit global des 54 objectifs est celui de Rivages. Cette livraison ajoute quatre suites ciblées aux 98 existantes. Son suivi est distinct du pourcentage historique. Les essais logiciels ne suffisent pas à valider les objectifs de tests utilisateurs ou de matériel.

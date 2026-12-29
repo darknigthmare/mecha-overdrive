@@ -1,5 +1,10 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform bool water_camera = false;
+uniform sampler2D coast : source_color, filter_linear, repeat_disable;
+uniform vec3 coast_eye;
+uniform mat3 coast_axis;
+uniform vec2 coast_lens;
 uniform sampler2D geology : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D beach : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D horizon : source_color, filter_linear_mipmap, repeat_disable;
@@ -231,14 +236,27 @@ void fragment() {
 		vec2 bump = mix(vec2(relief-micro,grain.g-broad.g)*0.34,ripple*0.074,pools);
 		NORMAL = normalize(NORMAL+(east*bump.x+south*bump.y)*near_detail);
 	}
+	float planar = 0.0;
 	if (pools>0.01) {
 		vec3 echo = (INV_VIEW_MATRIX * vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
 		float rim = pow(1.0-clamp(dot(VIEW,NORMAL),0.0,1.0),3.0);
 		reflected = hemicycle(horizon,vec3(echo.x,abs(echo.y),echo.z),row,2.25) * (0.055+0.33*rim) * pools * (0.65+0.35*day);
 	}
+	if (region==1 && water_camera && detail==2 && wet>0.08 && world.y<0.24) {
+		vec3 relative = coast_axis*(world-coast_eye);
+		vec2 project = vec2(0.5)+vec2(1.0,-1.0)*coast_lens*relative.xy/max(0.05,-relative.z);
+		project += ripple*vec2(0.004,0.009);
+		vec2 edge = min(project,1.0-project);
+		planar = smoothstep(0.015,0.1,min(edge.x,edge.y))*smoothstep(0.3,1.0,-relative.z);
+		planar *= (1.0-smoothstep(0.02,0.24,world.y))*(1.0-smoothstep(75.0,147.0,dist))*smoothstep(0.1,0.74,wet);
+		float fresnel = pow(1.0-clamp(dot(VIEW,NORMAL),0.0,1.0),2.0);
+		vec3 view = texture(coast,clamp(project,vec2(0.0),vec2(1.0))).rgb;
+		reflected = mix(reflected,view*(0.14+fresnel*0.43)*pools,planar);
+		road *= 1.0-planar*(0.15+fresnel*0.42);
+	}
 	if (region==5) reflected *= vec3(1.12,1.06,1.23);
 	// Intersect the reflected ray with local paint volumes. The banked
-	// surface supplies the reflection plane; no second camera on WebGL.
+	// surface supplies the reflection plane; fade out these proxies wherever the planar camera takes over.
 	if (mirrors > 0 && pools > 0.03 && length(VERTEX) < 70.0) {
 		vec3 up = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
 		vec3 bounced = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
@@ -259,7 +277,7 @@ void fragment() {
 				coat = paints[i].rgb*0.62+vec3(0.17,0.4,0.51)*pow(max(1.0-abs(h+0.15),0.0),9.0);
 			}
 		}
-		float amount = mask_car*pools*(1.0-smoothstep(5.0,14.0,nearest));
+		float amount = (1.0-planar)*mask_car*pools*(1.0-smoothstep(5.0,14.0,nearest));
 		road *= 1.0-0.7*amount;
 		reflected = mix(reflected,coat*0.68,amount);
 		float sheen = max(0.0,dot(sun,bounced));

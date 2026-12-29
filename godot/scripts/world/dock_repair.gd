@@ -151,6 +151,7 @@ func _inspect() -> AABB:
 			_skin = _original.duplicate() as ShaderMaterial
 		else:
 			_skin = _craft.impact_rig._finish(_original as StandardMaterial3D)
+		_craft.impact_rig.residue.bind(_skin)
 		_panel.material_override = _skin
 	return bounds
 

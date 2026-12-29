@@ -3,6 +3,19 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.26.0] — 2026-12-29 · Éclat des circuits
+
+- Rendu par pixel sur le Web. Éclairage et reflets du décor du box, des quartiers, du quai et du vaisseau.
+- Blindage texturé, vernis et relief. Traces climatiques et lavage visibles au retour.
+- Appuis de la voie réellement empruntée, ombres de contact, patins et suspension en vol.
+- Pilotes et employés articulés, dix modules Blender et deux tribunes de quartier animées.
+- Halos, transitions d’exposition et lumière des jets. Déformation de l’air en Ultra.
+- Miroir de Nacre, reflets des avenues mouillées et gestion des vues photo.
+- Plaques et fixations des glissières détachables, traces et réparation de fin de course.
+- Qualité automatique par activité et profil PC Forward+ facultatif.
+- Chargement prédictif des détails du terrain et anticipation des deux branches.
+- Cinq suites de tests, documentation des limites et guide révisé. Format des sauvegardes conservé.
+
 ## [2.25.0] — 2026-12-29 · Ligue vivante
 
 - Huit circuits en ville, 32 points de reconnaissance, trois rivaux, réouverture et records locaux.

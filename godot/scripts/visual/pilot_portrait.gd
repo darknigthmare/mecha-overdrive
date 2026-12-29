@@ -1,7 +1,7 @@
 extends "res://scripts/visual/garage_fabrication.gd"
 
 ## Reuse face geometry across classes. Alpha is a region index for eyelids,
-## irises, jaw and brows. The shader never discards opaque face fragments.
+## irises, jaw and brows. City faces share the opaque suit transition.
 const SKIN := ["a8664a", "eab086", "49bca9", "cd593f", "b67bd6", "91c6ee"]
 const DARK := Color("121c2d")
 const ALLOY := Color("8193a6")

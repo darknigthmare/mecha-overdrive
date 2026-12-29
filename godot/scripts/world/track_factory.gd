@@ -161,6 +161,7 @@ static func _build_environment(root: Node3D, spec: Dictionary) -> void:
 	environment.fog_sun_scatter = preload("res://scripts/visual/weather_front.gd").scatter(spec.get("climate",spec.get("id","")))
 	world.environment = environment
 	root.add_child(world)
+	preload("res://scripts/visual/scene_light.gd").new().install(root,environment,"race",String(spec.get("id","")),bool(spec.get("reduced_motion",false)))
 
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "KeyLight"

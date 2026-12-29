@@ -209,6 +209,8 @@ static func build(profile: String, hero: bool, cut := 0) -> ArrayMesh:
 				var vertex := rows[cap][index]
 				surface.set_uv(Vector2(vertex.x, vertex.z if profile == "ram" else vertex.y) + Vector2(0.5, 0.5))
 				surface.add_vertex(vertex)
+	# Keep both sides of UV seams distinct until the tangent frame exists.
+	surface.generate_tangents()
 	surface.index()
 	var mesh := surface.commit()
 	mesh.resource_name = key

@@ -68,7 +68,7 @@ func _light() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("cbe4ff")
 	env.ambient_light_energy = .84
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	preload("res://scripts/visual/scene_light.gd").new().install(self,env,"ship","orbital")
 	sky.environment=env
 	add_child(sky)
 	for i in 2:

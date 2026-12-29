@@ -1,24 +1,33 @@
 extends Node3D
-## The head and suit colours follow the workshop. Legs articulate at hip and knee
-## instead of sliding a static showroom pose along the floor.
+## Shoulder anchors stay compatible with hand tools in the hangar and ship.
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
 const Wardrobe := preload("res://scripts/visual/paddock_wardrobe.gd")
+const Kit := preload("res://scripts/visual/paddock_kit.gd")
 const DARK := Color("102035")
 const STEEL := Color("748b9e")
 var body := Node3D.new()
 var thighs: Array[Node3D] = []
 var shins: Array[Node3D] = []
+var boots: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var elbows: Array[Node3D] = []
 var head: Node3D
 var phase := 0.0
 var reduced := false
+var _fabric := ShaderMaterial.new()
+var _face: ShaderMaterial
+var _distant: MeshInstance3D
+var _simple: ShaderMaterial
+var _detail := 1.0
+
 
 func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	var pivot := Node3D.new()
 	parent.add_child(pivot)
 	pivot.position = at
 	return pivot
+
 
 func fit(species: int, suit: int, paint: Color, quiet: bool, cargo := false) -> void:
 	reduced = quiet
@@ -30,63 +39,89 @@ func fit(species: int, suit: int, paint: Color, quiet: bool, cargo := false) -> 
 	var accent := Color(Wardrobe.TRIM[suit]).lerp(paint, 0.72)
 	head = _joint(body, Vector3(0, 1.77, 0))
 	head.name = "Helmet"
-	Portrait.install(head, species, false, accent, species * 1.17)
+	_face = Portrait.install(head, species, false, accent, species * 1.17).material_override
 	Portrait.animate(body, not quiet)
-	var jacket := Batch.new()
-	var mat := Batch.coating()
-	mat.metallic = 0.18
-	jacket.piston(Vector3(0, 1.22, 0), 0.22, 0.54, cloth, Vector3.ZERO, 1.32)
-	jacket.piston(Vector3(0, 1.00, 0), 0.25, 0.1, DARK)
-	jacket.piston(Vector3(0, 1.45, 0), 0.315, 0.12, accent, Vector3.ZERO, 0.8)
-	jacket.piston(Vector3(0, 1.55, 0), 0.19, 0.14, DARK)
-	jacket.box(Vector3(0, 1.29, 0.245), Vector3(0.39, 0.43, 0.17), DARK)
-	jacket.box(Vector3(0, 1.27, 0.338), Vector3(0.28, 0.32, 0.038), STEEL)
-	for y in 3:
-		jacket.box(Vector3(0, 1.35 - y * 0.064, 0.365), Vector3(0.21, 0.032, 0.02), accent)
-	for sign_x: float in [-1, 1]:
-		jacket.box(Vector3(sign_x * 0.134, 1.27, -0.205), Vector3(0.074, 0.38, 0.09), STEEL, Vector3(0, 0, -0.32 * sign_x))
-		var thigh := _joint(body, Vector3(0.145 * sign_x, 0.98, 0))
+	_fabric.shader = Kit.FABRIC
+	_fabric.set_shader_parameter("cloth", cloth)
+	_fabric.set_shader_parameter("accent", accent)
+	_fabric.set_shader_parameter("skin", Color(Portrait.SKIN[clampi(species,0,5)]))
+	Kit.piece(body,"Torso",_fabric)
+	Kit.piece(body,"Pack",_fabric)
+	for side: float in [-1,1]:
+		var thigh := _joint(body,Vector3(0.145*side,0.98,0))
 		thighs.append(thigh)
-		var upper := Batch.new()
-		upper.piston(Vector3(0, -0.22, 0), 0.118, 0.44, cloth, Vector3.ZERO, 1.1)
-		upper.box(Vector3(0.092 * sign_x, -0.24, 0), Vector3(0.084, 0.23, 0.17), accent)
-		upper.mount(thigh, "Cuissard", mat)
-		var shin := _joint(thigh, Vector3(0, -0.44, 0))
+		Kit.piece(thigh,"Thigh",_fabric,side)
+		var shin := _joint(thigh,Vector3(0,-0.44,0))
 		shins.append(shin)
-		var boot := Batch.new()
-		boot.dome(Vector3(0, 0, -0.047), Vector3(0.138, 0.13, 0.14), STEEL)
-		boot.piston(Vector3(0, -0.22, 0), 0.109, 0.405, cloth)
-		boot.piston(Vector3(0, -0.17, 0), 0.118, 0.064, accent)
-		boot.box(Vector3(0, -0.432, -0.06), Vector3(0.238, 0.178, 0.412), DARK)
-		boot.box(Vector3(0, -0.489, -0.06), Vector3(0.244, 0.054, 0.42), STEEL)
-		boot.mount(shin, "Botte", mat)
-		var arm := _joint(body, Vector3(0.35 * sign_x, 1.465, 0))
+		Kit.piece(shin,"Calf",_fabric,side)
+		var boot := Kit.piece(shin,"Boot",_fabric)
+		boot.position.y = -0.415
+		boots.append(boot)
+		var arm := _joint(body,Vector3(0.35*side,1.465,0))
 		arms.append(arm)
-		var sleeve := Batch.new()
-		sleeve.dome(Vector3.ZERO, Vector3(0.152, 0.138, 0.17), accent)
-		sleeve.piston(Vector3(0, -0.183, 0), 0.104, 0.318, cloth)
-		sleeve.piston(Vector3(0, -0.43, -0.08), 0.094, 0.32, STEEL, Vector3(0.55, 0, 0))
-		sleeve.dome(Vector3(0, -0.601, -0.17), Vector3(0.096, 0.136, 0.096), DARK)
-		sleeve.mount(arm, "Manche", mat)
+		var sleeve := Kit.piece(arm,"Sleeve",_fabric,side)
+		var elbow := _joint(sleeve,Vector3(0,-0.33,0))
+		elbows.append(elbow)
+		Kit.piece(elbow,"Gauntlet",_fabric)
 	if cargo:
-		jacket.box(Vector3(0, 1.18, -0.52), Vector3(0.67, 0.47, 0.48), STEEL)
-		jacket.box(Vector3(0, 1.21, -0.52), Vector3(0.69, 0.09, 0.49), accent)
+		Kit.piece(self,"Case",_fabric.duplicate())
 		set_meta("cargo", true)
-	jacket.mount(body, "Combinaison", mat)
+	pose(Vector2.ZERO,0,0)
+
+
+# Only the city has a long sight line. Allocate the proxy at first use and
+# keep the parent visible so shop visibility and delivery cases still work.
+func set_distance(metres: float) -> void:
+	var weight := 1.0 - smoothstep(18.0,29.0,metres)
+	if weight == _detail: return
+	if not _distant:
+		_simple = _fabric.duplicate()
+		_simple.set_shader_parameter("distant",true)
+		_distant = Kit.piece(self,"Citizen",_simple)
+		_distant.extra_cull_margin = 0.6
+	_detail = weight
+	body.visible = weight>0
+	_distant.visible = weight<1
+	for material: ShaderMaterial in [_fabric,_face,_simple]:
+		material.set_shader_parameter("detail",weight)
+
 
 func pose(direction: Vector2, distance: float, t: float, working := false) -> void:
 	var moving := distance > 0.0001
 	if moving:
 		rotation.y = atan2(-direction.x, -direction.y)
-		phase += distance * 3.65
-	var swing := sin(phase) * 0.58 if moving else 0.0
-	body.position.y = -0.022 - 0.054 * absf(swing) if moving else 0.0
-	head.rotation.y = 0.0 if moving or reduced else 0.28 * sin(t * 0.89)
+		phase = fposmod(phase + distance * 3.65, TAU)
+	var swing := sin(phase) * 0.435 if moving else 0.0
+	var cargo := has_meta("cargo")
+	var busy := working and not moving and not cargo
+	if _distant and _distant.visible:
+		_simple.set_shader_parameter("stride",swing)
+		_simple.set_shader_parameter("lift",0.86 if cargo else (0.57 if busy else 0.0))
+		if not body.visible: return
+	var clock := 0.0 if reduced else t
+	var reach := sin(clock*2.4)
+	var glance := 0.0 if reduced or moving else sin(clock*0.89)
+	# The stance leg spans 44 + 41.5 cm. Lower the hip by its lost vertical
+	# projection so the supporting sole stays flat through the whole stride.
+	body.position.y = -0.855*(1.0-cos(swing))
+	body.position.x = 0.024*cos(phase) if moving else 0.0
+	head.rotation = Vector3(-0.25+reach*0.071 if busy else 0.0,glance*0.28,0)
 	for i in 2:
-		var step := swing if i == 0 else -swing
-		thighs[i].rotation.x = step
-		shins[i].rotation.x = -maxf(0.0, -step * 0.88)
-		arms[i].rotation.x = 0.98 if has_meta("cargo") else -step * 0.83
-		if working and not reduced:
-			arms[i].rotation.x = 0.67 + 0.37 * sin(2.4 * t + 2.5 * i)
-			head.rotation.x = -0.21
+		var side := 1.0 if i==0 else -1.0
+		var step := swing*side
+		var lift := maxf(0.0,cos(phase)*side) if moving else 0.0
+		thighs[i].rotation.x = step + 0.48*lift
+		shins[i].rotation.x = -0.95*lift
+		boots[i].rotation.x = -step + 0.47*lift
+		var shoulder := -step*0.83
+		var flex := 0.56
+		if cargo:
+			shoulder = 0.62
+			flex = 0.84
+		elif busy:
+			# One hand braces while the other reaches. Flex on withdrawal.
+			var extension := smoothstep(-0.86,0.78,side*reach)
+			shoulder = 0.31 + 0.71*extension
+			if arms[i].get_child_count() == 1: flex = 1.16 - 0.68*extension
+		arms[i].rotation.x = shoulder
+		elbows[i].rotation.x = flex

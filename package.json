@@ -1,8 +1,8 @@
 {
   "name": "mecha-overdrive-circuit-zero",
-  "version": "2.25.0",
+  "version": "2.26.0",
   "private": true,
-  "description": "MECHA OVERDRIVE 2.25.0 · Ligue vivante, qualifications en peloton et courses urbaines. Six territoires reliés, 36 courses en terrain libre, 12 raids, un atelier de spéciales et 32 tracés de championnat sous Godot.",
+  "description": "MECHA OVERDRIVE 2.26.0 · Éclat des circuits, qualifications en peloton et courses urbaines. Six territoires reliés, 36 courses en terrain libre, 12 raids, un atelier de spéciales et 32 tracés de championnat sous Godot.",
   "type": "module",
   "scripts": {
     "progress": "node tools/progress.mjs",

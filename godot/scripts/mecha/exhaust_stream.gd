@@ -1,7 +1,7 @@
 extends MeshInstance3D
 
 ## Both engines, wakes, smoke and the short spray of hot metal share one
-## surface per racer. No texture reads, lights, particles or per-frame mesh edits.
+## surface per racer. Only the local driver can light the ground or distort air.
 const TINTS := [Color("57a8ca"), Color("ff7a19"), Color("6660ff"), Color("21feb9"), Color("ff31bc"), Color("dcefff")]
 const SHADER := """
 shader_type spatial;
@@ -151,6 +151,47 @@ var _hero := false
 var _clock := 0.0
 var _plume_phase := 0.0
 var _bend := 0.0
+var _pool: OmniLight3D
+var _heat: Array[MeshInstance3D] = []
+var _nozzles := [Vector3.ZERO,Vector3.ZERO] as Array[Vector3]
+
+func _afterburn(tier: int, boost: float, left: float, right: float) -> void:
+	if tier==0 or boost<0.035:
+		if _pool: _pool.hide()
+		for patch in _heat: patch.hide()
+		return
+	if not _pool:
+		_pool = OmniLight3D.new()
+		_pool.name = "Lueur des tuyères"
+		_pool.light_color = Color("57cfff")
+		_pool.omni_range = 5.3
+		_pool.omni_attenuation = 0.82
+		add_child(_pool)
+	_pool.position = (_nozzles[0]+_nozzles[1])*0.5
+	_pool.light_energy = minf(1.85,boost*(left+right))
+	_pool.show()
+	if tier==2 and _heat.is_empty():
+		for i in 2:
+			var patch := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(1.5,1.15)
+			patch.mesh = quad
+			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://scripts/mecha/jet_heat.gdshader")
+			mat.render_priority = -12
+			patch.material_override = mat
+			add_child(patch)
+			_heat.append(patch)
+	for i in _heat.size():
+		var jet := _heat[i]
+		var power := clampf((left if i==0 else right)*boost,0.0,1.0)
+		jet.visible = tier==2 and power>0.14
+		if not jet.visible: continue
+		jet.position = _nozzles[i]
+		var mat := jet.material_override as ShaderMaterial
+		mat.set_shader_parameter("thrust",Vector2(power,0))
+		mat.set_shader_parameter("clock",_clock+i*0.67)
 
 
 static func program() -> Shader:
@@ -211,6 +252,7 @@ func _send_port(node: Node3D, side: float, power: float) -> void:
 	var pose := _pose(node) if node != null else Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.35), Vector3(side * 0.88, 1.88, 1.78))
 	var p := pose.origin
 	var axis := pose.basis.z.normalized()
+	_nozzles[0 if side<0 else 1] = p+axis*(0.5+power*0.86)
 	_material.set_shader_parameter("left_port" if side < 0 else "right_port", Vector4(p.x, p.y, p.z, pose.basis.x.length()))
 	_material.set_shader_parameter("left_axis" if side < 0 else "right_axis", Vector4(axis.x, axis.y, axis.z, power))
 
@@ -253,6 +295,7 @@ func advance(delta: float, speed: float, boost: float, steer: float, brake: floa
 	_material.set_shader_parameter("hit", _hit)
 	_send_port(_left, -1.0, left)
 	_send_port(_right, 1.0, right)
+	if _hero and is_inside_tree(): _afterburn(int(get_viewport().get_meta(&"weather_quality",1)),drive,left,right)
 
 
 static func _geometry(hero: bool) -> ArrayMesh:

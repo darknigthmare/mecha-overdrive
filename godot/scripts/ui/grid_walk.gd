@@ -19,6 +19,7 @@ enum Phase {LOCKER, WALK, BOARD, READY, DRIVE, GRID, INBOUND, BOX, TOUR}
 var phase:=Phase.LOCKER
 var config:Dictionary={}
 var damage:Dictionary={}
+var road_film:Dictionary={}
 var garage:=Workshop.new()
 var pilot:Pilot
 var seat:=0
@@ -58,6 +59,10 @@ func _ready()->void:
 	garage.lift.visible=not back
 	for i in 2: garage.technician(3.1 if i else -3.1,-.38,1+i,GOLD)
 	if back:
+		if road_film.has(profile.selected_chassis):
+			garage.vehicle.impact_rig.residue.restore(road_film[profile.selected_chassis])
+		else:
+			road_film = {}
 		garage.vehicle.position=garage.finish+garage.service
 		garage.vehicle.rotation.y=PI
 	else:
@@ -348,6 +353,13 @@ func advance(dt:float,axis:Vector2)->void:
 		Phase.DRIVE,Phase.INBOUND:_drive(axis,dt)
 		Phase.BOX:
 			if garage.repair:_hint.text=garage.repair.status()+"    /    Le classement est enregistré."
+			if not road_film.is_empty():
+				var residue := garage.vehicle.impact_rig.residue
+				if residue.rinse(dt, garage.quiet):
+					road_film = {}
+					_hint.text = "Carrosserie nettoyée. Le classement est enregistré."
+				else:
+					_hint.text = residue.status()
 	_camera()
 
 func _board()->void:

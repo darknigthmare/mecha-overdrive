@@ -1,4 +1,10 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.25.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.26.0
+
+ÉCLAT DES CIRCUITS
+Options → Qualité 3D → Auto pour jouer ou Ultra pour essayer tous les effets disponibles.
+Pour découvrir les lumières, visitez les boxes. Pour les reflets, rejoignez Néréide ou Nacre.
+Guide de visite et réglages PC dans docs/ECLAT_226.md.
+Les lanceurs habituels restent compatibles WebGL 2. Les lanceurs ULTRA demandent Godot 4.7.2 et Vulkan.
 
 LIGUE VIVANTE
 Hangar à pied → M → Ville → E → Circuit. Repérez les quatre passages puis prenez le départ.

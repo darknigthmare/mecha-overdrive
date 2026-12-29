@@ -48,6 +48,7 @@ var _variant := 0
 var _mixed := false
 var _extra: Button
 var repair: Repair
+var road_film: Dictionary = {}
 var _chart: Recon
 var _save_warning := ""
 var at := START
@@ -157,6 +158,11 @@ func _show_mecha() -> void:
 	var paint := Color(String(Dictionary(_save.profile.paints).get(craft,chassis.paint)))
 	if edition!="" and craft==_save.profile.selected_chassis: paint=Color(Salvage.SITES[edition][2])
 	_parked = Factory.build(chassis,paint,false,kit)
+	_parked.impact_rig.close_up(true)
+	if road_film.has(craft):
+		_parked.impact_rig.residue.restore(road_film[craft])
+	else:
+		road_film = {}
 	deck.pad.add_child(_parked)
 	_parked.set_accessibility(_quiet)
 	if deck.shadows:
@@ -266,6 +272,9 @@ func _process(delta: float) -> void:
 		_refresh()
 	deck.advance(dt,at)
 	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
+	if not road_film.is_empty() and _hud.visible and is_instance_valid(_parked) and at.distance_to(Deck.PAD)<9.0:
+		if _parked.impact_rig.residue.rinse(dt, _quiet):
+			road_film = {}
 	if _hud.visible and is_instance_valid(repair) and not repair.done and at.distance_to(Deck.PAD)<9.0:
 		repair.advance(dt)
 
@@ -324,6 +333,8 @@ func _refresh() -> void:
 		_bar.text = "Vers %s     •     %d m     /     Direction pour reprendre la main" % [deck.locations[_target].label,ceili(at.distance_to(deck.locations[_target].pos))]
 	elif _save_warning:
 		_bar.text = _save_warning
+	elif not road_film.is_empty() and is_instance_valid(_parked) and at.distance_to(Deck.PAD)<9.0:
+		_bar.text = _parked.impact_rig.residue.status()
 	elif is_instance_valid(repair) and at.distance_to(Deck.PAD)<9.0:
 		_bar.text = repair.status()
 	elif not Dictionary(_save.profile.dock_repair).is_empty() and _near<0:

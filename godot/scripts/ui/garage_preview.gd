@@ -144,6 +144,13 @@ func show_exhaust() -> void:
 
 
 func _process(delta: float) -> void:
+	# The turntable renders in an independent world. Keep both buffers on
+	# the selected tier while leaving the UI container at its native size.
+	var host := get_viewport()
+	var tier := int(host.get_meta(&"weather_quality",1))
+	if tier!=int(_preview_viewport.get_meta(&"weather_quality",-1)):
+		_preview_viewport.scaling_3d_scale = host.scaling_3d_scale
+		_preview_viewport.set_meta(&"weather_quality",tier)
 	if _jet_demo > 0.0 and not _bench_active and _visual:
 		_jet_demo -= delta
 		if _jet_demo <= 0.0:
@@ -521,6 +528,7 @@ func _configure_environment() -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_world_environment.environment = environment
+	preload("res://scripts/visual/scene_light.gd").new().install(_preview_world,environment,"preview","foundry",reduced_motion)
 
 
 func _build_pit_crew() -> void:
