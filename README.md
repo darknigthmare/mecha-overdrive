@@ -12,6 +12,14 @@ Le visuel de présentation est une création originale générée avec OpenAI po
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
 
+### 2.28.0 · Au ras de la piste
+
+Dans le hangar, appuyez deux fois sur **V** pour passer à hauteur du pilote. Faites glisser la vue ou utilisez **J** et **L** pour suivre une caisse de votre rampe au support suspendu. En ville, regardez les bornes de l’arcade et revenez au marché après la tombée de la nuit.
+
+Une fois la course terminée, choisissez **Revoir la course** et activez **T** ou **TV**. Huit postes par circuit filment le duel. Passez au rival avec **P** et remontez au contact. La caméra reprend le même angle au même instant.
+
+[Commandes et circuit](docs/PISTE_228.md) · [Ponts roulants](docs/QUAIS_228.md) · [Vitrines](docs/VITRINES_228.md) · [Volets de refroidissement](docs/REFROIDISSEMENT_228.md)
+
 ### 2.27.0 · Après la pluie
 
 Reprenez une course de rue depuis les résultats et suivez le rival qui vous a dépassé. La barre de lecture permet de remonter au contact et de le revoir au quart de la vitesse. Les huit quartiers ont chacun un repère mécanique et une météo qui suit le curseur. À Néréide, la pluie forme des anneaux dans les flaques en Ultra.

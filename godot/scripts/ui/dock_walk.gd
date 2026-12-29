@@ -64,6 +64,7 @@ var _target := -1
 var _near := -1
 var _tick := 0.0
 var _high := false
+var _shoulder := preload("res://scripts/visual/walk_camera.gd").new()
 var _parked: RacerVisual
 var _park_config: Dictionary
 var _quiet := false
@@ -279,9 +280,9 @@ func _process(delta: float) -> void:
 		var axis := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		var keys := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W)))
 		if keys != Vector2.ZERO: axis = keys
-		_drive(axis,dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
+		_drive(_shoulder.motion(axis,dt),dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
 		_refresh()
-	deck.advance(dt,at)
+	deck.advance(dt,at,_hud.visible)
 	if deck.pad.visible and _park_config.is_empty(): _show_mecha()
 	if _hud.visible and at.distance_to(Deck.PAD)<9.0:
 		if is_instance_valid(wash) and not wash.finished:
@@ -316,7 +317,8 @@ func _refresh() -> void:
 	camera.position = aim+offset
 	camera.look_at(aim)
 	camera.fov = 55.0
-	deck.frame_district(camera,at,_high)
+	if _shoulder.active: _shoulder.frame(camera,pilot.position,Deck.BOUNDS,deck.obstacles)
+	deck.frame_district(camera,at,_high,_shoulder.active)
 	_near = -1
 	var closest := 2.45
 	for i in deck.locations.size():
@@ -355,6 +357,8 @@ func _refresh() -> void:
 		_bar.text = deck.delivery_hint()
 	elif _prompt.visible:
 		_bar.text = "Appuyez sur E ou touchez le bouton pour interagir     /     M pour choisir une autre destination"
+	elif _shoulder.active:
+		_bar.text = "Glissez pour regarder autour de vous    •    J / L pour tourner    •    V pour sortir"
 	elif inside >= 0:
 		_bar.text = "Avancez vers le cercle lumineux pour consulter la console de bord."
 	else:
@@ -362,8 +366,11 @@ func _refresh() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if not _hud.visible: return
+	if _shoulder.handle(event):
+		accept_event()
+		return
 	var mouse := event as InputEventMouseButton
-	if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+	if mouse and mouse.pressed!=_shoulder.active and mouse.button_index==MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = mouse.position
 		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
 		for i in 3:
@@ -399,7 +406,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _elevate() -> void:
-	_high = not _high
+	_high = _shoulder.cycle(_high)
+	(_hud.get_node("View") as Button).text = "V  /  Proche" if _shoulder.active else ("V  /  Haut" if _high else "V  /  Vue")
 	_refresh()
 
 func _put(node: Control, rect: Rect2, parent: Control) -> void:

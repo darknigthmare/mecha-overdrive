@@ -1,5 +1,9 @@
 # Provenance des assets
 
+## Au ras de la piste · 2.28.0
+
+Les [ponts roulants](../godot/scripts/world/dock_hoist.gd), les [vitrines](../godot/scripts/visual/shopfront.gd), les [volets](../godot/scripts/mecha/cooling_vanes.gd) et le [viaduc](../godot/scripts/visual/viaduct.gd) sont construits dans Godot par les scripts du jeu. Les écrans, les pictogrammes et les mécanismes emploient des formes originales. Les matériaux reprennent les textures déjà documentées pour le hangar et les pistes. Aucun nouveau modèle ou enregistrement extérieur.
+
 ## Après la pluie · 2.27.0
 
 Les [installations du virage ouest](../godot/scripts/visual/port_landmark.gd), les façades et le [portique de lavage](../godot/scripts/world/service_bay.gd) utilisent des géométries procédurales du projet. Les gouttes, les sillages et les projections sont calculés dans des shaders dédiés. Cette révision n’ajoute aucune ressource externe.

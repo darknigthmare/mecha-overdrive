@@ -8,6 +8,7 @@ const Shift := preload("res://scripts/world/dock_shift.gd")
 const Paint := preload("res://scripts/visual/dock_paint.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Pilot := preload("res://scripts/world/dock_pilot.gd")
+const Hoist := preload("res://scripts/world/dock_hoist.gd")
 const Ship := preload("res://scripts/world/dock_ship.gd")
 const PAD := Vector2(-37,15)
 const BOUNDS := Rect2(-47, -23, 138, 49)
@@ -22,6 +23,7 @@ const PALE := Color("ccdeec")
 const MERCHANTS := ["PIÈCES NEUVES", "PC DE PISTE", "LA CASSE"]
 const COUNTERS := [-21, 0, 21]
 const COLORS := [Color("5af2b9"), Color("86ceff"), Color("ff914f")]
+var hoists: Array[Hoist] = []
 var district: District
 var shift: Shift
 var port: Dictionary = {}
@@ -64,7 +66,10 @@ func make(quiet: bool) -> void:
 		chief.rotation.y = PI + 0.52
 		locations.append({"pos":Vector2(x - 2.38, -0.33), "label": "ATELIER" if i == 0 else OWNERS[i], "tint":TINT[i], "kind":"ramp", "index":i})
 		obstacles.append(Rect2(x - 2.91, -1.64, 0.62, 0.56))
-		_crate(_hull, Vector3(x - 4.12, 0.0, -1.3), TINT[i])
+		var hoist := Hoist.new()
+		add_child(hoist)
+		hoist.install(x,i,TINT[i],_hull,_lit,quiet or not lit)
+		hoists.append(hoist)
 		obstacles.append(Rect2(x-4.77,-1.89,1.3,1.18))
 	for i in 3:
 		_stall(i)
@@ -80,7 +85,14 @@ func make(quiet: bool) -> void:
 	locations.append({"pos":PAD+Vector2(0,6.1),"label":"MON MÉCHA","kind":"pad","index":0,"tint":GOLD})
 	_marker(PAD.x,PAD.y+6.1,GOLD)
 	_letter(self,"ATELIER     /     08",Vector3(PAD.x,0.042,PAD.y+7.13),GOLD,0.008,true)
-	Paint.finish(_hull.mount(self, "Structure", Batch.coating()),"deck",port.color,shadows)
+	var structure := _hull.mount(self, "Structure", Batch.coating())
+	Paint.finish(structure,"deck",port.color,shadows)
+	var bays := PackedVector3Array()
+	for i: int in [1,0,2,3]:
+		var color: Color = TINT[i]
+		if RenderingServer.get_current_rendering_method()!="gl_compatibility": color = color.srgb_to_linear()
+		bays.append(Vector3(color.r,color.g,color.b))
+	(structure.material_override as ShaderMaterial).set_shader_parameter("bay_color",bays)
 	if lit:
 		for i in 4:
 			Paint.lamp(self,Vector3(SHIPS[i],2.65,-2.77),TINT[i],7.6,1.65)
@@ -122,8 +134,8 @@ func floor_at(at: Vector2) -> float:
 	return district.floor_at(at) if district else 0.0
 
 
-func frame_district(camera: Camera3D, at: Vector2, high: bool) -> void:
-	if district: district.frame(camera,at,high)
+func frame_district(camera: Camera3D, at: Vector2, high: bool, orbit := false) -> void:
+	if district: district.frame(camera,at,high,orbit)
 
 
 func _hall() -> void:
@@ -276,7 +288,10 @@ func delivery_hint() -> String:
 	return shift.hint() if shift else ""
 
 
-func advance(delta: float, player: Vector2) -> void:
+func advance(delta: float, player: Vector2, walking := true) -> void:
+	var tier := int(get_viewport().get_meta(&"weather_quality",1)) if is_inside_tree() else 1
+	for hoist in hoists:
+		hoist.advance(delta if walking else 0.0,player,tier)
 	_time += delta
 	pad.visible = player.distance_to(PAD)<27.0
 	if district: district.advance(delta,player)

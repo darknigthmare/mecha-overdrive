@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.28.0] — 2026-12-29 · Au ras de la piste
+
+- Vue à l’épaule dans les quais et la ville avec pivot, marche relative et rapprochement devant les murs.
+- Quatre ponts roulants par port avec treuils, palans et supports de charge.
+- Huit types de vitrines dans chacun des huit quartiers, pictogrammes, bornes et éclairage lié aux commerces.
+- Deux groupes de volets articulés pour les dix familles de châssis, avec deux niveaux de détail.
+- Viaducs à bords communs, joints en courbe, balises et éclairage des dalles dans le hangar.
+- Rediffusion TV avec huit postes par circuit urbain et restauration de l’angle précédent.
+
 ## [2.27.0] — 2026-12-29 · Après la pluie
 
 - Relecture en ville à quatre pilotes avec commandes tactiles, chronologie, temps forts et trois angles de vue.

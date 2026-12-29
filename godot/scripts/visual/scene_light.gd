@@ -24,6 +24,7 @@ var _door := 0.0
 var _wet := 0.0
 var _scenes := {}
 var _bounce := Color.WHITE
+var _shops: Array[Node3D] = []
 var _scene_time := 0.0
 
 func install(parent: Node3D, environment: Environment, location: String, local_port: String = "foundry", reduced := false) -> void:
@@ -162,9 +163,8 @@ func illuminate(dt: float, at: Vector3, overdrive: float, gallery := false, roof
 		var high_street := 1.0-smoothstep(1.0,8.0,absf(at.z-1.0))
 		mix_light = (0.08+0.12*high_street)*(1.15 if night else 0.8)
 		pigment = pigment.lerp(Color("ffb365"),smoothstep(4,17,at.z)*0.7)
-		lamps[0].position.x = lerpf(lamps[0].position.x,clampf(roundf(at.x/12.0)*12,-36,36),1.0-exp(-step*6))
-		lamps[1].position.x = lamps[0].position.x
-		lamps[0].light_energy = (2.35 if night else 1.24) + 1.4*in_shade
+		if not _shops.is_empty():
+			_light_street(at)
 	else:
 		mix_light = 0.12 + 0.10 * (1.0-smoothstep(0,5,absf(at.x+3.7)))
 		lamps[1].light_energy = 1.3+_door*0.52
@@ -190,3 +190,30 @@ static func neon(object: MeshInstance3D, intensity := 1.17) -> void:
 	material.set_shader_parameter("strength",intensity)
 	object.material_override = material
 	architecture(object)
+
+# Only two real lights for eight shops. Each is anchored to a canopy.
+# A lamp fades to zero before it can move between neighbouring doorways.
+func street_lamps(shops: Array[Node3D]) -> void:
+	_shops = shops
+	_light_street(Vector3.ZERO)
+
+func _light_street(at: Vector3) -> void:
+	var nearest := Vector2i(-1,-1)
+	var distances := Vector2(INF,INF)
+	for i in _shops.size():
+		var p := _shops[i].position
+		var row := 0 if p.z<0.0 else 1
+		var gap := absf(at.x-p.x)
+		if gap<distances[row]:
+			nearest[row] = i
+			distances[row] = gap
+	for row in 2:
+		if nearest[row]<0: continue
+		var shop := _shops[nearest[row]]
+		var lamp := lamps[row]
+		var tint: Color = shop.get_meta(&"sign_color",port.color)
+		lamp.position = shop.position+Vector3(0,2.85,1.28)
+		lamp.light_color = tint.lerp(Color.WHITE,0.19)
+		lamp.light_energy = (3.4 if night else 1.46)*(1.0-smoothstep(3.4,6.0,distances[row]))
+		# In the economy profile, assign the single lamp to the closer row.
+		lamp.visible = tier>0 or row==(0 if at.z<3.0 else 1)

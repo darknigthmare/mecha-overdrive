@@ -14,10 +14,14 @@ uniform bool convoy;
 uniform float phase_time;
 uniform vec4 chassis[4];
 uniform vec4 livery[4];
+uniform vec2 shops[8];
+uniform vec3 signs[8];
+varying float deck;
 varying vec3 world;
 varying vec3 paint;
 varying vec3 normal_world;
 void vertex() {
+	deck = float(COLOR.a < 0.75);
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	normal_world = MODEL_NORMAL_MATRIX*NORMAL;
 	paint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb,vec3(2.2));
@@ -47,6 +51,38 @@ void fragment() {
 	float film = 0.0;
 	float width_m = max(length(dFdx(p)),length(dFdy(p)));
 	vec3 pools = vec3(0.0);
+	// Panel seams, pressed edges, captive fasteners. Align to the route
+	// instead of reprojecting the world grid across hairpins. Fade details
+	// smaller than the pixel footprint before they can shimmer in motion.
+	float panel_length = deck>0.5 ? 3.2 : 4.0;
+	vec2 panel_uv = deck>0.5 ? vec2(UV.x,UV.y/2.64) : (p+vec2(0.0,4.0))/vec2(4.0,2.0);
+	vec2 edge_dist = min(fract(panel_uv),1.0-fract(panel_uv))*vec2(panel_length,deck>0.5 ? 2.64 : 2.0);
+	float aa = clamp(width_m*0.52,0.004,0.085);
+	float seal = min(edge_dist.x,edge_dist.y);
+	float reveal = horizontal*(1.0-smoothstep(0.10,0.29,width_m));
+	float joint = (1.0-smoothstep(0.009,0.023+aa,seal))*reveal;
+	float lip = (1.0-smoothstep(0.009,0.020+aa,abs(seal-0.058)))*reveal;
+	float radius = length(edge_dist-vec2(0.141,0.114));
+	float fastener = (1.0-smoothstep(0.028,0.045+aa,radius))*reveal;
+	float head = (1.0-smoothstep(0.011,0.024+aa,radius))*reveal;
+	float wear = (0.32+0.69*grain.g)*lip;
+	detail += 0.22*wear-0.41*joint-0.34*fastener+0.56*head;
+	height += 0.24*wear-0.37*joint-0.39*fastener+0.29*head;
+	occlusion *= 1.0-0.23*joint;
+	if (deck>0.5) {
+		float offset = abs(UV.y);
+		float edge_shade = smoothstep(4.36,5.25,offset);
+		occlusion *= 1.0-edge_shade*0.49;
+		float ribbon = 1.0-smoothstep(0.04,0.09+aa,abs(offset-4.58));
+		float stripe = 1.0-smoothstep(0.026,0.065+aa,offset);
+		stripe *= 1.0-smoothstep(0.16,0.215+aa*0.4,abs(fract(UV.x)-0.5));
+		base = mix(base,vec3(0.72,0.82,0.90),max(ribbon*0.76,stripe)*(0.57+grain.r*0.4));
+		float slots = 1.0-smoothstep(0.055,0.08+aa,abs(offset-4.86));
+		slots *= (1.0-smoothstep(0.15,0.26+aa,abs(fract(UV.x*14.0)-0.5)))*reveal;
+		height -= slots*0.49;
+		occlusion *= 1.0-0.6*slots;
+		pools += accent*(night ? 0.21 : 0.08)*edge_shade;
+	}
 	if (workshop) {
 		float under = 1.0-smoothstep(0.18,1.0,length((p-driver.xz)/vec2(2.7,3.3)));
 		occlusion -= 0.48*under;
@@ -69,10 +105,31 @@ void fragment() {
 		if (level>0 && convoy) {
 			for(int i=0;i<4;i++) {
 				vec4 pose = chassis[i];
-				float contact = (1.0-smoothstep(0.21,1.67,length(p-pose.xz)))*(1.0-smoothstep(0.45,1.6,abs(pose.y-world.y)))*step(0.0,pose.w);
-				occlusion *= 1.0-0.35*contact;
+				float contact = (1.0-smoothstep(0.24,2.01,length(p-pose.xz)))*(1.0-smoothstep(0.45,1.6,abs(pose.y-world.y)))*step(0.0,pose.w);
+				occlusion *= 1.0-0.49*contact;
 				pools += contact*(0.075*livery[i].rgb+vec3(0.14,0.43,0.84)*livery[i].w);
 			}
+		}
+		// Project each store's footprint onto the lower street only. Bounds
+		// use the actual setbacks, and stay valid when the camera hides a roof.
+		if (deck<0.5 && world.y<0.08) {
+			float shade = 0.0;
+			for (int k=0; k<8; k++) {
+				vec2 d = p-shops[k];
+				vec2 gap = max(abs(d)-vec2(5.96,2.1),vec2(0.0));
+				float local = 1.0-smoothstep(0.0,1.22,length(gap));
+				shade = max(shade,local);
+				if (level>0) {
+					float sign_strip = (1.0-smoothstep(3.5,6.6,abs(d.x)))*(1.0-smoothstep(0.0,3.8,abs(d.y-2.34)));
+					pools += signs[k]*(night ? 0.24 : 0.055)*sign_strip*(0.8+0.6*grain.b);
+					if (!night) {
+						vec2 cast_gap = max(abs(d+vec2(1.13,1.46))-vec2(6.34,2.51),vec2(0.0));
+						shade = max(shade,0.64*(1.0-smoothstep(0.0,0.76,length(cast_gap))));
+					}
+				}
+			}
+			occlusion *= 1.0-0.43*shade;
+			puddle *= 1.0-0.69*shade;
 		}
 		float gutter = 1.0-smoothstep(0.1,1.4,abs(abs(p.x)-6.0));
 		pools += accent*(night ? 0.17 : 0.07)*gutter;

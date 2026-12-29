@@ -1,6 +1,14 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.27.0 · Après la pluie** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.28.0 · Au ras de la piste** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.28.0 · Au ras de la piste
+
+Dans le hangar, appuyez deux fois sur **V** pour passer à hauteur du pilote. Faites glisser la vue ou utilisez **J** et **L** pour suivre une caisse de votre rampe au support suspendu. En ville, regardez les bornes de l’arcade et revenez au marché après la tombée de la nuit.
+
+Une fois la course terminée, choisissez **Revoir la course** et activez **T** ou **TV**. Huit postes par circuit filment le duel. Passez au rival avec **P** et remontez au contact. La caméra reprend le même angle au même instant.
+
+[Commandes et circuit](../docs/PISTE_228.md) · [Ponts roulants](../docs/QUAIS_228.md) · [Vitrines](../docs/VITRINES_228.md) · [Volets de refroidissement](../docs/REFROIDISSEMENT_228.md)
 
 ## 2.27.0 · Après la pluie
 

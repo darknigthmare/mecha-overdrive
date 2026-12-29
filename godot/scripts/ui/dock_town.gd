@@ -51,6 +51,7 @@ var _prompt: Button
 var _flag: Node3D
 var _time := 0.0
 var _high := false
+var _shoulder := preload("res://scripts/visual/walk_camera.gd").new()
 var _quiet := false
 var _large := false
 var _arcade: Arcade
@@ -203,7 +204,7 @@ func _process(delta: float) -> void:
 	if _overlay.visible: return
 	var axis := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	var keys := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z)))
-	_walk(keys if keys!=Vector2.ZERO else axis,dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
+	_walk(_shoulder.motion(keys if keys!=Vector2.ZERO else axis,dt),dt,Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("race_boost"))
 	square.advance(dt,at,_target==9 or _near==9)
 	_refresh()
 
@@ -214,6 +215,9 @@ func _refresh() -> void:
 	var aim := pilot.position + Vector3(0,0.84,-2.36-6.0*deep)
 	camera.position = pilot.position + (Vector3(0,25.0,6.3) if _high else Vector3(0,8.35,10.12))
 	camera.look_at(aim)
+	if _shoulder.active:
+		for house in square.houses: house.show()
+		_shoulder.frame(camera,pilot.position,Square.BOUNDS,square.obstacles)
 	_near = -1
 	var closest := 2.45
 	for i in square.positions.size():
@@ -239,13 +243,17 @@ func _refresh() -> void:
 			_status.text = "Recharge %s    /    %s en course    •    E pour ouvrir la grille" % ["de la galerie" if goal==0 else "du départ","Gauche" if notes[1+goal]<0 else "Droite"]
 		else:
 			_status.text = "Virage %d    /    %s    •    Restez à la corde, loin des stries orange." % [goal-1,notes[5]]
+	elif _shoulder.active: _status.text = "Glissez pour regarder autour de vous    •    J / L pour tourner    •    V pour sortir"
 	elif _prompt.visible: _status.text = "Touchez la commande ou appuyez sur E pour entrer.   /   M pour choisir une halte"
 	else: _status.text = "M   /   Choisir une adresse    •    Touchez le sol ou utilisez les flèches    •    Maj pour courir"
 
 func _gui_input(event: InputEvent) -> void:
 	if _overlay.visible: return
+	if _shoulder.handle(event):
+		accept_event()
+		return
 	var mouse := event as InputEventMouseButton
-	if mouse and mouse.pressed and mouse.button_index==MOUSE_BUTTON_LEFT:
+	if mouse and mouse.pressed!=_shoulder.active and mouse.button_index==MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = mouse.position
 		var hit: Variant = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
 		if hit!=null: _go(Vector2(hit.x,hit.z))
@@ -279,7 +287,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _elevate() -> void:
-	_high = not _high
+	_high = _shoulder.cycle(_high)
+	(_hud.get_node("View") as Button).text = "V  /  Proche" if _shoulder.active else ("V  /  Haut" if _high else "V  /  Vue")
+	square.advance(0.0,at,true)
 	_refresh()
 
 func _put(parent: Control,node: Control,r: Rect2) -> void:
@@ -776,7 +786,11 @@ func _open_film() -> void:
 	if not _quiet: _btn(_overlay,"FilmAngle","Vue   /   Suivi",Rect2(1370,30,262,114),_film_view)
 	_btn(_overlay,"FilmBack","Résultats",Rect2(1644,30,236,114),_end_street,GOLD)
 	_box(_overlay,Rect2(40,831,1840,212))
-	_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
+	if _quiet:
+		_label(_overlay,"REDIFFUSION",Rect2(70,838,220,75),24,STATUS)
+	else:
+		var tv := _btn(_overlay,"FilmTV","T   /   TV",Rect2(66,839,224,73),_film_tv,TEAL)
+		tv.accessibility_name = "Activer ou quitter les caméras de bord de piste"
 	_scrub = HSlider.new()
 	_scrub.name = "FilmPosition"
 	_scrub.accessibility_name = "Position de la rediffusion"
@@ -809,6 +823,10 @@ func _draw_events() -> void:
 
 func _show_frame(time: float,step := 0.0) -> void:
 	_course.seek(camera,time,step,RATES[_rate])
+	if _course.television:
+		var tv := _overlay.get_node("FilmTV") as Button
+		tv.text = "TV   /   %02d"%(_course.director.station+1)
+		tv.add_theme_color_override("font_color",GOLD)
 	var r := _course.route
 	var i := _course.focus
 	var rider := r.field[i]
@@ -862,11 +880,22 @@ func _follow_next() -> void:
 	_course.focus = (_course.focus+1)%_course.machines.size()
 	_show_frame(_course.route.elapsed)
 
+func _film_tv() -> void:
+	if _quiet: return
+	_course.television = not _course.television
+	_film_angle()
+
 func _film_view() -> void:
 	if _quiet: return
 	_course.switch_view()
+	_film_angle()
+
+func _film_angle() -> void:
+	var tv := _overlay.get_node("FilmTV") as Button
+	tv.text = "T   /   TV"
+	tv.add_theme_color_override("font_color",TEAL)
 	var title := "Plan" if _course._wide else ("Drone" if _course._aerial else "Suivi")
-	(_overlay.get_node("FilmAngle") as Button).text = "Vue   /   "+title
+	(_overlay.get_node("FilmAngle") as Button).text = ("Retour vue" if _course.television else "Vue   /   "+title)
 	_show_frame(_course.route.elapsed)
 
 func _film_event(event: InputEvent) -> void:
@@ -889,6 +918,7 @@ func _film_event(event: InputEvent) -> void:
 			KEY_SPACE: _play_film()
 			KEY_LEFT: _skip(-5)
 			KEY_RIGHT: _skip(5)
+			KEY_T: _film_tv()
 			KEY_P: _follow_next()
 			KEY_R: _rate_film()
 			KEY_PAGEUP: _highlight(-1)

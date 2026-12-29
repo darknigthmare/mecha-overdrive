@@ -1,4 +1,27 @@
-# Rapport QA — MECHA OVERDRIVE 2.27.0
+# Rapport QA — MECHA OVERDRIVE 2.28.0
+
+## Au ras de la piste · 29 décembre 2026
+
+[Visite et commandes](PISTE_228.md) · [Quais](QUAIS_228.md) · [Marchands](VITRINES_228.md) · [Volets](REFROIDISSEMENT_228.md)
+
+Le [workflow](../.github/workflows/quality.yml) compte 117 suites Godot 4.7.2. Les cinq nouvelles suites complètent les 112 de la 2.27. Les scénarios locaux isolent les sauvegardes de chaque suite.
+
+| Contrôle | Vérifications |
+|---|---|
+| [Vue à pied](../godot/tests/walk_camera_test.gd) | Trois vues sur les quais et en ville, quatre côtés d’un mur, rayon parallèle, clic, glissement et relâchement à douze pixels. |
+| [Viaduc et postes TV](../godot/tests/viaduct_test.gd) | 48 tronçons, 1 344 dalles, bords et balises, fermeture du tour, orientation, coordonnées de texture et 576 cadrages sur trois voies. |
+| [Film de rue](../godot/tests/street_replay_test.gd) | Clavier, boutons, disposition en grand texte, changement de pilote, retour après une coupe, cadrage et focale, restauration de la vue et mouvements réduits. |
+| [Commerces](../godot/tests/shopfront_test.gd) et [lumière](../godot/tests/radiance_test.gd) | 64 devantures, deux surfaces par adresse, horloges, enseignes, emprises et lumière sur les huit adresses de Néréide. |
+| [Ponts roulants](../godot/tests/dock_industry_test.gd) | 32 installations, position du crochet, supports, passage sous la charge, pause et reprise. |
+| [Radiateurs](../godot/tests/cooling_vanes_test.gd) | Dix familles, deux niveaux de détail, températures par côté, freinage, boost, pause, cockpit et réglages de confort. |
+
+Le [manifeste](../godot3d/build.json) décrit 53 653 640 octets répartis en 18 fragments. L’empreinte des sources vaut `1589d9a7c950f6ad158d419cedaca1c29b47ac0ea66e4c6e8763f3cb95a790a4`. Le jeu HTML autonome compte 88 303 573 octets.
+
+Le guide est contrôlé à 390 et 1 280 pixels avec ses quatre profils, ses deux sections dépliables de visite et ses liens internes. Les essais graphiques emploient Chromium et WebGL 2 avec SwiftShader. Ils ne mesurent ni la fréquence d’affichage sur téléphone ni le rendu Vulkan sur carte graphique dédiée.
+
+Une capture isolée de la 2.27 présentait des bandes colorées sur la vue haute pendant la pose des barrières. Les vues figées de contrôle n’ont pas permis d’en déterminer la cause. Les nouveaux raccords du viaduc et l’initialisation des instances inactives sont vérifiables séparément. Le départ en mouvement reste un point de surveillance sur appareil réel.
+
+# Historique · MECHA OVERDRIVE 2.27.0
 
 ## Après la pluie · 29 décembre 2026
 

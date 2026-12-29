@@ -1,4 +1,12 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.28.0 · Au ras de la piste · Godot 4.7.2 · 29 décembre 2026
+Source 1589d9a7c950f6ad158d419cedaca1c29b47ac0ea66e4c6e8763f3cb95a790a4
+Godot WebGL 2 monothread · 53 653 640 octets en 18 parties
+64 postes TV · 64 devantures · 32 installations de manutention · 10 familles de radiateurs
+8 circuits urbains · 6 tronçons par circuit · 28 dalles par tronçon
+117 suites Godot · docs/QA_REPORT.md · docs/PISTE_228.md
+
+Historique d’Après la pluie
 Version 2.27.0 · Après la pluie · Godot 4.7.2 · 29 décembre 2026
 Source 9871baad281163fbcf8ebfde5f2d215e0411f6361cb0b8e51f9c7816063e7bbb
 Godot WebGL 2 monothread · 53 612 972 octets en 18 parties

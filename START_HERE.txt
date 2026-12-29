@@ -1,4 +1,10 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.27.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.28.0
+
+AU RAS DE LA PISTE
+À pied, V deux fois rapproche la caméra. J et L ou un glissement orientent le regard.
+Un appui bref au sol indique où marcher. V revient au suivi.
+Sur un film urbain, T ou TV active les caméras de piste. T ou V rétablit la vue précédente.
+Les mouvements réduits conservent le plan fixe. Voir docs/PISTE_228.md.
 
 APRÈS LA PLUIE
 Hangar à pied → M → Ville → E → Circuit. Terminez trois tours et choisissez Revoir la course.
