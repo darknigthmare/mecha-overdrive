@@ -1,20 +1,21 @@
 extends RefCounted
 class_name MechaUITheme
 
-## Central visual language for every Circuit Zero interface.
-## The theme deliberately keeps the web branch's cyan/yellow industrial identity
-## while guaranteeing large targets, visible focus and a high-contrast variant.
-
-const BACKGROUND := Color("#05070d")
-const SURFACE := Color("#0a111c")
-const SURFACE_RAISED := Color("#101b2a")
-const TEXT := Color("#edf8ff")
-const MUTED := Color("#9fb4c2")
-const CYAN := Color("#61e7ff")
-const YELLOW := Color("#ffd95a")
-const ORANGE := Color("#ff8a48")
-const RED := Color("#ff6478")
-const GREEN := Color("#6df7ad")
+## Native controls on the secondary consoles share the type and alloys
+## of the stand. Keep custom CanvasItem text outside the theme's font scope.
+const TYPE := preload("res://assets/stand/BarlowCondensed-Bold.ttf")
+const SPEED := preload("res://assets/stand/BarlowCondensed-BoldItalic.ttf")
+const Lens := preload("res://scripts/ui/visor_hud.gd")
+const BACKGROUND := Color("080b0f")
+const SURFACE := Color("11171c")
+const SURFACE_RAISED := Color("222a30")
+const TEXT := Color("f5f6ef")
+const MUTED := Color("b9c9ce")
+const CYAN := Color("9ee8ef")
+const YELLOW := Color("ffac46")
+const ORANGE := Color("ff9856")
+const RED := Color("ff7869")
+const GREEN := Color("96e6c1")
 
 
 static func create_theme(settings: Dictionary = {}) -> Theme:
@@ -24,7 +25,12 @@ static func create_theme(settings: Dictionary = {}) -> Theme:
 	var palette := _palette(high_contrast)
 	var theme := Theme.new()
 
-	theme.set_default_font_size(roundi(17.0 * scale))
+	theme.set_default_font_size(roundi(19.0 * scale))
+	for kind: StringName in [&"Label", &"Button", &"LineEdit", &"ItemList", &"PopupMenu", &"OptionButton", &"CheckButton"]:
+		theme.set_font(&"font", kind, TYPE)
+	theme.set_font(&"font", &"DisplayLabel", SPEED)
+	theme.set_font(&"font", &"TitleLabel", SPEED)
+	theme.set_font(&"font", &"MetricLabel", SPEED)
 	theme.set_color(&"font_color", &"Label", palette.text)
 	theme.set_color(&"font_shadow_color", &"Label", Color(0.0, 0.0, 0.0, 0.72))
 	theme.set_constant(&"shadow_offset_x", &"Label", 1)
@@ -81,8 +87,8 @@ static func _palette(high_contrast: bool) -> Dictionary:
 		"raised": SURFACE_RAISED,
 		"text": TEXT,
 		"muted": MUTED,
-		"line": Color(0.38, 0.91, 1.0, 0.28),
-		"focus": CYAN,
+		"line": Color(MUTED, 0.32),
+		"focus": YELLOW,
 	}
 
 
@@ -100,11 +106,11 @@ static func _add_label_variations(theme: Theme, palette: Dictionary, scale: floa
 	theme.set_color(&"font_color", &"SectionLabel", palette.text)
 
 	_set_variation(theme, &"EyebrowLabel", &"Label")
-	theme.set_font_size(&"font_size", &"EyebrowLabel", roundi(13.0 * scale))
+	theme.set_font_size(&"font_size", &"EyebrowLabel", roundi(16.0 * scale))
 	theme.set_color(&"font_color", &"EyebrowLabel", CYAN)
 
 	_set_variation(theme, &"MutedLabel", &"Label")
-	theme.set_font_size(&"font_size", &"MutedLabel", roundi(15.0 * scale))
+	theme.set_font_size(&"font_size", &"MutedLabel", roundi(17.0 * scale))
 	theme.set_color(&"font_color", &"MutedLabel", palette.muted)
 
 	_set_variation(theme, &"MetricLabel", &"Label")
@@ -116,141 +122,120 @@ static func _add_label_variations(theme: Theme, palette: Dictionary, scale: floa
 
 
 static func _add_panel_variations(theme: Theme, palette: Dictionary) -> void:
-	theme.set_stylebox(&"panel", &"PanelContainer", _panel_box(palette.surface, palette.line, 10, 22))
-
-	_set_variation(theme, &"HeroPanel", &"PanelContainer")
-	theme.set_stylebox(&"panel", &"HeroPanel", _panel_box(Color(palette.surface, 0.96), Color(CYAN, 0.42), 12, 32))
-
-	_set_variation(theme, &"CardPanel", &"PanelContainer")
-	theme.set_stylebox(&"panel", &"CardPanel", _panel_box(Color(palette.raised, 0.94), Color(palette.line, 0.72), 8, 18))
-
-	_set_variation(theme, &"GarageHudPanel", &"PanelContainer")
-	var garage_hud_alpha := 0.96 if palette.background == Color.BLACK else 0.80
-	theme.set_stylebox(&"panel", &"GarageHudPanel", _panel_box(Color(palette.raised, garage_hud_alpha), Color(CYAN, 0.48), 8, 18))
-
-	_set_variation(theme, &"GarageStagePanel", &"PanelContainer")
-	var stage_alpha := 0.62 if palette.background == Color.BLACK else 0.22
-	theme.set_stylebox(&"panel", &"GarageStagePanel", _panel_box(Color(palette.surface, stage_alpha), Color(CYAN, 0.18), 10, 18))
-
-	_set_variation(theme, &"DangerPanel", &"PanelContainer")
-	theme.set_stylebox(&"panel", &"DangerPanel", _panel_box(Color(RED, 0.08), Color(RED, 0.55), 8, 18))
+	var strong: bool = palette.background == Color.BLACK
+	theme.set_stylebox(&"panel", &"PanelContainer", _plate(palette.surface, palette.line, 22))
+	for kind: StringName in [&"HeroPanel", &"CardPanel", &"GarageHudPanel", &"GarageStagePanel", &"DangerPanel"]:
+		_set_variation(theme, kind, &"PanelContainer")
+	theme.set_stylebox(&"panel", &"HeroPanel", _plate(Color(palette.surface, 0.98), YELLOW, 32))
+	theme.set_stylebox(&"panel", &"CardPanel", _plate(Color(palette.raised, 0.94), palette.line, 18))
+	theme.set_stylebox(&"panel", &"GarageHudPanel", _plate(Color(palette.raised, 0.99 if strong else 0.82), CYAN, 18))
+	theme.set_stylebox(&"panel", &"GarageStagePanel", _plate(Color(palette.surface, 0.64 if strong else 0.22), palette.line, 18))
+	theme.set_stylebox(&"panel", &"DangerPanel", _plate(Color(RED, 0.10), RED, 18))
 
 
 static func _add_button_variations(theme: Theme, palette: Dictionary, scale: float) -> void:
-	var normal := _button_box(Color(palette.raised, 0.88), Color(palette.line, 0.82), 8)
-	var hover := _button_box(Color("#172b3d"), Color(CYAN, 0.78), 8)
-	var pressed := _button_box(Color("#0b202c"), CYAN, 8)
-	var disabled := _button_box(Color(palette.surface, 0.6), Color(palette.line, 0.28), 8)
-	var focus := _focus_box(palette.focus, 8)
-
-	var button_states: Array[StringName] = [&"normal", &"hover", &"pressed", &"disabled", &"focus"]
-	for state: StringName in button_states:
-		var style: StyleBox = normal
-		if state == &"hover": style = hover
-		elif state == &"pressed": style = pressed
-		elif state == &"disabled": style = disabled
-		elif state == &"focus": style = focus
-		theme.set_stylebox(state, &"Button", style)
-	theme.set_font_size(&"font_size", &"Button", roundi(17.0 * scale))
-	theme.set_color(&"font_color", &"Button", palette.text)
-	theme.set_color(&"font_hover_color", &"Button", Color.WHITE)
-	theme.set_color(&"font_pressed_color", &"Button", CYAN)
-	theme.set_color(&"font_disabled_color", &"Button", Color(palette.muted, 0.5))
-	theme.set_constant(&"outline_size", &"Button", 0)
-
-	_set_variation(theme, &"PrimaryButton", &"Button")
-	theme.set_stylebox(&"normal", &"PrimaryButton", _button_box(YELLOW, Color("#fff2aa"), 8))
-	theme.set_stylebox(&"hover", &"PrimaryButton", _button_box(Color("#ffe77d"), Color.WHITE, 8))
-	theme.set_stylebox(&"pressed", &"PrimaryButton", _button_box(ORANGE, YELLOW, 8))
-	theme.set_stylebox(&"focus", &"PrimaryButton", _focus_box(CYAN, 8))
-	theme.set_color(&"font_color", &"PrimaryButton", Color("#171004"))
-	theme.set_color(&"font_focus_color", &"PrimaryButton", Color("#171004"))
-	theme.set_color(&"font_hover_pressed_color", &"PrimaryButton", Color("#171004"))
-	theme.set_color(&"font_hover_color", &"PrimaryButton", Color("#171004"))
-	theme.set_color(&"font_pressed_color", &"PrimaryButton", Color("#171004"))
-
-	_set_variation(theme, &"DangerButton", &"Button")
-	theme.set_stylebox(&"normal", &"DangerButton", _button_box(Color(RED, 0.14), Color(RED, 0.58), 8))
-	theme.set_stylebox(&"hover", &"DangerButton", _button_box(Color(RED, 0.26), RED, 8))
-	theme.set_stylebox(&"pressed", &"DangerButton", _button_box(Color(RED, 0.36), Color.WHITE, 8))
-	theme.set_stylebox(&"focus", &"DangerButton", _focus_box(YELLOW, 8))
-	theme.set_color(&"font_color", &"DangerButton", Color("#ffabb7"))
-
-	_set_variation(theme, &"CardButton", &"Button")
-	theme.set_stylebox(&"normal", &"CardButton", _button_box(Color(palette.surface, 0.82), Color(palette.line, 0.58), 8, 18))
-	theme.set_stylebox(&"hover", &"CardButton", _button_box(Color("#132838"), CYAN, 8, 18))
-	theme.set_stylebox(&"pressed", &"CardButton", _button_box(Color("#09202a"), YELLOW, 8, 18))
-	theme.set_stylebox(&"focus", &"CardButton", _focus_box(palette.focus, 8))
+	var strong: bool = palette.background == Color.BLACK
+	var surface := Color(palette.surface, 1.0 if strong else 0.76)
+	var rail := Color(palette.line, 0.76 if strong else 0.35)
+	for kind: StringName in [&"Button", &"PrimaryButton", &"DangerButton", &"CardButton", &"OptionButton"]:
+		if kind not in [&"Button", &"OptionButton"]:
+			_set_variation(theme, kind, &"Button")
+		var primary := kind == &"PrimaryButton"
+		var danger := kind == &"DangerButton"
+		var accent := RED if danger else CYAN
+		var text: Color = BACKGROUND if primary else (Color("ffc7bd") if danger else palette.text)
+		var normal := YELLOW if primary else (Color("381d1c") if danger else surface)
+		var edge := YELLOW if primary else (RED if danger else rail)
+		var hover := Color("ffcb80") if primary else (Color("542722") if danger else Color("313f45"))
+		var pressed := ORANGE if primary else (Color("532620") if danger else Color("27363b"))
+		theme.set_stylebox(&"normal", kind, _key(normal, edge))
+		theme.set_stylebox(&"hover", kind, _key(hover, TEXT if primary else accent))
+		var active := _key(pressed, TEXT if primary else YELLOW)
+		active.border_width_bottom = 4
+		theme.set_stylebox(&"pressed", kind, active)
+		theme.set_stylebox(&"hover_pressed", kind, active)
+		theme.set_stylebox(&"disabled", kind, _key(Color(palette.surface, 0.68), palette.line))
+		theme.set_stylebox(&"focus", kind, _focus(TEXT if primary else palette.focus, true))
+		theme.set_color(&"font_color", kind, text)
+		theme.set_color(&"font_focus_color", kind, text)
+		theme.set_color(&"font_hover_color", kind, BACKGROUND if primary else Color.WHITE)
+		theme.set_color(&"font_pressed_color", kind, text)
+		theme.set_color(&"font_hover_pressed_color", kind, text)
+		theme.set_color(&"font_disabled_color", kind, Color(palette.muted, 0.86 if strong else 0.65))
+		theme.set_constant(&"outline_size", kind, 0)
+	theme.set_font_size(&"font_size", &"Button", roundi(20.0 * scale))
 
 
 static func _add_form_controls(theme: Theme, palette: Dictionary, scale: float) -> void:
-	var form_control_types: Array[StringName] = [&"CheckButton", &"OptionButton", &"LineEdit"]
-	for type_name: StringName in form_control_types:
-		theme.set_font_size(&"font_size", type_name, roundi(17.0 * scale))
-		theme.set_color(&"font_color", type_name, palette.text)
-		theme.set_color(&"font_hover_color", type_name, Color.WHITE)
-		theme.set_color(&"font_focus_color", type_name, Color.WHITE)
-
-	theme.set_stylebox(&"normal", &"LineEdit", _button_box(Color(palette.surface, 0.92), Color(palette.line, 0.72), 8))
-	theme.set_stylebox(&"focus", &"LineEdit", _focus_box(palette.focus, 8))
-	theme.set_stylebox(&"normal", &"OptionButton", _button_box(Color(palette.surface, 0.92), Color(palette.line, 0.72), 8))
-	theme.set_stylebox(&"hover", &"OptionButton", _button_box(Color("#132838"), CYAN, 8))
-	theme.set_stylebox(&"pressed", &"OptionButton", _button_box(Color("#09202a"), YELLOW, 8))
-	theme.set_stylebox(&"focus", &"OptionButton", _focus_box(palette.focus, 8))
-
-	theme.set_stylebox(&"background", &"ProgressBar", _button_box(Color(1.0, 1.0, 1.0, 0.08), Color.TRANSPARENT, 4, 0))
-	theme.set_stylebox(&"fill", &"ProgressBar", _button_box(CYAN, Color.TRANSPARENT, 4, 0))
+	for kind: StringName in [&"CheckButton", &"OptionButton", &"LineEdit", &"PopupMenu", &"ItemList"]:
+		theme.set_font_size(&"font_size", kind, roundi(19.0 * scale))
+		theme.set_color(&"font_color", kind, palette.text)
+		theme.set_color(&"font_hover_color", kind, Color.WHITE)
+		theme.set_color(&"font_focus_color", kind, Color.WHITE)
+	theme.set_stylebox(&"normal", &"LineEdit", _plate(palette.surface, CYAN, 9))
+	theme.set_stylebox(&"focus", &"LineEdit", _focus(palette.focus))
+	theme.set_color(&"caret_color", &"LineEdit", YELLOW)
+	theme.set_stylebox(&"panel", &"PopupMenu", _plate(palette.surface, CYAN, 9))
+	theme.set_stylebox(&"hover", &"PopupMenu", _plate(Color("35464c"), YELLOW, 2))
+	theme.set_stylebox(&"background", &"ProgressBar", _plate(Color(MUTED,0.19), Color.TRANSPARENT, 0))
+	theme.set_stylebox(&"fill", &"ProgressBar", _plate(CYAN, Color.TRANSPARENT, 0))
 	theme.set_color(&"font_color", &"ProgressBar", palette.text)
-	theme.set_font_size(&"font_size", &"ProgressBar", roundi(14.0 * scale))
+	theme.set_font_size(&"font_size", &"ProgressBar", roundi(16.0 * scale))
+	theme.set_stylebox(&"panel", &"ItemList", _plate(Color(palette.surface, 0.76), palette.line, 8))
+	for state: StringName in [&"selected", &"selected_focus", &"hovered_selected", &"hovered_selected_focus"]:
+		var marked := _plate(Color(YELLOW, 0.15), YELLOW, 0)
+		marked.border_width_left = 4
+		theme.set_stylebox(state, &"ItemList", marked)
+	theme.set_stylebox(&"focus", &"ItemList", _focus(palette.focus))
+	theme.set_color(&"font_selected_color", &"ItemList", TEXT)
 
-	theme.set_stylebox(&"panel", &"ItemList", _panel_box(Color(palette.surface, 0.78), Color(palette.line, 0.56), 8, 8))
-	theme.set_stylebox(&"selected", &"ItemList", _button_box(Color(CYAN, 0.16), CYAN, 6, 8))
-	theme.set_stylebox(&"selected_focus", &"ItemList", _button_box(Color(CYAN, 0.2), YELLOW, 6, 8))
-	theme.set_stylebox(&"focus", &"ItemList", _focus_box(palette.focus, 8))
-	theme.set_color(&"font_color", &"ItemList", palette.text)
-	theme.set_color(&"font_selected_color", &"ItemList", Color.WHITE)
-	theme.set_font_size(&"font_size", &"ItemList", roundi(16.0 * scale))
 
-
-static func _panel_box(color: Color, border: Color, radius: int, padding: int) -> StyleBoxFlat:
+static func _plate(color: Color, border: Color, padding: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.border_color = border
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = padding
-	box.content_margin_top = padding
-	box.content_margin_right = padding
-	box.content_margin_bottom = padding
-	box.shadow_color = Color(0.0, 0.0, 0.0, 0.44)
-	box.shadow_size = 14
+	box.border_width_top = 1 if border.a > 0 else 0
+	box.set_content_margin_all(padding)
 	return box
 
 
-static func _button_box(color: Color, border: Color, radius: int, padding: int = 16) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.border_color = border
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = padding
-	box.content_margin_top = 12
-	box.content_margin_right = padding
-	box.content_margin_bottom = 12
+static func _key(color: Color, border: Color) -> StyleBoxFlat:
+	var box := _plate(color, border, 9)
+	box.border_width_top = 0
+	box.border_width_bottom = 2
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.skew = Vector2(-0.075,0)
 	return box
 
 
-static func _focus_box(color: Color, radius: int) -> StyleBoxFlat:
+static func _focus(color: Color, angled := false) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color.TRANSPARENT
+	box.draw_center = false
 	box.border_color = color
 	box.set_border_width_all(3)
-	box.set_corner_radius_all(radius)
-	box.expand_margin_left = 2.0
-	box.expand_margin_top = 2.0
-	box.expand_margin_right = 2.0
-	box.expand_margin_bottom = 2.0
+	box.border_width_left = 6
+	if angled: box.skew = Vector2(-0.075,0)
 	return box
+
+
+## A drawing callback preserves PanelContainer's intrinsic size. The clipped
+## lower corner is visual only, so the complete native hit areas stay usable.
+static func instrument(panel: PanelContainer, accent: Color, strong: bool, padding := 20.0) -> void:
+	var margin := StyleBoxEmpty.new()
+	margin.set_content_margin_all(padding)
+	panel.add_theme_stylebox_override(&"panel", margin)
+	panel.draw.connect(_instrument_draw.bind(panel,accent,strong))
+
+
+static func _instrument_draw(panel: PanelContainer, accent: Color, strong: bool) -> void:
+	var end := panel.size
+	if end.x < 32 or end.y < 32: return
+	var edge := Color.BLACK if strong else Color(BACKGROUND,0.98)
+	Lens.plate(panel,Rect2(Vector2.ZERO,end),Color.BLACK if strong else Color("1b2328f9"),edge,22.0)
+	panel.draw_line(Vector2.ZERO,Vector2(end.x,0),Color(MUTED,0.55),2.0)
+	panel.draw_line(Vector2.ZERO,Vector2(minf(end.x,112.0),0),accent,5.0)
+	panel.draw_polyline([Vector2(0,end.y),end-Vector2(22,0),end-Vector2(0,22)],Color(MUTED,0.45),2.0,true)
 
 
 static func _set_variation(theme: Theme, variation: StringName, base_type: StringName) -> void:

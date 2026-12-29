@@ -182,21 +182,22 @@ func _equip(npc: Pilot,tool: String,tint: Color) -> void:
 	var prop:=Batch.new()
 	match tool:
 		"wrench":
-			prop.box(Vector3(0,0,-.17),Vector3(.09,.08,.54),METAL)
+			prop.box(Vector3(0,0,-.17),Vector3(.035,.032,.47),METAL)
 			for dir: int in [-1,1]:
 				prop.box(Vector3(.083*dir,0,-.45),Vector3(.08,.11,.21),GOLD,Vector3(0,-dir*.31,0))
 		"tablet":
-			prop.box(Vector3(-.34,0,0),Vector3(.72,.08,.45),NIGHT)
+			prop.box(Vector3(-.224,0,0),Vector3(.48,.034,.31),NIGHT)
 			for i in 4:
-				prop.box(Vector3(-.53+i*.119,.046,-.06+i*.016),Vector3(.09,.02,.15+.06*i),tint)
+				prop.box(Vector3(-.384+i*.095,.022,-.032+i*.016),Vector3(.065,.01,.101+.03*i),tint)
 		"gauge":
-			prop.box(Vector3(0,0,-.12),Vector3(.08,.08,.35),NIGHT)
+			prop.box(Vector3(0,0,-.12),Vector3(.037,.034,.35),NIGHT)
 			prop.piston(Vector3(0,0,-.25),.19,.12,METAL)
 			prop.piston(Vector3(0,.067,-.25),.16,.03,NIGHT)
 			prop.box(Vector3(.036,.086,-.29),Vector3(.036,.01,.18),GOLD,Vector3(0,-.58,0))
 	var item:=prop.mount(npc.arms[1],tool,Batch.coating())
-	item.position=Vector3(0,-.601,-.17)
-	item.rotation.x=-1.24
+	item.position=Pilot.Grip.socket(1.0)
+	item.rotation.x=0.56-PI/2 if tool=="tablet" else 0.56
+	npc.set_grip(1,0.9)
 	npc.set_meta("tool",tool)
 
 
@@ -204,9 +205,12 @@ func _work(npc: Pilot,t: float,at: Vector2) -> void:
 	var tool:=String(npc.get_meta("tool",""))
 	npc.pose(Vector2.ZERO,0,t)
 	var cycle:=0.0 if _quiet else sin(t*1.83)
+	if tool!="": npc.set_grip(1,0.9,-0.07+0.05*cycle)
 	match tool:
 		"tablet":
 			for arm in npc.arms: arm.rotation.x=1.05+cycle*.12
+			var display := npc.arms[1].get_node("tablet") as Node3D
+			npc.touch_panel(display.to_global(Vector3(-0.29,0.029,-0.021)),smoothstep(-0.84,0.18,cycle))
 			npc.head.rotation.x=-.26+cycle*.08
 		"wrench":
 			npc.arms[1].rotation.x=.94+.15*cycle

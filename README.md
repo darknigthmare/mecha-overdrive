@@ -12,6 +12,14 @@ La capture montre le menu en jeu sur une illustration originale générée avec 
 
 [**Bible du jeu**](docs/BIBLE_DU_JEU.md) · [**Progression et preuves**](docs/PROGRESSION.md) · [**Audit et captures**](docs/audits/2.24.0.md)
 
+### 2.30.0 · Sous la verrière
+
+Dans **Pilotes**, choisissez une des six licences pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
+
+**I** ou **Y** ouvre la cabine. Choisissez la combinaison, le portrait ou la machine. **T** ou **X** lance le contrôle correspondant. Les mains se referment, la radio appelle le stand ou le moteur passe du ralenti à la pleine charge avant de refroidir. La vue animée a sa propre mesure dans **Options → Fluidité**.
+
+[Visite guidée](docs/VERRIERE_230.md) · [Visages et parole](docs/VISAGES_230.md) · [Gants et interactions](docs/GANTS_230.md) · [Guide illustré](docs/guide-circuit-zero.html#stand229)
+
 ### 2.29.0 · Avant la grille
 
 Depuis le stand, **I** ou **Y** ouvre **Inspection 3D**. Passez de la combinaison au portrait et à la machine équipée. Utilisez **J** et **L**, les gâchettes hautes ou un glissement pour pivoter. À la manette, **A** valide et **B** revient en arrière.

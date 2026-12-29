@@ -3,12 +3,12 @@ extends TextureRect
 ## One transparent viewport for the three official machines. Once the reveal
 ## finishes its final frame is reused, including when the leaderboard changes.
 const Factory := preload("res://scripts/mecha/mecha_factory.gd")
-const MEDALS := [Color("#ffd570"), Color("#caf2ff"), Color("#ff9467")]
+const MEDALS := [Color("ffac46"), Color("d9e1e4"), Color("dba17f")]
 const DECK := preload("res://assets/textures/openai/race_ceremonial.png")
 
-var _viewport := SubViewport.new()
-var _camera := Camera3D.new()
-var _platforms := Node3D.new()
+@onready var _viewport := SubViewport.new()
+@onready var _camera := Camera3D.new()
+@onready var _platforms := Node3D.new()
 var _reveal: Tween
 
 
@@ -32,11 +32,23 @@ func _ready() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#6788ac")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#d0e7ff")
-	environment.ambient_light_energy = 1.3
+	# Studio reflections on metals without a second viewport or dynamic probe.
+	var cyclorama := ProceduralSkyMaterial.new()
+	cyclorama.sky_top_color = Color("57606b")
+	cyclorama.sky_horizon_color = Color("d0c4aa")
+	cyclorama.ground_horizon_color = Color("414448")
+	cyclorama.ground_bottom_color = Color("191b1d")
+	cyclorama.sun_angle_max = 0
+	environment.sky = Sky.new()
+	environment.sky.sky_material = cyclorama
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 3.8
+	environment.ambient_light_color = Color("dce5eb")
+	environment.ambient_light_energy = 0.70
 	_camera.environment = environment
-	_light(Vector3(-33, 38, 0), Color("#fff4d8"), 2.4)
-	_light(Vector3(-23, -138, 0), Color("#73d8ff"), 3.4)
+	_light(Vector3(-33, 38, 0), Color("ffecd1"), 1.45)
+	_light(Vector3(-23, -138, 0), Color("c0daed"), 1.86)
 
 
 func _light(angles: Vector3, tint: Color, power: float) -> void:
@@ -87,16 +99,17 @@ func present(entries: Array[Dictionary], reduced: bool) -> void:
 		var height := 1.0 if rank == 1 else (0.53 if rank == 2 else 0.30)
 		base.position = Vector3(offset, height, 0.0)
 		var color: Color = MEDALS[rank - 1]
-		_disc(base, 2.29, -1.32, 2.4, Color("#19293a"))
+		_disc(base, 2.29, -1.32, 2.4, Color("222527"))
 		_disc(base, 2.31, -0.58, 0.035, color)
 		_disc(base, 2.32, -0.19, 0.10, color)
 		_disc(base, 2.32, -0.07, 0.14, Color.WHITE, true)
-		_disc(base, 1.7, 0.008, 0.012, Color("#040813"))
+		_disc(base, 1.7, 0.008, 0.012, Color("141618"))
 		var number := Label3D.new()
 		number.text = "%02d" % rank
 		number.position = Vector3(0, -0.87, 2.34)
 		number.modulate = color
-		number.font_size = 108
+		number.font = MechaUITheme.SPEED
+		number.font_size = 122
 		number.outline_size = 6
 		number.pixel_size = 0.0058
 		base.add_child(number)

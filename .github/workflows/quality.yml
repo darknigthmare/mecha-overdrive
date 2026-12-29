@@ -238,7 +238,7 @@ jobs:
       - name: Pilot ship, compartments and refits
         run: .godot-bin/godot --headless --path godot --script res://tests/ship_walk_test.gd
       - name: Race weekend and eight rounds
-        run: .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
+        run: timeout --kill-after=10s 210s .godot-bin/godot --headless --path godot --script res://tests/weekend_test.gd
       - name: Grand Tour and frontier save migration
         run: .godot-bin/godot --headless --path godot --script res://tests/grand_tour_frontier_test.gd
       - name: Chassis support and cornering
@@ -285,5 +285,15 @@ jobs:
         run: .godot-bin/godot --headless --path godot --script res://tests/faces_test.gd
       - name: Visor and projected navigation
         run: .godot-bin/godot --headless --path godot --script res://tests/visor_test.gd
+      - name: Inspection and preflight checks
+        run: .godot-bin/godot --headless --path godot --script res://tests/preflight_test.gd
+      - name: Pilot licence selection and rollback
+        run: .godot-bin/godot --headless --path godot --script res://tests/licence_test.gd
+      - name: Hand articulation and tools
+        run: .godot-bin/godot --headless --path godot --script res://tests/grasp_test.gd
+      - name: Pilot geometry and facial motion
+        run: .godot-bin/godot --headless --path godot --script res://tests/facial_performance_test.gd
+      - name: Pit wall instrumentation
+        run: .godot-bin/godot --headless --path godot --script res://tests/pit_display_test.gd
       - name: Predictive streaming and coast mirror
         run: .godot-bin/godot --headless --path godot --script res://tests/frontier_stream_test.gd

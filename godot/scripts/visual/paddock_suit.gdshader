@@ -1,5 +1,8 @@
 shader_type spatial;
 #include "res://scripts/visual/pilot_detail.gdshaderinc"
+#include "res://scripts/visual/paddock_textile.gdshaderinc"
+#include "res://scripts/visual/paddock_glove.gdshaderinc"
+uniform float wrist_roll = 0.0;
 uniform vec3 cloth : source_color;
 uniform vec3 accent : source_color;
 uniform vec3 skin : source_color;
@@ -61,15 +64,29 @@ void vertex() {
 		}
 		VERTEX += shift;
 	}
+	if (!spectator && !distant && UV.y > 0.06) {
+		flex_glove(VERTEX,NORMAL,floor(UV.y*8.0+0.5));
+	}
+	if (wrist_roll!=0.0) {
+		mat2 wrist = bend_joint(-wrist_roll*smoothstep(0.197,0.282,-panel.y));
+		VERTEX.xz = wrist*VERTEX.xz;
+		NORMAL.xz = wrist*NORMAL.xz;
+	}
 	dye = suit;
-	if (finish == 1.0) dye = trim*0.86;
+	if (finish == 1.0) dye = mix(trim,vec3(0.32,0.31,0.29),0.19)*0.78;
 	if (finish == 2.0) dye = vec3(0.026,0.041,0.062);
 	if (finish == 3.0) dye = vec3(0.34,0.415,0.48);
 	if (finish == 4.0) dye = mix(trim,vec3(0.58,0.93,1.0),0.49);
 	if (finish == 5.0) dye = vec3(0.78,0.81,0.86);
 	if (finish == 6.0) dye = skin_tone;
 	if (finish == 7.0) dye = vec3(0.016,0.075,0.118);
-	if (finish == 8.0) dye = mix(suit*0.42,vec3(0.085,0.115,0.155),0.39);
+	if (finish == 8.0) {
+		dye = mix(suit*0.42,vec3(0.085,0.115,0.155),0.39);
+		// Blend the soft waistband into the upper thighs below the belt.
+		if (!distant && !spectator && panel.y>0.85 && panel.y<1.10) {
+			dye = mix(suit,dye,smoothstep(0.935,1.015,panel.y));
+		}
+	}
 }
 
 void fragment() {
@@ -77,32 +94,21 @@ void fragment() {
 		if (screen_threshold(FRAGCOORD.xy) < detail) discard;
 	} else if (detail < 1.0 && screen_threshold(FRAGCOORD.xy) >= detail) discard;
 	vec3 base = dye;
-	float rough = finish == 1.0 ? 0.53 : (finish == 2.0 ? 0.68 : 0.38);
-	float grazing = 1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float rough = 0.64;
+	float metal = 0.035;
 	if (!spectator && !distant) {
-		// Detail fixed to local anatomy. Fade the weave out before its
-		// stripes can become smaller than the corresponding pixel.
-		float seam = panel.y+0.23*panel.z+0.17*abs(panel.x);
-		float aa = max(fwidth(seam),0.0001);
-		float rib = sin(seam*420.0) * (1.0-smoothstep(0.004,0.012,aa));
-		if (finish == 0.0 || finish == 8.0) {
-			base *= 0.94+rib*(finish==8.0 ? 0.125 : 0.043);
-			base += vec3(0.105,0.137,0.15)*grazing*grazing;
-			rough = 0.73-0.095*rib;
-			if (finish==0.0 && panel.y>1.17 && panel.z<0.0) {
-				float ribbon = abs(panel.x)-0.055;
-				if (cut==1) ribbon = panel.y-1.355+abs(panel.x)*0.7;
-				if (cut==2) ribbon = abs(panel.x)-0.17;
-				if (cut==3) ribbon = panel.y-1.348+panel.x*0.6;
-				base = mix(base,accent,0.7*(1.0-smoothstep(0.005,0.012+aa,abs(ribbon))));
-			}
-		} else if (finish == 3.0) {
-			base *= 0.97+0.033*rib;
-			rough = 0.39-0.05*rib;
+		if (finish==0.0 && panel.y>1.17 && panel.z<0.0) {
+			float ribbon = abs(panel.x)-0.055;
+			if (cut==1) ribbon = panel.y-1.355+abs(panel.x)*0.7;
+			if (cut==2) ribbon = abs(panel.x)-0.17;
+			if (cut==3) ribbon = panel.y-1.348+panel.x*0.6;
+			base = mix(base,accent,0.44*(1.0-smoothstep(0.003,0.007+fwidth(ribbon),abs(ribbon))));
 		}
+		vec2 uv = vec2(panel.x+0.74*panel.z,panel.y+0.14*panel.z);
+		surface_finish(base,rough,metal,NORMAL,VIEW,VERTEX,uv,finish);
 	}
 	ALBEDO = base;
 	ROUGHNESS = rough;
-	METALLIC = finish == 3.0 ? 0.72 : 0.045;
-	EMISSION = dye * (finish == 4.0 ? 0.79 : 0.035);
+	METALLIC = metal;
+	EMISSION = dye * (finish == 4.0 ? 0.47 : 0.012);
 }

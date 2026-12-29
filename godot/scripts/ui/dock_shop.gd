@@ -6,11 +6,7 @@ signal trial(item: Dictionary, scrap: bool)
 
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const UI := preload("res://scripts/ui/ui_theme.gd")
-const Art := preload("res://scripts/ui/league_art.gd")
-const METRICS := {
-	"speed": "Vitesse", "acceleration": "Accélération", "handling": "Maniabilité",
-	"armor": "Blindage", "stability": "Stabilité", "reactor": "Réacteur",
-}
+const Readings := preload("res://scripts/ui/pit_readings.gd")
 
 @onready var _save := get_node("/root/SaveSystem") as SaveSystemService
 var _scrap := false
@@ -55,12 +51,21 @@ func _close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event.is_action_pressed(&"ui_cancel"):
+	if not is_visible_in_tree(): return
+	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _confirming:
 			_cancel()
 		else:
 			_close()
+	elif not _confirming and event.is_pressed() and not event.is_echo():
+		var pad := event as InputEventJoypadButton
+		var key := event as InputEventKey
+		var prev := (pad != null and pad.button_index == JOY_BUTTON_LEFT_SHOULDER) or (key != null and key.keycode == KEY_PAGEUP)
+		var following := (pad != null and pad.button_index == JOY_BUTTON_RIGHT_SHOULDER) or (key != null and key.keycode == KEY_PAGEDOWN)
+		if prev or following:
+			get_viewport().set_input_as_handled()
+			_select(_index + (-1 if prev else 1), prev)
 
 
 func _trial() -> void:
@@ -103,12 +108,15 @@ func _text(parent: Control, content: String, points: int, color: Color = UI.TEXT
 func _action(parent: Control, id: String, title: String, handler: Callable, primary: bool = false) -> Button:
 	var btn := Button.new()
 	btn.name = id
-	btn.text = title
-	btn.custom_minimum_size.y = 64
+	btn.text = title.to_upper() if primary else title
+	btn.accessibility_name = title
+	var touch := DisplayServer.is_touchscreen_available() or get_window().size.x <= 1000
+	btn.custom_minimum_size.y = (102 if primary else 92) if touch else (74 if primary else 66)
 	btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	if primary:
 		btn.theme_type_variation = &"PrimaryButton"
-	btn.add_theme_font_size_override("font_size", roundi(23 * _scale))
+		btn.add_theme_font_override("font",UI.SPEED)
+	btn.add_theme_font_size_override("font_size", roundi((29 if primary else 25) * _scale))
 	btn.pressed.connect(handler)
 	parent.add_child(btn)
 	return btn
@@ -119,42 +127,32 @@ func _render(message: String = "", backwards := false) -> void:
 		remove_child(_panel)
 		_panel.queue_free()
 	_panel = PanelContainer.new()
-	_panel.theme_type_variation = &"HeroPanel"
+	UI.instrument(_panel, UI.YELLOW if _scrap else UI.CYAN, bool(Dictionary(_save.profile.settings).get("high_contrast",false)), 30)
 	add_child(_panel)
 	_panel.anchor_left = 0.975
 	_panel.anchor_right = 0.975
-	_panel.offset_left = -748.0
+	_panel.offset_left = -800.0
 	_panel.grow_horizontal = GROW_DIRECTION_BEGIN
 	_panel.resized.connect(_fit_panel)
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
 	_panel.grow_vertical = GROW_DIRECTION_BOTH
 	_column = VBoxContainer.new()
-	_column.add_theme_constant_override("separation", 15)
+	_column.add_theme_constant_override("separation", 12)
 	_panel.add_child(_column)
 	var item := _offers[_index]
 	var owned := _save.is_module_owned(item.id)
 	var current := GameDatabase.get_module_option(item.slot, _save.get_loadout(_frame.id)[item.slot])
 	var cash := int(_save.profile.credits)
-	var accent := UI.ORANGE if _scrap else UI.GREEN
+	var accent := UI.YELLOW if _scrap else UI.CYAN
 	var title := _row()
 	var port := Ports.get_port(_save.profile.port_id)
 	var seller := "CASSE   /   " + String(port.breaker) if _scrap else "NEUF   /   " + String(port.vendor)
-	_text(title, seller + "   •   " + String(port.name), 24, accent)
-	_text(title, "%d CR" % cash, 24, UI.YELLOW).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var header := _row()
-	var portrait := TextureRect.new()
-	portrait.texture = Art.picture(&"chassis", _frame.id)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.custom_minimum_size = Vector2(214, 116)
-	header.add_child(portrait)
-	var model := VBoxContainer.new()
-	model.size_flags_horizontal = SIZE_EXPAND_FILL
-	model.alignment = BoxContainer.ALIGNMENT_CENTER
-	header.add_child(model)
-	_text(model, _frame.name, 28)
-	_text(model, "En place • " + current.name, 20, UI.MUTED)
+	var shop_name := _text(title, (seller + "   /   " + String(port.name)).to_upper(), 25, accent)
+	shop_name.size_flags_stretch_ratio = 2.8
+	var funds := _text(title, "%d CR" % cash, 29, UI.YELLOW)
+	funds.add_theme_font_override("font", UI.SPEED)
+	funds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var focus: Button
 	if not _confirming:
 		var nav := _row()
@@ -163,17 +161,21 @@ func _render(message: String = "", backwards := false) -> void:
 		var following := _action(nav, "Next", "Suivant   ›", _select.bind(_index + 1))
 		focus = previous if backwards else following
 	var badge := "   −%d %%" % item.discount if item.discount and not _scrap else ""
-	_text(_column, String(item.name) + badge, 32)
+	var heading := _text(_column, String(item.name).to_upper() + badge, 47)
+	heading.add_theme_font_override("font", UI.SPEED)
 	var homologation := "Prototype" if item.tier == 2 else "Préparé et Prototype"
-	_text(_column, "%s   •   %s   •   %d unités" % [GameDatabase.get_module_slot(item.slot).name, homologation, item.power_draw], 20, accent)
-	_text(_column, item.description, 21)
+	_text(_column, "%s   •   %s   •   %d unités" % [GameDatabase.get_module_slot(item.slot).name, homologation, item.power_draw], 23, accent)
+	_text(_column, item.description, 24)
 	if item.id != current.id:
-		var diffs := PackedStringArray()
-		for stat: String in METRICS:
-			var change := int(item.stats[stat]) - int(current.stats[stat])
-			if change:
-				diffs.append("%s %+d" % [METRICS[stat], change])
-		_text(_column, "Écart avec la pièce montée\n" + "     ".join(diffs), 20, UI.CYAN)
+		var rule := ColorRect.new()
+		rule.custom_minimum_size.y = 2
+		rule.color = Color(UI.MUTED,0.35)
+		_column.add_child(rule)
+		_text(_column, "%s    /    Écarts avec %s" % [_frame.name, current.name], 22, UI.CYAN)
+		var gauge := Readings.new()
+		gauge.name = "Comparison"
+		_column.add_child(gauge)
+		gauge.configure(item.stats,current.stats,_save.profile.settings)
 	if _confirming:
 		_text(_column, "Acheter pour %d CR ? Il restera %d CR.\nLa pièce ira au stock commun. Pose facultative." % [item.price, cash - int(item.price)], 23, UI.YELLOW)
 		var actions := _row()
@@ -190,7 +192,8 @@ func _render(message: String = "", backwards := false) -> void:
 			var price := "%d CR" % item.price
 			if _scrap:
 				price += "    /    Neuf local %d CR    •    Gain %d CR" % [item.new_price, int(item.new_price)-int(item.price)]
-			_text(_column, price, 25, UI.YELLOW)
+			if _scrap or cash < int(item.price):
+				_text(_column, price, 27, UI.YELLOW)
 			if _scrap and not _inspecting:
 				_action(_column, "Inspect", "Inspecter la pièce", _inspect, true)
 			elif _scrap and item.drift + _correction != 0:
@@ -199,8 +202,8 @@ func _render(message: String = "", backwards := false) -> void:
 				for mark in range(-3, 4):
 					var tick := ColorRect.new()
 					tick.size_flags_horizontal = SIZE_EXPAND_FILL
-					tick.custom_minimum_size.y = 12
-					tick.color = accent if mark == drift else (UI.GREEN if mark == 0 else Color("#38526a"))
+					tick.custom_minimum_size.y = 14
+					tick.color = accent if mark == drift else (UI.GREEN if mark == 0 else Color("43515b"))
 					gauges.add_child(tick)
 				_text(_column, "Décalage %+d   •   Ramenez le capteur à zéro." % drift, 21, accent)
 				var row := _row()
@@ -220,7 +223,7 @@ func _render(message: String = "", backwards := false) -> void:
 						focus = buy
 		if _scrap:
 			var remaining := 500 - int(_save.profile.stats.credits_earned) % 500
-			_text(_column, "Prochain arrivage après %d CR de gains en course." % remaining, 18, UI.MUTED)
+			_text(_column, "Prochain arrivage après %d CR de gains en course." % remaining, 21, UI.MUTED)
 		if not message.is_empty():
 			_text(_column, message, 20, UI.YELLOW).name = "Receipt"
 		var bottom := _row()

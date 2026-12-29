@@ -1,33 +1,15 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled;
-// Distant service bays behind the inspection rail. Analytic penumbra
-// and out-of-focus lamps, no sampling or blurring of the pilot.
-uniform float defocus = 0.075;
-varying vec3 world_p;
-void vertex() {
-	world_p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
-}
-float soft(float d,float w,float blur) {
-	return 1.0-smoothstep(w-blur,w+blur,d);
-}
+render_mode cull_disabled, unshaded, fog_disabled, shadows_disabled;
+uniform sampler2D plate : source_color, filter_linear_mipmap, repeat_disable;
+uniform float seam=0.56;
+uniform float defocus=1.7;
 void fragment() {
-	vec2 p = world_p.xy;
-	vec2 bay = mod(p+vec2(1.7,0.0),vec2(3.4,2.7))-vec2(1.7,1.35);
-	float occlusion = smoothstep(0.0,1.9,p.y);
-	float blur = defocus;
-	float wash = exp(-abs(p.x)*0.26);
-	vec3 steel = vec3(0.034,0.058,0.084) + vec3(0.13,0.21,0.28)*wash;
-	steel *= 0.52+0.48*occlusion;
-	steel *= 1.0-0.60*soft(abs(bay.x),0.40,blur);
-	steel *= 1.0-0.63*soft(abs(bay.y+0.38),0.24,blur);
-	steel += vec3(0.022,0.037,0.05)*soft(abs(bay.x+0.62),0.08,blur);
-	float strip = soft(abs(bay.x-0.53),0.035,blur)*soft(abs(bay.y-0.38),0.52,blur);
-	steel += vec3(0.39,0.63,0.75)*strip*0.52;
-	steel += vec3(0.03,0.08,0.10)*exp(-length((bay-vec2(0.53,0.38))*vec2(3.0,1.2)));
-	vec2 pair = vec2(abs(abs(bay.x)-1.21)-0.115,bay.y+0.39);
-	float lamps = soft(length(pair),0.062,blur)+0.4*exp(-length(pair)*5.5);
-	steel += vec3(1.,0.46,0.145)*lamps*0.65;
-	steel += vec3(0.28,0.12,0.05)*soft(abs(bay.y+0.60),0.017,blur)*occlusion;
-	steel *= smoothstep(-0.2,0.5,p.y);
-	ALBEDO=OUTPUT_IS_SRGB ? steel : pow(steel,vec3(2.2));
+	vec2 uv=SCREEN_UV;
+	// Align the far lip of the inspection bay to the edge of the real deck.
+	uv.y = 0.794+(uv.y-seam)*min(0.86,0.79/seam);
+	uv.x = 0.5+(uv.x-0.5)*0.966;
+	vec3 room=textureLod(plate,uv,defocus).rgb;
+	float foot=smoothstep(seam-0.06,seam,SCREEN_UV.y);
+	vec3 pigment=mix(room*0.88,vec3(0.068,0.073,0.076),foot*0.69);
+	ALBEDO=OUTPUT_IS_SRGB?pigment:mix(room*0.76,vec3(0.0045),foot*0.69);
 }

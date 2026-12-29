@@ -1,5 +1,15 @@
 # Provenance des assets
 
+## Sous la verrière · 2.30.0
+
+La [verrière](../godot/assets/stand/atelier.webp) et les [six portraits de licence](../godot/assets/stand/licences.webp) ont été générés avec OpenAI pour ce jeu, puis encodés en WebP. La référence des portraits est une vue des six têtes originales du moteur. Ordre dans l’atlas de trois colonnes et deux rangées, de gauche à droite et de haut en bas, Sol, Lou, Taal, Rhun, Ina et Yû. Les portraits sont fixes et distincts des têtes animées. La verrière sert de fond et alimente l’éclairage réfléchi.
+
+Les illustrations de l’accueil et les polices gardent leurs crédits ci-dessous. Le moteur produit les sons mécaniques. La voix optionnelle est fournie à l’exécution par le système du joueur. Aucun enregistrement de voix n’est distribué.
+
+## Captures
+
+Les vues du guide proviennent de la version Web du jeu ou des scènes de vérification de ses modèles et interfaces. Les épreuves de référence portent une légende distincte.
+
 ## Avant la grille · 2.29.0
 
 L’[illustration du pilote H08](../godot/assets/stand/avant-grille.png) a été générée avec OpenAI pour le projet. Le [portail](../media/stand/avant-grille.webp) reprend cette illustration en WebP. Le [logotype](../godot/assets/stand/overdrive.svg), les pictogrammes vectoriels, la lumière et le bruit du relais ont été créés pour le jeu. Les vues JPG dans media/stand sont des captures WebGL du moteur, sans retouche. La typographie Barlow Condensed est fournie en Bold et Bold Italic, © 2017 The Barlow Project Authors, [SIL Open Font License 1.1](../godot/assets/stand/OFL.txt).

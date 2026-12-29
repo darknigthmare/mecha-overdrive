@@ -18,18 +18,18 @@ const DURATION := 2.4
 
 var _preview: GaragePreview
 var _visual: RacerVisual
-var _parts := OptionButton.new()
-var _fault_toggle := Button.new()
-var _module_row := HBoxContainer.new()
-var _fault_controls := GridContainer.new()
-var _fault_readings := GridContainer.new()
+@onready var _parts := OptionButton.new()
+@onready var _fault_toggle := Button.new()
+@onready var _module_row := HBoxContainer.new()
+@onready var _fault_controls := GridContainer.new()
+@onready var _fault_readings := GridContainer.new()
 var _condition := DriveCondition.new()
 var _regime := Fault.CRUISE
 var _compact := false
 var _buttons: Array[Button] = []
 var _gauges: Array[ProgressBar] = []
 var _thrust_labels: Array[Label] = []
-var _help := Label.new()
+@onready var _help := Label.new()
 var _sequence := -1
 var _command := -1
 var _elapsed := 0.0
@@ -74,7 +74,7 @@ func _ready() -> void:
 		gauge.show_percentage = false
 		for layer: String in ["background", "fill"]:
 			var skin := StyleBoxFlat.new()
-			skin.bg_color = Color("23415b") if layer == "background" else Color("59efe2" if i < 3 else "ffd064")
+			skin.bg_color = Color("3c464a") if layer == "background" else Color("9ee8ef" if i < 3 else "ffac46")
 			gauge.add_theme_stylebox_override(layer, skin)
 		column.add_child(gauge)
 		_gauges.append(gauge)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## Monochrome pictograms remain tintable in high contrast and while selected.
+const UI := preload("res://scripts/ui/ui_theme.gd")
 const PATHS := {
 	"fleet": "M3 9 16 3 29 9 16 15Z M3 15 16 21 29 15 M3 21 16 27 29 21",
 	"drive": "M3 10H9 M1 16H7 M3 22H9 M28 16A9 9 0 1 1 10 16A9 9 0 1 1 28 16Z M22 16A3 3 0 1 1 16 16A3 3 0 1 1 22 16Z",
@@ -28,38 +29,42 @@ static func decorate(button: Button, key: String) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_constant_override(&"h_separation", 13)
 	button.add_theme_constant_override(&"icon_max_width", 32)
-	button.add_theme_color_override(&"icon_normal_color", Color("76e5fa"))
-	button.add_theme_color_override(&"icon_hover_color", Color("cdf7ff"))
+	button.add_theme_color_override(&"icon_normal_color", UI.CYAN)
+	button.add_theme_color_override(&"icon_hover_color", UI.TEXT)
 	button.add_theme_color_override(&"icon_focus_color", Color.WHITE)
 
+## The dock is a continuous strip. Selected tabs still use the shared
+## PrimaryButton style so controller focus remains distinct from selection.
 static func apply(theme: Theme, contrast: bool) -> void:
-	var typeface := FontVariation.new()
-	typeface.base_font = ThemeDB.fallback_font
-	typeface.variation_embolden = 0.65
-	typeface.variation_transform = Transform2D(Vector2(1, 0.13), Vector2.DOWN, Vector2.ZERO)
-	theme.set_font(&"font", &"TitleLabel", typeface)
-	theme.set_font(&"font", &"MetricLabel", typeface)
-	var base := Color("020811") if contrast else Color("112439")
-	for kind: StringName in [&"OptionButton", &"Button", &"PrimaryButton"]:
-		var primary := kind == &"PrimaryButton"
-		for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
-			var skin := StyleBoxFlat.new()
-			skin.content_margin_left = 17
-			skin.content_margin_right = 17
-			skin.content_margin_top = 9
-			skin.content_margin_bottom = 9
-			skin.set_corner_radius_all(3)
-			var focused := state == &"focus"
-			var highlighted := state != &"normal"
-			skin.bg_color = Color("21465f") if highlighted else base
-			skin.border_color = Color("65e9ff") if highlighted or contrast else Color("315068")
-			skin.border_width_bottom = 3
-			if primary:
-				skin.bg_color = Color("ffe28a") if highlighted else Color("ffd064")
-				skin.border_color = Color("fff3bb")
-			if focused:
-				skin.draw_center = false
-				skin.set_border_width_all(3)
-				skin.border_color = Color.WHITE if contrast else Color("63ecff")
-			theme.set_stylebox(state, kind, skin)
-	theme.set_color(&"font_color", &"MutedLabel", Color("d4e4f0") if contrast else Color("abc6d9"))
+	theme.set_type_variation(&"DockTab", &"Button")
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var shape := theme.get_stylebox(state, "Button").duplicate() as StyleBoxFlat
+		if state == "normal":
+			shape.bg_color = Color.BLACK if contrast else Color.TRANSPARENT
+			shape.border_width_bottom = 0
+		if state == "focus":
+			shape.bg_color = Color(UI.YELLOW,0.12)
+			shape.draw_center = true
+			shape.set_border_width_all(0)
+			shape.border_width_bottom = 5
+			shape.border_width_left = 3
+		shape.set_content_margin_all(10)
+		theme.set_stylebox(state, &"DockTab", shape)
+	theme.set_color(&"font_focus_color",&"DockTab",UI.YELLOW)
+	theme.set_color(&"font_color", &"MutedLabel", UI.TEXT if contrast else UI.MUTED)
+
+
+static func gradient(panel: PanelContainer, top: bool, strong: bool) -> void:
+	var margin := StyleBoxEmpty.new()
+	margin.set_content_margin_all(18)
+	panel.add_theme_stylebox_override(&"panel", margin)
+	panel.draw.connect(_rail.bind(panel,top,strong))
+
+
+static func _rail(panel: Control, top: bool, strong: bool) -> void:
+	var edge := Color.BLACK if strong else Color(UI.BACKGROUND,0.98)
+	var glass := Color.BLACK if strong else Color(UI.SURFACE,0.86)
+	UI.Lens.shade(panel,Rect2(Vector2.ZERO,panel.size),edge if top else glass,glass if top else edge)
+	var base := Vector2(18,panel.size.y-2 if top else 1)
+	panel.draw_line(base,base + Vector2(panel.size.x-36,0),Color(UI.MUTED,0.5),2)
+	panel.draw_line(base,base + Vector2(96,0),UI.YELLOW,4)

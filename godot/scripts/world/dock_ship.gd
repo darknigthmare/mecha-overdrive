@@ -24,6 +24,7 @@ var _trim := Batch.new()
 var _phase := 0.0
 var _head: Node3D
 var _arm: Node3D
+var _fingers: ShaderMaterial
 var _hoist: MeshInstance3D
 var _hoist_travel := 1.36
 var _sweep: MeshInstance3D
@@ -264,11 +265,15 @@ func _workshop(index: int, paint: Color, reduced: bool) -> void:
 		var arm := Batch.new()
 		Wardrobe.sleeve(arm,side,STEEL,paint,0.41,1.10,true)
 		if side > 0:
-			arm.piston(Vector3(0, -0.32, -0.52), 0.053, 0.29, AMBER, AXIS)
+			var palm := Wardrobe.Grip.socket(side,0.41,1.10)
+			arm.piston(palm,0.017,0.14,KEEL,Vector3(1.51-PI/2,0,0))
+			arm.piston(palm+Vector3(0,0.057,-0.072),0.032,0.185,AMBER,AXIS)
 		var pivot := arm.mount(worker, "ArticulatedSleeve", Batch.coating())
 		pivot.position = Vector3(Wardrobe.SHOULDER.x * side, Wardrobe.SHOULDER.y, 0)
+		var glove := Wardrobe.Grip.sleeve(pivot,side,0.41,1.10,0.92 if side>0.0 else 0.24)
 		if side > 0:
 			_arm = pivot
+			_fingers = glove
 	Wardrobe.dress(worker, index + 1, index, paint, false, true)
 	Wardrobe.animate(worker, not reduced)
 
@@ -279,4 +284,6 @@ func _process(delta: float) -> void:
 	_sweep.position.x = 1.53 * sin(_phase * 0.85)
 	var checking := smoothstep(0.33, 0.76, sin(_phase * 0.91))
 	_head.rotation = Vector3(-0.32 + checking * 0.23, checking * 0.67, 0)
+	var press := smoothstep(-0.45,0.62,sin(4.5*_phase))*(1.0-checking)
+	Wardrobe.Grip.close_hand(_fingers,0.91,0.36*press-0.31)
 	_arm.rotation.x = 0.12 + 0.19 * sin(4.5 * _phase) * (1.0 - checking)

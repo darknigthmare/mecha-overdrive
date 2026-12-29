@@ -206,7 +206,9 @@
       };
       for (const entry of entries) {
         entry.addEventListener('focus', () => select(entry));
-        entry.addEventListener('pointerenter', event => {
+        // Restoring the portal under a stationary mouse can fire
+        // pointerenter after Escape. Only actual motion takes focus back.
+        entry.addEventListener('pointermove', event => {
           if (event.pointerType === 'mouse') { usePad(false); select(entry); }
         });
       }

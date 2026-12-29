@@ -44,6 +44,10 @@ func display(data: Dictionary, settings: Dictionary, exhibition: bool) -> void:
 		lights.shader = LIGHT
 		lights.set_shader_parameter("contrast",settings.get("high_contrast",false))
 		lights.set_shader_parameter("still",_quiet)
+		var liveries := Dictionary(data.get("paints",{}))
+		if liveries.has(key):
+			lights.set_shader_parameter("repaint",true)
+			lights.set_shader_parameter("paint",Color(liveries[key]))
 		photo.material = lights
 		photo.show_behind_parent = true
 		add_child(photo)
@@ -78,8 +82,8 @@ func _draw() -> void:
 		draw_arc(pin,9,0,TAU,28,Color(PAPER,0.87),1.4,true)
 		draw_circle(pin,3,WARM)
 		draw_polyline([pin+Vector2(7,7),Vector2(1567,825),Vector2(1821,825)],Color(PAPER,0.59),1.6,true)
-		_print("HANGAR  08    /    "+port,Vector2(1280,865),538,26,COOL,true)
-		_print(rig,Vector2(1130,930),689,65,PAPER,true,true)
+		_print("HANGAR  08    /    "+port,Vector2(1280,859),538,26,COOL,true)
+		_print(rig,Vector2(1130,919),689,65,PAPER,true,true)
 		_print(brief,Vector2(100,935),1040,28,Color("dce5e8"))
 	for j in 3:
 		draw_line(Vector2(102+j*16,75),Vector2(115+j*16,46),WARM,10,true)
@@ -93,4 +97,4 @@ func _draw() -> void:
 	_print(credits,Vector2(1615,72),206,32,WARM,true,true)
 	draw_line(Vector2(96,964),Vector2(1824,964),Color(PAPER,0.31),1.6)
 	if not _screen:
-		_print(stats,Vector2(1045,1024),397,26,Color("bdd4d8"),true)
+		_print(stats,Vector2(1130,949),689,22,Color("bdd4d8"),true)

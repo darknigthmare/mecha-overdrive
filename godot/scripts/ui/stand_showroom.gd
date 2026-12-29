@@ -1,6 +1,11 @@
 extends SubViewportContainer
 ## Optional live inspection of the saved outfit, face and current build.
 ## The stage is created only on request and released with this menu page.
+signal readout(action: String, detail: String, level: float)
+const Studio := preload("res://scripts/visual/workshop_light.gd")
+const Face := preload("res://scripts/visual/pilot_portrait.gd")
+const Radio := preload("res://scripts/ui/stand_radio.gd")
+const ACTION := ["ESSAI DES GANTS","ESSAI RADIO","ESSAI MOTEUR"]
 const Walk := preload("res://scripts/world/dock_pilot.gd")
 const Gear := preload("res://scripts/data/workshop_style.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
@@ -33,9 +38,20 @@ var _width := -1
 var _pad := -1
 var _stick := Vector2.ZERO
 
+var _settings: Dictionary
+var _voice := Radio.new()
+var _call_sign := ""
+var _motor: AudioDirector
+var _tone := 1.0
+var _sound := 0
+var _stroke := 0.0
+var _elapsed := -1.0
+var _close := false
+
 func open(profile: Dictionary) -> void:
 	stretch = true
-	_quiet = Dictionary(profile.get("settings",{})).get("reduced_motion",false)
+	_settings = profile.get("settings",{})
+	_quiet = _settings.get("reduced_motion",false)
 	add_child(view)
 	view.own_world_3d = true
 	view.add_child(world)
@@ -49,6 +65,13 @@ func open(profile: Dictionary) -> void:
 	var paint := Color(Dictionary(profile.get("paints",{})).get(id,frame.paint))
 	pilot.fit(style.pilot,style.suit,paint,_quiet)
 	pilot.rotation.y = PI
+	_call_sign = String(Gear.CHOICES.pilot[style.pilot]).get_slice(" · ",1)
+	_sound = style.sfx
+	_tone = AudioDirector.chassis_pitch(id)
+	var shadow := pilot.get_node_or_null("Appui") as Node3D
+	if shadow: shadow.hide()
+	for part: Node in pilot.find_children("*","MeshInstance3D",true,false):
+		(part as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var kit := Dictionary(Dictionary(profile.get("loadouts",{})).get(id,{})).duplicate(true)
 	kit.style = style
 	rig = MechaFactory.build(frame,paint,true,kit)
@@ -88,17 +111,19 @@ func _quality() -> void:
 	# Reserve multisampling for the highest detail level.
 	var high:=level==2 and not low
 	view.msaa_3d=Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED
-	_key_light.shadow_enabled=not low
+	_key_light.shadow_enabled=not low and _settings.get("dynamic_shadows",true)
 	if _quiet: view.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func _stage() -> void:
 	var sky := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
+	env.sky = Studio.studio()
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.background_color = Color("101a20")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b5d4eb")
-	env.ambient_light_energy = 0.54
+	env.ambient_light_color = Color("c4d2da")
+	env.ambient_light_energy = 0.41
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 3.8
 	env.fog_enabled = true
@@ -109,9 +134,9 @@ func _stage() -> void:
 	world.add_child(sky)
 	for i in 3:
 		var lamp := DirectionalLight3D.new()
-		lamp.light_color = [Color("fff0d6"),Color("ffad68"),Color("84daff")][i]
-		lamp.rotation_degrees = [Vector3(-29,-46,0),Vector3(-12,135,0),Vector3(-23,-132,0)][i]
-		lamp.light_energy = [1.58,2.05,1.33][i]
+		lamp.light_color = [Color("fff2e1"),Color("ffd19a"),Color("c6deea")][i]
+		lamp.rotation_degrees = [Vector3(-27,-41,0),Vector3(-19,121,0),Vector3(-51,-125,0)][i]
+		lamp.light_energy = [1.52,2.16,0.85][i]
 		if i==0:
 			_key_light=lamp
 			lamp.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -125,6 +150,7 @@ func _stage() -> void:
 	wall.position=Vector3(0,8,-8.4)
 	wall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_back.shader=preload("res://scripts/ui/stand_backdrop.gdshader")
+	_back.set_shader_parameter("plate",Studio.PLATE)
 	wall.material_override=_back
 	world.add_child(wall)
 	var floor_mesh:=MeshInstance3D.new()
@@ -134,6 +160,8 @@ func _stage() -> void:
 	floor_mesh.position=Vector3(0,-0.032,0)
 	floor_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_floor.shader=preload("res://scripts/ui/stand_ground.gdshader")
+	_floor.set_shader_parameter("plate",Studio.PLATE)
+	_floor.set_shader_parameter("grain",preload("res://assets/textures/openai/dock_plating.png"))
 	floor_mesh.material_override=_floor
 	world.add_child(floor_mesh)
 	var shell := Batch.new()
@@ -143,15 +171,20 @@ func _stage() -> void:
 		for i in 96:
 			var a := i*TAU/96
 			var axis := Vector3(sin(a),0,cos(a))
-			emitter.box(axis*r-Vector3.UP*0.012,Vector3(r*0.061,0.008,0.014 if ring==0 else 0.04),ORANGE if i%24<5 else Color("4a6975"),Vector3(0,a,0))
+			emitter.box(axis*r-Vector3.UP*0.012,Vector3(r*0.061,0.008,0.014 if ring==0 else 0.04),Color("ffc46e") if i%24<4 else Color("41423d"),Vector3(0,a,0))
 			if i%4==0:
-				shell.box(axis*(r+0.095)-Vector3.UP*0.019,Vector3(0.025,0.01,0.096),ICE,Vector3(0,a,0))
+				shell.box(axis*(r+0.095)-Vector3.UP*0.019,Vector3(0.025,0.01,0.096),Color("918777"),Vector3(0,a,0))
 	shell.mount(world,"Travées",Batch.coating())
 	emitter.mount(world,"Balisage",Batch.coating(true))
 
 func select(slot: int) -> void:
+	stop_test()
 	current = clampi(slot,0,2)
-	_back.set_shader_parameter("defocus",0.21 if current==1 else 0.105)
+	if _close != (current==1):
+		_close = current==1
+		Face.inspection(pilot.head.get_node("Headset") as MeshInstance3D, _close)
+	refresh_readout()
+	_back.set_shader_parameter("defocus",3.7 if current==1 else 1.4)
 	_floor.set_shader_parameter("span",maxf(0.75,_span*0.52) if current==2 else 0.51)
 	pilot.visible = current!=2
 	holder.visible = current==2
@@ -171,12 +204,15 @@ func _pose() -> void:
 	pivot.rotation.y = yaw+_angle
 	var aim: float = [0.955,1.756,_centre][current]
 	var distance: float = [3.48,1.035,2.18*_span][current]
-	distance *= zoom
+	aim = lerpf(aim,1.41,_stroke)
+	distance = lerpf(distance,1.72,_stroke)*zoom
 	camera.fov = [43.0,31.0,41.0][current]
 	var offset_y: float = [0.17,0.025,0.235*distance][current]
 	var side := -0.53*distance*tan(deg_to_rad(camera.fov*0.5))
 	camera.position = Vector3(side,aim+offset_y+_pitch*distance,distance)
 	camera.look_at(Vector3(side,aim,0))
+	if view.size.y>0:
+		_back.set_shader_parameter("seam",clampf(camera.unproject_position(Vector3(0,0,-8.4)).y/view.size.y,0.14,1.0))
 
 func _grip() -> float:
 	var ids:=_fingers.keys()
@@ -239,9 +275,96 @@ func _process(delta: float) -> void:
 			turn(_stick.x*delta*2.15)
 	var keys := float(Input.is_key_pressed(KEY_L))-float(Input.is_key_pressed(KEY_J))
 	if keys!=0.0: turn(delta*keys*1.95)
-	if _quiet: return
-	_time+=minf(delta,0.067)
+	if _quiet and _elapsed<0.0: return
+	if not _quiet: _time+=minf(delta,0.067)
 	if current!=2: pilot.pose(Vector2.ZERO,0,_time)
+	if _elapsed>=0.0: _advance_test(delta)
+	if _quiet: return
 	if not _dragging:
 		_angle = sin(_time*0.31)*0.073
 		_pose()
+
+func refresh_readout() -> void:
+	var hints := ["Flexion et prise en main","Liaison avec le stand","Charge et refroidissement"]
+	readout.emit(ACTION[current],hints[current],0.0)
+
+func run_test() -> void:
+	if _elapsed>=0.0:
+		stop_test()
+		return
+	_elapsed = 0.0
+	if current==1: _voice.start(_call_sign,_settings)
+	if current==2:
+		_motor = AudioDirector.new()
+		_motor.configure(_settings)
+		_motor.engine_voice = _sound
+		_motor.music_gain = 0.0
+		if _motor.muted or _motor.master_gain*_motor.engine_gain==0.0:
+			_motor.free()
+			_motor = null
+		else:
+			add_child(_motor)
+	_advance_test(0.0)
+
+func stop_test() -> void:
+	if _elapsed<0.0: return
+	_elapsed = -1.0
+	_voice.stop()
+	if is_instance_valid(_motor):
+		_motor.free()
+		_motor = null
+	_stroke = 0.0
+	pilot._face.set_shader_parameter("speech",0.0)
+	pilot._face.set_shader_parameter("rounding",0.0)
+	pilot.pose(Vector2.ZERO,0,_time)
+	if current==2: _drive(0.0,0.0)
+	refresh_readout()
+	_pose()
+
+func _exit_tree() -> void:
+	_voice.stop()
+
+func _drive(load_ratio: float, thermal: float) -> void:
+	rig.set_module_inputs(load_ratio,thermal,false)
+	rig.set_drive_condition(Vector2.ZERO,Vector2(thermal,thermal))
+	# Free-rev on the cradle. The drive stays disengaged.
+	rig.set_motion(0.0,0.0,false,0.0,1.0)
+	if is_instance_valid(_motor):
+		_motor.set_motion(load_ratio,false,0.0,_tone)
+
+func _advance_test(delta: float) -> void:
+	_elapsed += delta
+	var t := _elapsed
+	var detail := ""
+	var level := 0.0
+	var duration := 5.6 if current==0 else 6.4
+	if (_voice.elapsed(t) if current==1 else t>=duration):
+		stop_test()
+		return
+	match current:
+		0:
+			level = smoothstep(0.0,0.8,t)*(1.0-smoothstep(4.65,duration,t))
+			if _quiet: level = 1.0
+			_stroke = level if not _quiet else 0.0
+			pilot.inspect_hands(level,t)
+			detail = "Flexion des doigts" if t<2.6 else "Rotation des poignets"
+			if _quiet: detail = "Contrôle des gants"
+			level = t/duration
+		1:
+			var shape := _voice.shape(t)
+			if not _quiet:
+				pilot._face.set_shader_parameter("speech",shape.x)
+				pilot._face.set_shader_parameter("rounding",shape.y)
+			detail = _voice.line
+			level = minf(t/Radio.DURATION,1.0)
+		2:
+			var power := smoothstep(0.05,3.55,t)*(1.0-smoothstep(3.8,5.25,t))
+			var thermal := 0.87*smoothstep(0.55,4.1,t)*(1.0-smoothstep(4.3,duration,t))
+			_drive(power,thermal)
+			level = thermal
+			detail = "Charge  %d %%     /     Chaleur  %d %%" % [roundi(power*100),roundi(thermal*100)]
+	readout.emit("COUPER L’ESSAI",detail,level)
+
+func measurable() -> bool:
+	# A still viewport in reduced motion cannot measure the 3D cost.
+	return not _quiet

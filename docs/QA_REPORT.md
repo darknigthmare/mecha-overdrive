@@ -1,4 +1,34 @@
-# Rapport QA — MECHA OVERDRIVE 2.29.0
+# Rapport QA — MECHA OVERDRIVE 2.30.0
+
+## Sous la verrière · 29 décembre 2026
+
+[Visite du stand](VERRIERE_230.md) · [Préparation et résultats](PREPARATION_230.md) · [Guide comparatif](guide-circuit-zero.html#compare230) · [Manifeste](../godot3d/build.json)
+
+Le [workflow](../.github/workflows/quality.yml) compte 126 scénarios Godot, dont les cinq ajouts suivants. Les cinq ont passé les vérifications locales dans Godot 4.7.2 en mode sans affichage.
+
+| Test | Ce que couvre le contrôle |
+|---|---|
+| [Licence](../godot/tests/licence_test.gd) | Six images distinctes, sélection temporaire, validation gratuite limitée au pilote, simulation d’échec puis seconde tentative. |
+| [Banc de contrôle](../godot/tests/preflight_test.gd) | Trois essais, six indicatifs, commandes T et X, retour au repos, profil inchangé, son coupé, vue fixe et sortie. |
+| [Gestes](../godot/tests/grasp_test.gd) | Opposition du pouce, flexion des doigts, pointage et contact avec les poignées, appuis sur sol plan. |
+| [Visages](../godot/tests/facial_performance_test.gd) | Géométrie de proximité, articulation, regard, continuité du matériau et retour à un maillage léger. |
+| [Écrans du stand](../godot/tests/pit_display_test.gd) | Instruments, pièces, podium et chronométrage, grands caractères, contraste, emprise des commandes et fermeture des scènes. |
+
+Le diagnostic de fréquence isole l’inspection animée. Le test [Fluidité](../godot/tests/quality_report_test.gd) vérifie six séries, les quantiles et le nombre d’images au-dessus de 33,34 ms après rotation du tampon. Le test [Grand Tour](../godot/tests/weekend_test.gd) laisse le serveur audio libérer la dernière grille. Une limite externe de 210 s empêche une fermeture bloquée de consommer tout le temps du workflow.
+
+### Vérifications Web
+
+- Les commandes `npm run qa` et `npm run progress` ont abouti. Le tableau de couverture historique de la bible s’arrête à la 2.24. Il ne chiffre pas le photoréalisme.
+- `npm run test:portal` a validé 9 configurations de bureau et 10 tactiles. Le pointeur immobile ne reprend plus la sélection au clavier lors du retour au portail.
+- `npm run test:browser` a exercé la course légère, un objet, la pause, la reprise, l’arrivée, le chrono et le Grand Prix.
+- Chromium WebGL 2 sous SwiftShader, scène de jeu à 960 × 540. Ouverture des six portraits, rotation des vues, commandes des gants, de la radio et du moteur, retour au menu et ouverture hors ligne. Contrôle du fichier autonome à 844 × 475 avec interaction tactile simulée, licence de Taal, cabine, radio et retour. Aucun message d’erreur dans ces parcours.
+- Guide à 390 et 1 280 px de large. Vérification des images, du changement de vue au clavier, des comparaisons avant/après, des liens internes et de la largeur du document.
+
+Le rendu logiciel et les tailles simulées ne mesurent pas la cadence sur téléphone ou console. La disponibilité des voix françaises, la latence des périphériques physiques et les performances sur GPU mobile restent à contrôler sur matériel.
+
+Paquet de 56 905 928 octets en 19 fragments. Empreinte des sources `7ad58c104080c8ff5f19749db8157b95aed4a1da75b18d7b48d03d4663c9bd8c`. Fichier autonome de 91 125 123 octets.
+
+# Historique · MECHA OVERDRIVE 2.29.0
 
 ## Avant la grille · 29 décembre 2026
 

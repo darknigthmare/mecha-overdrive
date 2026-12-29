@@ -112,19 +112,22 @@ func _station(id: String, spec: Dictionary, point: Vector3, tint: Color) -> void
 	for s: int in [-1,1]:
 		var arm := Batch.new()
 		Wardrobe.sleeve(arm,s,STEEL,tint,0.41,1.10)
+		var grip := Wardrobe.Grip.socket(s,0.41,1.10)
 		if s==1:
+			arm.piston(grip,0.017,0.138,DARK)
 			match spec.tool:
 				"wrench":
-					arm.box(Vector3(0,-0.32,-0.62),Vector3(0.075,0.065,0.36),PALE)
-					arm.piston(Vector3(0,-0.32,-0.79),0.11,0.10,STEEL)
+					arm.box(grip+Vector3(0,0.056,-0.12),Vector3(0.046,0.035,0.28),PALE)
+					arm.piston(grip+Vector3(0,0.056,-0.26),0.064,0.055,STEEL)
 				"tablet":
-					arm.box(Vector3(-0.265,-0.29,-0.53),Vector3(0.53,0.36,0.055),DARK,Vector3(-0.61,0,0))
-					arm.box(Vector3(-0.265,-0.25,-0.49),Vector3(0.46,0.25,0.022),tint,Vector3(-0.61,0,0))
+					arm.box(grip+Vector3(-0.186,0.04,-0.035),Vector3(0.372,0.25,0.027),DARK,Vector3(-0.61,0,0))
+					arm.box(grip+Vector3(-0.186,0.053,-0.017),Vector3(0.337,0.21,0.01),tint,Vector3(-0.61,0,0))
 				"gauge":
-					arm.piston(Vector3(0,-0.33,-0.54),0.15,0.10,PALE,Vector3(1.23,0,0))
-					arm.box(Vector3(0,-0.25,-0.47),Vector3(0.045,0.12,0.025),DARK,Vector3(0,0,-0.43))
+					arm.piston(grip+Vector3(0,0.10,0),0.074,0.043,PALE,Vector3(1.23,0,0))
+					arm.box(grip+Vector3(0,0.109,0.026),Vector3(0.008,0.064,0.01),DARK,Vector3(0,0,-0.43))
 		var limb := arm.mount(actor,"Manche",Batch.coating())
 		limb.position = Vector3(s*Wardrobe.SHOULDER.x,Wardrobe.SHOULDER.y,0)
+		Wardrobe.Grip.sleeve(limb,s,0.41,1.10,0.93 if s==1 else 0.22)
 		_arms.append(limb)
 
 
@@ -135,6 +138,9 @@ func _pose(time: float) -> void:
 		var right := _arms[i*2+1]
 		var check := smoothstep(0.36,0.94,sin(1.23*t))
 		_heads[i].rotation = Vector3(-0.22+check*0.13,sin(t*1.22)*0.20,0)
+		var pointing := _tools[i]=="tablet"
+		Wardrobe.Grip.close_hand((left as MeshInstance3D).material_override,0.62 if pointing else 0.26+check*0.39,-0.61 if pointing else 0.0)
+		Wardrobe.Grip.close_hand((right as MeshInstance3D).material_override,0.91,-0.18*check)
 		match _tools[i]:
 			"wrench":
 				right.rotation = Vector3(0.14+0.12*sin(5*t),0.23+0.18*sin(4*t),0)

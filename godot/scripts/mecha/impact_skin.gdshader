@@ -25,6 +25,20 @@ uniform vec4 symbols = vec4(-1.);
 uniform vec4 mount = vec4(0.);
 uniform vec3 condition = vec3(0.,0.,-1.); // remaining dent, local heat, weld position (-1 off)
 varying vec3 rest;
+varying vec3 mould;
+varying vec3 mould_axis;
+
+// Preserve metal grain density on the long nacelles and their short end
+// caps. Projection is in the part's local frame, before steering and dents.
+vec3 mill(vec3 p, vec3 axis) {
+	vec3 weight = axis*axis;
+	weight *= weight;
+	weight /= max(0.0001,dot(weight,vec3(1.0)));
+	vec3 a = texture(coat,p.zy).rgb;
+	vec3 b = texture(coat,p.xz).rgb;
+	vec3 c = texture(coat,p.xy).rgb;
+	return a*weight.x+b*weight.y+c*weight.z;
+}
 
 // Print the design in the undeformed mould. A folded panel carries its
 // original stripes, including the detached piece and its moving weld.
@@ -142,6 +156,9 @@ vec3 enamel(vec3 base, vec3 grain, float grazing) {
 
 void vertex() {
 	rest = VERTEX;
+	vec3 extent = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+	mould = rest*extent*0.78+vec3(0.51,0.49,0.47);
+	mould_axis = NORMAL / max(extent,vec3(0.003));
 	float depth = condition.x;
 	if (feed) {
 		// The cable is a cylinder along Y, both sockets stay pinned. Only the
@@ -207,7 +224,15 @@ void fragment() {
 		vec3 stamp = textureGrad(orm, uv, dx, dy).rgb;
 		NORMAL_MAP = textureGrad(engraving, uv, dx, dy).rgb;
 		AO = stamp.r;
-		vec3 grain = texture(coat, UV).rgb;
+		vec3 grain;
+		if (detailed) {
+			grain = mill(mould,normalize(mould_axis));
+			// Rolled finish. Reduce the contrast of printed seams so the
+			// engraved normal and AO supply the depth, including on chrome.
+			grain = mix(grain,vec3(0.56,0.57,0.58),0.29);
+		} else {
+			grain = texture(coat, UV).rgb;
+		}
 		vec3 base = enamel(grain * paint, grain, 1. - eye);
 		if (livery > 0) {
 			base = vinyl(base,grain,UV);
@@ -234,8 +259,8 @@ void fragment() {
 		float rim = (1. - smoothstep(0.005,0.021,abs(line - 0.041))) * depth * rub;
 		float chip = 0.5 + 0.5 * sin((rest.y + rest.x * 0.41) * 144.);
 		ALBEDO = mix(base,vec3(0.055,0.037,0.024),scorch) + rim * vec3(0.56,0.49,0.39) * chip;
-		NORMAL_MAP_DEPTH = emboss * (1. - 0.74 * inked) * (finish == 3 ? 0.57 : 1.);
-		METALLIC = mix(mix(metal * stamp.b,0.06,inked),0.67,rim);
+		NORMAL_MAP_DEPTH = emboss * (detailed ? 0.72 : 1.) * (1. - 0.74 * inked) * (finish == 3 ? 0.57 : 1.);
+		METALLIC = mix(mix(min(1.,metal * stamp.b + ((detailed && finish==0) ? 0.12 : 0.)),0.06,inked),0.67,rim);
 		ROUGHNESS = mix(mix(polish * stamp.g,0.55,inked),0.82,scorch);
 		if (depth > 0.001) {
 			// Raking contact peels the enamel in progressively longer,
@@ -280,7 +305,7 @@ void fragment() {
 			METALLIC *= 1. - coverage;
 			NORMAL_MAP_DEPTH *= 1. - 0.55 * coverage;
 		}
-		EMISSION = ALBEDO * AO * ((0.17 + 0.18 * inked) * (1. - scorch)) + rinse_light
+		EMISSION = ALBEDO * AO * (((detailed ? 0.095 : 0.17) + 0.18 * inked) * (1. - scorch)) + rinse_light
 			+ vec3(1.,0.16,0.008) * (torn * (0.63 + 1.95 * condition.y) * (0.35 + chip) + scorch * condition.y * 0.10);
 	}
 	EMISSION += band * vec3(0.19,1.35,0.83);

@@ -17,11 +17,10 @@ const Orbit := preload("res://scripts/world/ship_orbit.gd")
 const Fleet := preload("res://scripts/data/ship_fleet.gd")
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Styles := preload("res://scripts/data/workshop_style.gd")
-const CYAN := Color("78ecff")
-const GOLD := Color("ffdb54")
-const GREEN := Color("8af3b1")
-const DIM := Color("acbfd6")
-const PANEL := Color("122a40")
+const CYAN := UI.CYAN
+const GOLD := UI.YELLOW
+const GREEN := UI.GREEN
+const DIM := UI.MUTED
 var page := "salvage"
 var notice := ""
 var _paper: Control
@@ -89,7 +88,8 @@ func _box(rect: Rect2, color: Color) -> void:
 func _label(words: String, x: int, y: int, w: int, h: int, px: int, color := Color.WHITE) -> Label:
 	var label := Label.new()
 	label.clip_text = true
-	label.add_theme_font_size_override("font_size",px+(2 if _large else 0))
+	if px>=39: label.add_theme_font_override("font",UI.SPEED)
+	label.add_theme_font_size_override("font_size",px+(3 if _large else 0))
 	label.add_theme_color_override("font_color",color)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -103,7 +103,13 @@ func _btn(id: String, title: String, rect: Rect2, action: Callable, tint := Colo
 	btn.name = id
 	btn.text = title
 	btn.add_theme_font_size_override("font_size",26 if _large else 25)
-	btn.add_theme_color_override("font_color",tint)
+	if tint == GOLD and id not in ["Sell","Confirm"]:
+		btn.theme_type_variation = &"PrimaryButton"
+		btn.add_theme_font_override("font",UI.SPEED)
+	elif id in ["Sell","Confirm"]:
+		btn.theme_type_variation = &"DangerButton"
+	else:
+		btn.add_theme_color_override("font_color",tint)
 	btn.pressed.connect(action)
 	_put(btn,rect)
 	return btn
@@ -120,10 +126,14 @@ func _render() -> void:
 	_paper=Control.new()
 	add_child(_paper)
 	_paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_box(Rect2(0,0,1920,1080),Color("061221"))
-	_box(Rect2(72,150,1776,3),CYAN)
-	_box(Rect2(72,188,802,722),PANEL)
-	_box(Rect2(904,188,944,722),Color("0c1e31"))
+	_box(Rect2(0,0,1920,1080),UI.BACKGROUND)
+	_box(Rect2(72,150,1776,2),Color(DIM,0.42))
+	_box(Rect2(72,148,114,5),GOLD)
+	for rect: Rect2 in [Rect2(72,188,802,722),Rect2(904,188,944,722)]:
+		var panel := PanelContainer.new()
+		panel.mouse_filter = MOUSE_FILTER_IGNORE
+		_put(panel,rect)
+		UI.instrument(panel,CYAN if page=="weekend" else GOLD,bool(Dictionary(_save.profile.settings).get("high_contrast",false)))
 	_label("CHAMPIONNAT    /    GRAND TOUR" if page=="weekend" else "CASSE    /    SÉRIES D’ORIGINE",72,39,1035,88,44)
 	_label("%d CR"%_save.profile.credits,1130,42,242,80,31,GOLD)
 	var back:=_btn("Close","‹   Retour",Rect2(1616,45,232,78),func()->void: closed.emit())
@@ -153,13 +163,16 @@ func _preview() -> void:
 	_camera.fov=36
 	var env:=Environment.new()
 	env.background_mode=Environment.BG_COLOR
-	env.background_color=Color("091625")
+	env.background_color=Color("141b20")
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white=3.8
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("cbe3ff")
+	env.ambient_light_color=Color("d9e3e5")
 	env.ambient_light_energy=0.83
 	_camera.environment=env
 	var sun:=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-49,-36,0)
+	sun.light_color=Color("ffede0")
 	sun.light_energy=1.6
 	_stage.add_child(sun)
 
@@ -198,7 +211,7 @@ func _yard() -> void:
 	var scan: bool=_serial in store.seen
 	var revealed: bool=not hull.is_empty() or scan
 	_machine(spec[1],_serial,int(hull.get("progress",0)))
-	_box(Rect2(87,205,410,60),Color("061221e8"))
+	_box(Rect2(87,205,410,60),Color(UI.BACKGROUND,0.90))
 	_label("SÉRIE %02d    /    %s"%[port.index+91,String(port.name).to_upper()],99,206,734,60,25,port.color)
 	_label(spec[0] if revealed else "Plaque à identifier",101,700,745,80,40)
 	_btn("Prev","‹",Rect2(99,797,102,83),_shift.bind(-1))
@@ -214,7 +227,7 @@ func _yard() -> void:
 		var status: String=Salvage.RARE[j] if usable else "Irrécupérable"
 		if stage==1: status="En réserve" if count else "À commander"
 		if stage==2: status="Restauré"
-		_box(Rect2(939,y,866,71),PANEL)
+		_box(Rect2(939,y,866,2),Color(DIM,0.26))
 		_label(Salvage.PARTS[j],957,y,269,71,24)
 		_label(status if revealed else "?",1229,y,243,71,23,GREEN if stage==2 else DIM)
 		_label("×%d"%count,1450,y,64,71,23,GOLD)
@@ -355,7 +368,7 @@ func _meeting() -> void:
 		var edition:=Salvage.selected(p)
 		_machine(p.selected_chassis,edition,5)
 		caption="%s    •    %s"%[port.name,GameDatabase.get_chassis(p.selected_chassis).name if edition=="" else Salvage.SITES[edition][0]]
-	_box(Rect2(87,204,486,60),Color("061221e8"))
+	_box(Rect2(87,204,486,60),Color(UI.BACKGROUND,0.90))
 	_label("SAISON %02d    /    ESCALE %02d SUR 08"%[w.year,w.round+1],102,203,737,64,26,port.color)
 	_label(sub,100,696,753,81,35)
 	_label(caption,100,766,760,58,24,DIM)
@@ -383,7 +396,7 @@ func _meeting() -> void:
 		var ranking:=Weekend.table(w,not _timing,_timing and practice)
 		for i in ranking.size():
 			var row: Dictionary=ranking[i]
-			_box(Rect2(942,308+i*72,860,66),PANEL)
+			_box(Rect2(942,308+i*72,860,2),Color(DIM,0.27))
 			_label("%02d     %s"%[i+1,Weekend.label(row.id)],964,308+i*72,408,66,28,GOLD if row.id=="player" else Color.WHITE)
 			var ms:=int(w.best if row.id=="player" else Dictionary(w.practice_times).get(row.id,0)) if practice else int(row.ms)
 			_label(_lap(ms),1378,308+i*72,206,66,26,GOLD)
@@ -392,7 +405,7 @@ func _meeting() -> void:
 				right="—"
 				if ms>0 and ranking[0].ms>0: right="1er" if i==0 else "+%.3f s"%((ms-int(ranking[0].ms))*0.001)
 			_label(right,1605,308+i*72,192,66,27,CYAN)
-		notice=("Meilleurs essais libres" if practice else "Meilleures qualifications")+" en jaune, tiret sans chrono. Barème de 25, 18, 15, 12, 10, 8, 6 et 4 points. Départage au chrono de qualification."
+		notice=("Meilleurs essais libres" if practice else "Meilleures qualifications")+" en ambre, tiret sans chrono. Barème de 25, 18, 15, 12, 10, 8, 6 et 4 points. Départage au chrono de qualification."
 		if _timing:
 			notice="Écart au meilleur temps de la séance en bleu. Le tiret indique un tour manquant ou abandonné."
 			if not Array(w.legacy).is_empty(): notice="Ordre de départ conservé depuis la précédente version. Seul ton tour avait été enregistré."

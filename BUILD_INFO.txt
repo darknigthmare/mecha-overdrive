@@ -1,4 +1,11 @@
 MECHA OVERDRIVE — CIRCUIT ZERO
+Version 2.30.0 · Sous la verrière · Godot 4.7.2 · 29 décembre 2026
+Source 7ad58c104080c8ff5f19749db8157b95aed4a1da75b18d7b48d03d4663c9bd8c
+Godot WebGL 2 monothread · 56 905 928 octets en 19 parties
+6 licences illustrées · 3 essais en cabine · 6 activités mesurées
+126 scénarios Godot inscrits · docs/QA_REPORT.md · docs/VERRIERE_230.md
+
+Historique d’Avant la grille
 Version 2.29.0 · Avant la grille · Godot 4.7.2 · 29 décembre 2026
 Source 9cd0505ca9e6657a744eae85833e22a10f8042dfd80a28ed9ea5953114e9b3d6
 Godot WebGL 2 monothread · 53 877 676 octets en 18 parties

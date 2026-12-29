@@ -10,14 +10,15 @@ var _target := Vector3.ZERO
 func equip(craft: RacerVisual, inspection: bool) -> void:
 	var tool := Batch.new()
 	var screen := Batch.new()
-	tool.box(Vector3.ZERO, Vector3(.43,.066,.30), DARK)
-	tool.box(Vector3(0,-.034,0), Vector3(.32,.026,.13), STEEL)
+	tool.box(Vector3.ZERO, Vector3(.43,.028,.30), DARK)
+	tool.box(Vector3(0,-.022,0), Vector3(.32,.02,.13), STEEL)
 	var accent := Color("ffba43") if inspection else Color("4ff5f0")
 	for s: int in [-1,1]:
-		tool.box(Vector3(.209*s,0,0), Vector3(.042,.083,.32), accent)
+		tool.box(Vector3(.209*s,0,0), Vector3(.031,.035,.32), accent)
 		screen.box(Vector3(0,.036,.087*s), Vector3(.36,.012,.014), accent)
 	_pad = tool.mount(arms[1], "Terminal", Batch.coating())
-	_pad.position = Vector3(0,-.60,-.17)
+	_pad.position = Grip.socket(1.0)-Vector3(0.209,0,0)
+	set_grip(1,0.87)
 	screen.mount(_pad, "Témoins", Batch.coating(true))
 	var strip := Batch.new()
 	strip.box(Vector3(.18,0,0), Vector3(.36,.012,.084), accent)
@@ -49,11 +50,14 @@ func monitor(t: float, progress: float, sight: Vector3) -> void:
 	pose(Vector2.ZERO,0,clock,true)
 	var lift := .5 - .5*cos(clock*2.7)
 	arms[1].rotation.x = .99 + .16*lift
-	arms[1].rotation.z = -.34
+	arms[1].rotation.z = -0.069
+	set_grip(1,0.87)
+	set_grip(0,0.58,-0.51*lift)
 	arms[0].rotation.x = .63 + .43*lift
-	arms[0].rotation.z = .38*lift
+	arms[0].rotation.z = 0.14*lift
 	_pad.rotation.x = -arms[1].rotation.x - .43
 	_meter.scale.x = clampf(progress,.01,1.0)
+	touch_panel(_meter.to_global(Vector3(0.23,0.009,0)),smoothstep(0.11,0.73,lift))
 	var focus := to_local(sight)
 	head.rotation.y = clampf(atan2(-focus.x,-focus.z),-.62,.62)*lift
 	head.rotation.x = lerpf(-.45,clampf(atan2(focus.y-1.77, -focus.z),-.5,.45),lift)

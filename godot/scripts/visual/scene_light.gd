@@ -1,6 +1,7 @@
 extends Node3D
 ## One owner per 3D view. No canvas post-processing. The sky is the permanent
 ## fallback while local cubemaps are captured or the GPU budget is reduced.
+const Studio := preload("res://scripts/visual/workshop_light.gd")
 const View := preload("res://scripts/visual/circuit_presentation.gd")
 const Ports := preload("res://scripts/data/dock_ports.gd")
 const SURFACE := preload("res://scripts/visual/pit_surface.gdshader")
@@ -34,6 +35,9 @@ func install(parent: Node3D, environment: Environment, location: String, local_p
 	quiet = reduced
 	port = Ports.get_port(local_port if Ports.PORTS.has(local_port) else "foundry")
 	parent.add_child(self)
+	if mode == "preview":
+		env.sky = Studio.studio()
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	if mode in ["garage","town","ship"]:
 		if mode!="town": relight(false)
 		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -75,7 +79,7 @@ func install(parent: Node3D, environment: Environment, location: String, local_p
 func relight(dark: bool) -> void:
 	night = dark
 	if not _scenes.has(dark):
-		_scenes[dark] = View.sky_for(port,env.background_color,env.ambient_light_color.darkened(0.52))
+		_scenes[dark] = Studio.studio() if mode in ["garage","ship"] else View.sky_for(port,env.background_color,env.ambient_light_color.darkened(0.52))
 	env.sky = _scenes[dark]
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_source = env.ambient_light_color

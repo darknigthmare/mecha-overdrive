@@ -41,6 +41,9 @@ const Art = preload("res://scripts/ui/league_art.gd")
 const UI = preload("res://scripts/ui/ui_theme.gd")
 const Entry := preload("res://scripts/ui/stand_entry.gd")
 const Console := preload("res://scripts/ui/stand_console.gd")
+const Licence := preload("res://scripts/ui/pilot_licence.gd")
+var _trial := -1
+var _licence_home := false
 const Showroom := preload("res://scripts/ui/stand_showroom.gd")
 const Workshop := preload("res://scripts/data/workshop_style.gd")
 var _panel: Console
@@ -48,7 +51,7 @@ var _viewer: Showroom
 var _relay := preload("res://scripts/ui/stand_sound.gd").new()
 var _rebuilding := false
 var _pad_armed: Button
-const COVER = preload("res://assets/textures/openai/paddock.png")
+const COVER = preload("res://assets/stand/atelier.webp")
 const MODES := {
 	"quick": ["Course rapide", "Choisissez parmi 32 tracés et affrontez sept rivaux.", "foundry"],
 	"grand_prix": ["Championnat", "Gagnez une coupe pour accéder au Grand Open des huit mondes.", "orbital"],
@@ -215,6 +218,9 @@ func _back() -> void:
 		"contract": _show("contracts", "Job_" + _job)
 		"modes": _show("home", "Play")
 		"showroom": _show("home","InspectRig")
+		"licences":
+			if _licence_home: _show("home","Licences")
+			else: _show("showroom","FaceView")
 		"categories":
 			if _raid!="": _show("raids")
 			elif not _special.is_empty(): _show("plan","SpecialSolo" if _mode=="time_trial" else "SpecialPack")
@@ -260,7 +266,9 @@ func _show(page: String, preferred: String = "") -> void:
 	if _surface:
 		remove_child(_surface)
 		_surface.queue_free()
+	if page=="licences": _licence_home = _page=="home"
 	_page = page
+	if page not in ["showroom","licences"]: _trial = -1
 	if page in ["home","modes","worlds","routes","plan"]:
 		_special=""
 	if page in ["home","modes","worlds","routes"]:
@@ -281,7 +289,7 @@ func _show(page: String, preferred: String = "") -> void:
 	_surface = Control.new()
 	add_child(_surface)
 	_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if page not in ["home","showroom"]:
+	if page not in ["home","showroom","licences"]:
 		var art := OUTLANDS if page in ["worlds","raids","memories","species"] else Art.picture(&"tracks",_track) if _land or page in ["routes","archives","mail","layouts"] else COVER
 		var backing := _image(art, Rect2(0, 0, 1920, 1080))
 		backing.name="Scenery"
@@ -318,6 +326,7 @@ func _show(page: String, preferred: String = "") -> void:
 		"contract": _contract_brief()
 		"home": _home()
 		"showroom": _showroom()
+		"licences": _licences()
 		"modes": _modes()
 		"categories", "convoy_craft": _categories()
 		"tracks": _tracks()
@@ -438,12 +447,12 @@ func _command(id: String,word: String,pict: String,at: Rect2,cb: Callable,detail
 func _keytone(accept := false) -> void:
 	if not _rebuilding: _relay.tick(accept)
 
-func _stand_page(display: bool) -> void:
+func _stand_page(display: bool, licences := false) -> void:
 	if display:
 		_viewer = Showroom.new()
 		_viewer.name = "Cabine"
 		_put(_viewer,Rect2(0,0,1920,1080))
-		_viewer.open(_profile())
+		_viewer.open(_fitting())
 		_scrim(Rect2(0,0,1080,1080),_surface)
 		var lower := ColorRect.new()
 		lower.color=Color("050c12d9")
@@ -451,7 +460,7 @@ func _stand_page(display: bool) -> void:
 	_panel=Console.new()
 	_panel.name = "Console08"
 	_put(_panel,Rect2(0,0,1920,1080))
-	_panel.display(_profile(),_settings,display)
+	_panel.display(_profile(),_settings,display or licences)
 
 func _home() -> void:
 	_from_season = false
@@ -483,6 +492,7 @@ func _home() -> void:
 		rail.append(_command("Quit","QUITTER","quit",Rect2(539,975,238,78),_show.bind("quit"),"Fermer le jeu.",0,true))
 	if has_recording:
 		rail.append(_command("NexusTV","NEXUS TV","resume",Rect2(799,975,230,78),screen_requested.emit.bind(&"nexus"),"Revoir la dernière course enregistrée.",0,true))
+	rail.append(_command("Licences","PILOTES","book",Rect2(1115,975,254,78),_show.bind("licences"),"Parcourir les six licences et essayer un pilote en 3D.",0,true))
 	rail.append(_command("InspectRig","INSPECTION  3D","inspect",Rect2(1486,975,338,78),_show.bind("showroom"),"Observer le pilote, sa combinaison et son mécha.   /   I",0,true))
 	_link_rows(entries,rail)
 
@@ -503,29 +513,109 @@ func _link_rows(items: Array[Control],rail: Array[Control]) -> void:
 		button.focus_next = button.get_path_to(all[(i+1)%all.size()])
 		button.focus_previous = button.get_path_to(all[(i-1+all.size())%all.size()])
 
+func _fitting() -> Dictionary:
+	if _trial<0: return _profile()
+	var demo := _profile().duplicate(true)
+	var id := String(demo.get("selected_chassis","biped"))
+	var kit := Workshop.for_chassis(demo,id)
+	kit.pilot = _trial
+	demo.styles = {id:kit}
+	return demo
+
+func _licences() -> void:
+	var id := String(_profile().get("selected_chassis","biped"))
+	var assigned := int(Workshop.for_chassis(_profile(),id).pilot)
+	var fill := ColorRect.new()
+	fill.color = Color("080d12")
+	_put(fill,Rect2(0,0,1920,1080))
+	var photo := Licence.new()
+	photo.name = "Licence"
+	_put(photo,Rect2(0,0,1920,1080))
+	photo.registered = assigned
+	photo.choose(_trial if _trial>=0 else assigned)
+	_stand_page(false,true)
+	_label(" PILOTES",Rect2(86,128,680,106),85,WHITE,true)
+	_label("LICENCES      /      "+_panel.rig,Rect2(107,225,734,60),32,ICE)
+	var controls: Array[Control] = []
+	for i in Workshop.CHOICES.pilot.size():
+		var title := Licence.identity(i)
+		var detail := Licence.origin(i)+("    /    EN SERVICE" if i==assigned else "")
+		var b := _command("Pilot%d"%i,title,"inspect",Rect2(106,293+108*i,611,101),_try_pilot.bind(i),"Essayer "+title+" en 3D",i+1,false,detail)
+		b.focus_entered.connect(photo.choose.bind(i))
+		controls.append(b)
+	var rail: Array[Control] = []
+	rail.append(_command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’inspection",0,true))
+	_label("Validez une licence pour essayer le pilote en 3D.",Rect2(379,974,1200,80),29,WHITE)
+	_link_rows(controls,rail)
+	_initial = "Pilot%d"%photo.current
+
+func _try_pilot(index: int) -> void:
+	var id := String(_profile().get("selected_chassis","biped"))
+	_trial = -1 if index==Workshop.for_chassis(_profile(),id).pilot else index
+	_show("showroom","FaceView")
+
+func _adopt_pilot(header: Label) -> void:
+	if not _save or _trial<0: return
+	if _save.assign_pilot(_trial):
+		_trial = -1
+		_show("showroom","FaceView")
+	else:
+		header.text = "ÉCHEC DE LA SAUVEGARDE"
+		header.add_theme_color_override("font_color",GOLD)
+
 func _showroom() -> void:
 	_initial="SuitView"
 	_stand_page(true)
 	_label(" HANGAR 08",Rect2(86,168,751,104),86,WHITE,true)
-	_label("INSPECTION     /     "+_panel.port,Rect2(105,265,685,54),30,ICE)
+	var title := "INSPECTION     /     "+_panel.port if _trial<0 else "ESSAI     /     "+Licence.identity(_trial)
+	var header := _label(title,Rect2(105,265,685,54),30,ICE)
 	var id := String(_profile().get("selected_chassis","biped"))
-	var kit := Workshop.for_chassis(_profile(),id)
+	var kit := Workshop.for_chassis(_fitting(),id)
 	var controls: Array[Control] = []
 	for i in 3:
 		var words := String(["COMBINAISON","PORTRAIT","MÉCHA"][i])
 		var detail := String([Workshop.CHOICES.suit[kit.suit],Workshop.CHOICES.pilot[kit.pilot],_panel.rig][i]).to_upper()
 		var key := String(["SuitView","FaceView","ChassisView"][i])
-		var b := _command(key,words,"inspect",Rect2(106,371+127*i,575,116),_viewer.select.bind(i),words+"   /   "+detail,i+1,false,detail)
+		var b := _command(key,words,"inspect",Rect2(106,325+112*i,575,104),_viewer.select.bind(i),words+"   /   "+detail,i+1,false,detail)
+		# Moving the pointer down to "Test" must not activate each view
+		# crossed on the way. Focus navigation and clicks still select it.
+		b.mouse_entered.disconnect(b._select)
 		b.focus_entered.connect(_viewer.select.bind(i))
 		controls.append(b)
+	var test := _command("TestRig","ESSAI DES GANTS","timer",Rect2(106,675,575,102),_viewer.run_test,"Lancer ou couper l’essai sur le banc",4,false,"T   /   X")
+	controls.append(test)
+	var dial := ColorRect.new()
+	dial.color = Entry.WARM
+	_put(dial,Rect2(111,784,0,4))
+	var channel := _label("",Rect2(108,792,628,70),28,WHITE)
+	channel.add_theme_font_override("font",Entry.TYPE)
+	channel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_viewer.readout.connect(func(action: String, detail: String, level: float) -> void:
+		if test.text!=action:
+			test.text = action
+			test.accessibility_name = action
+		if channel.text!=detail: channel.text = detail
+		dial.size.x = 560.0*level
+	)
+	_viewer.refresh_readout()
+	for i in 3:
+		controls[i].focus_entered.connect(func() -> void:
+			test.focus_neighbor_left = test.get_path_to(controls[i])
+		)
 	var rail: Array[Control] = []
 	rail.append(_command("Back","RETOUR","quit",Rect2(94,978,222,75),_back,"Retour à l’accueil",0,true))
 	rail.append(_command("GarageButton","ATELIER","shop",Rect2(345,978,225,75),screen_requested.emit.bind(&"garage"),"Modifier l’équipement",0,true))
+	rail.append(_command("Licences","PILOTES","inspect",Rect2(615,978,224,75),_show.bind("licences"),"Voir les six licences et essayer un pilote",0,true))
+	if _trial>=0:
+		rail.append(_command("Assign","AFFECTER","race",Rect2(875,978,256,75),_adopt_pilot.bind(header),"Enregistrer le pilote sur ce châssis sans dépense",0,true))
 	rail.append(_command("Left","TOURNER  G.","inspect",Rect2(1220,978,277,75),_viewer.turn.bind(-PI*0.25),"Faire pivoter vers la gauche",0,true))
 	rail.append(_command("Right","TOURNER  D.","inspect",Rect2(1522,978,305,75),_viewer.turn.bind(PI*0.25),"Faire pivoter vers la droite",0,true))
 	_link_rows(controls,rail)
-	_label("Rotation    /    Glisser, J et L ou LB et RB",Rect2(106,805,645,59),30,WHITE)
-	_label("Zoom    /    Molette, pincement ou stick droit",Rect2(106,855,635,55),27,ICE)
+	for i in 3:
+		controls[i].focus_neighbor_right = controls[i].get_path_to(test)
+	test.focus_neighbor_left = test.get_path_to(controls[0])
+	_label("Rotation    /    Glisser, J et L ou LB et RB",Rect2(106,865,690,39),25,ICE)
+	_label("Zoom    /    Molette, pincement ou stick droit",Rect2(106,904,705,39),25,ICE)
 
 func recording_unavailable() -> void:
 	var button := _surface.find_child("NexusTV", false, false) as Button
@@ -2650,6 +2740,10 @@ func _input(event: InputEvent) -> void:
 	if is_visible_in_tree() and _page in ["home","showroom"] and event.is_pressed() and not event.is_echo():
 		var key_event := event as InputEventKey
 		var joy_event := event as InputEventJoypadButton
+		if _viewer and ((key_event and key_event.keycode==KEY_T) or (joy_event and joy_event.button_index==JOY_BUTTON_X)):
+			get_viewport().set_input_as_handled()
+			_viewer.run_test()
+			return
 		if (key_event and key_event.keycode==KEY_I) or (joy_event and joy_event.button_index==JOY_BUTTON_Y):
 			get_viewport().set_input_as_handled()
 			if _page=="home": _show("showroom")
@@ -2703,25 +2797,25 @@ func _assign(code: int) -> void:
 func _fluidity() -> void:
 	_label(" FLUIDITÉ",Rect2(360,43,930,96),49,WHITE,true)
 	_label("Session en cours   /   Jusqu’à 240 images par activité",Rect2(86,155,1720,62),31,WHITE)
-	var titles := ["ACTIVITÉ","QUALITÉ 3D","IMAGES","IMAGES/S","MÉDIANE","P95","DURÉE DES IMAGES"]
-	var x := [110,412,721,900,1100,1312,1509,1816]
+	var titles := ["ACTIVITÉ","QUALITÉ 3D","IMAGES","IMAGES/S","MÉDIANE","P95","> 33 ms","DURÉE"]
+	var x := [110,412,721,890,1080,1270,1450,1600,1816]
 	for j in titles.size():
 		_label(titles[j],Rect2(x[j],222,x[j+1]-x[j]-8,48),21,ICE)
-	var names := ["Atelier","À pied","Ville en course","Ligue","Atlas"]
+	var names := ["Atelier","À pied","Ville en course","Ligue","Atlas","Inspection 3D"]
 	var tiers := ["Éco","Équilibré","Ultra"]
 	var worst := 0.0
 	var slow := -1
 	var lower := -1
 	var count := 0
 	for i in FrameBudget.CONTEXTS.size():
-		var y := 282+99*i
+		var y := 279+83*i
 		var row := ColorRect.new()
-		row.color = Color("0d2032") if i%2==0 else Color("11293d")
-		_put(row,Rect2(80,y,1755,91))
-		_label(names[i],Rect2(110,y,295,91),28,WHITE)
+		row.color = Color("11181bf2") if i%2==0 else Color("21292bef")
+		_put(row,Rect2(80,y,1755,77))
+		_label(names[i],Rect2(110,y,295,77),28,WHITE)
 		var report := frame_report.report(FrameBudget.CONTEXTS[i]) if frame_report else {}
 		if report.is_empty():
-			_label("En attente d’une partie",Rect2(412,y,810,91),25,Color("abc3d2"))
+			_label("En attente d’une partie",Rect2(412,y,810,77),25,Color("abc3d2"))
 			continue
 		var p95 := float(report.p95_ms)
 		var enough := int(report.frames)>=60
@@ -2733,15 +2827,15 @@ func _fluidity() -> void:
 		count += int(report.frames)
 		var setting: String = tiers[report.low]
 		if report.low!=report.high: setting += " – "+String(tiers[report.high])
-		var text := [setting,str(report.frames),"%.1f"%report.fps,"%.1f ms"%report.median_ms,"%.1f ms"%p95]
+		var text := [setting,str(report.frames),"%.1f"%report.fps,"%.1f ms"%report.median_ms,"%.1f ms"%p95,str(report.over_33)]
 		for j in text.size():
-			_label(String(text[j]).replace(".",","),Rect2(x[j+1],y,x[j+2]-x[j+1]-8,91),23 if j==0 else 26,tint if j==4 else WHITE)
+			_label(String(text[j]).replace(".",","),Rect2(x[j+1],y,x[j+2]-x[j+1]-8,77),23 if j==0 else 26,tint if j==4 else WHITE)
 		var strip := FrameStrip.new()
 		strip.samples = report.trace
 		strip.ink = tint
-		_put(strip,Rect2(1509,y+13,292,65))
-	_label("95 % des images durent au plus le temps P95. Les lignes marquent 16,7 et 33,3 ms.",Rect2(86,794,1750,64),27,ICE)
-	var note := "Joue au moins 60 images dans une activité pour obtenir un conseil."
+		_put(strip,Rect2(1600,y+9,204,59))
+	_label("P95 couvre 95 % des images. Le compteur indique combien dépassent 33,3 ms.",Rect2(86,794,1750,64),27,ICE)
+	var note := "Le conseil apparaît après 60 images dans une activité."
 	if slow>=0:
 		if worst<=16.7: note = "95 % des images tiennent en 16,7 ms dans chaque activité évaluée."
 		elif worst<=33.34: note = "95 % des images tiennent en 33,3 ms dans chaque activité évaluée."

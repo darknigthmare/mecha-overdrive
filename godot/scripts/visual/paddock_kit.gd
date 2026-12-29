@@ -40,12 +40,16 @@ static func sew(shell: Batch, id: StringName, palette: Array[Color], pos := Vect
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var slots: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var glove := id.ends_with("Gauntlet") and pos.y<0.0
 	var frame := Basis(Vector3.RIGHT, pitch).scaled(Vector3(side,1,1))
 	for i in points.size():
 		var p := frame * points[i] + pos
-		shell._tool.set_color(palette[roundi(slots[i].x*8)])
+		var finish := roundi(slots[i].x*8)
+		var digit := roundi(slots[i].y*8) if glove else 0
+		# Alpha carries the finish ID. The shader never enables transparency.
+		shell._tool.set_color(Color(palette[finish],(finish+1.0)/12.0))
 		shell._tool.set_normal((frame * normals[i]).normalized())
-		shell._tool.set_uv(Vector2(p.x + p.z, p.y))
+		shell._tool.set_uv(Vector2(10.0+digit,0.0) if digit>0 else Vector2(p.x+p.z,p.y))
 		shell._tool.add_vertex(p)
 	for i in indices.size():
 		var index := i if side>0 else i + 2 - 2*(i%3)

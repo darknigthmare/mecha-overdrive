@@ -157,6 +157,10 @@ func _test() -> void:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	app.queue_free()
 	await process_frame
+	# Allow the audio server to release the last grid before tearing down
+	# the tree. A long loading frame must not count towards this interval.
+	await process_frame
+	await create_timer(0.35,true,false,true).timeout
 	print("WEEKEND ", "FAIL" if failed else "PASS", " • restauration, chronos, grille, presse, huit manches, saison suivante")
 	quit(1 if failed else 0)
 

@@ -3,6 +3,15 @@
 Toutes les évolutions notables de MECHA OVERDRIVE — Circuit Zero sont consignées ici.
 
 
+## [2.30.0] — 2026-12-29 · Sous la verrière
+
+- Six licences illustrées, essayage sur le châssis actif, affectation gratuite et restauration du profil en cas d’échec.
+- Verrière, sol, lumière réfléchie et mise au point en cabine. Le casque d’accueil reprend la peinture enregistrée. Le grain des carénages détaillés suit les dimensions de chaque pièce.
+- Portraits 3D de proximité, articulation de la bouche, regard et clignements. Appel radio sous-titré, voix française facultative du système.
+- Gants à doigts indépendants, poignets mobiles, contacts sur les outils et les poignées, pointage et appuis de marche.
+- Trois essais interrompables, atelier, comptoirs et résultats retravaillés. Mesures séparées pour la cabine et compteur des images au-delà de 33,34 ms.
+- Cinq scénarios supplémentaires dans le contrôle qualité Godot.
+
 ## [2.29.0] — 2026-12-29 · Avant la grille
 
 - Identité commune au portail, au chargement, au prologue de trois tableaux et au menu Godot. Reprise de championnat, crédits, port et équipement lus dans le profil.

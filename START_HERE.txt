@@ -1,4 +1,11 @@
-MECHA OVERDRIVE — CIRCUIT ZERO 2.29.0
+MECHA OVERDRIVE — CIRCUIT ZERO 2.30.0
+
+SOUS LA VERRIÈRE
+Pilotes ouvre six licences. Choisissez un pilote pour l’essayer en 3D.
+Affecter confirme sans frais. Retour abandonne l’essai.
+Inspection 3D, I ou Y ouvre la cabine. T ou X lance ou coupe le contrôle.
+Combinaison pour les gants, Portrait pour la radio, Mécha pour le moteur.
+Guide illustré dans docs/guide-circuit-zero.html et commandes dans docs/VERRIERE_230.md.
 
 AVANT LA GRILLE
 I ou Y ouvre la cabine avec le pilote et le mécha de votre sauvegarde.

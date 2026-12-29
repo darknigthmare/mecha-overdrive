@@ -1,6 +1,14 @@
 # MECHA OVERDRIVE — édition Godot 3D
 
-Cette arborescence contient l’édition principale **2.29.0 · Avant la grille** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+Cette arborescence contient l’édition principale **2.30.0 · Sous la verrière** de **MECHA OVERDRIVE: Circuit Zero**, développée pour **Godot 4.7.2** en GDScript et 3D procédurale détaillée.
+
+## 2.30.0 · Sous la verrière
+
+Dans **Pilotes**, choisissez une des six licences pour l’essayer en 3D. **Affecter** enregistre ce choix sur le châssis actif, sans frais. **Retour** quitte l’essai.
+
+**I** ou **Y** ouvre la cabine. Choisissez la combinaison, le portrait ou la machine. **T** ou **X** lance le contrôle correspondant. Les mains se referment, la radio appelle le stand ou le moteur passe du ralenti à la pleine charge avant de refroidir. La vue animée a sa propre mesure dans **Options → Fluidité**.
+
+[Visite guidée](../docs/VERRIERE_230.md) · [Visages et parole](../docs/VISAGES_230.md) · [Gants et interactions](../docs/GANTS_230.md) · [Guide illustré](../docs/guide-circuit-zero.html#stand229)
 
 ## 2.29.0 · Avant la grille
 

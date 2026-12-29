@@ -4,13 +4,14 @@ extends RefCounted
 ## articulated head uses one surface. Hands, tools and pivots stay in place.
 const Batch := preload("res://scripts/visual/garage_fabrication.gd")
 const Kit := preload("res://scripts/visual/paddock_kit.gd")
+const Grip := preload("res://scripts/visual/paddock_grip.gd")
 const NAVY := Color("102032")
 const STEEL := Color("526273")
 const IVORY := Color("ccbfab")
 const Portrait := preload("res://scripts/visual/pilot_portrait.gd")
-const COATS := ["15354b", "637c91", "74422d", "242241"]
-const TRIM := ["5be3fd", "e1b244", "ff843d", "bf99ff"]
-const SHOULDER := Vector3(0.221,1.485,0)
+const COATS := ["1f3341", "4b555e", "593d2e", "302c3f"]
+const TRIM := ["4693a0", "b89547", "cd743b", "856fa0"]
+const SHOULDER := Vector3(0.215,1.485,0)
 const HIP := Vector3(0.102,0.98,0)
 
 
@@ -27,12 +28,12 @@ static func pilot(style: Dictionary, paint: Color) -> Node3D:
 
 
 static func palette(cloth: Color, tint: Color) -> Array[Color]:
-	return [cloth,tint,NAVY,Color("748b9e"),tint.lightened(0.39),IVORY,
-			NAVY,STEEL,cloth.darkened(0.32).lerp(STEEL,0.23)]
+	return [cloth,tint.darkened(0.19),Color("181d22"),Color("72797b"),tint.lightened(0.18),IVORY,
+			NAVY,STEEL,cloth.darkened(0.4).lerp(Color("252931"),0.36)]
 
 
-# A technician holds a tool with a fixed grip. Both parts pivot together
-# at the shoulder in the same draw as the hand tool.
+# Preserve the digit tags through assembly so a single draw covers the
+# moving fingers and the tool. The palm sits in the forearm frame.
 static func sleeve(batch: Batch, side: float, cloth: Color, tint: Color, pitch: float, bend: float, deck := false) -> void:
 	var cut := "Deck" if deck else ""
 	var dyes := palette(cloth,tint)
@@ -80,12 +81,7 @@ static func dress(actor: Node3D, species: int, outfit: int, accent: Color, is_pi
 			3:
 				for n in 3:
 					shell.box(Vector3(0.122*side,1.467-0.017*n,-0.125-n*0.008),Vector3(0.052,0.009,0.011),IVORY)
-	var fabric := ShaderMaterial.new()
-	fabric.shader = preload("res://scripts/visual/paddock_fabric.gdshader")
-	fabric.set_shader_parameter("weave", preload("res://assets/textures/openai/garage_crew.png"))
-	shell.mount(actor, "PressureSuit", Batch.coating()).material_override = fabric
-	for limb: Node in actor.find_children("ArticulatedSleeve*", "MeshInstance3D", true, false):
-		(limb as MeshInstance3D).material_override = fabric
+	shell.mount(actor, "PressureSuit", Batch.coating()).material_override = Grip.cloth()
 
 
 static func animate(actor: Node3D, enabled: bool) -> void:
